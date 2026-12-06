@@ -336,8 +336,10 @@ let bt;function say(t,ms=1800){bub.textContent=t;tall(ms+250);bub.classList.add(
 function fx(cls,txt,x,y){const e=document.createElement('div');e.className='fx '+cls;e.textContent=txt;e.style.left=x+'px';e.style.top=y+'px';wrap.appendChild(e);setTimeout(()=>e.remove(),2500)}
 /* ---------- 音效：用 WebAudio 现合成，轻、短，设置里可以关（clawd-sfx） ---------- */
 let SFX=store.get('clawd-sfx',true),actx=null;const sfxLast={};
+/* 音量：0 关 / 1 小声 / 2 正常 / 3 大声（clawd-sfxv）；clawd-sfx 关掉时当作 0 */
+const SFXV=[0,.35,1,1.9],SFXVN=['关掉','小声','正常','大声'];let SFXL=+store.get('clawd-sfxv',2);if(!(SFXL>=0&&SFXL<=3))SFXL=2;if(!SFX)SFXL=0;
 function tone(f1,f2,t0,dur,type,vol){const c=actx,t=c.currentTime+t0,o=c.createOscillator(),g=c.createGain();o.type=type||'sine';o.frequency.setValueAtTime(f1,t);if(f2)o.frequency.exponentialRampToValueAtTime(f2,t+dur);
-  g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(vol||.12,t+.012);g.gain.exponentialRampToValueAtTime(.0001,t+dur);o.connect(g).connect(c.destination);o.start(t);o.stop(t+dur+.03)}
+  g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(Math.max(.0002,(vol||.12)*SFXV[SFXL]),t+.012);g.gain.exponentialRampToValueAtTime(.0001,t+dur);o.connect(g).connect(c.destination);o.start(t);o.stop(t+dur+.03)}
 const SFXS={
   poke:()=>tone(640,380,0,.09,'sine',.14),                                   // 戳：啵
   heart:()=>{tone(880,0,0,.12,'sine',.07);tone(1175,0,.08,.18,'sine',.07)},   // 好感：叮叮
@@ -345,9 +347,11 @@ const SFXS={
   pop:()=>tone(520,700,0,.06,'sine',.05),                                    // 群里有人说话
   coin:()=>{tone(1568,0,0,.07,'triangle',.06);tone(2093,0,.05,.14,'triangle',.05)}, // 花贝壳
   back:()=>[523,659,784].forEach((f,i)=>tone(f,0,i*.09,.18,'triangle',.07))}; // 赶海回来
-function sfx(n){if(!SFX||!SFXS[n])return;const now=Date.now();if(now-(sfxLast[n]||0)<250)return;sfxLast[n]=now;
+function sfx(n){if(!SFXL||!SFXS[n])return;const now=Date.now();if(now-(sfxLast[n]||0)<250)return;sfxLast[n]=now;
   try{actx=actx||new(window.AudioContext||window.webkitAudioContext)();if(actx.state==='suspended')actx.resume().catch(()=>{});SFXS[n]()}catch(e){}}
-function setSfx(v){SFX=!!v;store.set('clawd-sfx',SFX);if(SFX)sfx('heart');say(SFX?T('音效打开啦 🔔'):T('音效关掉啦 🔕'),1800)}
+function setSfx(v){SFXL=v===true?2:v===false?0:Math.max(0,Math.min(3,+v||0));SFX=SFXL>0;store.set('clawd-sfx',SFX);store.set('clawd-sfxv',SFXL);
+  if(SFXL){sfxLast.heart=0;sfx('heart')}say(SFXL?T('音效：')+T(SFXVN[SFXL])+' 🔔':T('音效关掉啦 🔕'),1800)}
+Object.assign(I18N.en,{"音效：":"Sound: ","关掉":"Off","小声":"Quiet","正常":"Normal","大声":"Loud"});
 function heart(n=1){sfx('heart');tall(1500+n*110);for(let k=0;k<n;k++)setTimeout(()=>fx('heart','♥',pet.offsetLeft+pet.offsetWidth*(.15+Math.random()*.6),pet.offsetTop-4+Math.random()*10),k*110)}
 function hop(){pet.classList.remove('hop','bob');void pet.offsetWidth;pet.classList.add('hop');setTimeout(()=>{pet.classList.remove('hop');pet.classList.add('bob')},460)}
 function wake(){idle=0;if(sleeping){sleeping=false;if(window.plazaNews?.length){const t=plazaNews.splice(0).join('\n');setTimeout(()=>say(T('趁你不在：')+'\n'+t,9000),50)}else say(T('唔…醒了'))}}
@@ -662,7 +666,7 @@ pet.addEventListener('contextmenu',e=>{if(!desktop?.Menu)return;e.preventDefault
       {label:PUSH?T('改提醒码…'):T('设置提醒码…'),click:()=>askPush()},
       {label:T('人在电脑前也推'),type:'checkbox',checked:pushAll,enabled:!!PUSH,click:()=>{pushAll=!pushAll;store.set('clawd-pushall',pushAll)}},
       {label:T('发条测试'),enabled:!!PUSH,click:()=>sendPush(T('🦀 测试一下～')).then(()=>say(T('发好啦，看看手机 📱'),2500)).catch(e=>say(T('没发出去：')+String(e?.message||e).slice(0,80),5000))}]},
-    {label:T('设置'),submenu:[{label:T('新手教程 📖'),click:()=>tour(0)},...(LITE&&window.lite?.onUpdate?[{label:T('检查更新'),click:()=>liteCheck(true)}]:[]),{label:T('音效 🔔'),type:'checkbox',checked:SFX,click:()=>setSfx(!SFX)},{label:T('备份 / 搬家 💾'),submenu:[{label:T('导出备份…'),click:()=>bkExport()},{label:T('从备份恢复…'),click:()=>bkImport()},...(abkOK()?[{type:'separator'},{label:T('每天自动备份'),type:'checkbox',checked:ABK,click:()=>setAbk(!ABK)},{label:T('现在备份一次'),click:()=>abkRun(true)},{label:T('打开备份文件夹'),click:()=>abkOpen()}]:[])]},{type:'separator'},
+    {label:T('设置'),submenu:[{label:T('新手教程 📖'),click:()=>tour(0)},...(LITE&&window.lite?.onUpdate?[{label:T('检查更新'),click:()=>liteCheck(true)}]:[]),{label:T('音效 🔔'),submenu:[3,2,1,0].map(l=>({label:T(SFXVN[l]),type:'radio',checked:SFXL===l,click:()=>setSfx(l)}))},{label:T('备份 / 搬家 💾'),submenu:[{label:T('导出备份…'),click:()=>bkExport()},{label:T('从备份恢复…'),click:()=>bkImport()},...(abkOK()?[{type:'separator'},{label:T('每天自动备份'),type:'checkbox',checked:ABK,click:()=>setAbk(!ABK)},{label:T('现在备份一次'),click:()=>abkRun(true)},{label:T('打开备份文件夹'),click:()=>abkOpen()}]:[])]},{type:'separator'},
       ...(window.lite?[]:[{label:'🌐 '+(LANG==='en'?'Language':T('语言')+' / Language'),submenu:Object.entries(LANGS).map(([k,n])=>({label:n,type:'radio',checked:LANG===k,click:()=>{if(k===LANG)return;store.set('clawd-lang',k);setTimeout(()=>location.reload(),150)}}))}]),
       {label:T('白天 / 夜晚'),submenu:[['',T('跟随系统')],['light',T('白天 ☀️')],['dark',T('夜晚 🌙')]].map(([k,n])=>({label:n,type:'radio',checked:THEME===k,click:()=>setTheme(k)}))},
       {label:T('大小'),submenu:SIZES.map(([n,w])=>({label:n,type:'radio',checked:PW===w,click:()=>{PW=w;store.set('clawd-size',w);applyPW();hop()}}))},
