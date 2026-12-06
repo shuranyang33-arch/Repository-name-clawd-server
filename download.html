@@ -82,7 +82,7 @@ LA=["..X.X....X.X..","..X.X....X.X.."],LB=["...X.X..X.X...","...X.X..X.X..."],sv
 const r=(x,y,c,s=1.02)=>`<rect x="${x}" y="${y}" width="${s}" height="${s}" fill="${c}"/>`;
 function draw(){const o=[];BODY.forEach((row,j)=>[...row].forEach((ch,i)=>{if(ch!=='.')o.push(r(i,j,ch==='E'&&!blink?E:C))}));
   (f%2?LB:LA).forEach((row,j)=>[...row].forEach((ch,i)=>{if(ch==='X')o.push(r(i,j+7,C))}));
-  const s=f%2?.22:0;[[6.5,-.6],[6.5,-1.1],[6.7,-1.6],[7,-2.05],[7.45+s/2,-2.4],[7.95+s,-2.5],[8.45+s,-2.3],[8.75+s,-1.85]].forEach(([x,y])=>o.push(r(x,y,C,.62)));
+  const s=f%2?.25:0;o.push(`<path d="M7 .3 C7 -1.4 ${7.4+s} -2.6 ${8.5+s} -2.5 S${9.6+s} -1.5 ${8.9+s} -1.2" fill="none" stroke="${C}" stroke-width=".62" stroke-linecap="round" shape-rendering="geometricPrecision"/>`);
   svg.innerHTML=o.join('')}
 draw();if(!matchMedia('(prefers-reduced-motion: reduce)').matches){setInterval(()=>{f++;draw()},700);setInterval(()=>{blink=true;draw();setTimeout(()=>{blink=false;draw()},160)},3400)}})();
 </script>

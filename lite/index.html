@@ -277,13 +277,14 @@ function pixels(sleep,mo,look=LOOK,fr=frame){
   const legs=(fr%8<4||sleep?LA:LB);
   legs.forEach((r,j)=>[...r].forEach((ch,i)=>{if(ch==='X')out.push([i,j+7,col])}));
   // 呆毛：没戴帽子时头顶一根弯弯的毛，走路时尖儿跟着晃
-  if(look.h==='none'&&!(look.cx&&Object.values(look.cx).some(u=>/[^.]/.test(u.slice(0,96))))){const s=fr%8<4?0:.22;[[6.5,-.6],[6.5,-1.1],[6.7,-1.6],[7,-2.05],[7.45+s/2,-2.4],[7.95+s,-2.5],[8.45+s,-2.3],[8.75+s,-1.85]].forEach(([x,y])=>out.push([x,y+dy,col,.62,.62]))}
+  if(look.h==='none'&&!(look.cx&&Object.values(look.cx).some(u=>/[^.]/.test(u.slice(0,96))))){const s=fr%8<4?0:.25,y=v=>(v+dy).toFixed(2);  // 平滑曲线（不是像素块）；x,y 用 NaN 让只认像素的地方跳过
+    out.push([NaN,NaN,col,0,0,`M7 ${y(.3)} C7 ${y(-1.4)} ${7.4+s} ${y(-2.6)} ${8.5+s} ${y(-2.5)} S${9.6+s} ${y(-1.5)} ${8.9+s} ${y(-1.2)}`])}
   const sh=SHOES[look.f][1];if(sh)[...legs[1]].forEach((ch,i)=>{if(ch==='X')out.push([i-.25,8.55,PAL[sh],.55,1.5])});
   for(const [k,T] of [['x',GLASSES],['s',SCARF],['g',GLOVES],['h',HATS]]){const f=T[look[k]][1];if(f)f().forEach(([x,y,c])=>out.push([x,y+(k==='h'?dy:0)+(k==='x'?dy:0),c]))}
   if(look.cx)CXK.forEach(k=>{const u=look.cx[k];if(u)[...u].forEach((ch,i)=>{if(PAL[ch])out.push([(i%16)-1,(i/16|0)-6+dy,PAL[ch]])})});
   return out;
 }
-const rect=([x,y,f,h,w])=>`<rect x="${x}" y="${y}" width="${w||1.02}" height="${h||1.02}" fill="${f}"/>`;
+const rect=([x,y,f,h,w,d])=>d?`<path d="${d}" fill="none" stroke="${f}" stroke-width=".62" stroke-linecap="round" shape-rendering="geometricPrecision"/>`:`<rect x="${x}" y="${y}" width="${w||1.02}" height="${h||1.02}" fill="${f}"/>`;
 function draw(){g.innerHTML=pixels(sleeping,mouth||(busy&&frame%2)).map(rect).join('');if(tab==='dress')drawPreview()}
 
 /* ---------- 窗口大小：平时贴身，说话时临时长高 ---------- */
@@ -1665,7 +1666,7 @@ setInterval(()=>{if(!calOn||!cal.length)return;const now=Date.now();
 setInterval(()=>calFetch(false),10*60000);
 
 /* ---------- 启动 ---------- */
-function icon(){const c=document.createElement('canvas');c.width=c.height=256;const x=c.getContext('2d');x.fillStyle='#fbe9d6';x.beginPath();x.roundRect(8,8,240,240,56);x.fill();const s=15,ox=128-7*s,oy=128-5*s;pixels(false,false).forEach(([i,j,f,h])=>{x.fillStyle=f;x.fillRect(ox+i*s,oy+j*s,s+.5,(h||1)*s+.5)});return c.toDataURL('image/png')}
+function icon(){const c=document.createElement('canvas');c.width=c.height=256;const x=c.getContext('2d');x.fillStyle='#fbe9d6';x.beginPath();x.roundRect(8,8,240,240,56);x.fill();const s=15,ox=128-7*s,oy=128-5*s;pixels(false,false).forEach(([i,j,f,h,w,d])=>{if(d){x.save();x.translate(ox,oy);x.scale(s,s);x.strokeStyle=f;x.lineWidth=.62;x.lineCap='round';x.stroke(new Path2D(d));x.restore();return}x.fillStyle=f;x.fillRect(ox+i*s,oy+j*s,s+.5,(h||1)*s+.5)});return c.toDataURL('image/png')}
 function showName(){$('ttl').textContent=PNAME;$('cSolo').textContent='🦀 '+PNAME;dmBadge();pet.setAttribute('aria-label',PNAME+(LITE?T('：单击戳，双击打开面板'):T('：单击戳，双击聊天')))}
 /* ---------- 新手教程：第一次打开时自动出来，之后在「设置 → 新手教程 📖」 ---------- */
 function tourSteps(){return[
