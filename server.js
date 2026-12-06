@@ -32,6 +32,12 @@ async function askAI(msgs) {
   } finally { clearTimeout(tm); }
 }
 
+// 漂流瓶：玩家自愿扔进海里的装扮。只放在内存里，服务器重启会清空，
+// 所以每个人的软件一上线会把自己扔过的再扔回来。被 2 个不同的人举报就下架。
+const SEA = new Map(); const SEA_BAN = new Set();
+const SEA_U = /^[.WRrKGgPpBbNnSYLl]{256}$/; const SEA_K = new Set(['f', 'g', 's', 'x', 'h', 'u']);
+const BAD = /(傻逼|傻b|煞笔|sb|操你|草你|日你|cnm|nmsl|妈的|鸡巴|屌|逼|婊|贱人|去死|色情|黄图|约炮|裸|fuck|shit|bitch|cunt|dick|porn|sex|nigg|nazi|hitler)/i;
+const seaKey = (k, u) => crypto.createHash('sha1').update(k + ':' + u).digest('hex').slice(0, 16);
 fs.mkdirSync(DATA_DIR, { recursive: true });
 const CODES_FILE = path.join(DATA_DIR, 'codes.json');
 let codes = {};
@@ -46,9 +52,20 @@ function saveCodes() {
   }, 1000);
 }
 
+// 手机网页版：/m 是页面，另外几个是"添加到主屏幕"要用的文件
+const MANIFEST = JSON.stringify({ name: 'Clawd 小螃蟹', short_name: 'Clawd', start_url: '/m', scope: '/', display: 'standalone', background_color: '#fbf3ec', theme_color: '#d97757', icons: [{ src: '/icon.png', sizes: '256x256', type: 'image/png', purpose: 'any' }] });
+const SW = "self.addEventListener('install',e=>self.skipWaiting());self.addEventListener('activate',e=>e.waitUntil(self.clients.claim()));self.addEventListener('fetch',()=>{});";
+const fileOr = f => { try { return fs.readFileSync(path.join(__dirname, f)); } catch { return null; } };
 const server = http.createServer((req, res) => {
+  const p = (req.url || '/').split(/[?#]/)[0];
+  const out = (type, body, cache) => { res.writeHead(200, { 'content-type': type, 'cache-control': cache || 'no-cache' }); res.end(body); };
+  if (p === '/m' || p === '/m/') { const b = fileOr('mobile.html'); if (b) return out('text/html; charset=utf-8', b); }
+  if (p === '/manifest.webmanifest') return out('application/manifest+json', MANIFEST);
+  if (p === '/sw.js') return out('text/javascript', SW);
+  if (p === '/icon.png') { const b = fileOr('icon.png'); if (b) return out('image/png', b, 'max-age=86400'); }
+  if (p !== '/') { res.writeHead(404, { 'content-type': 'text/plain; charset=utf-8' }); return res.end('没有这个页面'); }
   res.writeHead(200, { 'content-type': 'text/plain; charset=utf-8', 'access-control-allow-origin': '*' });
-  res.end('Clawd 服务器在线 🦀  在线人数：' + wss.clients.size + (AI_KEY ? '  ·  AI 已打开' : ''));
+  res.end('Clawd 服务器在线 🦀  在线人数：' + wss.clients.size + (AI_KEY ? '  ·  AI 已打开' : '') + (fileOr('mobile.html') ? '  ·  手机版：/m' : ''));
 });
 const wss = new WebSocketServer({ server, maxPayload: 300 * 1024 });
 
@@ -65,7 +82,9 @@ wss.on('connection', (ws, req) => {
   const room = (u.searchParams.get('room') || 'clawd').replace(/[^\w-]/g, '').slice(0, 32) || 'clawd';
   const by = (u.searchParams.get('uid') || '').replace(/[^a-z0-9]/gi, '').slice(0, 40);
   if (by.length < 8) { ws.close(4000, 'bad uid'); return; }
-  const c = { ws, room, by, peer: crypto.randomBytes(6).toString('hex'), presence: {}, alive: true, bucket: 40, last: Date.now() };
+  const c = { ws, room, by, peer: crypto.randomBytes(6).toString('hex'), presence: {}, mob: u.searchParams.get('mob') === '1', alive: true, bucket: 40, last: Date.now() };
+  // 手机网页连进来：一开始就标好「在手机上」，朋友家的螃蟹不会把它当成来串门的
+  if (c.mob) c.presence = { mob: 1, vis: false };
   if (!rooms.has(room)) rooms.set(room, new Set());
   rooms.get(room).add(c);
   send(ws, { t: 'welcome', persist: PERSIST, ai: !!AI_KEY, peer: c.peer, peers: [...rooms.get(room)].map(info) });
@@ -81,11 +100,19 @@ wss.on('connection', (ws, req) => {
     if (!m || typeof m !== 'object') return;
     if (m.t === 'presence') {
       if (!m.data || typeof m.data !== 'object' || JSON.stringify(m.data).length > 12000) return;
-      c.presence = m.data;
+      c.presence = c.mob ? { ...m.data, mob: 1, vis: false } : m.data;
       toRoom(room, { t: 'peers', updated: [info(c)] });
     } else if (m.t === 'emit') {
       if (!TOPICS.has(m.topic) || JSON.stringify(m.data || null).length > 64000) return;
-      toRoom(room, { t: 'msg', topic: m.topic, data: m.data, peer: c.peer, by: c.by });
+      const out = { t: 'msg', topic: m.topic, data: m.data, peer: c.peer, by: c.by };
+      const to = m.data && typeof m.data.to === 'string' && m.data.to !== '*' ? m.data.to : '';
+      if (!to) { toRoom(room, out); return; }
+      // 私信（小纸条、敲门、加好友、猜拳…）只发给收件人那个人（包括 TA 的手机），不再全房间广播
+      const set = rooms.get(room) || new Set();
+      let target = null; for (const x of set) if (x.peer === to) { target = x; break; }
+      if (!target) return;
+      const s = JSON.stringify(out);
+      for (const x of set) if (x.by === target.by && x.ws.readyState === 1) x.ws.send(s);
     } else if (m.t === 'ai') {
       if (!AI_KEY) return send(ws, { t: 'res', id: m.id, ok: false, err: 'noai' });
       if (c.aiBusy) return send(ws, { t: 'res', id: m.id, ok: false, err: 'busy' });
@@ -98,6 +125,32 @@ wss.on('connection', (ws, req) => {
       askAI(msgs).then(text => send(ws, { t: 'res', id: m.id, ok: true, text }))
         .catch(e => { console.log('AI 出错：', e.message); send(ws, { t: 'res', id: m.id, ok: false, err: 'ai', msg: String(e.message || e).slice(0, 200) }); })
         .finally(() => { c.aiBusy = false; });
+    } else if (m.t === 'seaPut') {
+      const k = String(m.k || ''), u = String(m.u || ''), n = String(m.n || '').replace(/[\u0000-\u001f]/g, '').trim().slice(0, 12);
+      if (!SEA_K.has(k) || !SEA_U.test(u) || !/[^.]/.test(u)) return send(ws, { t: 'res', id: m.id, ok: false, err: 'bad' });
+      if (BAD.test(n.replace(/\s/g, ''))) return send(ws, { t: 'res', id: m.id, ok: false, err: 'name' });
+      const key = seaKey(k, u);
+      if (SEA_BAN.has(key)) return send(ws, { t: 'res', id: m.id, ok: false, err: 'banned' });
+      if (!SEA.has(key)) {
+        const mine = [...SEA.entries()].filter(([, v]) => v.by === by);
+        if (mine.length >= 5) SEA.delete(mine.sort((a, b) => a[1].t - b[1].t)[0][0]);
+        if (SEA.size >= 3000) SEA.delete(SEA.keys().next().value);
+        SEA.set(key, { n: n || '无名装扮', k, u, by, rep: new Set(), t: Date.now() });
+      }
+      send(ws, { t: 'res', id: m.id, ok: true, key });
+    } else if (m.t === 'seaGet') {
+      const list = [...SEA.entries()].filter(([, v]) => v.by !== by);
+      if (!list.length) return send(ws, { t: 'res', id: m.id, ok: true, it: null });
+      const [key, v] = list[Math.floor(Math.random() * list.length)];
+      send(ws, { t: 'res', id: m.id, ok: true, it: { key, n: v.n, k: v.k, u: v.u } });
+    } else if (m.t === 'seaRep') {
+      const key = String(m.key || ''); const v = SEA.get(key);
+      if (v && v.by !== by) { v.rep.add(by); if (v.rep.size >= 2) { SEA.delete(key); SEA_BAN.add(key); console.log('漂流瓶下架：', v.n); } }
+      send(ws, { t: 'res', id: m.id, ok: true });
+    } else if (m.t === 'seaDel') {
+      const k = String(m.k || ''), u = String(m.u || ''); const key = seaKey(k, u); const v = SEA.get(key);
+      if (v && v.by === by) SEA.delete(key);
+      send(ws, { t: 'res', id: m.id, ok: true });
     } else if (m.t === 'codeGet') {
       const k = String(m.code || '').toUpperCase();
       send(ws, { t: 'res', id: m.id, ok: true, val: codes[k] || null });
