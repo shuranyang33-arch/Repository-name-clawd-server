@@ -62,7 +62,80 @@ const manifestFor = h => {
   h = cleanQ(h);
   return JSON.stringify({ id: '/m', name: 'Clawd 小螃蟹', short_name: 'Clawd', start_url: '/m' + (h ? '?' + h : ''), scope: '/', display: 'standalone', background_color: '#fbf3ec', theme_color: '#d97757', icons: [{ src: '/icon.png', sizes: '256x256', type: 'image/png', purpose: 'any' }] });
 };
-const SW = "self.addEventListener('install',e=>self.skipWaiting());self.addEventListener('activate',e=>e.waitUntil(self.clients.claim()));self.addEventListener('fetch',()=>{});";
+const SW = "self.addEventListener('install',e=>self.skipWaiting());self.addEventListener('activate',e=>e.waitUntil(self.clients.claim()));self.addEventListener('fetch',()=>{});" +
+  "self.addEventListener('push',e=>{let d={};try{d=e.data?e.data.json():{}}catch(x){d={body:e.data&&e.data.text()}}" +
+  "e.waitUntil(self.registration.showNotification(d.title||'Clawd 🦀',{body:d.body||'',icon:'/icon.png',badge:'/icon.png',tag:d.tag||undefined,data:{u:d.u||''}}))});" +
+  "self.addEventListener('notificationclick',e=>{e.notification.close();e.waitUntil(self.clients.matchAll({type:'window',includeUncontrolled:true}).then(l=>{for(const c of l){if(c.url.includes('/m'))return c.focus()}return self.clients.openWindow('/m')}))});";
+
+// ---------- 手机推送（Web Push，不用公众号）----------
+// 手机主屏幕 App 点「打开提醒」后，把订阅交给服务器，服务器加密成一串「推送地址」(token)。
+// token 由电脑上的小螃蟹保存，并放进在线状态里让好友也存一份；谁要提醒你，就带上它请服务器代发。
+// 服务器本身不用存任何东西（Render 免费版重启会清空），密钥由 ADMIN_KEY / AI_KEY 推出来，重启后不变。
+const PUSH_SECRET = (() => {
+  const s = process.env.PUSH_SECRET || process.env.ADMIN_KEY || process.env.AI_KEY;
+  if (s) return Buffer.from(s);
+  const f = path.join(DATA_DIR, 'push-secret');
+  try { return fs.readFileSync(f); } catch {}
+  const r = crypto.randomBytes(32); try { fs.writeFileSync(f, r); } catch {} return r;
+})();
+const b64u = b => Buffer.from(b).toString('base64url');
+const hk = (info, n) => Buffer.from(crypto.hkdfSync('sha256', PUSH_SECRET, Buffer.from('clawd'), Buffer.from(info), n));
+const VAPID = (() => {
+  const d = hk('vapid-p256', 32);
+  const ecdh = crypto.createECDH('prime256v1'); ecdh.setPrivateKey(d);
+  const pub = ecdh.getPublicKey(); // 65 字节：04 || x || y
+  const key = crypto.createPrivateKey({ format: 'jwk', key: { kty: 'EC', crv: 'P-256', d: b64u(d), x: b64u(pub.subarray(1, 33)), y: b64u(pub.subarray(33)) } });
+  return { pub, pubB64: b64u(pub), key };
+})();
+const TOK_KEY = hk('push-token', 32);
+const PUSH_HOSTS = /(^|\.)(push\.apple\.com|fcm\.googleapis\.com|android\.googleapis\.com|push\.services\.mozilla\.com|notify\.windows\.com)$/;
+function makeTok(by, sub) {
+  const iv = crypto.randomBytes(12); const c = crypto.createCipheriv('aes-256-gcm', TOK_KEY, iv);
+  const ct = Buffer.concat([c.update(JSON.stringify({ b: by, e: sub.endpoint, p: sub.keys.p256dh, a: sub.keys.auth })), c.final()]);
+  return b64u(Buffer.concat([iv, ct, c.getAuthTag()]));
+}
+function readTok(tok) {
+  try {
+    const raw = Buffer.from(String(tok), 'base64url'); if (raw.length < 40 || raw.length > 1200) return null;
+    const d = crypto.createDecipheriv('aes-256-gcm', TOK_KEY, raw.subarray(0, 12)); d.setAuthTag(raw.subarray(raw.length - 16));
+    const o = JSON.parse(Buffer.concat([d.update(raw.subarray(12, raw.length - 16)), d.final()]).toString('utf8'));
+    return o && typeof o.b === 'string' && typeof o.e === 'string' ? o : null;
+  } catch { return null; }
+}
+function okSub(s) {
+  try { const u = new URL(s.endpoint); return u.protocol === 'https:' && PUSH_HOSTS.test(u.hostname) && typeof s.keys?.p256dh === 'string' && typeof s.keys?.auth === 'string' && s.endpoint.length < 1000; } catch { return false; }
+}
+const vapidJwt = new Map(); // aud -> [jwt, 过期时间]
+function vapidAuth(endpoint) {
+  const aud = new URL(endpoint).origin; const c = vapidJwt.get(aud);
+  if (c && c[1] > Date.now() + 3600e3) return c[0];
+  const exp = Math.floor(Date.now() / 1000) + 12 * 3600;
+  const sub = process.env.RENDER_EXTERNAL_URL || 'https://repository-name-clawd-server.onrender.com';
+  const unsigned = b64u(JSON.stringify({ typ: 'JWT', alg: 'ES256' })) + '.' + b64u(JSON.stringify({ aud, exp, sub }));
+  const sig = crypto.sign('sha256', Buffer.from(unsigned), { key: VAPID.key, dsaEncoding: 'ieee-p1363' });
+  const jwt = unsigned + '.' + b64u(sig); vapidJwt.set(aud, [jwt, exp * 1000]); return jwt;
+}
+// RFC 8291（aes128gcm）加密推送内容
+function encryptPush(o, payload) {
+  const ua = Buffer.from(o.p, 'base64url'), auth = Buffer.from(o.a, 'base64url');
+  const eph = crypto.createECDH('prime256v1'); eph.generateKeys(); const as = eph.getPublicKey();
+  const shared = eph.computeSecret(ua);
+  const ikm = Buffer.from(crypto.hkdfSync('sha256', shared, auth, Buffer.concat([Buffer.from('WebPush: info\0'), ua, as]), 32));
+  const salt = crypto.randomBytes(16);
+  const cek = Buffer.from(crypto.hkdfSync('sha256', ikm, salt, Buffer.from('Content-Encoding: aes128gcm\0'), 16));
+  const nonce = Buffer.from(crypto.hkdfSync('sha256', ikm, salt, Buffer.from('Content-Encoding: nonce\0'), 12));
+  const c = crypto.createCipheriv('aes-128-gcm', cek, nonce);
+  const ct = Buffer.concat([c.update(Buffer.concat([Buffer.from(payload), Buffer.from([2])])), c.final(), c.getAuthTag()]);
+  const rs = Buffer.alloc(4); rs.writeUInt32BE(4096);
+  return Buffer.concat([salt, rs, Buffer.from([as.length]), as, ct]);
+}
+async function webPush(o, msg) {
+  const body = encryptPush(o, JSON.stringify(msg).slice(0, 3000));
+  const r = await fetch(o.e, { method: 'POST', body, headers: { 'content-encoding': 'aes128gcm', 'content-type': 'application/octet-stream', ttl: '86400', urgency: 'high', authorization: 'vapid t=' + vapidAuth(o.e) + ', k=' + VAPID.pubB64 } });
+  return r.status;
+}
+const pushRate = new Map(); // 发送人 -> [次数, 开始时间]：每人每小时最多 60 条
+const PUSH_MINE = new Map(); // by -> 最新 token（只在内存，重启就没了，靠电脑和好友带回来）
 // ---------- 上帝视角（后台）：在 Render 的 Environment 里设 ADMIN_KEY 才能用 ----------
 // 只管漂流瓶这类公开内容；私信（小纸条、敲门）服务器不存，后台也看不到。
 const ADMIN_KEY = process.env.ADMIN_KEY || '';
@@ -106,6 +179,7 @@ const server = http.createServer((req, res) => {
   }
   if (p === '/manifest.webmanifest') { let h = ''; try { h = new URL(req.url, 'http://x').searchParams.get('h') || ''; } catch {} return out('application/manifest+json', manifestFor(h), 'no-store'); }
   if (p === '/sw.js') return out('text/javascript', SW);
+  if (p === '/push/key') return out('text/plain', VAPID.pubB64, 'max-age=3600');
   if (p === '/icon.png') { const b = fileOr('icon.png'); if (b) return out('image/png', b, 'max-age=86400'); }
   if (p === '/admin') { const b = fileOr('admin.html'); if (b) return out('text/html; charset=utf-8', b); }
   if (p === '/admin/api' && req.method === 'POST') return adminApi(req, res);
@@ -198,6 +272,27 @@ wss.on('connection', (ws, req) => {
       const k = String(m.k || ''), u = String(m.u || ''); const key = seaKey(k, u); const v = SEA.get(key);
       if (v && v.by === by) SEA.delete(key);
       send(ws, { t: 'res', id: m.id, ok: true });
+    } else if (m.t === 'pushReg') {
+      // 手机登记推送：返回加密后的推送地址，同时记在内存里方便电脑来取
+      const s = m.sub; if (!c.mob || !s || !okSub(s)) return send(ws, { t: 'res', id: m.id, ok: false, err: 'bad' });
+      const tok = makeTok(by, s); PUSH_MINE.set(by, tok);
+      send(ws, { t: 'res', id: m.id, ok: true, tok });
+    } else if (m.t === 'pushMine') {
+      // 电脑来取自己手机的推送地址
+      send(ws, { t: 'res', id: m.id, ok: true, tok: PUSH_MINE.get(by) || null });
+    } else if (m.t === 'pushTo') {
+      // 请服务器给某人的手机推一条：to 是对方 ID，tok 是对方的推送地址
+      const to = String(m.to || ''), o = readTok(m.tok || PUSH_MINE.get(to));
+      if (!o || o.b !== to) return send(ws, { t: 'res', id: m.id, ok: false, err: 'notok' });
+      if (m.ifAway) { for (const x of rooms.get(room) || []) if (x.by === to && !x.mob && !(x.presence && x.presence.zz)) return send(ws, { t: 'res', id: m.id, ok: true, skip: 'here' }); }
+      const now2 = Date.now(); const r0 = pushRate.get(by); const r = r0 && now2 - r0[1] < 3600e3 ? r0 : [0, now2]; r[0]++; pushRate.set(by, r);
+      if (r[0] > 60) return send(ws, { t: 'res', id: m.id, ok: false, err: 'limit' });
+      const clip = (v, n) => String(v || '').replace(/[\u0000-\u0008\u000b-\u001f]/g, '').slice(0, n);
+      const msg = { title: clip(m.title, 60) || 'Clawd 🦀', body: clip(m.body, 300), tag: clip(m.tag, 40) || undefined };
+      webPush(o, msg).then(st => {
+        if (st === 404 || st === 410) { if (PUSH_MINE.get(to) === m.tok) PUSH_MINE.delete(to); return send(ws, { t: 'res', id: m.id, ok: false, err: 'gone' }); }
+        send(ws, st >= 200 && st < 300 ? { t: 'res', id: m.id, ok: true } : { t: 'res', id: m.id, ok: false, err: 'push', st });
+      }).catch(e => { console.log('推送出错：', e.message); send(ws, { t: 'res', id: m.id, ok: false, err: 'push' }); });
     } else if (m.t === 'codeGet') {
       const k = String(m.code || '').toUpperCase();
       send(ws, { t: 'res', id: m.id, ok: true, val: codes[k] || null });

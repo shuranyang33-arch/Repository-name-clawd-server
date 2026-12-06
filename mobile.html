@@ -79,7 +79,7 @@ h4{margin:16px 4px 4px;font-size:13px;color:var(--mute);font-weight:500}
   <h2>还没连上你的小螃蟹</h2>
   <ol>
     <li>在电脑上右键小螃蟹</li>
-    <li>点 <b>好友 → 在手机上打开 📱</b></li>
+    <li>点 <b>手机 📱 → 在手机上打开（扫码）</b></li>
     <li>用手机扫出来的二维码（或者打开复制的链接）</li>
   </ol>
   <p class="home">连好以后，点浏览器的「分享 → 添加到主屏幕」，就像一个 App 一样了。</p>
@@ -95,7 +95,7 @@ h4{margin:16px 4px 4px;font-size:13px;color:var(--mute);font-weight:500}
   <button data-t="nt">小纸条</button>
 </nav>
 <main>
-  <section id="s-fr" class="on"><div class="card home" id="homeCard"></div><div id="frList"></div></section>
+  <section id="s-fr" class="on"><div class="card home" id="homeCard"></div><div class="card home" id="pushCard" hidden></div><div id="frList"></div></section>
   <section id="s-gc"><div id="log"></div></section>
   <section id="s-nt"><div id="notes"></div></section>
 </main>
@@ -163,14 +163,17 @@ function connect(){setConn(okConn?'重新连接中…':'连接中…');clearTime
   ws.onclose=()=>{okConn=false;peers.clear();setConn('断开了，等会儿再连');render();retry()}}
 function retry(){setTimeout(()=>{if(!document.hidden||!okConn)connect()},backoff);backoff=Math.min(30000,backoff*1.6)}
 function send(o){if(ws?.readyState===1){ws.send(JSON.stringify(o));return true}return false}
+const pending={};let reqN=0;
+function req(o,ms=10000){return new Promise((res,rej)=>{const id=++reqN;o.id=id;if(!send(o))return rej(new Error('offline'));pending[id]=res;setTimeout(()=>{if(pending[id]){delete pending[id];rej(new Error('timeout'))}},ms)})}
 const emit=(topic,data)=>send({t:'emit',topic,data});
 function presence(){send({t:'presence',data:{mob:1,vis:false,nick:ME.n,pn:ME.p,col:ME.c,gc:false,st:'在手机上'}})}
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&(!ws||ws.readyState>1))connect()});
 
 function onMsg(m){
-  if(m.t==='welcome'){okConn=true;myPeer=m.peer;peers.clear();(m.peers||[]).forEach(p=>peers.set(p.peer,p));setConn('在线',1);presence();askSync();render()}
+  if(m.t==='res'){const f=pending[m.id];if(f){delete pending[m.id];f(m)}return}
+  if(m.t==='welcome'){okConn=true;myPeer=m.peer;peers.clear();(m.peers||[]).forEach(p=>peers.set(p.peer,p));setConn('在线',1);presence();askSync();render();pushRefresh()}
   else if(m.t==='peers'){(m.joined||[]).forEach(p=>peers.set(p.peer,p));(m.updated||[]).forEach(p=>peers.set(p.peer,p));(m.left||[]).forEach(id=>peers.delete(id));
-    if((m.joined||[]).some(p=>p.by===ME.u&&!p.presence?.mob))setTimeout(askSync,1500);
+    if((m.joined||[]).some(p=>p.by===ME.u&&!p.presence?.mob))setTimeout(()=>{askSync();giveTok()},1500);
     (m.joined||[]).forEach(p=>{if(p.by!==ME.u&&!p.presence?.mob&&isFriend(p.by)&&Date.now()-(onl[p.by]||0)>3600000){onl[p.by]=Date.now();setTimeout(()=>{const q=peers.get(p.peer);if(q)toast(nm(q)+' 上线啦 👋')},1500)}});
     render()}
   else if(m.t==='msg')onTopic(m)}
@@ -192,7 +195,7 @@ let glog=ls.get('glog',[]);if(!Array.isArray(glog))glog=[];let notes=ls.get('not
 const knocked={};
 function onTopic(m){const d=m.data||{};const from=peers.get(m.peer)||{peer:m.peer,by:m.by,presence:{}};
   if(m.topic==='poke'){if(!mine(d.to))return;
-    if(d.fr==='flist'&&m.by===ME.u&&Array.isArray(d.l)){ls.set('fl',d.l.filter(x=>Array.isArray(x)&&typeof x[0]==='string').slice(0,200).map(x=>[x[0].slice(0,40),clean(x[1]),clean(x[2])]));if(d.g!=null){ME.g=clean(d.g,32);ME.gn=clean(d.gn)||'大厅';ls.set('me',ME)}render();return}
+    if(d.fr==='flist'&&m.by===ME.u&&Array.isArray(d.l)){ls.set('fl',d.l.filter(x=>Array.isArray(x)&&typeof x[0]==='string').slice(0,200).map(x=>[x[0].slice(0,40),clean(x[1]),clean(x[2]),typeof x[3]==='string'&&x[3].length<1200?x[3]:'']));if(d.g!=null){ME.g=clean(d.g,32);ME.gn=clean(d.gn)||'大厅';ls.set('me',ME)}render();return}
     if(d.to!==myPeer)return;
     if(d.fr==='come'&&knocked[m.by]){delete knocked[m.by];toast(nm(from)+' 欢迎你的螃蟹去 TA 家玩 🏠\n（电脑上的小螃蟹会过去）',3500)}
     else if(d.fr==='nope'&&knocked[m.by]){delete knocked[m.by];toast(nm(from)+' 现在不太方便…')}
@@ -227,7 +230,41 @@ function renderFr(){const box=$('frList');box.innerHTML='';const fl=FL();
     const nb=el('button',null,'✉️ 小纸条');nb.onclick=()=>noteTo(p);a.appendChild(nb);
     if(!h.some(x=>x[2]===ME.u)){const kb=el('button',null,knocked[p.by]?'等 TA 回应…':'🚪 敲门');kb.disabled=!!knocked[p.by];kb.onclick=()=>knock(p);a.appendChild(kb)}
     t.appendChild(a);card.append(cv,t);box.appendChild(card)});
-  if(off.length){box.appendChild(el('h4',null,'不在线 · '+off.length));off.forEach(({f,mob})=>{const card=el('div','card fr off');const cv=el('canvas');cv.width=14;cv.height=11;crab(cv,'#b9a89d',true);const t=el('div','t');t.append(el('div','n',(f[1]||'朋友')+' 和 '+(f[2]||'Clawd')),el('div','sub',mob?'📱 在手机上':'离线'));card.append(cv,t);box.appendChild(card)})}}
+  if(off.length){box.appendChild(el('h4',null,'不在线 · '+off.length));off.forEach(({f,mob})=>{const card=el('div','card fr off');const cv=el('canvas');cv.width=14;cv.height=11;crab(cv,'#b9a89d',true);const t=el('div','t');t.append(el('div','n',(f[1]||'朋友')+' 和 '+(f[2]||'Clawd')),el('div','sub',mob?'📱 在手机上':'离线'));
+    if(f[3]){card.style.opacity='.8';const a=el('div','acts'),nb=el('button',null,'✉️ 推到 TA 手机');nb.onclick=()=>noteOff(f);a.appendChild(nb);t.appendChild(a)}card.append(cv,t);box.appendChild(card)})}}
+/* 给不在线的好友递纸条：推到 TA 手机上 */
+function noteOff(f){$('dT').textContent='给 '+(f[1]||'朋友')+' 的小纸条（推到 TA 手机）';$('dI').value='';$('dlg').classList.add('on');setTimeout(()=>$('dI').focus(),50);
+  dlgFn=()=>{const t=$('dI').value.trim();if(!t)return;req({t:'pushTo',to:f[0],tok:f[3],title:'✉️ '+ME.n+' 的小纸条',body:t.slice(0,200),tag:'note'}).then(r=>{
+    if(!r.ok){toast(r.err==='gone'||r.err==='notok'?'TA 的手机提醒过期了，送不到':'没送出去，等会儿再试');return}
+    notes.unshift({to:1,n:f[1]||'朋友',t:t.slice(0,200),at:Date.now()});notes=notes.slice(0,100);ls.set('notes',notes);toast('纸条推到 TA 手机上啦 ✉️');renderNotes()}).catch(()=>toast('没连上，等会儿再试'))}}
+
+/* ---------- 手机提醒（Web Push）：只有「添加到主屏幕」后从图标打开才能用 ---------- */
+const standalone=navigator.standalone===true||matchMedia('(display-mode: standalone)').matches;
+const canPush='serviceWorker' in navigator&&'PushManager' in window&&'Notification' in window;
+const u8=b=>{const s=atob(b.replace(/-/g,'+').replace(/_/g,'/'));return Uint8Array.from(s,c=>c.charCodeAt(0))};
+const b64=buf=>btoa(String.fromCharCode(...new Uint8Array(buf))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
+let pushBusy=false;
+function renderPush(){const c=$('pushCard');c.innerHTML='';c.hidden=false;
+  if(!canPush){c.append('🔔 想让手机收到提醒：',el('br'),standalone?'这台手机的系统太旧了，要 iOS 16.4 以上':'先点 Safari 的「分享 → 添加到主屏幕」，再从主屏幕的图标打开这里');return}
+  const tok=ls.get('ptok','');
+  if(Notification.permission==='granted'&&tok){c.append(el('b',null,'🔔 手机提醒开着'),el('br'),'有人 @ 你、敲门、递纸条，电脑关着也会推到这里');const a=el('div','acts'),t=el('button',null,'发条测试');t.onclick=testPush;a.appendChild(t);c.appendChild(a);return}
+  if(Notification.permission==='denied'){c.append('🔕 通知被关掉了。去 iPhone「设置 → 通知 → Clawd」里打开，再回来点一下');const a=el('div','acts'),b=el('button',null,'再试一次');b.onclick=()=>enablePush(true);a.appendChild(b);c.appendChild(a);return}
+  c.append('🔔 打开提醒后，有人 @ 你、敲门、递纸条，电脑关着也能推到手机');const a=el('div','acts'),b=el('button','btn pri',pushBusy?'正在打开…':'打开提醒');b.disabled=pushBusy;b.onclick=()=>enablePush(true);a.appendChild(b);c.appendChild(a)}
+async function enablePush(ask){if(!canPush||pushBusy)return;pushBusy=true;renderPush();
+  try{
+    if(Notification.permission!=='granted'){if(!ask)return;const p=await Notification.requestPermission();if(p!=='granted'){toast('没打开通知');return}}
+    const reg=await navigator.serviceWorker.register('/sw.js');await navigator.serviceWorker.ready;
+    const key=(await (await fetch('/push/key',{cache:'no-store'})).text()).trim();
+    let sub=await reg.pushManager.getSubscription();
+    if(sub&&sub.options?.applicationServerKey&&b64(sub.options.applicationServerKey)!==key){await sub.unsubscribe().catch(()=>{});sub=null}
+    if(!sub)sub=await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:u8(key)});
+    const r=await req({t:'pushReg',sub:sub.toJSON()});if(!r.ok)throw new Error(r.err||'reg');
+    ls.set('ptok',r.tok);giveTok();if(ask)toast('提醒打开啦 🔔')
+  }catch(e){if(ask)toast('没打开成功：'+String(e?.message||e).slice(0,60))}
+  finally{pushBusy=false;renderPush()}}
+function pushRefresh(){if(canPush&&Notification.permission==='granted')enablePush(false);else renderPush()}
+function giveTok(){const t=ls.get('ptok','');const d=deskPeer();if(t&&d)emit('poke',{to:d.peer,fr:'ptok',tok:t})}
+async function testPush(){const t=ls.get('ptok','');if(!t)return;toast('发了，锁屏看看 📱');try{const r=await req({t:'pushTo',to:ME.u,tok:t,title:'Clawd 🦀',body:'测试成功！以后有朋友找你，我会在这里喊你',tag:'test'});if(!r.ok)toast(r.err==='gone'?'提醒过期了，再点一次「打开提醒」':'没发出去：'+r.err)}catch(e){toast('没连上，等会儿再试')}}
 function knock(p){if(!deskPeer()){toast('电脑上的小螃蟹不在线，没法出门哦');return}if(emit('poke',{to:p.peer,fr:'knock'})){knocked[p.by]=1;toast('敲门啦，等 TA 回应 🚪');setTimeout(()=>{if(knocked[p.by]){delete knocked[p.by];renderFr()}},65000);renderFr()}else toast('没连上，等会儿再试')}
 
 /* 小纸条 */
