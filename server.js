@@ -12,6 +12,25 @@ const DATA_DIR = process.env.DATA_DIR || path.join(__dirname, 'data');
 const PERSIST = !!process.env.DATA_DIR;
 const TOPICS = new Set(['gchat', 'note', 'poke', 'rps']);
 const MAX_CODES = 20000;
+// AI 聊天（可选）：在 Render 的 Environment 里填 AI_KEY 就会打开
+// 默认用智谱的免费模型 glm-4-flash；换别家（OpenAI 兼容接口）就改 AI_URL 和 AI_MODEL
+const AI_KEY = process.env.AI_KEY || '';
+const AI_URL = process.env.AI_URL || 'https://open.bigmodel.cn/api/paas/v4/chat/completions';
+const AI_MODEL = process.env.AI_MODEL || 'glm-4-flash';
+const AI_DAILY = +process.env.AI_DAILY || 150; // 每个人每天最多问几句
+const aiUse = new Map(); let aiDay = new Date().toDateString();
+async function askAI(msgs) {
+  const ctl = new AbortController(); const tm = setTimeout(() => ctl.abort(), 45000);
+  try {
+    const r = await fetch(AI_URL, { method: 'POST', signal: ctl.signal, headers: { 'content-type': 'application/json', authorization: 'Bearer ' + AI_KEY },
+      body: JSON.stringify({ model: AI_MODEL, messages: msgs, max_tokens: 600, temperature: 0.9 }) });
+    const j = await r.json().catch(() => ({}));
+    if (!r.ok) throw new Error((j.error && (j.error.message || j.error.code)) || ('HTTP ' + r.status));
+    const t = j.choices && j.choices[0] && j.choices[0].message && j.choices[0].message.content;
+    if (!t) throw new Error('AI 没回话');
+    return String(t);
+  } finally { clearTimeout(tm); }
+}
 
 fs.mkdirSync(DATA_DIR, { recursive: true });
 const CODES_FILE = path.join(DATA_DIR, 'codes.json');
@@ -29,7 +48,7 @@ function saveCodes() {
 
 const server = http.createServer((req, res) => {
   res.writeHead(200, { 'content-type': 'text/plain; charset=utf-8', 'access-control-allow-origin': '*' });
-  res.end('Clawd 服务器在线 🦀  在线人数：' + wss.clients.size);
+  res.end('Clawd 服务器在线 🦀  在线人数：' + wss.clients.size + (AI_KEY ? '  ·  AI 已打开' : ''));
 });
 const wss = new WebSocketServer({ server, maxPayload: 300 * 1024 });
 
@@ -49,7 +68,7 @@ wss.on('connection', (ws, req) => {
   const c = { ws, room, by, peer: crypto.randomBytes(6).toString('hex'), presence: {}, alive: true, bucket: 40, last: Date.now() };
   if (!rooms.has(room)) rooms.set(room, new Set());
   rooms.get(room).add(c);
-  send(ws, { t: 'welcome', persist: PERSIST, peer: c.peer, peers: [...rooms.get(room)].map(info) });
+  send(ws, { t: 'welcome', persist: PERSIST, ai: !!AI_KEY, peer: c.peer, peers: [...rooms.get(room)].map(info) });
   toRoom(room, { t: 'peers', joined: [info(c)] }, c);
 
   ws.on('pong', () => { c.alive = true; });
@@ -67,6 +86,18 @@ wss.on('connection', (ws, req) => {
     } else if (m.t === 'emit') {
       if (!TOPICS.has(m.topic) || JSON.stringify(m.data || null).length > 64000) return;
       toRoom(room, { t: 'msg', topic: m.topic, data: m.data, peer: c.peer, by: c.by });
+    } else if (m.t === 'ai') {
+      if (!AI_KEY) return send(ws, { t: 'res', id: m.id, ok: false, err: 'noai' });
+      if (c.aiBusy) return send(ws, { t: 'res', id: m.id, ok: false, err: 'busy' });
+      const today = new Date().toDateString(); if (today !== aiDay) { aiDay = today; aiUse.clear(); }
+      const used = aiUse.get(by) || 0; if (used >= AI_DAILY) return send(ws, { t: 'res', id: m.id, ok: false, err: 'limit' });
+      let msgs = typeof m.msgs === 'string' ? [{ role: 'user', content: m.msgs }] : Array.isArray(m.msgs) ? m.msgs : null;
+      if (!msgs || !msgs.length) return send(ws, { t: 'res', id: m.id, ok: false, err: 'bad' });
+      msgs = msgs.slice(-20).map(x => ({ role: x && x.role === 'assistant' ? 'assistant' : 'user', content: String((x && x.content) || '').slice(0, 6000) }));
+      aiUse.set(by, used + 1); c.aiBusy = true;
+      askAI(msgs).then(text => send(ws, { t: 'res', id: m.id, ok: true, text }))
+        .catch(e => { console.log('AI 出错：', e.message); send(ws, { t: 'res', id: m.id, ok: false, err: 'ai', msg: String(e.message || e).slice(0, 200) }); })
+        .finally(() => { c.aiBusy = false; });
     } else if (m.t === 'codeGet') {
       const k = String(m.code || '').toUpperCase();
       send(ws, { t: 'res', id: m.id, ok: true, val: codes[k] || null });
