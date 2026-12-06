@@ -5,11 +5,11 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#d97757">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-title" content="Clawd">
+<meta name="apple-mobile-web-app-title" content="小钳">
 <link rel="manifest" href="/manifest.webmanifest">
 <link rel="apple-touch-icon" href="/icon.png">
 <link rel="icon" href="/icon.png">
-<title>Clawd 小螃蟹</title>
+<title>小钳 小螃蟹</title>
 <style>
 :root{--bg:#fbf3ec;--card:#fff;--ink:#3b2a22;--mute:#9a8579;--acc:#d97757;--acc2:#f3d9cc;--line:#eedfd4}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
@@ -119,7 +119,7 @@ const okCol=c=>typeof c==='string'&&/^#[0-9a-f]{6}$/i.test(c)?c:'#d97757';
    iOS 的主屏幕 App 和 Safari 存储是分开的，所以配对信息要一直留在网址里：
    服务器会把它写进 manifest 的 start_url，「添加到主屏幕」后从图标打开也带着它。 */
 {const h=new URLSearchParams(location.search.slice(1)||location.hash.slice(1));const u=(h.get('u')||'').replace(/[^a-z0-9]/gi,'');
-  if(u.length>=8)ls.set('me',{u,n:clean(h.get('n'))||'我',p:clean(h.get('p'))||'Clawd',c:okCol(h.get('c')),g:clean(h.get('g'),32),gn:clean(h.get('gn'))||'大厅'})}
+  if(u.length>=8)ls.set('me',{u,n:clean(h.get('n'))||'我',p:clean(h.get('p'))||'小钳',c:okCol(h.get('c')),g:clean(h.get('g'),32),gn:clean(h.get('gn'))||'大厅'})}
 const ME=ls.get('me',null);
 if(ME){const hs=new URLSearchParams({u:ME.u,n:ME.n,p:ME.p,c:ME.c,g:ME.g||'',gn:ME.gn||''}).toString();
   if(location.search.slice(1)!==hs){history.replaceState(null,'','/m?'+hs);location.replace('/m?'+hs)}
@@ -183,7 +183,7 @@ const onl={};
 const mine=id=>{const p=peers.get(id);return !!p&&p.by===ME.u};
 function deskPeer(){let best=null;for(const p of peers.values())if(p.by===ME.u&&!p.presence?.mob)best=p;return best}
 function nm(p){return clean(p?.presence?.nick)||FL().find(f=>f[0]===p?.by)?.[1]||'朋友'}
-function pn(p){return clean(p?.presence?.pn)||FL().find(f=>f[0]===p?.by)?.[2]||'Clawd'}
+function pn(p){return clean(p?.presence?.pn)||FL().find(f=>f[0]===p?.by)?.[2]||'小钳'}
 const FL=()=>{const l=ls.get('fl',[]);return Array.isArray(l)?l.filter(x=>Array.isArray(x)&&typeof x[0]==='string'):[]};
 const isFriend=by=>FL().some(f=>f[0]===by);
 function friendPeer(by){let best=null;for(const p of peers.values())if(p.by===by&&!p.presence?.mob)best=p;return best}
@@ -230,7 +230,7 @@ function renderFr(){const box=$('frList');box.innerHTML='';const fl=FL();
     const nb=el('button',null,'✉️ 小纸条');nb.onclick=()=>noteTo(p);a.appendChild(nb);
     if(!h.some(x=>x[2]===ME.u)){const kb=el('button',null,knocked[p.by]?'等 TA 回应…':'🚪 敲门');kb.disabled=!!knocked[p.by];kb.onclick=()=>knock(p);a.appendChild(kb)}
     t.appendChild(a);card.append(cv,t);box.appendChild(card)});
-  if(off.length){box.appendChild(el('h4',null,'不在线 · '+off.length));off.forEach(({f,mob})=>{const card=el('div','card fr off');const cv=el('canvas');cv.width=14;cv.height=11;crab(cv,'#b9a89d',true);const t=el('div','t');t.append(el('div','n',(f[1]||'朋友')+' 和 '+(f[2]||'Clawd')),el('div','sub',mob?'📱 在手机上':'离线'));
+  if(off.length){box.appendChild(el('h4',null,'不在线 · '+off.length));off.forEach(({f,mob})=>{const card=el('div','card fr off');const cv=el('canvas');cv.width=14;cv.height=11;crab(cv,'#b9a89d',true);const t=el('div','t');t.append(el('div','n',(f[1]||'朋友')+' 和 '+(f[2]||'小钳')),el('div','sub',mob?'📱 在手机上':'离线'));
     if(f[3]){card.style.opacity='.8';const a=el('div','acts'),nb=el('button',null,'✉️ 推到 TA 手机');nb.onclick=()=>noteOff(f);a.appendChild(nb);t.appendChild(a)}card.append(cv,t);box.appendChild(card)})}}
 /* 给不在线的好友递纸条：推到 TA 手机上 */
 function noteOff(f){$('dT').textContent='给 '+(f[1]||'朋友')+' 的小纸条（推到 TA 手机）';$('dI').value='';$('dlg').classList.add('on');setTimeout(()=>$('dI').focus(),50);
@@ -248,7 +248,7 @@ function renderPush(){const c=$('pushCard');c.innerHTML='';c.hidden=false;
   if(!canPush){c.append('🔔 想让手机收到提醒：',el('br'),standalone?'这台手机的系统太旧了，要 iOS 16.4 以上':'先点 Safari 的「分享 → 添加到主屏幕」，再从主屏幕的图标打开这里');return}
   const tok=ls.get('ptok','');
   if(Notification.permission==='granted'&&tok){c.append(el('b',null,'🔔 手机提醒开着'),el('br'),'有人 @ 你、敲门、递纸条，电脑关着也会推到这里');const a=el('div','acts'),t=el('button',null,'发条测试');t.onclick=testPush;a.appendChild(t);c.appendChild(a);return}
-  if(Notification.permission==='denied'){c.append('🔕 通知被关掉了。去 iPhone「设置 → 通知 → Clawd」里打开，再回来点一下');const a=el('div','acts'),b=el('button',null,'再试一次');b.onclick=()=>enablePush(true);a.appendChild(b);c.appendChild(a);return}
+  if(Notification.permission==='denied'){c.append('🔕 通知被关掉了。去 iPhone「设置 → 通知 → 小钳」里打开，再回来点一下');const a=el('div','acts'),b=el('button',null,'再试一次');b.onclick=()=>enablePush(true);a.appendChild(b);c.appendChild(a);return}
   c.append('🔔 打开提醒后，有人 @ 你、敲门、递纸条，电脑关着也能推到手机');const a=el('div','acts'),b=el('button','btn pri',pushBusy?'正在打开…':'打开提醒');b.disabled=pushBusy;b.onclick=()=>enablePush(true);a.appendChild(b);c.appendChild(a)}
 async function enablePush(ask){if(!canPush||pushBusy)return;pushBusy=true;renderPush();
   try{
@@ -264,7 +264,7 @@ async function enablePush(ask){if(!canPush||pushBusy)return;pushBusy=true;render
   finally{pushBusy=false;renderPush()}}
 function pushRefresh(){if(canPush&&Notification.permission==='granted')enablePush(false);else renderPush()}
 function giveTok(){const t=ls.get('ptok','');const d=deskPeer();if(t&&d)emit('poke',{to:d.peer,fr:'ptok',tok:t})}
-async function testPush(){const t=ls.get('ptok','');if(!t)return;toast('发了，锁屏看看 📱');try{const r=await req({t:'pushTo',to:ME.u,tok:t,title:'Clawd 🦀',body:'测试成功！以后有朋友找你，我会在这里喊你',tag:'test'});if(!r.ok)toast(r.err==='gone'?'提醒过期了，再点一次「打开提醒」':'没发出去：'+r.err)}catch(e){toast('没连上，等会儿再试')}}
+async function testPush(){const t=ls.get('ptok','');if(!t)return;toast('发了，锁屏看看 📱');try{const r=await req({t:'pushTo',to:ME.u,tok:t,title:'小钳 🦀',body:'测试成功！以后有朋友找你，我会在这里喊你',tag:'test'});if(!r.ok)toast(r.err==='gone'?'提醒过期了，再点一次「打开提醒」':'没发出去：'+r.err)}catch(e){toast('没连上，等会儿再试')}}
 function knock(p){if(!deskPeer()){toast('电脑上的小螃蟹不在线，没法出门哦');return}if(emit('poke',{to:p.peer,fr:'knock'})){knocked[p.by]=1;toast('敲门啦，等 TA 回应 🚪');setTimeout(()=>{if(knocked[p.by]){delete knocked[p.by];renderFr()}},65000);renderFr()}else toast('没连上，等会儿再试')}
 
 /* 小纸条 */

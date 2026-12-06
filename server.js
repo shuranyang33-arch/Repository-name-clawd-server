@@ -1,4 +1,4 @@
-// Clawd 联机服务器：转发串门、戳一戳、群聊、猜拳，并保存兑换码。
+// 小钳 联机服务器：转发串门、戳一戳、群聊、猜拳，并保存兑换码。
 // 运行：npm install && npm start    （端口用环境变量 PORT，默认 8787）
 const http = require('http');
 const fs = require('fs');
@@ -110,11 +110,11 @@ function saveCodes() {
 const cleanQ = h => { h = String(h || '').slice(0, 800); return /^[A-Za-z0-9%._~=&+-]*$/.test(h) && /(^|&)u=[A-Za-z0-9]{8,}/.test(h) ? h : ''; };
 const manifestFor = h => {
   h = cleanQ(h);
-  return JSON.stringify({ id: '/m', name: 'Clawd 小螃蟹', short_name: 'Clawd', start_url: '/m' + (h ? '?' + h : ''), scope: '/', display: 'standalone', background_color: '#fbf3ec', theme_color: '#d97757', icons: [{ src: '/icon.png', sizes: '256x256', type: 'image/png', purpose: 'any' }] });
+  return JSON.stringify({ id: '/m', name: '小钳 小螃蟹', short_name: '小钳', start_url: '/m' + (h ? '?' + h : ''), scope: '/', display: 'standalone', background_color: '#fbf3ec', theme_color: '#d97757', icons: [{ src: '/icon.png', sizes: '256x256', type: 'image/png', purpose: 'any' }] });
 };
 const SW = "self.addEventListener('install',e=>self.skipWaiting());self.addEventListener('activate',e=>e.waitUntil(self.clients.claim()));self.addEventListener('fetch',()=>{});" +
   "self.addEventListener('push',e=>{let d={};try{d=e.data?e.data.json():{}}catch(x){d={body:e.data&&e.data.text()}}" +
-  "e.waitUntil(self.registration.showNotification(d.title||'Clawd 🦀',{body:d.body||'',icon:'/icon.png',badge:'/icon.png',tag:d.tag||undefined,data:{u:d.u||''}}))});" +
+  "e.waitUntil(self.registration.showNotification(d.title||'小钳 🦀',{body:d.body||'',icon:'/icon.png',badge:'/icon.png',tag:d.tag||undefined,data:{u:d.u||''}}))});" +
   "self.addEventListener('notificationclick',e=>{e.notification.close();e.waitUntil(self.clients.matchAll({type:'window',includeUncontrolled:true}).then(l=>{for(const c of l){if(c.url.includes('/m'))return c.focus()}return self.clients.openWindow('/m')}))});";
 
 // ---------- 手机推送（Web Push，不用公众号）----------
@@ -236,11 +236,12 @@ const server = http.createServer((req, res) => {
     return out(p.endsWith('.json') ? 'application/json; charset=utf-8' : p.endsWith('.js') ? 'text/javascript; charset=utf-8' : 'text/html; charset=utf-8', body, 'no-cache');
   }
   if (p === '/icon.png') { const b = fileOr('icon.png'); if (b) return out('image/png', b, 'max-age=86400'); }
+  if (p === '/download' || p === '/download/') { const b = fileOr('download.html'); if (b) return out('text/html; charset=utf-8', b, 'max-age=300'); }
   if (p === '/admin') { const b = fileOr('admin.html'); if (b) return out('text/html; charset=utf-8', b); }
   if (p === '/admin/api' && req.method === 'POST') return adminApi(req, res);
   if (p !== '/') { res.writeHead(404, { 'content-type': 'text/plain; charset=utf-8' }); return res.end('没有这个页面'); }
   res.writeHead(200, { 'content-type': 'text/plain; charset=utf-8', 'access-control-allow-origin': '*' });
-  res.end('Clawd 服务器在线 🦀  在线人数：' + wss.clients.size + (AI_KEY ? '  ·  AI 已打开' : '') + (fileOr('mobile.html') ? '  ·  手机版：/m' : ''));
+  res.end('小钳 服务器在线 🦀  在线人数：' + wss.clients.size + (AI_KEY ? '  ·  AI 已打开' : '') + (fileOr('mobile.html') ? '  ·  手机版：/m' : ''));
 });
 const wss = new WebSocketServer({ server, maxPayload: 300 * 1024 });
 
@@ -346,7 +347,7 @@ wss.on('connection', (ws, req) => {
       const now2 = Date.now(); const r0 = pushRate.get(by); const r = r0 && now2 - r0[1] < 3600e3 ? r0 : [0, now2]; r[0]++; pushRate.set(by, r);
       if (r[0] > 60) return send(ws, { t: 'res', id: m.id, ok: false, err: 'limit' });
       const clip = (v, n) => String(v || '').replace(/[\u0000-\u0008\u000b-\u001f]/g, '').slice(0, n);
-      const msg = { title: clip(m.title, 60) || 'Clawd 🦀', body: clip(m.body, 300), tag: clip(m.tag, 40) || undefined };
+      const msg = { title: clip(m.title, 60) || '小钳 🦀', body: clip(m.body, 300), tag: clip(m.tag, 40) || undefined };
       webPush(o, msg).then(st => {
         if (st === 404 || st === 410) { if (PUSH_MINE.get(to) === m.tok) PUSH_MINE.delete(to); return send(ws, { t: 'res', id: m.id, ok: false, err: 'gone' }); }
         send(ws, st >= 200 && st < 300 ? { t: 'res', id: m.id, ok: true } : { t: 'res', id: m.id, ok: false, err: 'push', st });
@@ -396,5 +397,5 @@ setInterval(() => {
   }
 }, 30000);
 
-server.listen(PORT, () => console.log('Clawd 服务器启动：端口 ' + PORT + (USE_DB ? '（连数据库中…）' : '（没有数据库，只存内存）')));
+server.listen(PORT, () => console.log('小钳 服务器启动：端口 ' + PORT + (USE_DB ? '（连数据库中…）' : '（没有数据库，只存内存）')));
 loadDB();
