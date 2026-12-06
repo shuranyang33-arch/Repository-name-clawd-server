@@ -53,7 +53,13 @@ function saveCodes() {
 }
 
 // 手机网页版：/m 是页面，另外几个是"添加到主屏幕"要用的文件
-const MANIFEST = JSON.stringify({ name: 'Clawd 小螃蟹', short_name: 'Clawd', start_url: '/m', scope: '/', display: 'standalone', background_color: '#fbf3ec', theme_color: '#d97757', icons: [{ src: '/icon.png', sizes: '256x256', type: 'image/png', purpose: 'any' }] });
+// iOS 主屏幕 App 和 Safari 的存储是分开的：manifest 的 start_url 带上配对信息（#后面那串），
+// 这样从主屏幕打开也能认出是谁，扫一次码就够。h 只允许 URL 编码过的查询串里会出现的字符。
+const manifestFor = h => {
+  h = String(h || '').slice(0, 800);
+  if (!/^[A-Za-z0-9%._~=&+-]*$/.test(h)) h = '';
+  return JSON.stringify({ id: '/m', name: 'Clawd 小螃蟹', short_name: 'Clawd', start_url: '/m' + (h ? '#' + h : ''), scope: '/', display: 'standalone', background_color: '#fbf3ec', theme_color: '#d97757', icons: [{ src: '/icon.png', sizes: '256x256', type: 'image/png', purpose: 'any' }] });
+};
 const SW = "self.addEventListener('install',e=>self.skipWaiting());self.addEventListener('activate',e=>e.waitUntil(self.clients.claim()));self.addEventListener('fetch',()=>{});";
 // ---------- 上帝视角（后台）：在 Render 的 Environment 里设 ADMIN_KEY 才能用 ----------
 // 只管漂流瓶这类公开内容；私信（小纸条、敲门）服务器不存，后台也看不到。
@@ -88,7 +94,7 @@ const server = http.createServer((req, res) => {
   const p = (req.url || '/').split(/[?#]/)[0];
   const out = (type, body, cache) => { res.writeHead(200, { 'content-type': type, 'cache-control': cache || 'no-cache' }); res.end(body); };
   if (p === '/m' || p === '/m/') { const b = fileOr('mobile.html'); if (b) return out('text/html; charset=utf-8', b); }
-  if (p === '/manifest.webmanifest') return out('application/manifest+json', MANIFEST);
+  if (p === '/manifest.webmanifest') { let h = ''; try { h = new URL(req.url, 'http://x').searchParams.get('h') || ''; } catch {} return out('application/manifest+json', manifestFor(h), 'no-store'); }
   if (p === '/sw.js') return out('text/javascript', SW);
   if (p === '/icon.png') { const b = fileOr('icon.png'); if (b) return out('image/png', b, 'max-age=86400'); }
   if (p === '/admin') { const b = fileOr('admin.html'); if (b) return out('text/html; charset=utf-8', b); }

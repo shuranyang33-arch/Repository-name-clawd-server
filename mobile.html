@@ -48,7 +48,8 @@ h4{margin:16px 4px 4px;font-size:13px;color:var(--mute);font-weight:500}
 #log .m .b{background:#fff;border-radius:14px;padding:7px 11px;max-width:85%;word-break:break-word;white-space:pre-wrap;user-select:text;-webkit-user-select:text}
 #log .m.mine{align-items:flex-end}
 #log .m.mine .b{background:var(--acc);color:#fff}
-#log .m.ai .b{background:#fff6ef;border:1px dashed var(--acc2)}
+#log .m.ai .b{background:#fff6ef;border:1px dashed var(--acc2);color:var(--ink)}
+#log .m.mine.ai .b{background:#fde3d6;border-color:var(--acc)}
 #log .m.atme .b{box-shadow:0 0 0 2px var(--acc)}
 #log .sys{text-align:center;font-size:12px;color:var(--mute);margin:6px 0}
 .bar{display:flex;gap:8px;padding:8px 12px calc(8px + env(safe-area-inset-bottom));background:var(--bg);border-top:1px solid var(--line)}
@@ -117,6 +118,8 @@ const okCol=c=>typeof c==='string'&&/^#[0-9a-f]{6}$/i.test(c)?c:'#d97757';
 {const h=new URLSearchParams(location.hash.slice(1));const u=(h.get('u')||'').replace(/[^a-z0-9]/gi,'');
   if(u.length>=8){ls.set('me',{u,n:clean(h.get('n'))||'我',p:clean(h.get('p'))||'Clawd',c:okCol(h.get('c')),g:clean(h.get('g'),32),gn:clean(h.get('gn'))||'大厅'});history.replaceState(null,'',location.pathname)}}
 const ME=ls.get('me',null);
+/* 「添加到主屏幕」时 iOS 会读 manifest：把配对信息塞进它的 start_url，主屏幕 App 第一次打开就能认出你 */
+if(ME){const hs=new URLSearchParams({u:ME.u,n:ME.n,p:ME.p,c:ME.c,g:ME.g||'',gn:ME.gn||''}).toString();const lk=document.querySelector('link[rel=manifest]');if(lk)lk.href='/manifest.webmanifest?h='+encodeURIComponent(hs)}
 
 /* ---------- 像素小螃蟹 ---------- */
 const BODY=["..XXXXXXXXXX..","..XXXXXXXXXX..","..XXEXXXXEXX..","XXXXEXXXXEXXXX","XXXXXXXXXXXXXX","..XXXXXXXXXX..","..XXXXXXXXXX.."];
@@ -245,7 +248,7 @@ function scrollLog(){const m=document.querySelector('main');requestAnimationFram
 function renderLog(){const box=$('log');const m=document.querySelector('main');const stick=m.scrollHeight-m.scrollTop-m.clientHeight<80;box.innerHTML='';
   if(!glog.length)box.appendChild(el('div','empty','群里的消息会出现在这里\n（手机打开以后收到的才有）'));
   glog.forEach(x=>{if(x.k==='s'){box.appendChild(el('div','sys',x.t));return}const d=el('div','m'+(x.me?' mine':'')+(x.k==='a'?' ai':'')+(x.atMe?' atme':''));
-    d.append(el('div','nm',x.k==='a'?x.pn+'（'+x.n+'家的）':x.n),el('div','b',x.t));box.appendChild(d)});if(stick)scrollLog()}
+    d.append(el('div','nm',x.k==='a'?x.pn+(x.me?'（你家的）':'（'+x.n+'家的）'):x.n),el('div','b',x.t));box.appendChild(d)});if(stick)scrollLog()}
 function sendG(){const t=$('inp').value.trim();if(!t)return;const at=[...atSel].filter(id=>peers.has(id));const txt=(at.length?at.map(id=>'@'+nm(peers.get(id))+' ').join(''):'')+t;
   if(!emit('gchat',{t:txt.slice(0,1200),k:'u',g:ME.g||'',pn:ME.p,look:{c:ME.c},at:at.slice(0,20),ai:[]})){toast('没连上，等会儿再试');return}
   glog.push({k:'u',n:'你',pn:ME.p,t:txt.slice(0,1200),me:true,at:Date.now()});glog=glog.slice(-150);ls.set('glog',glog);$('inp').value='';atSel.clear();renderChips();renderLog();scrollLog()}
