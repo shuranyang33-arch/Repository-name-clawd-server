@@ -557,6 +557,7 @@ const BK_KEY=k=>/^(clawd-|lite-)/.test(k);
 function bkData(){const d={};for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(k&&BK_KEY(k))d[k]=localStorage.getItem(k)}return d}
 async function bkSaveFile(name,text){
   if(!LITE&&desktop?.fs?.writeFile){for(const dir of['~/OneDrive/Desktop','~/Desktop','~/OneDrive/桌面','~/桌面']){try{if(await desktop.fs.exists(dir)){await desktop.fs.writeFile(dir+'/'+name,text);return dir.replace('~/','')}}catch(e){}}}
+  if(!LITE){const dl=await claude.use('downloads').catch(()=>null);if(dl){await dl.save({filename:name,data:text});return ''}}
   const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([text],{type:'application/json'}));a.download=name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},4000);return ''}
 async function bkExport(){const d=bkData();const n=Object.keys(d).length;if(!n){say(T('还没有东西可以备份'),2000);return}
   const day=new Date(),p=x=>String(x).padStart(2,'0');const name='小螃蟹备份-'+(cleanName(PNAME)||'Clawd')+'-'+day.getFullYear()+p(day.getMonth()+1)+p(day.getDate())+'.json';
@@ -574,6 +575,26 @@ function bkImport(){const inp=document.createElement('input');inp.type='file';in
     try{const old=Object.keys(bkData());old.forEach(k=>{if(!(k in d)&&k!=='lite-server')localStorage.removeItem(k)});for(const[k,v]of Object.entries(d))localStorage.setItem(k,v);store.set('clawd-tour',1)}catch(e){say(T('恢复失败了：')+String(e?.message||e).slice(0,40),3000);return}
     say(T('恢复好啦，我重新起来一下 🦀'),1500);setTimeout(()=>location.reload(),1200)};
   inp.click()}
+/* 自动备份：每天一次，存到「文档/小螃蟹备份」（文档在 OneDrive 里就会同步到云上），只留最近 7 份。
+   安装包版靠外壳的 bkWrite（1.2.0 起才有，旧外壳静默跳过）；Claude 版用 desktop.fs（要完全访问权限） */
+let ABK=!!store.get('clawd-abk',true);const ABK_KEEP=7;
+const abkOK=()=>LITE?!!window.lite&&(window.lite.version||'')>='1.2':!!desktop?.fs;
+async function abkDir(){for(const d of['~/OneDrive/文档','~/OneDrive/Documents','~/Documents','~/文档'])try{if(await desktop.fs.exists(d))return d+'/小螃蟹备份'}catch(e){}return''}
+async function abkRun(force){if(!abkOK())return;if(!force&&(!ABK||Date.now()-store.get('clawd-abkat',0)<20*3600e3))return;
+  const d=bkData();if(!Object.keys(d).length)return;
+  const day=new Date(),p=x=>String(x).padStart(2,'0');const name='小螃蟹自动备份-'+day.getFullYear()+p(day.getMonth()+1)+p(day.getDate())+'.json';
+  const text=JSON.stringify({app:'clawd-backup',v:1,at:Date.now(),from:LITE?'lite':'claude',pn:PNAME,auto:1,data:d});
+  try{let where='';
+    if(LITE)where=await window.lite.invoke('bkWrite',name,text,ABK_KEEP);
+    else{if((await desktop.permissions.state('full-access'))!=='granted')return;const dir=await abkDir();if(!dir)return;
+      await desktop.fs.mkdir(dir,{recursive:true});await desktop.fs.writeFile(dir+'/'+name,text);
+      const old=(await desktop.fs.readdir(dir)).map(e=>e.name).filter(n=>/^小螃蟹自动备份-\d{8}\.json$/.test(n)).sort().reverse().slice(ABK_KEEP);
+      for(const n of old)await desktop.fs.rm(dir+'/'+n).catch(()=>{});where=dir}
+    store.set('clawd-abkat',Date.now());if(force)say(T('备份好啦 💾 存在「')+String(where).replace(/^~\//,'').split(/[\\/]/).slice(-2).join('/')+T('」里'),4000);return where}
+  catch(e){if(force)say(T('备份失败了：')+String(e?.message||e).slice(0,40),3000)}}
+function setAbk(v){ABK=!!v;store.set('clawd-abk',ABK);say(ABK?T('好～以后每天自动帮你备份一次 💾'):T('自动备份关掉啦'),2400);if(ABK)abkRun(true)}
+async function abkOpen(){try{if(LITE)await window.lite.invoke('bkOpen');else{const dir=await abkDir();if(!dir)throw 0;await desktop.fs.mkdir(dir,{recursive:true});await desktop.shell.openPath(dir)}}catch(e){say(T('打不开备份文件夹'),2200)}}
+Object.assign(I18N.en,{"每天自动备份":"Back up daily","打开备份文件夹":"Open backup folder","现在备份一次":"Back up now","」里":"\"","好～以后每天自动帮你备份一次 💾":"OK, I'll back up once a day 💾","自动备份关掉啦":"Daily backup off","打不开备份文件夹":"Can't open the backup folder"});
 /* 安装包版自动更新：外壳在后台下载好新页面，这里问一声要不要现在换（不换的话下次打开自动用新的） */
 let updAsking=false;
 async function liteAskUpdate(){if(updAsking)return;if(OUT||$('ask').classList.contains('on')){setTimeout(liteAskUpdate,60000);return}updAsking=true;
@@ -641,7 +662,7 @@ pet.addEventListener('contextmenu',e=>{if(!desktop?.Menu)return;e.preventDefault
       {label:PUSH?T('改提醒码…'):T('设置提醒码…'),click:()=>askPush()},
       {label:T('人在电脑前也推'),type:'checkbox',checked:pushAll,enabled:!!PUSH,click:()=>{pushAll=!pushAll;store.set('clawd-pushall',pushAll)}},
       {label:T('发条测试'),enabled:!!PUSH,click:()=>sendPush(T('🦀 测试一下～')).then(()=>say(T('发好啦，看看手机 📱'),2500)).catch(e=>say(T('没发出去：')+String(e?.message||e).slice(0,80),5000))}]},
-    {label:T('设置'),submenu:[{label:T('新手教程 📖'),click:()=>tour(0)},...(LITE&&window.lite?.onUpdate?[{label:T('检查更新'),click:()=>liteCheck(true)}]:[]),{label:T('音效 🔔'),type:'checkbox',checked:SFX,click:()=>setSfx(!SFX)},{label:T('备份 / 搬家 💾'),submenu:[{label:T('导出备份…'),click:()=>bkExport()},{label:T('从备份恢复…'),click:()=>bkImport()}]},{type:'separator'},
+    {label:T('设置'),submenu:[{label:T('新手教程 📖'),click:()=>tour(0)},...(LITE&&window.lite?.onUpdate?[{label:T('检查更新'),click:()=>liteCheck(true)}]:[]),{label:T('音效 🔔'),type:'checkbox',checked:SFX,click:()=>setSfx(!SFX)},{label:T('备份 / 搬家 💾'),submenu:[{label:T('导出备份…'),click:()=>bkExport()},{label:T('从备份恢复…'),click:()=>bkImport()},...(abkOK()?[{type:'separator'},{label:T('每天自动备份'),type:'checkbox',checked:ABK,click:()=>setAbk(!ABK)},{label:T('现在备份一次'),click:()=>abkRun(true)},{label:T('打开备份文件夹'),click:()=>abkOpen()}]:[])]},{type:'separator'},
       ...(window.lite?[]:[{label:'🌐 '+(LANG==='en'?'Language':T('语言')+' / Language'),submenu:Object.entries(LANGS).map(([k,n])=>({label:n,type:'radio',checked:LANG===k,click:()=>{if(k===LANG)return;store.set('clawd-lang',k);setTimeout(()=>location.reload(),150)}}))}]),
       {label:T('白天 / 夜晚'),submenu:[['',T('跟随系统')],['light',T('白天 ☀️')],['dark',T('夜晚 🌙')]].map(([k,n])=>({label:n,type:'radio',checked:THEME===k,click:()=>setTheme(k)}))},
       {label:T('大小'),submenu:SIZES.map(([n,w])=>({label:n,type:'radio',checked:PW===w,click:()=>{PW=w;store.set('clawd-size',w);applyPW();hop()}}))},
@@ -1683,7 +1704,7 @@ draw();showAff();showName();render();applyPW();startRoom();
       if(!same&&n<2){try{sessionStorage.setItem('clawd-re',n+1)}catch(e){}const r=await desktop.window.setOptions(w);if(r?.applied==='next_open')needRestart=true}else{try{sessionStorage.setItem('clawd-re',0)}catch(e){}if(!same)needRestart=true}
     }catch(e){}
     if(!P||typeof P.x!=='number'){try{const b=await desktop.window.getBounds();const ph=Math.round(PW*.6875);P={x:b.x+10,y:b.y+b.height-8-ph}}catch(e){const a=WA();P={x:a.x+a.w-PW-40,y:a.y+a.h-120}}}
-    lastSize='';fit();setInterval(watchdog,1500);setInterval(poll,250);autoState().then(()=>setTimeout(autoDefault,8000));
+    lastSize='';fit();setInterval(watchdog,1500);setInterval(poll,250);autoState().then(()=>setTimeout(autoDefault,8000));setTimeout(abkRun,30000);setInterval(abkRun,3*3600e3);
     if(LITE&&window.claudeLite&&!window.claudeLite.getNick())setTimeout(()=>askNick(true),2500);
     if(needRestart)say(T('第一次要把我退出再打开一次，才会变透明哦'),6000);
     else say(AFF?T('回来啦～'):(LITE?T('戳我、蹭我～双击打开面板'):T('戳我、蹭我～双击聊天')),3200);
