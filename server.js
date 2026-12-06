@@ -180,6 +180,11 @@ const server = http.createServer((req, res) => {
   if (p === '/manifest.webmanifest') { let h = ''; try { h = new URL(req.url, 'http://x').searchParams.get('h') || ''; } catch {} return out('application/manifest+json', manifestFor(h), 'no-store'); }
   if (p === '/sw.js') return out('text/javascript', SW);
   if (p === '/push/key') return out('text/plain', VAPID.pubB64, 'max-age=3600');
+  // 安装包版自动更新：最新页面放在 lite/ 里（manifest 带签名，安装包自己验）
+  if (p === '/lite/manifest.json' || p === '/lite/index.html' || p === '/lite/shim.js') {
+    let body; try { body = fs.readFileSync(path.join(__dirname, 'lite', p.slice(6))); } catch { res.writeHead(404); return res.end(); }
+    return out(p.endsWith('.json') ? 'application/json; charset=utf-8' : p.endsWith('.js') ? 'text/javascript; charset=utf-8' : 'text/html; charset=utf-8', body, 'no-cache');
+  }
   if (p === '/icon.png') { const b = fileOr('icon.png'); if (b) return out('image/png', b, 'max-age=86400'); }
   if (p === '/admin') { const b = fileOr('admin.html'); if (b) return out('text/html; charset=utf-8', b); }
   if (p === '/admin/api' && req.method === 'POST') return adminApi(req, res);
