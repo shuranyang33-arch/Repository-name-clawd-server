@@ -190,6 +190,9 @@ const server = http.createServer((req, res) => {
 const wss = new WebSocketServer({ server, maxPayload: 300 * 1024 });
 
 const rooms = new Map(); // room -> Set<client>
+// 离线信箱：收件人 ID -> [{from,text,mid,at}]，存 7 天
+const MAIL = new Map(), mailRate = new Map(), MAIL_TTL = 7 * 864e5;
+function mailFor(to) { const l = (MAIL.get(to) || []).filter(x => Date.now() - x.at < MAIL_TTL); if (l.length) MAIL.set(to, l); else MAIL.delete(to); return l; }
 const info = c => ({ peer: c.peer, by: c.by, presence: c.presence });
 function send(ws, obj) { if (ws.readyState === 1) ws.send(JSON.stringify(obj)); }
 function toRoom(room, obj, except) {
@@ -293,6 +296,22 @@ wss.on('connection', (ws, req) => {
         if (st === 404 || st === 410) { if (PUSH_MINE.get(to) === m.tok) PUSH_MINE.delete(to); return send(ws, { t: 'res', id: m.id, ok: false, err: 'gone' }); }
         send(ws, st >= 200 && st < 300 ? { t: 'res', id: m.id, ok: true } : { t: 'res', id: m.id, ok: false, err: 'push', st });
       }).catch(e => { console.log('推送出错：', e.message); send(ws, { t: 'res', id: m.id, ok: false, err: 'push' }); });
+    } else if (m.t === 'mailPut') {
+      // 好友不在线：私聊先存进信箱，TA 的电脑连上来会来取（只在内存里；发送方电脑也留着一份，看到对方上线会补发）
+      const to = String(m.to || '').replace(/[^a-z0-9]/gi, '').slice(0, 40);
+      const text = String(m.text || '').replace(/[\u0000-\u0008\u000b-\u001f]/g, '').slice(0, 300);
+      const mid = String(m.mid || '').replace(/[^\w-]/g, '').slice(0, 24);
+      if (to.length < 8 || to === by || !text.trim() || !mid) return send(ws, { t: 'res', id: m.id, ok: false, err: 'bad' });
+      const now3 = Date.now(); const q0 = mailRate.get(by); const q = q0 && now3 - q0[1] < 3600e3 ? q0 : [0, now3]; q[0]++; mailRate.set(by, q);
+      if (q[0] > 120) return send(ws, { t: 'res', id: m.id, ok: false, err: 'limit' });
+      const l = mailFor(to);
+      if (!l.some(x => x.mid === mid && x.from === by)) { l.push({ from: by, text, mid, at: now3 }); while (l.length > 50) l.shift(); MAIL.set(to, l); }
+      while (MAIL.size > 5000) MAIL.delete(MAIL.keys().next().value);
+      send(ws, { t: 'res', id: m.id, ok: true });
+    } else if (m.t === 'mailGet') {
+      if (c.mob) return send(ws, { t: 'res', id: m.id, ok: true, mail: [] });
+      const l = mailFor(by); MAIL.delete(by);
+      send(ws, { t: 'res', id: m.id, ok: true, mail: l });
     } else if (m.t === 'codeGet') {
       const k = String(m.code || '').toUpperCase();
       send(ws, { t: 'res', id: m.id, ok: true, val: codes[k] || null });
