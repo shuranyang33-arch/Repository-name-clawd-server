@@ -8,8 +8,56 @@ const { WebSocketServer } = require('ws');
 
 const PORT = +process.env.PORT || 8787;
 const DATA_DIR = process.env.DATA_DIR || path.join(__dirname, 'data');
-// 免费服务器重启会清空硬盘：只有设置了 DATA_DIR（挂了持久硬盘）才发短兑换码
-const PERSIST = !!process.env.DATA_DIR;
+/* ---------- 存储：免费服务器重启会清空内存和硬盘 ----------
+   在 Render 的 Environment 里填上 Upstash（免费 Redis）的 UPSTASH_REDIS_REST_URL 和 UPSTASH_REDIS_REST_TOKEN，
+   漂流瓶、离线留言、手机推送地址、兑换码就会存进数据库，重启不丢。没填就和以前一样只放内存。 */
+const DB_URL = String(process.env.UPSTASH_REDIS_REST_URL || '').trim().replace(/\/+$/, '');
+const DB_TOK = String(process.env.UPSTASH_REDIS_REST_TOKEN || '').trim();
+const USE_DB = /^https:\/\//.test(DB_URL) && !!DB_TOK;
+async function kv(cmds) {
+  const r = await fetch(DB_URL + '/pipeline', { method: 'POST', headers: { authorization: 'Bearer ' + DB_TOK, 'content-type': 'application/json' }, body: JSON.stringify(cmds), signal: AbortSignal.timeout(20000) });
+  if (!r.ok) throw new Error('数据库 HTTP ' + r.status);
+  return r.json();
+}
+const DIRTY = new Map(); let flushT = null, dbReady = !USE_DB;
+const COLL = {}; // 名字 -> { get(k), enc(v), dec(v), put(k,v) }
+function dirty(coll, k) {
+  if (!USE_DB) return;
+  if (!DIRTY.has(coll)) DIRTY.set(coll, new Set());
+  DIRTY.get(coll).add(String(k));
+  if (!flushT) flushT = setTimeout(flushDB, 1500);
+}
+async function flushDB() {
+  flushT = null; if (!dbReady) { flushT = setTimeout(flushDB, 3000); return; }
+  const cmds = [], undo = [];
+  for (const [coll, keys] of DIRTY) for (const k of keys) {
+    const c = COLL[coll], v = c.get(k);
+    cmds.push(v == null ? ['HDEL', 'clawd:' + coll, k] : ['HSET', 'clawd:' + coll, k, JSON.stringify(c.enc(v))]); undo.push([coll, k]);
+  }
+  DIRTY.clear(); if (!cmds.length) return;
+  try { for (let i = 0; i < cmds.length; i += 200) await kv(cmds.slice(i, i + 200)); }
+  catch (e) { console.log('存数据库失败，稍后重试：', e.message); undo.forEach(([c, k]) => dirty(c, k)); }
+}
+// 会自己记账的 Map：set / delete 时标记要存
+class PMap extends Map {
+  constructor(coll, enc = v => v, dec = v => v) { super(); COLL[coll] = { get: k => Map.prototype.get.call(this, k), enc, dec, put: (k, v) => Map.prototype.set.call(this, k, v) }; this.coll = coll; }
+  set(k, v) { super.set(k, v); if (this.coll) dirty(this.coll, k); return this; }
+  delete(k) { const r = super.delete(k); if (r) dirty(this.coll, k); return r; }
+}
+async function loadDB() {
+  if (!USE_DB) return;
+  const names = Object.keys(COLL);
+  for (let tries = 0; ; tries++) {
+    try {
+      const res = await kv(names.map(n => ['HGETALL', 'clawd:' + n]));
+      res.forEach((r, i) => { const c = COLL[names[i]], a = (r && r.result) || []; for (let j = 0; j + 1 < a.length; j += 2) { try { c.put(a[j], c.dec(JSON.parse(a[j + 1]))); } catch {} } });
+      dbReady = true; console.log('数据库已连上：', names.map(n => n).join(' / '));
+      return;
+    } catch (e) { console.log('连数据库失败：', e.message); if (tries > 20) { console.log('先只用内存'); dbReady = true; return; } await new Promise(r => setTimeout(r, 5000)); }
+  }
+}
+// 只有能长期保存（挂了硬盘 DATA_DIR 或者连了数据库）才发短兑换码
+const PERSIST = !!process.env.DATA_DIR || USE_DB;
 const TOPICS = new Set(['gchat', 'note', 'poke', 'rps']);
 const MAX_CODES = 20000;
 // AI 聊天（可选）：在 Render 的 Environment 里填 AI_KEY 就会打开
@@ -34,7 +82,8 @@ async function askAI(msgs) {
 
 // 漂流瓶：玩家自愿扔进海里的装扮。只放在内存里，服务器重启会清空，
 // 所以每个人的软件一上线会把自己扔过的再扔回来。被 2 个不同的人举报就下架。
-const SEA = new Map(); const SEA_BAN = new Map(); // key -> 下架时的记录（后台能看到、能恢复）
+const seaEnc = v => ({ ...v, rep: [...(v.rep || [])] }), seaDec = v => ({ ...v, rep: new Set(Array.isArray(v.rep) ? v.rep : []) });
+const SEA = new PMap('sea', seaEnc, seaDec); const SEA_BAN = new PMap('seaban', seaEnc, seaDec); // key -> 下架时的记录（后台能看到、能恢复）
 const SEA_U = /^[.WRrKGgPpBbNnSYLl]{256}$/; const SEA_K = new Set(['f', 'g', 's', 'x', 'h', 'u']);
 const BAD = /(傻逼|傻b|煞笔|sb|操你|草你|日你|cnm|nmsl|妈的|鸡巴|屌|逼|婊|贱人|去死|色情|黄图|约炮|裸|fuck|shit|bitch|cunt|dick|porn|sex|nigg|nazi|hitler)/i;
 const seaKey = (k, u) => crypto.createHash('sha1').update(k + ':' + u).digest('hex').slice(0, 16);
@@ -42,6 +91,7 @@ fs.mkdirSync(DATA_DIR, { recursive: true });
 const CODES_FILE = path.join(DATA_DIR, 'codes.json');
 let codes = {};
 try { codes = JSON.parse(fs.readFileSync(CODES_FILE, 'utf8')) || {}; } catch { codes = {}; }
+COLL.codes = { get: k => codes[k], enc: v => v, dec: v => v, put: (k, v) => { codes[k] = v; } };
 let saveT = null;
 function saveCodes() {
   clearTimeout(saveT);
@@ -135,7 +185,7 @@ async function webPush(o, msg) {
   return r.status;
 }
 const pushRate = new Map(); // 发送人 -> [次数, 开始时间]：每人每小时最多 60 条
-const PUSH_MINE = new Map(); // by -> 最新 token（只在内存，重启就没了，靠电脑和好友带回来）
+const PUSH_MINE = new PMap('push'); // by -> 最新 token（连了数据库就存下来；没连的话重启就没了，靠电脑和好友带回来）
 // ---------- 上帝视角（后台）：在 Render 的 Environment 里设 ADMIN_KEY 才能用 ----------
 // 只管漂流瓶这类公开内容；私信（小纸条、敲门）服务器不存，后台也看不到。
 const ADMIN_KEY = process.env.ADMIN_KEY || '';
@@ -196,7 +246,7 @@ const wss = new WebSocketServer({ server, maxPayload: 300 * 1024 });
 
 const rooms = new Map(); // room -> Set<client>
 // 离线信箱：收件人 ID -> [{from,text,mid,at}]，存 7 天
-const MAIL = new Map(), mailRate = new Map(), MAIL_TTL = 7 * 864e5;
+const MAIL = new PMap('mail'), mailRate = new Map(), MAIL_TTL = 7 * 864e5;
 function mailFor(to) { const l = (MAIL.get(to) || []).filter(x => Date.now() - x.at < MAIL_TTL); if (l.length) MAIL.set(to, l); else MAIL.delete(to); return l; }
 const info = c => ({ peer: c.peer, by: c.by, presence: c.presence });
 function send(ws, obj) { if (ws.readyState === 1) ws.send(JSON.stringify(obj)); }
@@ -274,7 +324,7 @@ wss.on('connection', (ws, req) => {
       send(ws, { t: 'res', id: m.id, ok: true, it: { key, n: v.n, k: v.k, u: v.u } });
     } else if (m.t === 'seaRep') {
       const key = String(m.key || ''); const v = SEA.get(key);
-      if (v && v.by !== by) { v.rep.add(by); if (v.rep.size >= 2) { SEA.delete(key); SEA_BAN.set(key, { ...v, why: '被举报', bt: Date.now() }); console.log('漂流瓶下架：', v.n); } }
+      if (v && v.by !== by) { v.rep.add(by); dirty('sea', key); if (v.rep.size >= 2) { SEA.delete(key); SEA_BAN.set(key, { ...v, why: '被举报', bt: Date.now() }); console.log('漂流瓶下架：', v.n); } }
       send(ws, { t: 'res', id: m.id, ok: true });
     } else if (m.t === 'seaDel') {
       const k = String(m.k || ''), u = String(m.u || ''); const key = seaKey(k, u); const v = SEA.get(key);
@@ -328,7 +378,7 @@ wss.on('connection', (ws, req) => {
       if (codes[k]) return send(ws, { t: 'res', id: m.id, ok: false, err: 'exists' });
       if (Object.keys(codes).length >= MAX_CODES) return send(ws, { t: 'res', id: m.id, ok: false, err: 'full' });
       codes[k] = { n: String(v.n || '').slice(0, 24), u: v.u, k: String(v.k || 'u').slice(0, 2), by: String(v.by || '').slice(0, 24), t: Date.now() };
-      saveCodes();
+      saveCodes(); dirty('codes', k);
       send(ws, { t: 'res', id: m.id, ok: true });
     }
   });
@@ -346,4 +396,5 @@ setInterval(() => {
   }
 }, 30000);
 
-server.listen(PORT, () => console.log('Clawd 服务器启动：端口 ' + PORT));
+server.listen(PORT, () => console.log('Clawd 服务器启动：端口 ' + PORT + (USE_DB ? '（连数据库中…）' : '（没有数据库，只存内存）')));
+loadDB();

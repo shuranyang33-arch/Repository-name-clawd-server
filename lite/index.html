@@ -334,7 +334,21 @@ function savePos(){store.set('clawd-pos',P)}
 function tall(ms){tallUntil=Math.max(tallUntil,Date.now()+ms);fit();setTimeout(fit,ms+60)}
 let bt;function say(t,ms=1800){bub.textContent=t;tall(ms+250);bub.classList.add('on');clearTimeout(bt);bt=setTimeout(()=>bub.classList.remove('on'),ms)}
 function fx(cls,txt,x,y){const e=document.createElement('div');e.className='fx '+cls;e.textContent=txt;e.style.left=x+'px';e.style.top=y+'px';wrap.appendChild(e);setTimeout(()=>e.remove(),2500)}
-function heart(n=1){tall(1500+n*110);for(let k=0;k<n;k++)setTimeout(()=>fx('heart','♥',pet.offsetLeft+pet.offsetWidth*(.15+Math.random()*.6),pet.offsetTop-4+Math.random()*10),k*110)}
+/* ---------- 音效：用 WebAudio 现合成，轻、短，设置里可以关（clawd-sfx） ---------- */
+let SFX=store.get('clawd-sfx',true),actx=null;const sfxLast={};
+function tone(f1,f2,t0,dur,type,vol){const c=actx,t=c.currentTime+t0,o=c.createOscillator(),g=c.createGain();o.type=type||'sine';o.frequency.setValueAtTime(f1,t);if(f2)o.frequency.exponentialRampToValueAtTime(f2,t+dur);
+  g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(vol||.12,t+.012);g.gain.exponentialRampToValueAtTime(.0001,t+dur);o.connect(g).connect(c.destination);o.start(t);o.stop(t+dur+.03)}
+const SFXS={
+  poke:()=>tone(640,380,0,.09,'sine',.14),                                   // 戳：啵
+  heart:()=>{tone(880,0,0,.12,'sine',.07);tone(1175,0,.08,.18,'sine',.07)},   // 好感：叮叮
+  msg:()=>{tone(988,0,0,.18,'triangle',.08);tone(1319,0,.12,.28,'triangle',.07)}, // 来消息
+  pop:()=>tone(520,700,0,.06,'sine',.05),                                    // 群里有人说话
+  coin:()=>{tone(1568,0,0,.07,'triangle',.06);tone(2093,0,.05,.14,'triangle',.05)}, // 花贝壳
+  back:()=>[523,659,784].forEach((f,i)=>tone(f,0,i*.09,.18,'triangle',.07))}; // 赶海回来
+function sfx(n){if(!SFX||!SFXS[n])return;const now=Date.now();if(now-(sfxLast[n]||0)<250)return;sfxLast[n]=now;
+  try{actx=actx||new(window.AudioContext||window.webkitAudioContext)();if(actx.state==='suspended')actx.resume().catch(()=>{});SFXS[n]()}catch(e){}}
+function setSfx(v){SFX=!!v;store.set('clawd-sfx',SFX);if(SFX)sfx('heart');say(SFX?T('音效打开啦 🔔'):T('音效关掉啦 🔕'),1800)}
+function heart(n=1){sfx('heart');tall(1500+n*110);for(let k=0;k<n;k++)setTimeout(()=>fx('heart','♥',pet.offsetLeft+pet.offsetWidth*(.15+Math.random()*.6),pet.offsetTop-4+Math.random()*10),k*110)}
 function hop(){pet.classList.remove('hop','bob');void pet.offsetWidth;pet.classList.add('hop');setTimeout(()=>{pet.classList.remove('hop');pet.classList.add('bob')},460)}
 function wake(){idle=0;if(sleeping){sleeping=false;if(window.plazaNews?.length){const t=plazaNews.splice(0).join('\n');setTimeout(()=>say(T('趁你不在：')+'\n'+t,9000),50)}else say(T('唔…醒了'))}}
 setInterval(()=>{frame++;blink=!sleeping&&Math.random()<.08;idle+=300;if(mode==='pet'&&!busy&&idle>60000&&!sleeping)sleeping=true;if(sleeping&&frame%6===0)fx('z','z',pet.offsetLeft+pet.offsetWidth*.6,pet.offsetTop+pet.offsetHeight*.3);
@@ -427,7 +441,7 @@ if(LITE){const hd=document.querySelector('#panel .head');hd?.addEventListener('p
 pet.addEventListener('pointerenter',()=>stopWalk());
 pet.addEventListener('pointerup',()=>{if(!d)return;const m=d.moved;d=null;if(m){savePos();lastSize='';fit();return}
   taps++;clearTimeout(tapT);if(taps>=2){taps=0;setChat(mode!=='chat');return}
-  tapT=setTimeout(()=>{taps=0;hop();love(1,true)},250)});
+  tapT=setTimeout(()=>{taps=0;sfx('poke');hop();love(1,true)},250)});
 pet.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();setChat(mode!=='chat')}else if(e.key===' '){e.preventDefault();hop();love(1,true)}});
 addEventListener('keydown',e=>{if(e.isComposing||e.keyCode===229)return;if(e.key==='Escape'&&mode==='chat'&&!document.body.classList.contains('web'))setChat(false)});
 
@@ -537,6 +551,29 @@ async function toggleAuto(){
     if(!hits.length){say(T('没找到我的快捷方式 😢\n手动设置：Win+R 输入 shell:startup，把开始菜单里的 Clawd 拖进去'),6000);return}
     await desktop.fs.copyFile(hits[0],STARTUP+'/'+AUTOLNK);autoOn=true;say(T('好～以后开机我就自己出来 🦀'),2400)
   }catch(e){say(T('设置失败了：')+String(e?.message||e).slice(0,40),3200)}}
+/* ---------- 备份 / 搬家：把本机存的所有东西（clawd-*，安装包还有 lite-*）存成一个文件，换电脑时导回去 ----------
+   两个版本互通：安装包的身份 lite-uid ↔ Claude 版串门身份 clawd-luid，昵称 lite-nick ↔ clawd-nick */
+const BK_KEY=k=>/^(clawd-|lite-)/.test(k);
+function bkData(){const d={};for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(k&&BK_KEY(k))d[k]=localStorage.getItem(k)}return d}
+async function bkSaveFile(name,text){
+  if(!LITE&&desktop?.fs?.writeFile){for(const dir of['~/OneDrive/Desktop','~/Desktop','~/OneDrive/桌面','~/桌面']){try{if(await desktop.fs.exists(dir)){await desktop.fs.writeFile(dir+'/'+name,text);return dir.replace('~/','')}}catch(e){}}}
+  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([text],{type:'application/json'}));a.download=name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},4000);return ''}
+async function bkExport(){const d=bkData();const n=Object.keys(d).length;if(!n){say(T('还没有东西可以备份'),2000);return}
+  const day=new Date(),p=x=>String(x).padStart(2,'0');const name='小螃蟹备份-'+(cleanName(PNAME)||'Clawd')+'-'+day.getFullYear()+p(day.getMonth()+1)+p(day.getDate())+'.json';
+  const text=JSON.stringify({app:'clawd-backup',v:1,at:Date.now(),from:LITE?'lite':'claude',pn:PNAME,data:d});
+  try{const where=await bkSaveFile(name,text);say(where?T('备份好啦 💾 存在「')+where+T('」里的 ')+name:T('备份文件准备好啦 💾 选个地方存起来吧'),5000)}catch(e){say(T('备份失败了：')+String(e?.message||e).slice(0,40),3000)}}
+function bkImport(){const inp=document.createElement('input');inp.type='file';inp.accept='.json,application/json';inp.style.display='none';document.body.appendChild(inp);
+  inp.onchange=async()=>{const f=inp.files?.[0];inp.remove();if(!f)return;let o=null;try{if(f.size>20e6)throw 0;o=JSON.parse(await f.text())}catch(e){}
+    if(!o||o.app!=='clawd-backup'||!o.data||typeof o.data!=='object'){say(T('这个文件不是小螃蟹的备份 🤔'),2600);return}
+    const d={};for(const[k,v]of Object.entries(o.data))if(BK_KEY(k)&&typeof v==='string')d[k]=v;
+    // 跨版本：身份和昵称对上
+    if(LITE){if(!d['lite-uid']&&d['clawd-luid']){try{d['lite-uid']=JSON.parse(d['clawd-luid'])}catch(e){}}if(!d['lite-nick']&&d['clawd-nick']){try{d['lite-nick']=JSON.parse(d['clawd-nick'])}catch(e){}}}
+    else{if(!d['clawd-luid']&&d['lite-uid'])d['clawd-luid']=JSON.stringify(d['lite-uid']);if(!d['clawd-nick']&&d['lite-nick'])d['clawd-nick']=JSON.stringify(d['lite-nick'])}
+    const when=new Date(o.at||0).toLocaleString();
+    const ok=await choose(T('要用这份备份吗？\n「')+(cleanName(o.pn)||'Clawd')+T('」，备份于 ')+when+T('\n\n现在这只螃蟹的东西会被换掉。\n原来那台电脑（或另一个版本）别再同时开着，不然朋友会看到两个你。'),[{label:T('算了'),value:false},{label:T('换成备份'),value:true,go:true}]);if(!ok)return;
+    try{const old=Object.keys(bkData());old.forEach(k=>{if(!(k in d)&&k!=='lite-server')localStorage.removeItem(k)});for(const[k,v]of Object.entries(d))localStorage.setItem(k,v);store.set('clawd-tour',1)}catch(e){say(T('恢复失败了：')+String(e?.message||e).slice(0,40),3000);return}
+    say(T('恢复好啦，我重新起来一下 🦀'),1500);setTimeout(()=>location.reload(),1200)};
+  inp.click()}
 /* 安装包版自动更新：外壳在后台下载好新页面，这里问一声要不要现在换（不换的话下次打开自动用新的） */
 let updAsking=false;
 async function liteAskUpdate(){if(updAsking)return;if(OUT||$('ask').classList.contains('on')){setTimeout(liteAskUpdate,60000);return}updAsking=true;
@@ -604,7 +641,7 @@ pet.addEventListener('contextmenu',e=>{if(!desktop?.Menu)return;e.preventDefault
       {label:PUSH?T('改提醒码…'):T('设置提醒码…'),click:()=>askPush()},
       {label:T('人在电脑前也推'),type:'checkbox',checked:pushAll,enabled:!!PUSH,click:()=>{pushAll=!pushAll;store.set('clawd-pushall',pushAll)}},
       {label:T('发条测试'),enabled:!!PUSH,click:()=>sendPush(T('🦀 测试一下～')).then(()=>say(T('发好啦，看看手机 📱'),2500)).catch(e=>say(T('没发出去：')+String(e?.message||e).slice(0,80),5000))}]},
-    {label:T('设置'),submenu:[{label:T('新手教程 📖'),click:()=>tour(0)},...(LITE&&window.lite?.onUpdate?[{label:T('检查更新'),click:()=>liteCheck(true)}]:[]),{type:'separator'},
+    {label:T('设置'),submenu:[{label:T('新手教程 📖'),click:()=>tour(0)},...(LITE&&window.lite?.onUpdate?[{label:T('检查更新'),click:()=>liteCheck(true)}]:[]),{label:T('音效 🔔'),type:'checkbox',checked:SFX,click:()=>setSfx(!SFX)},{label:T('备份 / 搬家 💾'),submenu:[{label:T('导出备份…'),click:()=>bkExport()},{label:T('从备份恢复…'),click:()=>bkImport()}]},{type:'separator'},
       ...(window.lite?[]:[{label:'🌐 '+(LANG==='en'?'Language':T('语言')+' / Language'),submenu:Object.entries(LANGS).map(([k,n])=>({label:n,type:'radio',checked:LANG===k,click:()=>{if(k===LANG)return;store.set('clawd-lang',k);setTimeout(()=>location.reload(),150)}}))}]),
       {label:T('白天 / 夜晚'),submenu:[['',T('跟随系统')],['light',T('白天 ☀️')],['dark',T('夜晚 🌙')]].map(([k,n])=>({label:n,type:'radio',checked:THEME===k,click:()=>setTheme(k)}))},
       {label:T('大小'),submenu:SIZES.map(([n,w])=>({label:n,type:'radio',checked:PW===w,click:()=>{PW=w;store.set('clawd-size',w);applyPW();hop()}}))},
@@ -700,7 +737,7 @@ function meet(p,act,mine,after){const el=frEl(p);if(!el||meeting){after&&after()
     else if(act==='hug'){heart(2);fxAt(el,'heart','♥');setTimeout(()=>fxAt(el,'heart','♥'),200);fxBetween(pet,el,'🤗')}
     after&&after();
     setTimeout(()=>{st.tx=0;st.done=()=>{el.style.zIndex=''};meeting=false;if(canWalk){if(mv)back();else{walkDir=1;face();pet.classList.add('bob')}}},1200)}}
-function interact(p,act){if(!room||Date.now()-pokeT<900)return;pokeT=Date.now();
+function interact(p,act){if(!room||Date.now()-pokeT<900)return;pokeT=Date.now();sfx('poke');
   room.emit('poke',{to:p.peer,act}).catch(()=>say(T('碰不到，可能没有互动权限'),2200));
   meet(p,act,true,()=>{bump(p,act==='hug'?2:1);if(act==='hug'||Math.random()<.3)momentOnce('act'+fkey(p),ACTS[act].me.includes('{}')?ACTS[act].me.replace('{}',petName(p)):ACTS[act].me+petName(p));if(act!=='poke'||Math.random()<.3)say((ACTS[act].me.includes('{}')?ACTS[act].me.replace('{}',petName(p)):ACTS[act].me+petName(p))+(act==='hug'?' ♥':''),1500)})}
 /* 散步时撞上朋友 */
@@ -761,7 +798,7 @@ function dmFlush(p){if(!p?.by||p.isMe||p.presence?.mob||!room)return;const l=DMS
   l.filter(x=>x.me&&x.pend&&!x.sending).forEach(x=>{x.sending=1;if(!x.mid)x.mid=dmMid();room.emit('note',{to:p.peer,t:x.t,mid:x.mid}).then(()=>{delete x.pend;delete x.sending;store.set('clawd-dm',DMS);if(mode==='chat'&&tab==='dm')renderDM()}).catch(()=>{delete x.sending})})}
 /* 自己上线：去信箱取留言 */
 function gotMail(list){let last=null;(list||[]).forEach(x=>{if(!x||typeof x.text!=='string'||!x.from||BLOCK[x.from]||!FRIENDS[x.from]||dmHas(x.from,x.mid))return;dmAdd(x.from,false,x.text,x.mid,0,x.at);last=x});
-  if(last){hop();say('💌 '+(cleanName(FRIENDS[last.from].name)||T('朋友'))+T('：')+last.text.slice(0,200),8000)}}
+  if(last){sfx('msg');hop();say('💌 '+(cleanName(FRIENDS[last.from].name)||T('朋友'))+T('：')+last.text.slice(0,200),8000)}}
 /* 和别人的小螃蟹之间的好感 */
 let FOND=store.get('clawd-fond',{});if(!FOND||typeof FOND!=='object')FOND={};
 const fkey=p=>p.by?'u:'+p.by:'pn:'+petName(p);
@@ -1026,7 +1063,7 @@ function combOk(p){if(OUT&&OUT.inv?.by===p.by&&!OUT.with){OUT.with={...palSnap(p
 async function plazaBack(early){if(!OUT)return;const o=OUT;OUT=null;clearTimeout(o.tm);pet.classList.remove('out');hop();pushMe();const z=pz();let t;
   if(o.p){const p=allFriends.find(x=>x.by===o.p.by)||{by:o.p.by,peer:o.p.peer,presence:{pn:o.p.pn,nick:o.p.name,ps:o.p.ps,look:{c:o.p.c}}};const pal=bumpPal(p);heart(2);
     t=z.met(z.pl[o.pi],z.who(pal.pn,pal.name),z.ac[o.ai])+z.lv(pal.n)+(COMB?'\n'+await homeHaul(false):'');if(early)t=z.early+t;plazaTell(t,7000);if(pal.n>=(pal.ask||3)&&!FRIENDS[o.p.by])setTimeout(()=>introPal(o.p.by),early||idle<60000?7000:0)}
-  else{const h=await homeHaul(!!o.with);t=(early?T('还没捡完就被你叫回来啦～ '):o.with?T('和 ')+o.with.name+T('家的')+o.with.pn+T(' 一起赶海回来啦！'):T('赶海回来啦！'))+h;if(o.with){heart(2);momentOnce('comb:'+o.with.by,T('和 ')+o.with.pn+T('（')+o.with.name+T('家的）一起去赶海 🌊'))}plazaTell(t,6000)}
+  else{const h=await homeHaul(!!o.with);t=(early?T('还没捡完就被你叫回来啦～ '):o.with?T('和 ')+o.with.name+T('家的')+o.with.pn+T(' 一起赶海回来啦！'):T('赶海回来啦！'))+h;sfx('back');if(o.with){heart(2);momentOnce('comb:'+o.with.by,T('和 ')+o.with.pn+T('（')+o.with.name+T('家的）一起去赶海 🌊'))}plazaTell(t,6000)}
   plazaNext=Date.now()+(4+Math.random()*4)*60000;if(tab==='rel'&&mode==='chat')buildRel();homeRefresh()}
 function plazaMet(m,p){if(!PLAZA||FRIENDS[p.by]||BLOCK[p.by])return;const z=pz(),pi=Math.abs(m.data.pi|0)%z.pl.length,ai=Math.abs(m.data.ai|0)%z.ac.length;const pal=bumpPal(p);
   if(OUT||mode!=='pet'||asking)return;plazaTell(z.met2(z.pl[pi],z.who(pal.pn,pal.name),z.ac[ai])+z.lv(pal.n),6000);if(pal.n>=(pal.ask||3))setTimeout(()=>introPal(p.by),7000)}
@@ -1114,8 +1151,8 @@ async function openBottle(){if((HM.inv.bottle|0)<1)return;addInv('bottle',-1);sa
   say('🍾 '+T(BOTTLE[Math.random()*BOTTLE.length|0])+'\n'+T('得到 ')+c+T(' 个贝壳 🐚 和 ')+HI[id==='bottle'?'g1':id].e+HN(id==='bottle'?'g1':id),4200);homeRefresh()}
 function shopToday(){const d=new Date().toDateString();if(HM.shop?.d!==d||!HM.shop.v3){let h=0;for(const ch of d)h=(h*31+ch.charCodeAt(0))>>>0;const ws=Object.keys(SWEAR).filter(k=>!ownW(k)),pick=[];
   while(pick.length<2&&pick.length<ws.length){h=(h*1103515245+12345)>>>0;const k='w:'+ws[h%ws.length];if(!pick.includes(k))pick.push(k)}HM.shop={d,items:pick,sold:[],v3:1};saveHome()}return HM.shop}
-function buy(id){const sh=shopToday();if(id.startsWith('w:')){if(ownW(id.slice(2)))return;const w=SWEAR[id.slice(2)];if(!w||sh.sold.includes(id))return;if(HM.coins<w.p){say(T('贝壳不够哦，还差 ')+(w.p-HM.coins)+' 🐚',2200);return}HM.coins-=w.p;sh.sold.push(id);saveHome();const it=addItem(T(w.n),w.f(),w.k,'');it.got=true;store.set('clawd-items',ITEMS);wear(it);heart(3);say(T('买到啦：')+T(w.n)+T('，已经穿上了 👒'),2400);moment(T('在海边小摊买了「')+T(w.n)+'」👒');homeRefresh();return}
-  const it=HI[id];if(!it?.p||!it.f)return;if(HM.coins<it.p){say(T('贝壳不够哦，还差 ')+(it.p-HM.coins)+' 🐚',2200);return}HM.coins-=it.p;addInv(id);saveHome();heart(2);say(T('买到啦：')+it.e+' '+HN(id),2200);homeRefresh()}
+function buy(id){const sh=shopToday();if(id.startsWith('w:')){if(ownW(id.slice(2)))return;const w=SWEAR[id.slice(2)];if(!w||sh.sold.includes(id))return;if(HM.coins<w.p){say(T('贝壳不够哦，还差 ')+(w.p-HM.coins)+' 🐚',2200);return}HM.coins-=w.p;sfx('coin');sh.sold.push(id);saveHome();const it=addItem(T(w.n),w.f(),w.k,'');it.got=true;store.set('clawd-items',ITEMS);wear(it);heart(3);say(T('买到啦：')+T(w.n)+T('，已经穿上了 👒'),2400);moment(T('在海边小摊买了「')+T(w.n)+'」👒');homeRefresh();return}
+  const it=HI[id];if(!it?.p||!it.f)return;if(HM.coins<it.p){say(T('贝壳不够哦，还差 ')+(it.p-HM.coins)+' 🐚',2200);return}HM.coins-=it.p;sfx('coin');addInv(id);saveHome();heart(2);say(T('买到啦：')+it.e+' '+HN(id),2200);homeRefresh()}
 function unlockNext(){const i=HM.unl;if(i>=HSLOT.length)return;const c=UNLOCK[i];if(HM.coins<c){say(T('贝壳不够哦，还差 ')+(c-HM.coins)+' 🐚',2200);return}HM.coins-=c;HM.unl++;saveHome();hop();say(T('扩建好啦，多了一个空位 🔨'),2200);moment(T('沙堡扩建了 🏰'));homeRefresh()}
 function place(i,id){if(i>=HM.unl||!FSP[id]||(HM.inv[id]|0)<1)return;if(HM.slots[i])addInv(HM.slots[i]);addInv(id,-1);HM.slots[i]=id;homeSel=null;saveHome();heart(1);homeRefresh()}
 function unplace(i){if(!HM.slots[i])return;addInv(HM.slots[i]);HM.slots[i]=null;homeSel=null;saveHome();homeRefresh()}
@@ -1363,6 +1400,7 @@ function pushG(m){if(!gIn)return;m.g=GRP.id;glog.push(m);glog=glog.slice(-120);s
   if(m.k==='s')return;
   // 群里说话：来串门的螃蟹头上冒自己的对话框，自己的螃蟹回话也冒在自己头上，像在桌面上聊天
   if(m.peer===myPeer){if(m.k==='a')say(m.t.slice(0,80),5000);return}
+  sfx('pop');
   if(m.by&&frSay(m.by,m.k==='a'?m.t:(cleanName(m.n)||T('朋友'))+T('：')+m.t))return;
   say((cleanName(m.pn)||'Clawd')+T('：')+m.t.slice(0,40),3000)}
 function frSay(by,text){const el=frEls().find(e=>e._p?.by===by&&!e.classList.contains('out'));if(!el)return false;
@@ -1529,7 +1567,7 @@ async function startRoom(){
     if(m.data?.to!==myPeer)return;if(m.data?.fr){onFriendMsg(m,p);return}const act=ACTS[m.data?.act]?m.data.act:'poke';wake();
     const react=()=>{love(1);bump(p,1);if(act==='hug')momentOnce('got'+fkey(p),T('被 ')+petName(p)+T(' 抱了一下 🤗'));say(petName(p)+T('（')+nameOf(p)+T('）')+ACTS[act].them,2400)};
     if(frEl(p)&&mode==='pet')meet(p,act,false,react);else{hop();react()}});
-  room.on('note',m=>{if(m.sameTab||BLOCK[m.by]||m.data?.to!==myPeer||typeof m.data?.t!=='string')return;if(m.by&&dmHas(m.by,m.data.mid))return;const p=peerBy(m);phone('note','✉️ '+nameOf(p)+T('：')+m.data.t.slice(0,200));hop();heart(2);bump(p,2);if(m.by&&FRIENDS[m.by])dmAdd(m.by,false,m.data.t.slice(0,200),m.data.mid);if(mode==='chat'&&tab==='dm'&&dmWith===m.by)return;say('✉️ '+nameOf(p)+T('：')+m.data.t.slice(0,200),8000)});
+  room.on('note',m=>{if(m.sameTab||BLOCK[m.by]||m.data?.to!==myPeer||typeof m.data?.t!=='string')return;if(m.by&&dmHas(m.by,m.data.mid))return;sfx('msg');const p=peerBy(m);phone('note','✉️ '+nameOf(p)+T('：')+m.data.t.slice(0,200));hop();heart(2);bump(p,2);if(m.by&&FRIENDS[m.by])dmAdd(m.by,false,m.data.t.slice(0,200),m.data.mid);if(mode==='chat'&&tab==='dm'&&dmWith===m.by)return;say('✉️ '+nameOf(p)+T('：')+m.data.t.slice(0,200),8000)});
   room.on('rps',async m=>{const x=m.data;if(m.sameTab||BLOCK[m.by]||!x||x.to!==myPeer||typeof x.id!=='string')return;const p=peerBy(m),id=x.id.slice(0,12);
     if(x.s==='ask'){wake();hop();const h=await choose(petName(p)+T('（')+nameOf(p)+T('）找你猜拳！出：'),handOpts(),false,20000);if(h)room.emit('rps',{s:'ans',to:m.peer,id,h}).catch(()=>{})}
     else if(x.s==='ans'&&rpsWait[id]&&HANDS[x.h]){const mine=rpsWait[id].h;delete rpsWait[id];room.emit('rps',{s:'res',to:m.peer,id,h:mine,oh:x.h}).catch(()=>{});rpsShow(mine,x.h,petName(p),p)}
@@ -1613,7 +1651,7 @@ Object.assign(I18N.en,{"新手教程 📖":"Tutorial 📖","你好，我是 ":"H
   "挂机：派我去赶海":"Idle: send me beachcombing","打开「沙堡 🏰」，点「现在去赶海 🌊」，我就去海边了。出门时桌上只剩沙堡，回来会带贝壳 🐚。":"Open \"Castle 🏰\" and send me to the beach. While I'm out only the castle stays on your desk; I come back with shells 🐚.","运气好还能捡到装扮，一共 14 件，沙堡页有收集墙。体力 3 格，每 10 分钟回 1 格。":"With luck I find outfits too: 14 in all, shown on the castle's collection wall. I have 3 energy, 1 comes back every 10 minutes.","贝壳能在小摊和家具店换东西，把沙堡布置起来。也可以约好友一起去。":"Spend shells at the stall and furniture shop to decorate the castle. You can also go with a friend.","带我去沙堡":"Show me the castle",
   "自己画装扮":"Draw your own outfit","打开「换装 👒」，里面有「🎨 像素工坊」。":"Open \"Outfits 👒\" and find the \"🎨 Pixel workshop\".","先选做哪个部位，再在格子上画，淡色的是我的身体。画在头顶就是帽子。":"Pick a slot, then paint on the grid. The pale part is my body; paint above my head for a hat.","保存后马上就能穿，还会生成兑换码，发给朋友就能一起穿。也可以装进漂流瓶扔进大海，让别人赶海时捡到。":"Save it and I wear it right away. You also get a code to share with friends, or throw it out in a bottle for someone to find on the beach.","带我去画":"Take me to draw",
   "手机上也能看到我":"I'm on your phone too","右键我 →「手机 📱」→「在手机上打开（扫码）」，用手机相机扫一下。":"Right-click me → \"Phone 📱\" → open on phone, then scan the code with your phone camera.","iPhone 在 Safari 里点「分享 → 添加到主屏幕」，以后从主屏幕打开，就像一个小 App。":"On iPhone, tap Share → Add to Home Screen in Safari. It then opens like a little app.","在手机上点「打开提醒」→ 允许，朋友的纸条和私聊就会推到手机，电脑关机也收得到。":"Tap \"Turn on alerts\" on your phone and allow it: notes and messages from friends reach your phone even when the PC is off.","（Claude 版要开着右键菜单里的「去朋友家串门 🏠」，默认是开的）":"(The Claude version needs \"Visit friends 🏠\" on in the right-click menu; it's on by default)","现在扫码":"Scan now",
-  "和朋友一起玩":"Play with friends","右键 →「朋友 → 加好友…」可以加好友。":"Right-click → Friends → Add friend… to add a friend.","聊天顶上能切换：和我聊、👥 群聊、💌 好友私聊。好友不在线时，私聊会推到 TA 手机上。":"At the top of chat, switch between me, 👥 group chat and 💌 friends. If a friend is offline, your message goes to their phone.","想再看这份教程，就在右键菜单「设置 → 新手教程 📖」里。":"To see this again: right-click → Settings → Tutorial 📖.","跳过":"Skip","上一步":"Back","下一步":"Next","开始玩吧 🦀":"Let's play 🦀"});
+  "和朋友一起玩":"Play with friends","右键 →「朋友 → 加好友…」可以加好友。":"Right-click → Friends → Add friend… to add a friend.","聊天顶上能切换：和我聊、👥 群聊、💌 好友私聊。好友不在线时，私聊会推到 TA 手机上。":"At the top of chat, switch between me, 👥 group chat and 💌 friends. If a friend is offline, your message goes to their phone.","想再看这份教程，就在右键菜单「设置 → 新手教程 📖」里。":"To see this again: right-click → Settings → Tutorial 📖.","跳过":"Skip","音效 🔔":"Sounds 🔔","音效打开啦 🔔":"Sounds on 🔔","音效关掉啦 🔕":"Sounds off 🔕","备份 / 搬家 💾":"Backup / move 💾","导出备份…":"Export backup…","从备份恢复…":"Restore from backup…","这个文件不是小螃蟹的备份 🤔":"That's not a Clawd backup 🤔","恢复好啦，我重新起来一下 🦀":"Restored! Restarting 🦀","上一步":"Back","下一步":"Next","开始玩吧 🦀":"Let's play 🦀"});
 let tourAt=0;
 function tour(i){const S=tourSteps();tourAt=Math.max(0,Math.min(S.length-1,i|0));store.set('clawd-tour',1);if(mode!=='chat')setChat(true);
   const s=S[tourAt],box=$('tour');box.innerHTML='';
