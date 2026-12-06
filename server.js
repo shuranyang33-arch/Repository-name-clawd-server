@@ -34,7 +34,7 @@ async function askAI(msgs) {
 
 // 漂流瓶：玩家自愿扔进海里的装扮。只放在内存里，服务器重启会清空，
 // 所以每个人的软件一上线会把自己扔过的再扔回来。被 2 个不同的人举报就下架。
-const SEA = new Map(); const SEA_BAN = new Set();
+const SEA = new Map(); const SEA_BAN = new Map(); // key -> 下架时的记录（后台能看到、能恢复）
 const SEA_U = /^[.WRrKGgPpBbNnSYLl]{256}$/; const SEA_K = new Set(['f', 'g', 's', 'x', 'h', 'u']);
 const BAD = /(傻逼|傻b|煞笔|sb|操你|草你|日你|cnm|nmsl|妈的|鸡巴|屌|逼|婊|贱人|去死|色情|黄图|约炮|裸|fuck|shit|bitch|cunt|dick|porn|sex|nigg|nazi|hitler)/i;
 const seaKey = (k, u) => crypto.createHash('sha1').update(k + ':' + u).digest('hex').slice(0, 16);
@@ -55,6 +55,34 @@ function saveCodes() {
 // 手机网页版：/m 是页面，另外几个是"添加到主屏幕"要用的文件
 const MANIFEST = JSON.stringify({ name: 'Clawd 小螃蟹', short_name: 'Clawd', start_url: '/m', scope: '/', display: 'standalone', background_color: '#fbf3ec', theme_color: '#d97757', icons: [{ src: '/icon.png', sizes: '256x256', type: 'image/png', purpose: 'any' }] });
 const SW = "self.addEventListener('install',e=>self.skipWaiting());self.addEventListener('activate',e=>e.waitUntil(self.clients.claim()));self.addEventListener('fetch',()=>{});";
+// ---------- 上帝视角（后台）：在 Render 的 Environment 里设 ADMIN_KEY 才能用 ----------
+// 只管漂流瓶这类公开内容；私信（小纸条、敲门）服务器不存，后台也看不到。
+const ADMIN_KEY = process.env.ADMIN_KEY || '';
+const adminFails = new Map(); // ip -> [次数, 开始时间]
+const shortId = by => String(by).slice(0, 6);
+const seaRow = (key, v) => ({ key, n: v.n, k: v.k, u: v.u, nick: v.nick || '', who: shortId(v.by), t: v.t, rep: v.rep ? v.rep.size : 0, why: v.why, bt: v.bt });
+function adminApi(req, res) {
+  const json = (code, o) => { res.writeHead(code, { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store' }); res.end(JSON.stringify(o)); };
+  if (!ADMIN_KEY) return json(503, { err: '服务器还没设置 ADMIN_KEY' });
+  const ip = String(req.headers['x-forwarded-for'] || req.socket.remoteAddress || '').split(',')[0].trim();
+  const f = adminFails.get(ip); if (f && f[0] >= 8 && Date.now() - f[1] < 15 * 60000) return json(429, { err: '密码错太多次了，15 分钟后再试' });
+  let body = ''; req.on('data', d => { body += d; if (body.length > 20000) req.destroy(); });
+  req.on('end', () => {
+    let m = {}; try { m = JSON.parse(body || '{}'); } catch { return json(400, { err: 'bad' }); }
+    const a = Buffer.from(String(req.headers['x-admin-key'] || '')), b = Buffer.from(ADMIN_KEY);
+    if (a.length !== b.length || !crypto.timingSafeEqual(a, b)) {
+      const g = f && Date.now() - f[1] < 15 * 60000 ? f : [0, Date.now()]; g[0]++; adminFails.set(ip, g);
+      return json(401, { err: '密码不对' });
+    }
+    adminFails.delete(ip);
+    const key = String(m.key || '');
+    if (m.act === 'del') { const v = SEA.get(key); if (v) { SEA.delete(key); SEA_BAN.set(key, { ...v, why: '后台下架', bt: Date.now() }); console.log('后台下架：', v.n); } }
+    else if (m.act === 'restore') { const v = SEA_BAN.get(key); if (v) { SEA_BAN.delete(key); SEA.set(key, { ...v, rep: new Set(), why: undefined, bt: undefined }); } }
+    else if (m.act === 'purge') { const who = String(m.who || ''); for (const [k2, v] of [...SEA]) if (shortId(v.by) === who) { SEA.delete(k2); SEA_BAN.set(k2, { ...v, why: '后台清掉这个人的', bt: Date.now() }); } }
+    let online = 0, mob = 0; for (const set of rooms.values()) for (const c of set) { online++; if (c.mob) mob++; }
+    json(200, { online, mob, ai: !!AI_KEY, sea: [...SEA].map(([k2, v]) => seaRow(k2, v)).sort((x, y) => y.t - x.t), ban: [...SEA_BAN].map(([k2, v]) => seaRow(k2, v)).sort((x, y) => (y.bt || 0) - (x.bt || 0)) });
+  });
+}
 const fileOr = f => { try { return fs.readFileSync(path.join(__dirname, f)); } catch { return null; } };
 const server = http.createServer((req, res) => {
   const p = (req.url || '/').split(/[?#]/)[0];
@@ -63,6 +91,8 @@ const server = http.createServer((req, res) => {
   if (p === '/manifest.webmanifest') return out('application/manifest+json', MANIFEST);
   if (p === '/sw.js') return out('text/javascript', SW);
   if (p === '/icon.png') { const b = fileOr('icon.png'); if (b) return out('image/png', b, 'max-age=86400'); }
+  if (p === '/admin') { const b = fileOr('admin.html'); if (b) return out('text/html; charset=utf-8', b); }
+  if (p === '/admin/api' && req.method === 'POST') return adminApi(req, res);
   if (p !== '/') { res.writeHead(404, { 'content-type': 'text/plain; charset=utf-8' }); return res.end('没有这个页面'); }
   res.writeHead(200, { 'content-type': 'text/plain; charset=utf-8', 'access-control-allow-origin': '*' });
   res.end('Clawd 服务器在线 🦀  在线人数：' + wss.clients.size + (AI_KEY ? '  ·  AI 已打开' : '') + (fileOr('mobile.html') ? '  ·  手机版：/m' : ''));
@@ -135,7 +165,8 @@ wss.on('connection', (ws, req) => {
         const mine = [...SEA.entries()].filter(([, v]) => v.by === by);
         if (mine.length >= 5) SEA.delete(mine.sort((a, b) => a[1].t - b[1].t)[0][0]);
         if (SEA.size >= 3000) SEA.delete(SEA.keys().next().value);
-        SEA.set(key, { n: n || '无名装扮', k, u, by, rep: new Set(), t: Date.now() });
+        const nick = String((c.presence && c.presence.nick) || '').replace(/[\u0000-\u001f]/g, '').trim().slice(0, 20);
+        SEA.set(key, { n: n || '无名装扮', k, u, by, nick, rep: new Set(), t: Date.now() });
       }
       send(ws, { t: 'res', id: m.id, ok: true, key });
     } else if (m.t === 'seaGet') {
@@ -145,7 +176,7 @@ wss.on('connection', (ws, req) => {
       send(ws, { t: 'res', id: m.id, ok: true, it: { key, n: v.n, k: v.k, u: v.u } });
     } else if (m.t === 'seaRep') {
       const key = String(m.key || ''); const v = SEA.get(key);
-      if (v && v.by !== by) { v.rep.add(by); if (v.rep.size >= 2) { SEA.delete(key); SEA_BAN.add(key); console.log('漂流瓶下架：', v.n); } }
+      if (v && v.by !== by) { v.rep.add(by); if (v.rep.size >= 2) { SEA.delete(key); SEA_BAN.set(key, { ...v, why: '被举报', bt: Date.now() }); console.log('漂流瓶下架：', v.n); } }
       send(ws, { t: 'res', id: m.id, ok: true });
     } else if (m.t === 'seaDel') {
       const k = String(m.k || ''), u = String(m.u || ''); const key = seaKey(k, u); const v = SEA.get(key);
