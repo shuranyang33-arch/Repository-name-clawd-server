@@ -31,6 +31,20 @@ ol.steps li::before{content:counter(s);position:absolute;left:14px;top:12px;widt
 .warn{background:light-dark(#fff3d6,#3a3322);border:1px solid light-dark(#efd08a,#6b5a2e);border-radius:16px;padding:14px 16px;margin-top:6px}
 .warn b{display:block;margin-bottom:4px}
 kbd{font:inherit;background:var(--soft);border:1px solid var(--line);border-radius:6px;padding:0 6px}
+.shots{max-width:340px;margin:0 auto}
+.stage{position:relative;background:var(--paper);border:1px solid var(--line);border-radius:18px;overflow:hidden;aspect-ratio:2/3}
+.slide{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;opacity:0;transition:opacity .3s;background:linear-gradient(160deg,#9cc9e8,#c6def0 45%,#f3d9c4)}
+.slide.on{opacity:1}
+.slide img{width:100%;height:100%;object-fit:contain;display:block}
+.nav{position:absolute;top:50%;transform:translateY(-50%);width:36px;height:36px;border-radius:50%;border:0;background:rgba(255,255,255,.88);color:#3a2e26;font-size:20px;line-height:1;cursor:pointer;box-shadow:0 2px 6px rgba(0,0,0,.2);display:grid;place-items:center}
+.nav:focus-visible{outline:3px solid var(--c);outline-offset:2px}
+.prev{left:8px}.next{right:8px}
+.cap{text-align:center;font-size:14.5px;margin:10px 0 4px;min-height:1.6em}
+.dots{display:flex;justify-content:center;gap:6px}
+.dots button{width:9px;height:9px;border-radius:50%;border:0;padding:0;background:var(--line);cursor:pointer}
+.dots button.on{background:var(--c);width:20px;border-radius:5px}
+.phone{background:var(--paper);border:1px solid var(--line);border-radius:16px;padding:14px 18px}
+.phone p{margin:0 0 8px}.phone p:last-child{margin:0}
 footer{margin-top:48px;font-size:13px;opacity:.6;text-align:center}
 a{color:var(--c)}
 </style>
@@ -44,6 +58,16 @@ a{color:var(--c)}
     <a class="dl" id="dl" href="https://github.com/shuranyang33-arch/Repository-name-clawd-server/releases/latest/download/xiaoqian-win.zip">⬇ 下载 Windows 版</a>
     <div class="meta">免费 · Windows 10 / 11 · 约 110 MB · 装好后自己更新</div>
   </section>
+
+  <h2>看看它的样子</h2>
+  <div class="shots" id="shots" role="region" aria-roledescription="轮播" aria-label="使用截图">
+    <div class="stage" id="stage">
+      <button class="nav prev" type="button" id="prev" aria-label="上一张">‹</button>
+      <button class="nav next" type="button" id="next" aria-label="下一张">›</button>
+    </div>
+    <p class="cap" id="cap" aria-live="polite"></p>
+    <div class="dots" id="dots"></div>
+  </div>
 
   <h2>它会做什么</h2>
   <ul class="feats">
@@ -73,9 +97,30 @@ a{color:var(--c)}
     <li>两个人都开着电脑，螃蟹就会互相串门啦。</li>
   </ol>
 
+  <h2>📱 手机上也能用</h2>
+  <ol class="steps">
+    <li>电脑上先装好小钳，在小钳身上点右键 → <b>手机 📱</b> → <b>在手机上打开（扫码）</b>。</li>
+    <li>用手机相机扫屏幕上的二维码，就能在手机上看好友、回群聊、递小纸条。</li>
+    <li><b>iPhone</b>：在 Safari 里点 <b>分享 → 添加到主屏幕</b>，以后从主屏幕打开，就像一个小 App。<br><b>安卓</b>：在 Chrome 里点右上角 <b>⋮ → 添加到主屏幕</b>。</li>
+    <li>在手机上点 <b>打开提醒</b> → 允许。朋友给你发私聊或纸条时，手机会响，电脑关着也收得到。</li>
+  </ol>
+  <div class="warn"><b>🔒 二维码就是你的身份</b>谁扫了它就能用你的身份聊天，只在自己的手机上扫，别发到群里。</div>
+
   <footer>小钳是个人做的小作品，有问题欢迎告诉做它的人 🦀</footer>
 </main>
 <script>
+// 截图轮播：一张一张翻，可以点箭头、点圆点、左右滑、键盘左右键
+(()=>{const S=[['desk','住在桌面角落，朋友的螃蟹也会来串门'],['group','群聊：螃蟹头上也会冒对话框'],['dm','好友私聊，不在线也能留言'],['dress','换装：颜色、帽子、性格随你挑'],['home','赶海捡贝壳，布置自己的沙堡']];
+const stage=document.getElementById('stage'),cap=document.getElementById('cap'),dots=document.getElementById('dots');let i=0;
+const slides=S.map(([f,t],k)=>{const d=document.createElement('div');d.className='slide';d.setAttribute('role','group');d.setAttribute('aria-label',(k+1)+' / '+S.length);
+  const im=document.createElement('img');im.src='/shots/'+f+'.jpg';im.alt=t;im.loading=k?'lazy':'eager';d.appendChild(im);stage.insertBefore(d,stage.firstChild);
+  const b=document.createElement('button');b.type='button';b.setAttribute('aria-label','第 '+(k+1)+' 张');b.onclick=()=>go(k);dots.appendChild(b);return d});
+const bs=[...dots.children];
+function go(k){i=(k+S.length)%S.length;slides.forEach((s,j)=>s.classList.toggle('on',j===i));bs.forEach((b,j)=>{b.classList.toggle('on',j===i);b.setAttribute('aria-current',j===i?'true':'false')});cap.textContent=S[i][1]}
+document.getElementById('prev').onclick=()=>go(i-1);document.getElementById('next').onclick=()=>go(i+1);
+document.getElementById('shots').addEventListener('keydown',e=>{if(e.key==='ArrowLeft')go(i-1);if(e.key==='ArrowRight')go(i+1)});
+let x0=null;stage.addEventListener('touchstart',e=>{x0=e.touches[0].clientX},{passive:true});stage.addEventListener('touchend',e=>{if(x0==null)return;const dx=e.changedTouches[0].clientX-x0;if(Math.abs(dx)>40)go(i+(dx<0?1:-1));x0=null});
+go(0)})();
 // 画一只带呆毛的像素小螃蟹（和桌宠里的一样）
 (()=>{const C='#d97757',E='#26232b',BODY=["..XXXXXXXXXX..","..XXXXXXXXXX..","..XXEXXXXEXX..","XXXXEXXXXEXXXX","XXXXXXXXXXXXXX","..XXXXXXXXXX..","..XXXXXXXXXX.."],
 LA=["..X.X....X.X..","..X.X....X.X.."],LB=["...X.X..X.X...","...X.X..X.X..."],svg=document.getElementById('crab');let f=0,blink=false;
