@@ -115,11 +115,15 @@ const clean=(s,n=20)=>typeof s==='string'?s.replace(/[\u0000-\u001f]/g,'').trim(
 const okCol=c=>typeof c==='string'&&/^#[0-9a-f]{6}$/i.test(c)?c:'#d97757';
 
 /* ---------- 配对：从电脑扫码带过来的信息 ---------- */
-{const h=new URLSearchParams(location.hash.slice(1));const u=(h.get('u')||'').replace(/[^a-z0-9]/gi,'');
-  if(u.length>=8){ls.set('me',{u,n:clean(h.get('n'))||'我',p:clean(h.get('p'))||'Clawd',c:okCol(h.get('c')),g:clean(h.get('g'),32),gn:clean(h.get('gn'))||'大厅'});history.replaceState(null,'',location.pathname)}}
+/* 配对信息在网址 ? 后面（新码）或 # 后面（旧码）。
+   iOS 的主屏幕 App 和 Safari 存储是分开的，所以配对信息要一直留在网址里：
+   服务器会把它写进 manifest 的 start_url，「添加到主屏幕」后从图标打开也带着它。 */
+{const h=new URLSearchParams(location.search.slice(1)||location.hash.slice(1));const u=(h.get('u')||'').replace(/[^a-z0-9]/gi,'');
+  if(u.length>=8)ls.set('me',{u,n:clean(h.get('n'))||'我',p:clean(h.get('p'))||'Clawd',c:okCol(h.get('c')),g:clean(h.get('g'),32),gn:clean(h.get('gn'))||'大厅'})}
 const ME=ls.get('me',null);
-/* 「添加到主屏幕」时 iOS 会读 manifest：把配对信息塞进它的 start_url，主屏幕 App 第一次打开就能认出你 */
-if(ME){const hs=new URLSearchParams({u:ME.u,n:ME.n,p:ME.p,c:ME.c,g:ME.g||'',gn:ME.gn||''}).toString();const lk=document.querySelector('link[rel=manifest]');if(lk)lk.href='/manifest.webmanifest?h='+encodeURIComponent(hs)}
+if(ME){const hs=new URLSearchParams({u:ME.u,n:ME.n,p:ME.p,c:ME.c,g:ME.g||'',gn:ME.gn||''}).toString();
+  if(location.search.slice(1)!==hs){history.replaceState(null,'','/m?'+hs);location.replace('/m?'+hs)}
+  const lk=document.querySelector('link[rel=manifest]');if(lk&&!/\?h=/.test(lk.getAttribute('href')))lk.href='/manifest.webmanifest?h='+encodeURIComponent(hs)}
 
 /* ---------- 像素小螃蟹 ---------- */
 const BODY=["..XXXXXXXXXX..","..XXXXXXXXXX..","..XXEXXXXEXX..","XXXXEXXXXEXXXX","XXXXXXXXXXXXXX","..XXXXXXXXXX..","..XXXXXXXXXX.."];
