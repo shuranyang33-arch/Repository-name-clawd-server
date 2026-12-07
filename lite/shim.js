@@ -23,7 +23,7 @@
     const fire = ch => { const all = [...peers.values()].map(deco); ch = { peers: all, joined: (ch.joined || []).map(deco), left: (ch.left || []).map(deco), updated: (ch.updated || []).map(deco) }; peerCbs.forEach(f => { try { f(ch); } catch (e) { console.error(e); } }); };
     function url() {
       let s = server(); if (!s) return '';
-      if (!/^wss?:\/\//i.test(s)) s = (/^(localhost|127\.|192\.168\.|10\.)/.test(s) ? 'ws://' : 'wss://') + s.replace(/^https?:\/\//i, '');
+      if (!/^wss?:\/\//i.test(s)) { const h = s.replace(/^https?:\/\//i, ''); s = (/^http:\/\//i.test(s) || /^(localhost|127\.|192\.168\.|10\.)/.test(h) ? 'ws://' : 'wss://') + h; } // http:// → ws://，https:// → wss://
       s = s.replace(/^http/i, 'ws').replace(/\/+$/, '');
       return s + '/?room=clawd&uid=' + uid;
     }

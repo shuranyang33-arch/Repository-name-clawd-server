@@ -59,6 +59,7 @@ async function loadDB() {
 // 只有能长期保存（挂了硬盘 DATA_DIR 或者连了数据库）才发短兑换码
 const PERSIST = !!process.env.DATA_DIR || USE_DB;
 const TOPICS = new Set(['gchat', 'note', 'poke', 'rps']);
+const gRate = new Map(); setInterval(() => gRate.clear(), 10 * 60000);
 const MAX_CODES = 20000;
 // AI 聊天（可选）：在 Render 的 Environment 里填 AI_KEY 就会打开
 // 默认用智谱的免费模型 glm-4-flash；换别家（OpenAI 兼容接口）就改 AI_URL 和 AI_MODEL
@@ -302,7 +303,11 @@ wss.on('connection', (ws, req) => {
       if (!TOPICS.has(m.topic) || JSON.stringify(m.data || null).length > 64000) return;
       const out = { t: 'msg', topic: m.topic, data: m.data, peer: c.peer, by: c.by };
       const to = m.data && typeof m.data.to === 'string' && m.data.to !== '*' ? m.data.to : '';
-      if (!to) { toRoom(room, out); return; }
+      if (!to) {
+        // 大厅所有人都在一起：每人 30 秒最多 12 条，刷屏的多出来的直接丢掉
+        if (m.topic === 'gchat') { const now = Date.now(), k = c.by || c.peer; let r = gRate.get(k); if (!r || now - r.t > 30000) { r = { t: now, n: 0 }; gRate.set(k, r); } if (++r.n > 12) return; }
+        toRoom(room, out); return;
+      }
       // 私信（小纸条、敲门、加好友、猜拳…）只发给收件人那个人（包括 TA 的手机），不再全房间广播
       const set = rooms.get(room) || new Set();
       let target = null; for (const x of set) if (x.peer === to) { target = x; break; }

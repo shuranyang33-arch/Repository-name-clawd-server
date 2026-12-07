@@ -99,7 +99,7 @@ canvas.stk.hop{animation:skhop 1.2s ease-in-out infinite}canvas.stk.sob{animatio
 </header>
 <nav>
   <button data-t="fr" class="on">好友</button>
-  <button data-t="gc">群聊</button>
+  <button data-t="gc">大厅</button>
   <button data-t="nt">小纸条</button>
 </nav>
 <main>
@@ -132,7 +132,7 @@ const okCol=c=>typeof c==='string'&&/^#[0-9a-f]{6}$/i.test(c)?c:'#d97757';
      主屏幕图标的网址里还是扫码那一刻的旧名字，点通知打开时网址里只有 u，都不能拿来盖掉 */
   const old=ls.get('me',null);
   if(u.length>=8&&!(old&&old.u===u))ls.set('me',{u,n:clean(h.get('n'))||'我',p:clean(h.get('p'))||'小钳',c:okCol(h.get('c')),g:clean(h.get('g'),32),gn:clean(h.get('gn'))||'大厅'})}
-const ME=ls.get('me',null);
+const ME=ls.get('me',null);if(ME){ME.g='';ME.gn='大厅'} // 现在只有一个大厅，所有人一起聊
 if(ME){const hs=new URLSearchParams({u:ME.u,n:ME.n,p:ME.p,c:ME.c,g:ME.g||'',gn:ME.gn||''}).toString();
   if(location.search.slice(1)!==hs){history.replaceState(null,'','/m?'+hs);location.replace('/m?'+hs)}
   const lk=document.querySelector('link[rel=manifest]');if(lk&&!/\?h=/.test(lk.getAttribute('href')))lk.href='/manifest.webmanifest?h='+encodeURIComponent(hs)}
@@ -290,7 +290,7 @@ function onTopic(m){const d=m.data||{};const from=peers.get(m.peer)||{peer:m.pee
     if(m.peer===myPeer)return; // 自己发的已经先放进去了
     const at=Array.isArray(d.at)?d.at.filter(x=>typeof x==='string'):[];const atMe=at.some(mine);
     glog.push({k:d.k==='a'?'a':d.k==='s'?'s':'u',n:m.by===ME.u?'你（电脑）':nm(from),pn:clean(d.pn)||pn(from),t:d.t.slice(0,1200),me:m.by===ME.u,atMe,at:Date.now(),look:stkOf(d.t)?cleanLook(d.look||from?.presence?.look):undefined});
-    glog=glog.slice(-150);ls.set('glog',glog);mark('gc');if(atMe)toast('📣 '+nm(from)+' 在群里 @ 了你',3000);if(tab==='gc')renderLog()}}
+    glog=glog.slice(-150);ls.set('glog',glog);mark('gc');if(atMe)toast('📣 '+nm(from)+' 在大厅 @ 了你',3000);if(tab==='gc')renderLog()}}
 
 /* ---------- 画面 ---------- */
 function render(){$('myName').textContent=ME.n+' 和 '+ME.p;renderHome();renderFr();renderChips();renderNotes();if(tab==='gc')renderLog();drawMe()}
@@ -298,7 +298,7 @@ function hereOf(p){const h=p?.presence?.here;return Array.isArray(h)?h.filter(x=
 function renderHome(){const c=$('homeCard');c.innerHTML='';const d=deskPeer();const q=petQ();
   const saved=q.n?el('span',null,'（攒了 '+q.n+' 下摸摸，等它回来补给它）'):null;
   if(!okConn){c.append(el('b',null,'💤 '+ME.p+' 在睡觉'),el('br'),'还没连上服务器…好友名单和纸条记录照样能看');if(saved)c.append(el('br'),saved);return}
-  if(!d){c.append(el('b',null,'💤 '+ME.p+' 在睡觉'),el('br'),'电脑关着呢。小纸条、群聊照样能用，摸摸它也会记着，电脑打开就告诉它');if(saved)c.append(el('br'),saved);return}
+  if(!d){c.append(el('b',null,'💤 '+ME.p+' 在睡觉'),el('br'),'电脑关着呢。小纸条、大厅照样能用，摸摸它也会记着，电脑打开就告诉它');if(saved)c.append(el('br'),saved);return}
   if(d.presence?.out){c.append(el('b',null,(d.presence.out==='comb'?'🏖️ '+ME.p+' 出门赶海啦':'🌳 '+ME.p+' 出门玩啦')),el('br'),'一会儿就回家');if(saved)c.append(el('br'),saved);return}
   const st=clean(d.presence?.st,24).replace(/^🏠\s*/,'');const b=el('b',null,d.presence?.zz?'💤 '+ME.p+' 在家睡觉':'🏠 '+ME.p+(st?' · '+st:' 在家'));c.append(b,el('br'));
   const h=hereOf(d);c.append(h.length?'家里来玩的：'+h.map(x=>clean(x[0])+'（'+clean(x[1])+'）').join('、'):'家里现在没人来玩');
@@ -376,7 +376,7 @@ function renderNotes(){const box=$('notes');box.innerHTML='';if(!notes.length){b
   notes.forEach(n=>{const c=el('div','card note');const sk=stkOf(n.t),fl=!n.to&&n.by&&FL().find(x=>x[0]===n.by);c.append(el('div','h',(n.to?'你 → '+n.n:n.n+' → 你')+' · '+ago(n.at)),sk?stkCv(sk,n.to?myLook():cleanLook(fl&&fl[4])):el('div','x',n.t));
     if(!n.to&&n.by){const p=friendPeer(n.by),f=FL().find(x=>x[0]===n.by);if(p||f){const a=el('div','acts'),b=el('button',null,'回一张');b.onclick=()=>p&&friendPeer(n.by)?noteTo(p):f?noteOff(f):toast('TA 刚下线了');a.appendChild(b);c.appendChild(a)}}box.appendChild(c)})}
 
-/* 群聊 */
+/* 大厅（所有人一起聊） */
 let atSel=new Set();
 function gMembers(){const out=[];const seen=new Set();for(const p of peers.values()){if(p.by===ME.u||p.presence?.mob||!p.presence?.gc||seen.has(p.by))continue;if((typeof p.presence?.grp==='string'?p.presence.grp:'')!==(ME.g||''))continue;seen.add(p.by);out.push(p)}return out}
 function renderChips(){const box=$('chips');box.innerHTML='';const ms=gMembers();
@@ -384,7 +384,7 @@ function renderChips(){const box=$('chips');box.innerHTML='';const ms=gMembers()
   ms.forEach(p=>{const b=el('button',atSel.has(p.peer)?'on':'','@'+nm(p));b.onclick=()=>{atSel.has(p.peer)?atSel.delete(p.peer):atSel.add(p.peer);renderChips()};box.appendChild(b)})}
 function scrollLog(){const m=document.querySelector('main');requestAnimationFrame(()=>m.scrollTop=m.scrollHeight)}
 function renderLog(){const box=$('log');const m=document.querySelector('main');const stick=m.scrollHeight-m.scrollTop-m.clientHeight<80;box.innerHTML='';
-  if(!glog.length)box.appendChild(el('div','empty','群里的消息会出现在这里\n（手机打开以后收到的才有）'));
+  if(!glog.length)box.appendChild(el('div','empty','大厅里大家的消息会出现在这里\n（手机打开以后收到的才有）'));
   glog.forEach(x=>{if(x.k==='s'){box.appendChild(el('div','sys',x.t));return}const d=el('div','m'+(x.me?' mine':'')+(x.k==='a'?' ai':'')+(x.atMe?' atme':''));
     const sk=stkOf(x.t);d.append(el('div','nm',x.k==='a'?x.pn+(x.me?'（你家的）':'（'+x.n+'家的）'):x.n),sk?stkCv(sk,x.me&&!x.look?myLook():cleanLook(x.look)):el('div','b',x.t));box.appendChild(d)});if(stick)scrollLog()}
 function sendG(over){const t=over||$('inp').value.trim();if(!t)return;const at=[...atSel].filter(id=>peers.has(id));const txt=(at.length?at.map(id=>'@'+nm(peers.get(id))+' ').join(''):'')+t;
