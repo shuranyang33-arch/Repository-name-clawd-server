@@ -55,6 +55,13 @@ h4{margin:16px 4px 4px;font-size:13px;color:var(--mute);font-weight:500}
 .bar{display:flex;gap:8px;padding:8px 12px calc(8px + env(safe-area-inset-bottom));background:var(--bg);border-top:1px solid var(--line)}
 .bar textarea{flex:1;border:1px solid var(--line);border-radius:18px;padding:8px 12px;font:inherit;resize:none;height:40px;max-height:100px;background:#fff;color:var(--ink)}
 #chips{display:flex;gap:6px;padding:0 12px;overflow-x:auto}
+#stb{padding:0 10px;font-size:18px}
+#stkp{display:grid;grid-template-columns:repeat(4,1fr);gap:2px;padding:6px 10px;background:var(--bg);border-top:1px solid var(--line)}#stkp[hidden]{display:none}
+#stkp button{border:0;background:transparent;border-radius:12px;display:flex;flex-direction:column;align-items:center;font:inherit;font-size:11.5px;color:var(--ink);padding:2px 0 4px}#stkp button:active{background:#0001}
+canvas.stk{width:84px;height:84px;image-rendering:pixelated}#stkp canvas.stk{width:52px;height:52px}
+canvas.stk.hop{animation:skhop 1.2s ease-in-out infinite}canvas.stk.sob{animation:sksob .6s ease-in-out infinite}canvas.stk.mad{animation:skmad .28s linear infinite}canvas.stk.beat{animation:skbeat 1.1s ease-in-out infinite}canvas.stk.tilt{transform:rotate(-9deg)}
+@keyframes skhop{0%,60%,100%{transform:translateY(0)}30%{transform:translateY(-9%)}}@keyframes sksob{0%,100%{transform:translateX(0)}50%{transform:translateX(3%)}}@keyframes skmad{0%,100%{transform:translateX(-2%)}50%{transform:translateX(2%)}}@keyframes skbeat{0%,45%,100%{transform:scale(1)}20%{transform:scale(1.09)}}
+@media (prefers-reduced-motion:reduce){canvas.stk{animation:none!important}}
 #chips button{border:1px solid var(--line);background:#fff;border-radius:999px;padding:2px 10px;font:inherit;font-size:12px;white-space:nowrap;color:var(--ink)}
 #chips button.on{background:var(--acc2)}
 .note{font-size:14px}
@@ -101,7 +108,8 @@ h4{margin:16px 4px 4px;font-size:13px;color:var(--mute);font-weight:500}
 </main>
 <div id="gcBar" hidden>
   <div id="chips"></div>
-  <div class="bar"><textarea id="inp" placeholder="说点什么…（点上面的名字可以 @ TA）" enterkeyhint="send"></textarea><button class="btn pri" id="send">发送</button></div>
+  <div id="stkp" hidden></div>
+  <div class="bar"><button class="btn" id="stb" aria-label="小钳贴纸" title="小钳贴纸">🦀</button><textarea id="inp" placeholder="说点什么…（点上面的名字可以 @ TA）" enterkeyhint="send"></textarea><button class="btn pri" id="send">发送</button></div>
 </div>
 </div>
 <div id="dlg"><div class="p"><b id="dT"></b><textarea id="dI" maxlength="200"></textarea><div class="r"><button class="btn" id="dNo">算了</button><button class="btn pri" id="dOk">发出去</button></div></div></div>
@@ -165,6 +173,25 @@ const CS=8;
 function crab(cv,look,sleep,f=0){if(cv.width!==17*CS){cv.width=cv.height=17*CS}const g=cv.getContext('2d');g.setTransform(CS,0,0,CS,1.5*CS,6.5*CS);g.clearRect(-1.5,-6.5,17,17);
   pixels(look,sleep,f).forEach(([x,y,c,h,w,d])=>{if(d){g.strokeStyle=c;g.lineWidth=.62;g.lineCap='round';g.stroke(new Path2D(d));return}g.fillStyle=c;g.fillRect(x,y,w||1.02,h||1.02)})}
 const myLook=()=>cleanLook(ME.look,ME.c);
+/* ---------- 小钳贴纸（表情包）：用发的人自己的样子画；消息里只传「[贴纸:开心]」，旧版本看到的就是这几个字 ---------- */
+const STK=[['开心','hop'],['哭哭','sob'],['生气','mad'],['爱你','beat'],['晚安','zz'],['疑问','tilt'],['好耶','hop'],['震惊','mad']];
+const STKRE=/^\[贴纸:([^\]]{1,4})\]$/;
+function stkOf(t){const m=STKRE.exec(String(t||'').trim());return m&&STK.some(s=>s[0]===m[1])?m[1]:null}
+function stkGlyph(rows,x0,y0,c){const o=[];rows.forEach((r,j)=>[...r].forEach((ch,i)=>{if(ch==='X')o.push([x0+i,y0+j,c])}));return o}
+function stkPix(id,base,E){const keep=id==='晚安'||id==='疑问'||id==='哭哭';let o=keep?base.slice():base.filter(p=>!(p[2]===E&&(p[0]===4||p[0]===9)&&p[1]>=2&&p[1]<=4));const add=a=>{o=o.concat(a)};
+  const PK='#f28ab2',BL='#7fc8f0',RD='#d63a3a',YL='#f2c14e';
+  if(id==='开心'||id==='好耶')add([[3,3,E],[4,2,E],[5,3,E],[8,3,E],[9,2,E],[10,3,E],[3,4,PK],[10,4,PK],[6,5,E],[7,5,E]]);
+  if(id==='好耶')add([...stkGlyph(['.X.','XXX','.X.'],-1,-3,YL),...stkGlyph(['.X.','XXX','.X.'],12,-5,YL),[0,0.5,YL,.6,.6],[13.5,-1,YL,.6,.6]]);
+  if(id==='哭哭')add([[4,4,BL],[4,5,BL],[4,6,BL],[9,4,BL],[9,5,BL],[9,6,BL],[6,5,E],[7,5,E],[5,6,E],[8,6,E]]);
+  if(id==='生气')add([[3,2,E],[4,3,E],[5,3,E],[10,2,E],[9,3,E],[8,3,E],[6,5,E],[7,5,E],...stkGlyph(['XX.XX','X...X','.....','X...X','XX.XX'],10.5,-6,RD)]);
+  if(id==='爱你')add([[3,2,PK],[5,2,PK],[4,3,PK],[8,2,PK],[10,2,PK],[9,3,PK],[6,5,E],[7,5,E],...stkGlyph(['.X.X.','XXXXX','XXXXX','.XXX.','..X..'],10.5,-6,PK)]);
+  if(id==='晚安')add([...stkGlyph(['XXX','..X','.X.','X..','XXX'],12,-6,'#7f8cc8'),...stkGlyph(['XX','.X','X.','XX'],9.5,-3,'#a9b2e0')]);
+  if(id==='疑问')add([[7,5,E],...stkGlyph(['.XX.','X..X','..X.','.X..','....','.X..'],11.5,-6.5,'#4f7fd9')]);
+  if(id==='震惊')add([[4,1,E],[4,2,E],[4,3,E],[9,1,E],[9,2,E],[9,3,E],[6,4,E],[7,4,E],[6,5,E],[7,5,E],...stkGlyph(['X','X','X','.','X'],12.5,-6,RD),...stkGlyph(['X','X','.','X'],14,-5,RD)]);
+  return o}
+function stkCv(id,look){const cv=el('canvas','stk');cv.width=cv.height=17*CS;const a=(STK.find(x=>x[0]===id)||[])[1]||'';if(a)cv.classList.add(a);const g=cv.getContext('2d');g.setTransform(CS,0,0,CS,1.5*CS,6.5*CS);
+  stkPix(id,pixels(look,id==='晚安',0),EYE).forEach(([x,y,c,h,w,d])=>{if(d){g.strokeStyle=c;g.lineWidth=.62;g.lineCap='round';g.stroke(new Path2D(d));return}g.fillStyle=c;g.fillRect(x,y,w||1.02,h||1.02)});cv.setAttribute('role','img');cv.setAttribute('aria-label','贴纸：'+id);return cv}
+
 if(!ME){$('pair').hidden=false;$('app').remove();crab($('pc'),cleanLook(null),false);return}
 $('app').hidden=false;
 
@@ -261,7 +288,7 @@ function onTopic(m){const d=m.data||{};const from=peers.get(m.peer)||{peer:m.pee
   if(m.topic==='gchat'){if(typeof d.t!=='string')return;if((typeof d.g==='string'?d.g:'')!==(ME.g||''))return;
     if(m.peer===myPeer)return; // 自己发的已经先放进去了
     const at=Array.isArray(d.at)?d.at.filter(x=>typeof x==='string'):[];const atMe=at.some(mine);
-    glog.push({k:d.k==='a'?'a':d.k==='s'?'s':'u',n:m.by===ME.u?'你（电脑）':nm(from),pn:clean(d.pn)||pn(from),t:d.t.slice(0,1200),me:m.by===ME.u,atMe,at:Date.now()});
+    glog.push({k:d.k==='a'?'a':d.k==='s'?'s':'u',n:m.by===ME.u?'你（电脑）':nm(from),pn:clean(d.pn)||pn(from),t:d.t.slice(0,1200),me:m.by===ME.u,atMe,at:Date.now(),look:stkOf(d.t)?cleanLook(d.look||from?.presence?.look):undefined});
     glog=glog.slice(-150);ls.set('glog',glog);mark('gc');if(atMe)toast('📣 '+nm(from)+' 在群里 @ 了你',3000);if(tab==='gc')renderLog()}}
 
 /* ---------- 画面 ---------- */
@@ -343,7 +370,7 @@ $('dOk').onclick=()=>{dlgFn?.();$('dlg').classList.remove('on')};
 $('dlg').onclick=e=>{if(e.target.id==='dlg')$('dlg').classList.remove('on')};
 const ago=t=>{const s=(Date.now()-t)/1000;return s<60?'刚刚':s<3600?Math.floor(s/60)+' 分钟前':s<86400?Math.floor(s/3600)+' 小时前':new Date(t).toLocaleDateString()};
 function renderNotes(){const box=$('notes');box.innerHTML='';if(!notes.length){box.appendChild(el('div','empty','还没有小纸条\n在「好友」里点 ✉️ 就能给朋友递一张'));return}
-  notes.forEach(n=>{const c=el('div','card note');c.append(el('div','h',(n.to?'你 → '+n.n:n.n+' → 你')+' · '+ago(n.at)),el('div','x',n.t));
+  notes.forEach(n=>{const c=el('div','card note');const sk=stkOf(n.t),fl=!n.to&&n.by&&FL().find(x=>x[0]===n.by);c.append(el('div','h',(n.to?'你 → '+n.n:n.n+' → 你')+' · '+ago(n.at)),sk?stkCv(sk,n.to?myLook():cleanLook(fl&&fl[4])):el('div','x',n.t));
     if(!n.to&&n.by){const p=friendPeer(n.by),f=FL().find(x=>x[0]===n.by);if(p||f){const a=el('div','acts'),b=el('button',null,'回一张');b.onclick=()=>p&&friendPeer(n.by)?noteTo(p):f?noteOff(f):toast('TA 刚下线了');a.appendChild(b);c.appendChild(a)}}box.appendChild(c)})}
 
 /* 群聊 */
@@ -356,11 +383,13 @@ function scrollLog(){const m=document.querySelector('main');requestAnimationFram
 function renderLog(){const box=$('log');const m=document.querySelector('main');const stick=m.scrollHeight-m.scrollTop-m.clientHeight<80;box.innerHTML='';
   if(!glog.length)box.appendChild(el('div','empty','群里的消息会出现在这里\n（手机打开以后收到的才有）'));
   glog.forEach(x=>{if(x.k==='s'){box.appendChild(el('div','sys',x.t));return}const d=el('div','m'+(x.me?' mine':'')+(x.k==='a'?' ai':'')+(x.atMe?' atme':''));
-    d.append(el('div','nm',x.k==='a'?x.pn+(x.me?'（你家的）':'（'+x.n+'家的）'):x.n),el('div','b',x.t));box.appendChild(d)});if(stick)scrollLog()}
-function sendG(){const t=$('inp').value.trim();if(!t)return;const at=[...atSel].filter(id=>peers.has(id));const txt=(at.length?at.map(id=>'@'+nm(peers.get(id))+' ').join(''):'')+t;
+    const sk=stkOf(x.t);d.append(el('div','nm',x.k==='a'?x.pn+(x.me?'（你家的）':'（'+x.n+'家的）'):x.n),sk?stkCv(sk,x.me&&!x.look?myLook():cleanLook(x.look)):el('div','b',x.t));box.appendChild(d)});if(stick)scrollLog()}
+function sendG(over){const t=over||$('inp').value.trim();if(!t)return;const at=[...atSel].filter(id=>peers.has(id));const txt=(at.length?at.map(id=>'@'+nm(peers.get(id))+' ').join(''):'')+t;
   if(!emit('gchat',{t:txt.slice(0,1200),k:'u',g:ME.g||'',pn:ME.p,look:myLook(),at:at.slice(0,20),ai:[]})){toast('没连上，等会儿再试');return}
-  glog.push({k:'u',n:'你',pn:ME.p,t:txt.slice(0,1200),me:true,at:Date.now()});glog=glog.slice(-150);ls.set('glog',glog);$('inp').value='';atSel.clear();renderChips();renderLog();scrollLog()}
-$('send').onclick=sendG;
+  glog.push({k:'u',n:'你',pn:ME.p,t:txt.slice(0,1200),me:true,at:Date.now(),look:stkOf(txt)?myLook():undefined});glog=glog.slice(-150);ls.set('glog',glog);if(!over)$('inp').value='';atSel.clear();renderChips();renderLog();scrollLog()}
+function openStk(){const box=$('stkp');if(!box.hidden){box.hidden=true;return}box.innerHTML='';STK.forEach(([id])=>{const b=el('button');b.append(stkCv(id,myLook()),el('span',null,id));b.onclick=()=>{box.hidden=true;sendG('[贴纸:'+id+']')};box.appendChild(b)});box.hidden=false}
+$('stb').onclick=openStk;
+$('send').onclick=()=>sendG();
 $('inp').onkeydown=e=>{if(e.isComposing||e.keyCode===229)return;if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();sendG()}};
 
 setInterval(()=>{if(tab==='nt')renderNotes()},60000);
