@@ -91,6 +91,9 @@ const BAD = /(傻逼|傻b|煞笔|sb|操你|草你|日你|cnm|nmsl|妈的|鸡巴|
 // 带话的漂流瓶：写一句话 + 必须放一样东西（贝壳 或 自己画的装扮）。一个瓶子只会被一个人捞到；捞到的人可以回一句，回信等扔瓶子的人上线来取
 // 投稿上架：玩家把自己画的装扮投上来，后台审核通过就进 SHOP，所有人上线都会拿到（常驻）。SHOP_N：给投稿人的「上架啦」提醒
 const SHOP = new PMap('shop'); const SUBQ = new PMap('subq'); const SHOP_N = new PMap('shopn'); const subRate = new Map();
+// 商店买断：SHOP_O 每个人买过的（id 列表，永久）；SHOP_E 作者还没领的收入（贝壳 + 谁买了什么），作者上线 shopList 时一次领走
+const SHOP_O = new PMap('shopo'); const SHOP_E = new PMap('shope'); const buyRate = new Map();
+const shopP = v => Math.max(1, Math.min(99, (v && v.p) | 0 || 10));
 const BTL = new PMap('btl'); const BTL_P = new PMap('btlp'); const BTL_R = new PMap('btlr'); const BTL_REP = new PMap('btlrep');
 const btlRate = new Map();
 const btlTxt = v => String(v || '').replace(/[\u0000-\u0008\u000b-\u001f]/g, '').trim().slice(0, 120);
@@ -210,7 +213,7 @@ function clientIp(req) {
 }
 let ipNoted = false;
 const shortId = by => String(by).slice(0, 6);
-const seaRow = (key, v) => ({ key, n: v.n, k: v.k, u: v.u, nick: v.nick || '', who: shortId(v.by), t: v.t, rep: v.rep ? v.rep.size : 0, why: v.why, bt: v.bt });
+const seaRow = (key, v) => ({ key, n: v.n, k: v.k, u: v.u, nick: v.nick || '', who: shortId(v.by), t: v.t, p: v.p, s: v.s || 0, rep: v.rep ? v.rep.size : 0, why: v.why, bt: v.bt });
 function adminApi(req, res) {
   const json = (code, o) => { res.writeHead(code, { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store' }); res.end(JSON.stringify(o)); };
   if (!ADMIN_KEY) return json(503, { err: '服务器还没设置 ADMIN_KEY' });
@@ -228,8 +231,9 @@ function adminApi(req, res) {
     const key = String(m.key || '');
     if (m.act === 'del') { const v = SEA.get(key); if (v) { SEA.delete(key); SEA_BAN.set(key, { ...v, why: '后台下架', bt: Date.now() }); console.log('后台下架：', v.n); } }
     else if (m.act === 'restore') { const v = SEA_BAN.get(key); if (v) { SEA_BAN.delete(key); SEA.set(key, { ...v, rep: new Set(), why: undefined, bt: undefined }); } }
-    else if (m.act === 'ok') { const v = SUBQ.get(key); if (v) { SUBQ.delete(key); SHOP.set(key, { ...v, t: Date.now() }); const l = SHOP_N.get(v.by) || []; l.push({ n: v.n }); while (l.length > 20) l.shift(); SHOP_N.set(v.by, l); console.log('上架：', v.n); } }
+    else if (m.act === 'ok') { const v = SUBQ.get(key); if (v) { SUBQ.delete(key); SHOP.set(key, { ...v, p: shopP({ p: m.p }), s: 0, t: Date.now() }); const l = SHOP_N.get(v.by) || []; l.push({ n: v.n }); while (l.length > 20) l.shift(); SHOP_N.set(v.by, l); console.log('上架：', v.n); } }
     else if (m.act === 'no') { if (SUBQ.delete(key)) console.log('没通过的投稿删掉了'); }
+    else if (m.act === 'price') { const v = SHOP.get(key); if (v) SHOP.set(key, { ...v, p: shopP({ p: m.p }) }); }
     else if (m.act === 'off') { const v = SHOP.get(key); if (v) { SHOP.delete(key); console.log('从常驻里下架：', v.n); } }
     else if (m.act === 'purge') { const who = String(m.who || ''); for (const [k2, v] of [...SEA]) if (shortId(v.by) === who) { SEA.delete(k2); SEA_BAN.set(k2, { ...v, why: '后台清掉这个人的', bt: Date.now() }); } }
     let online = 0, mob = 0; for (const set of rooms.values()) for (const c of set) { online++; if (c.mob) mob++; }
@@ -416,17 +420,34 @@ wss.on('connection', (ws, req) => {
       send(ws, { t: 'res', id: m.id, ok: true });
     } else if (m.t === 'shopList') {
       const n = (by && SHOP_N.get(by)) || []; if (n.length) SHOP_N.delete(by);
-      send(ws, { t: 'res', id: m.id, ok: true, l: [...SHOP].map(([id, v]) => ({ id, n: v.n, k: v.k, u: v.u, a: v.nick || '' })), n });
+      const e = (by && SHOP_E.get(by)) || null; if (e) SHOP_E.delete(by);
+      const o = (by && SHOP_O.get(by)) || [];
+      send(ws, { t: 'res', id: m.id, ok: true, l: [...SHOP].map(([id, v]) => ({ id, n: v.n, k: v.k, u: v.u, a: v.nick || '', p: shopP(v), m: !!by && v.by === by })), n, o, e });
+    } else if (m.t === 'shopBuy') {
+      // 买断：记到买家名下（永久），贝壳记给作者，作者上线就领到。贝壳本身在各自电脑上，买家那边扣
+      const no = err => send(ws, { t: 'res', id: m.id, ok: false, err });
+      if (c.mob || !by) return no('bad');
+      const id = String(m.id2 || ''), v = SHOP.get(id); if (!v) return no('gone');
+      if (v.by === by) return no('mine');
+      const o = SHOP_O.get(by) || []; if (o.includes(id)) return send(ws, { t: 'res', id: m.id, ok: true, p: 0 });
+      const day = new Date().toDateString(), r0 = buyRate.get(by), rr = r0 && r0.d === day ? r0 : { d: day, n: 0 }; buyRate.set(by, rr);
+      if (rr.n >= 30) return no('limit'); rr.n++;
+      const p = shopP(v); o.push(id); while (o.length > 500) o.shift(); SHOP_O.set(by, o);
+      SHOP.set(id, { ...v, s: (v.s || 0) + 1 });
+      const nick = String((c.presence && c.presence.nick) || '').replace(/[\u0000-\u001f]/g, '').trim().slice(0, 20);
+      const e = SHOP_E.get(v.by) || { c: 0, l: [] }; e.c = Math.min(99999, e.c + p); e.l.push({ n: v.n, b: nick, p }); while (e.l.length > 20) e.l.shift(); SHOP_E.set(v.by, e);
+      console.log('商店卖出：', v.n, p);
+      send(ws, { t: 'res', id: m.id, ok: true, p });
     } else if (m.t === 'shopSub') {
       const no = err => send(ws, { t: 'res', id: m.id, ok: false, err });
       if (c.mob || !by) return no('bad');
       const k = String(m.k || ''), u = String(m.u || ''), n = btlName(m.n);
       if (!SEA_K.has(k) || !SEA_U.test(u) || !/[^.]/.test(u.split('~')[0])) return no('bad');
-      if (!n || BAD.test(n.replace(/s/g, ''))) return no('word');
+      if (!n || BAD.test(n.replace(/\s/g, ''))) return no('word');
       const key = seaKey(k, u); if (SHOP.has(key)) return no('dup'); if (SUBQ.has(key)) return no('wait');
       const day = new Date().toDateString(), r0 = subRate.get(by), rr = r0 && r0.d === day ? r0 : { d: day, n: 0 }; subRate.set(by, rr);
       if (rr.n >= 3) return no('limit'); if (SUBQ.size >= 300) return no('full'); rr.n++;
-      const nick = String((c.presence && c.presence.nick) || '').replace(/[ -]/g, '').trim().slice(0, 20);
+      const nick = String((c.presence && c.presence.nick) || '').replace(/[\u0000-\u001f]/g, '').trim().slice(0, 20);
       SUBQ.set(key, { n, k, u, by, nick, t: Date.now() }); console.log('新投稿：', n);
       send(ws, { t: 'res', id: m.id, ok: true });
     } else if (m.t === 'pushReg') {
