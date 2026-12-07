@@ -135,7 +135,7 @@ textarea:focus{outline:2px solid var(--c);outline-offset:0}
 .rt .hn{font-weight:600;color:var(--c);font-variant-numeric:tabular-nums;white-space:nowrap}
 .rx{padding:0 4px 10px 46px}.rx .sub{white-space:pre-line}.rx .ra{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}.rx .hostb{margin-top:0}.rx .hostb.ghost{border-color:var(--line);color:var(--ink);opacity:.7}
 .dress-on .dress{display:block}
-.rd{display:flex;gap:6px}.rd input{flex:1;min-width:0;min-height:34px;border-radius:10px;border:1px solid var(--line);background:var(--paper);color:var(--ink);font:inherit;font-size:13.5px;padding:0 10px;text-transform:uppercase}
+.rd{display:flex;gap:6px}.rd button.ghost{background:transparent;color:var(--ink);border:1px solid var(--line);padding:0 10px}.rd input{flex:1;min-width:0;min-height:34px;border-radius:10px;border:1px solid var(--line);background:var(--paper);color:var(--ink);font:inherit;font-size:13.5px;padding:0 10px;text-transform:uppercase}
 .rd button,.wsb button{min-height:34px;padding:0 12px;border-radius:999px;border:0;background:var(--c);color:#fff;font:inherit;font-size:13.5px;cursor:pointer;white-space:nowrap}
 .wsb button.ghost{background:transparent;color:var(--ink);border:1px solid var(--line)}
 .itm{display:inline-flex;align-items:center;gap:2px}.itm .cp{min-width:30px;padding:0 6px!important;border:0!important;background:transparent!important;opacity:.7}
@@ -961,7 +961,10 @@ function buildSpecial(d){
   d.appendChild(el('h4',null,T('其他装扮')));const r=el('div','opts');
   const none=el('button',LOOK.cx?.u?'':'on',T('无'));none.type='button';none.onclick=()=>unwear('u');r.appendChild(none);itemBtns(r,'u');d.appendChild(r);
   d.appendChild(el('h4',null,T('兑换码')));const rd=el('div','rd');const inp=el('input');inp.placeholder=T('输入兑换码');inp.setAttribute('aria-label',T('兑换码'));inp.maxLength=4000;
-  const go=el('button',null,T('兑换'));go.type='button';go.onclick=()=>{redeem(inp.value);inp.value=''};inp.onkeydown=e=>{if(e.isComposing||e.keyCode===229)return;if(e.key==='Enter')go.onclick()};rd.append(inp,go);d.appendChild(rd);
+  const go=el('button',null,T('兑换'));go.type='button';go.onclick=()=>{redeem(inp.value);inp.value=''};inp.onkeydown=e=>{if(e.isComposing||e.keyCode===229)return;if(e.key==='Enter')go.onclick()};
+  const ps=el('button','ghost',T('📋 粘贴'));ps.type='button';ps.title=T('把复制好的兑换码贴进来并兑换');ps.onclick=async()=>{let t='';try{t=String(await navigator.clipboard.readText()||'').trim()}catch(e){}
+    if(!t){inp.focus();say(T('读不到剪贴板，点一下输入框按 Ctrl+V 粘贴试试'),2800);return}inp.value=t.slice(0,4000);go.onclick()};
+  rd.append(inp,ps,go);d.appendChild(rd);
   const wsb=el('div','wsb');const open=el('button',null,T('🎨 像素工作台：自己画装扮'));open.type='button';open.onclick=()=>{wsPix=null;wsName='';openWS()};wsb.appendChild(open);d.appendChild(wsb);
   d.appendChild(el('div','note',T('自己做的装扮会出现在对应部位那一行，带 ✨，旁边 📋 可以复制兑换码')))}
 function wsPreviewLook(){const cx={...(LOOK.cx||{})};cx[wsSlot]=wsPix.join('');const l={...LOOK,cx};if(wsSlot!=='u')l[wsSlot]='none';return l}
