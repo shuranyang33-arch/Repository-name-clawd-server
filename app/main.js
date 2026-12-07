@@ -1,0 +1,273 @@
+// Clawd 无 AI 版：Electron 主进程
+const { app, BrowserWindow, ipcMain, screen, Menu, shell } = require('electron');
+const { execFile, spawn } = require('child_process');
+const path = require('path');
+const fs = require('fs');
+const ofs = require('original-fs'); // 不把 app.asar 当文件夹：删下载的安装包要用它
+const os = require('os');
+const crypto = require('crypto');
+
+// 测试用：CLAWD_PROFILE 指定一个单独的数据文件夹（不碰正在用的那份）
+if (process.env.CLAWD_PROFILE) app.setPath('userData', process.env.CLAWD_PROFILE);
+// 换新安装包时，新版 Clawd.exe 会带着 --clawd-swap <安装文件夹> <旧进程号> 被打开：只负责把自己盖过去，不开窗口
+const SWAPI = process.argv.indexOf('--clawd-swap');
+if (SWAPI > 0) runSwap(process.argv[SWAPI + 1], Number(process.argv[SWAPI + 2]));
+else if (!app.requestSingleInstanceLock()) app.quit();
+let win;
+function runSwap(dst, pid) {
+  process.noAsar = true; // app.asar 当普通文件复制
+  const src = path.dirname(process.execPath), wait = ms => new Promise(r => setTimeout(r, ms));
+  const alive = p => { try { process.kill(p, 0); return true; } catch (e) { return e && e.code === 'EPERM'; } };
+  (async () => {
+    let ok = false;
+    if (dst && fs.existsSync(path.join(dst, 'Clawd.exe')) && path.resolve(dst).toLowerCase() !== path.resolve(src).toLowerCase()) {
+      for (let i = 0; i < 60 && pid > 0 && alive(pid); i++) await wait(500); // 等旧的退出
+      await wait(1000);
+      for (let i = 0; i < 15 && !ok; i++) { try { fs.cpSync(src, dst, { recursive: true, force: true }); ok = true; } catch { await wait(1000); } }
+    }
+    try { spawn(path.join(dst, 'Clawd.exe'), [], { detached: true, stdio: 'ignore', cwd: dst }).unref(); } catch {}
+    app.exit(0);
+  })();
+}
+
+/* ---------- 自动更新：只换页面（index.html + shim.js），外壳不动 ----------
+   服务器 /lite/manifest.json 里有版本号、每个文件的 sha256，和用私钥做的签名；这里用公钥验，验不过就不用。
+   下载到 userData/page-update，下次加载（或用户点「现在更新」）就用新的。新页面 30 秒内没报平安就退回安装包自带的。 */
+const SHELL = 2; // 外壳版本：改了 main.js / preload.js 里页面要用的东西就 +1，并在 build-page.js 里同步 minShell
+const PUB = crypto.createPublicKey({ key: Buffer.from('MCowBQYDK2VwAyEABsWMz97E2WzCfNYPo88v1Qx3xjwORvaOlo/vsxUgS/A=', 'base64'), format: 'der', type: 'spki' });
+const BUNDLED = path.join(__dirname, 'page');
+const UPD = () => path.join(app.getPath('userData'), 'page-update');
+const BAD = () => path.join(app.getPath('userData'), 'page-bad.json');
+const readJSON = f => { try { return JSON.parse(fs.readFileSync(f, 'utf8')); } catch { return null; } };
+const bundledVer = () => readJSON(path.join(BUNDLED, 'version.json')) || { v: 0 };
+const sha = b => crypto.createHash('sha256').update(b).digest('hex');
+const okName = f => /^[\w-]+\.(html|js)$/.test(f);
+function verify(man) {
+  if (!man || typeof man.sig !== 'string' || typeof man.v !== 'number' || !man.files || typeof man.files !== 'object') return false;
+  const body = { v: man.v, minShell: man.minShell, files: man.files };
+  try { return crypto.verify(null, Buffer.from(JSON.stringify(body)), PUB, Buffer.from(man.sig, 'base64')); } catch { return false; }
+}
+function updOK(dir) {
+  const man = readJSON(path.join(dir, 'manifest.json'));
+  if (!verify(man) || (man.minShell || 1) > SHELL || !man.files['index.html']) return null;
+  for (const [f, h] of Object.entries(man.files)) { if (!okName(f)) return null; let b; try { b = fs.readFileSync(path.join(dir, f)); } catch { return null; } if (sha(b) !== h) return null; }
+  return man;
+}
+let cur = 0, ready = null, checking = false, okTimer = null, shellTold = false;
+function pagePath() {
+  const m = updOK(UPD()), bv = bundledVer().v || 0, bad = readJSON(BAD());
+  if (m && m.v > bv && !(bad && bad.v === m.v)) { cur = m.v; return path.join(UPD(), 'index.html'); }
+  cur = bv; return path.join(BUNDLED, 'index.html');
+}
+function loadPage() {
+  const p = pagePath(); clearTimeout(okTimer);
+  if (p.startsWith(UPD())) okTimer = setTimeout(() => { // 新页面没报平安：记成坏版本，退回自带的
+    try { fs.writeFileSync(BAD(), JSON.stringify({ v: cur })); } catch {}
+    loadPage();
+  }, 30000);
+  win.loadFile(p);
+}
+async function checkUpdate() {
+  if (checking) return { st: 'busy' };
+  checking = true;
+  try {
+    const srv = SRV();
+    if (!srv) return { st: 'nosrv' };
+    const r = await fetch(srv + '/lite/manifest.json', { signal: AbortSignal.timeout(30000), cache: 'no-store' });
+    if (!r.ok) return { st: 'none' };
+    const man = await r.json();
+    if (!verify(man)) return { st: 'bad' };
+    const bad = readJSON(BAD());
+    if (man.v <= cur || (bad && bad.v === man.v)) return { st: 'latest' };
+    if ((man.minShell || 1) > SHELL) { if (!shellTold && win) { shellTold = true; win.webContents.send('lite-update', { shell: 1 }); } return { st: 'shell' }; }
+    if (ready && ready.v >= man.v) return { st: 'ready' };
+    const tmp = UPD() + '-tmp';
+    fs.rmSync(tmp, { recursive: true, force: true }); fs.mkdirSync(tmp, { recursive: true });
+    for (const [f, h] of Object.entries(man.files)) {
+      if (!okName(f)) return { st: 'bad' };
+      const fr = await fetch(srv + '/lite/' + f, { signal: AbortSignal.timeout(60000), cache: 'no-store' });
+      if (!fr.ok) return { st: 'none' };
+      const b = Buffer.from(await fr.arrayBuffer());
+      if (sha(b) !== h) return { st: 'bad' };
+      fs.writeFileSync(path.join(tmp, f), b);
+    }
+    fs.writeFileSync(path.join(tmp, 'manifest.json'), JSON.stringify(man));
+    fs.rmSync(UPD(), { recursive: true, force: true }); fs.renameSync(tmp, UPD());
+    ready = man;
+    if (win) win.webContents.send('lite-update', { v: man.v });
+    return { st: 'ready' };
+  } catch (e) { return { st: 'err', msg: String(e && e.message || e).slice(0, 200) }; }
+  finally { checking = false; }
+}
+
+/* ---------- 安装包自己更新自己 ----------
+   服务器 /lite/app.json：{ appv, url, sha256, size, sig }，签名和页面更新用同一把钥匙。
+   发现比自己新的：后台下载压缩包 → 核对大小和 sha256 → 解压到 userData/app-update/<appv> → 告诉页面「重启更新吗？」。
+   用户点了就退出，由新版 Clawd.exe（带 --clawd-swap）等我们退出后把自己盖到安装文件夹、再打开；没点的话，下次打开时先自动换好再启动。 */
+const APPV = 132; // 安装包版本号：v1.3.2 → 132。发新安装包时调大，再用 release-app.js 签名
+const SRV = () => { const s = String(bundledVer().server || '').replace(/\/+$/, ''); return /^https:\/\//.test(s) || /^http:\/\/localhost(:\d+)?$/.test(s) ? s : ''; };
+const APPUPD = () => path.join(app.getPath('userData'), 'app-update');
+const q = s => String(s).replace(/'/g, "''"); // PowerShell 单引号字符串转义
+const SYS = (...a) => path.join(process.env.SystemRoot || 'C:\\Windows', 'System32', ...a);
+function verifyApp(m) {
+  if (!m || typeof m.sig !== 'string' || !Number.isInteger(m.appv) || typeof m.url !== 'string' || !/^https?:\/\//.test(m.url) || !/^[a-f0-9]{64}$/.test(m.sha256 || '') || !Number.isInteger(m.size)) return false;
+  const body = { appv: m.appv, url: m.url, sha256: m.sha256, size: m.size };
+  try { return crypto.verify(null, Buffer.from(JSON.stringify(body)), PUB, Buffer.from(m.sig, 'base64')); } catch { return false; }
+}
+let appReady = null, appChecking = false;
+function appPending() { // 已经下载解压好、还没换上的新安装包
+  const r = readJSON(path.join(APPUPD(), 'ready.json'));
+  if (!r || !Number.isInteger(r.appv) || r.appv <= APPV) return null;
+  const dir = path.join(APPUPD(), String(r.appv));
+  return fs.existsSync(path.join(dir, 'Clawd.exe')) ? { ...r, dir } : null;
+}
+function tellApp() { if (appReady && win && !win.isDestroyed()) win.webContents.send('lite-update', { app: appReady.appv }); }
+async function checkApp() {
+  if (!app.isPackaged || process.platform !== 'win32' || appChecking) return { st: 'skip' };
+  if (appReady) { tellApp(); return { st: 'ready' }; }
+  appChecking = true;
+  try {
+    const srv = SRV(); if (!srv) return { st: 'nosrv' };
+    const r = await fetch(srv + '/lite/app.json', { signal: AbortSignal.timeout(30000), cache: 'no-store' });
+    if (!r.ok) return { st: 'none' };
+    const m = await r.json();
+    if (!verifyApp(m)) return { st: 'bad' };
+    if (m.appv <= APPV) return { st: 'latest' };
+    const pend = appPending(); if (pend && pend.appv === m.appv) { appReady = pend; tellApp(); return { st: 'ready' }; }
+    const root = APPUPD(); ofs.rmSync(root, { recursive: true, force: true }); fs.mkdirSync(root, { recursive: true });
+    const zr = await fetch(m.url, { signal: AbortSignal.timeout(30 * 60000) });
+    if (!zr.ok) return { st: 'none' };
+    const buf = Buffer.from(await zr.arrayBuffer());
+    if (buf.length !== m.size || sha(buf) !== m.sha256) return { st: 'bad' };
+    const zip = path.join(root, 'app.zip'), dir = path.join(root, String(m.appv));
+    fs.writeFileSync(zip, buf); fs.mkdirSync(dir, { recursive: true });
+    await new Promise((res, rej) => execFile(SYS('tar.exe'), ['-xf', zip, '-C', dir], { windowsHide: true }, e => e ? rej(e) : res()))
+      .catch(() => new Promise((res, rej) => execFile(SYS('WindowsPowerShell', 'v1.0', 'powershell.exe'), ['-NoProfile', '-NonInteractive', '-Command', `Expand-Archive -LiteralPath '${q(zip)}' -DestinationPath '${q(dir)}' -Force`], { windowsHide: true }, e => e ? rej(e) : res())));
+    fs.rmSync(zip, { force: true });
+    if (!fs.existsSync(path.join(dir, 'Clawd.exe')) || !fs.existsSync(path.join(dir, 'resources', 'app.asar'))) return { st: 'bad' };
+    fs.writeFileSync(path.join(root, 'ready.json'), JSON.stringify({ appv: m.appv, tries: 0 }));
+    appReady = { appv: m.appv, dir }; tellApp();
+    return { st: 'ready' };
+  } catch (e) { return { st: 'err', msg: String(e && e.message || e).slice(0, 200) }; }
+  finally { appChecking = false; }
+}
+function applyApp() { // 退出，让新版自己把文件盖上去再打开
+  const pend = appReady || appPending(); if (!pend || !app.isPackaged) return false;
+  const rf = path.join(APPUPD(), 'ready.json'), r = readJSON(rf) || {};
+  if ((r.tries | 0) >= 3) { ofs.rmSync(APPUPD(), { recursive: true, force: true }); appReady = null; return false; } // 换了几次都没成功：放弃这个版本，别一直重启
+  fs.writeFileSync(rf, JSON.stringify({ ...r, appv: pend.appv, tries: (r.tries | 0) + 1 }));
+  try { spawn(path.join(pend.dir, 'Clawd.exe'), ['--clawd-swap', path.dirname(process.execPath), String(process.pid)], { detached: true, stdio: 'ignore', cwd: pend.dir }).unref(); }
+  catch { return false; }
+  app.quit(); return true;
+}
+
+function expand(p) {
+  p = String(p || '');
+  if (p === '~' || p.startsWith('~/') || p.startsWith('~\\')) p = path.join(os.homedir(), p.slice(1));
+  return path.normalize(p);
+}
+
+let wantTop = true;
+function reTop() { if (!win || win.isDestroyed() || !wantTop) return; try { win.setAlwaysOnTop(true, 'screen-saver'); win.moveTop(); } catch {} }
+function create() {
+  const wa = screen.getPrimaryDisplay().workArea;
+  win = new BrowserWindow({
+    x: wa.x, y: wa.y, width: wa.width, height: wa.height, frame: false, transparent: true, alwaysOnTop: true,
+    hasShadow: false, resizable: false, thickFrame: false, minWidth: 40, minHeight: 40, maximizable: false, fullscreenable: false,
+    skipTaskbar: false, backgroundColor: '#00000000', title: '小钳',
+    icon: path.join(__dirname, 'icon.png'),
+    webPreferences: { preload: path.join(__dirname, 'preload.js'), contextIsolation: true, sandbox: false, spellcheck: false, backgroundThrottling: false }
+  });
+  // 「总在最上层」：Windows 上别的窗口（比如浏览器打开网页）抢到前面时会把我们压下去。
+  // 由程序本身盯着：切走的那一刻、之后每 1.5 秒都把窗口重新顶到最上层（screen-saver 级别比普通置顶更高；moveTop 不抢焦点）
+  win.setAlwaysOnTop(true, 'screen-saver');
+  // 输入框里右键：剪切 / 复制 / 粘贴 / 全选（Electron 默认没有右键菜单，兑换码之类的没法右键粘贴）
+  win.webContents.on('context-menu', (_e, p) => {
+    if (!p.isEditable && !p.selectionText) return;
+    const f = p.editFlags || {}, t = [];
+    if (p.isEditable) t.push({ label: '剪切', role: 'cut', enabled: !!f.canCut });
+    t.push({ label: '复制', role: 'copy', enabled: !!f.canCopy });
+    if (p.isEditable) t.push({ label: '粘贴', role: 'paste', enabled: !!f.canPaste }, { type: 'separator' }, { label: '全选', role: 'selectAll' });
+    Menu.buildFromTemplate(t).popup({ window: win });
+  });
+  win.on('blur', () => { if (wantTop) [100, 600, 1500].forEach(t => setTimeout(reTop, t)); });
+  setInterval(reTop, 1500);
+  win.setIgnoreMouseEvents(true, { forward: true });
+  screen.on('display-metrics-changed', () => { const a = screen.getPrimaryDisplay().workArea; win.setResizable(true); win.setBounds(a); win.setResizable(false); });
+  loadPage();
+  setTimeout(checkUpdate, 15000); setInterval(checkUpdate, 6 * 3600e3);
+  win.webContents.setWindowOpenHandler(({ url }) => { if (/^https:\/\//.test(url)) shell.openExternal(url); return { action: 'deny' }; });
+}
+
+app.on('second-instance', () => { if (win) { win.show(); win.focus(); } });
+app.whenReady().then(() => {
+  if (SWAPI > 0) return;
+  if (appPending() && applyApp()) return;
+  const done = readJSON(path.join(APPUPD(), 'ready.json')); // 已经换好的：过一会儿把下载的旧文件清掉
+  if (done && done.appv <= APPV) setTimeout(() => { try { ofs.rmSync(APPUPD(), { recursive: true, force: true }); } catch {} }, 15000);
+  create(); setTimeout(checkApp, 20000); setInterval(checkApp, 6 * 3600e3); });
+app.on('window-all-closed', () => app.quit());
+
+const h = (ch, fn) => ipcMain.handle(ch, (_e, ...a) => fn(...a));
+h('getBounds', () => win.getBounds());
+// Windows 上不可调大小的窗口，程序改尺寸会被挡住：改之前临时放开
+h('setBounds', b => {
+  const nb = { x: Math.round(b.x), y: Math.round(b.y), width: Math.max(40, Math.round(b.width)), height: Math.max(40, Math.round(b.height)) };
+  win.setResizable(true);
+  win.setMinimumSize(40, 40);
+  win.setBounds(nb);
+  const got = win.getBounds();
+  if (got.width !== nb.width || got.height !== nb.height) { win.setSize(nb.width, nb.height); win.setPosition(nb.x, nb.y); }
+  win.setResizable(false);
+});
+h('ignore', (v, o) => { win.setIgnoreMouseEvents(!!v, v ? { forward: true } : undefined); });
+h('cursor', () => screen.getCursorScreenPoint());
+h('isTop', () => win.isAlwaysOnTop());
+h('setTop', v => { wantTop = !!v; win.setAlwaysOnTop(wantTop, 'screen-saver'); if (wantTop) win.moveTop(); });
+h('platform', () => process.platform);
+h('quit', () => app.quit());
+h('pageOK', () => { clearTimeout(okTimer); });
+h('checkUpdate', () => { checkApp(); return checkUpdate(); });
+h('applyApp', () => applyApp());
+h('applyUpdate', () => { if (ready) { ready = null; loadPage(); } });
+h('pageVer', () => ({ v: cur, shell: SHELL, app: APPV }));
+// 手机提醒：只允许 https，发到 PushPlus / ntfy
+h('push', async (url, body) => {
+  if (typeof url !== 'string' || !/^https:\/\//i.test(url) || url.length > 4000) throw new Error('bad url');
+  const o = body == null ? {} : { method: 'POST', body: String(body).slice(0, 1000), headers: { Title: 'Clawd', 'Content-Type': 'text/plain; charset=utf-8' } };
+  const r = await fetch(url, { ...o, signal: AbortSignal.timeout(15000) });
+  const t = (await r.text()).slice(0, 300);
+  if (!r.ok) throw new Error('HTTP ' + r.status);
+  if (/pushplus/i.test(url)) { try { const j = JSON.parse(t); if (j.code !== 200) throw new Error(j.msg || ('code ' + j.code)); } catch (e) { if (!(e instanceof SyntaxError)) throw e; } }
+  return true;
+});
+h('getAuto', () => app.getLoginItemSettings({ path: process.execPath }).openAtLogin);
+h('setAuto', v => { app.setLoginItemSettings({ openAtLogin: !!v, path: process.execPath }); });
+h('readdir', async p => (await fs.promises.readdir(expand(p), { withFileTypes: true })).map(d => ({ name: d.name, isDirectory: d.isDirectory(), isFile: d.isFile() })));
+h('stat', async p => { const s = await fs.promises.stat(expand(p)); return { isDirectory: s.isDirectory(), isFile: s.isFile(), size: s.size }; });
+h('trash', async p => { await shell.trashItem(expand(p)); });
+// 自动备份：只能写进「文档/小螃蟹备份」，只留最近 keep 份自动备份
+const BKDIR = () => path.join(app.getPath('documents'), '小螃蟹备份');
+h('bkWrite', async (name, text, keep) => {
+  if (typeof name !== 'string' || !/^小螃蟹(自动)?备份-[\w一-鿿-]{1,60}\.json$/.test(name) || typeof text !== 'string' || text.length > 20e6) throw new Error('bad');
+  const dir = BKDIR(); await fs.promises.mkdir(dir, { recursive: true });
+  await fs.promises.writeFile(path.join(dir, name), text, 'utf8');
+  if (keep > 0) {
+    const old = (await fs.promises.readdir(dir)).filter(f => /^小螃蟹自动备份-\d{8}\.json$/.test(f)).sort().reverse().slice(keep);
+    for (const f of old) await fs.promises.unlink(path.join(dir, f)).catch(() => {});
+  }
+  return dir;
+});
+h('bkOpen', async () => { const dir = BKDIR(); await fs.promises.mkdir(dir, { recursive: true }); await shell.openPath(dir); return dir; });
+h('menu', tpl => new Promise(resolve => {
+  let done = false;
+  const build = items => items.map(it => {
+    const o = { label: it.label, type: it.type, checked: it.checked, enabled: it.enabled !== false };
+    if (it.type === 'separator') return { type: 'separator' };
+    if (it.submenu) o.submenu = build(it.submenu);
+    if (it.id != null) o.click = () => { done = true; resolve(it.id); };
+    Object.keys(o).forEach(k => o[k] === undefined && delete o[k]);
+    return o;
+  });
+  Menu.buildFromTemplate(build(tpl)).popup({ window: win, callback: () => setTimeout(() => { if (!done) resolve(null); }, 80) });
+}));
