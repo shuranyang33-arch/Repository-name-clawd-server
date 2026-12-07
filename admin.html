@@ -77,10 +77,10 @@ input,select{font:inherit;padding:6px 10px;border:1px solid var(--line);border-r
 const $=id=>document.getElementById(id);
 const el=(t,c,x)=>{const e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e};
 const PAL={W:'#ffffff',R:'#d63a3a',r:'#a92a2a',K:'#26232b',G:'#f2c14e',g:'#c99a24',P:'#f28ab2',p:'#d9668f',B:'#4f7fd9',b:'#3a5fa8',N:'#8a5a3b',n:'#6b432a',S:'#9fd6ef',Y:'#ffe58a',L:'#7cc47c',l:'#4f9a55'};
-const PART={h:'帽子',x:'眼镜',s:'围巾',g:'手套',f:'鞋子',u:'其他',b:'整个小人'};
+const PART={h:'帽子',x:'眼镜',s:'围巾',g:'手套',f:'鞋子',u:'其他',b:'整个小人',e:'表情包'};
 const BODY=["..XXXXXXXXXX..","..XXXXXXXXXX..","..XXEXXXXEXX..","XXXXEXXXXEXXXX","XXXXXXXXXXXXXX","..XXXXXXXXXX..","..XXXXXXXXXX..","..X.X....X.X..","..X.X....X.X.."];
 /* 图：16×16 老格式，或 24×20 新格式（后面可能带「~」+ 自选颜色，A C D E F H I J 指它们）；整个小人（b）不画螃蟹底 */
-function draw(cv,u,k){const [px,h='']=String(u).split('~'),big=px.length===480,w=big?24:16,top=big?2:0;cv.width=cv.height=w;const g=cv.getContext('2d');
+function draw(cv,u,k){if(k==='e'){const ps=String(u).split('|');u=ps[0].slice(ps[0].indexOf(':')+1);k='b';cv.title=ps.map(p=>p.slice(0,p.indexOf(':'))).join(' · ')+'（共 '+ps.length+' 张，这里是第一张）'}const [px,h='']=String(u).split('~'),big=px.length===480,w=big?24:16,top=big?2:0;cv.width=cv.height=w;const g=cv.getContext('2d');
   const cus={};'ACDEFHIJ'.split('').forEach((c,i)=>{if(h.length>=i*6+6)cus[c]='#'+h.slice(i*6,i*6+6)});
   if(k!=='b')BODY.forEach((r,y)=>[...r].forEach((ch,x)=>{if(ch==='.')return;g.fillStyle=ch==='E'?'#7a6a62':'#e7c3b4';g.fillRect(x+(big?5:1),y+(big?10:6)+top,1,1)}));
   for(let i=0;i<px.length;i++){const c=PAL[px[i]]||cus[px[i]];if(c){g.fillStyle=c;g.fillRect(i%w,(i/w|0)+top,1,1)}}}

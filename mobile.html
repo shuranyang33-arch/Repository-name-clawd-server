@@ -203,6 +203,11 @@ function stkPix(id,base,E,look){const own=ownFace(look),eL=look?.e||E,eR=look?.e
   return o}
 function stkCv(id,look){const cv=el('canvas','stk');cv.width=cv.height=17*CS;const a=(STK.find(x=>x[0]===id)||[])[1]||'';if(a)cv.classList.add(a);const g=cv.getContext('2d');g.setTransform(CS,0,0,CS,1.5*CS,6.5*CS);
   stkPix(id,pixels(look,id==='晚安',0),EYE,look).forEach(([x,y,c,h,w,d])=>{if(d){g.strokeStyle=c;g.lineWidth=.62;g.lineCap='round';g.stroke(new Path2D(d));return}g.fillStyle=c;g.fillRect(x,y,w||1.02,h||1.02)});cv.setAttribute('role','img');cv.setAttribute('aria-label','贴纸：'+id);return cv}
+/* 表情包贴纸：消息里带着作者画的整张图（24×20） */
+const EPU=/^[.WRrKGgPpBbNnSYLlACDEFHIJ]{480}(?:~(?:[0-9a-f]{6}){1,8})?$/;
+const mE=e=>e&&typeof e==='object'&&typeof e.u==='string'&&EPU.test(e.u)&&/[^.]/.test(cxPx(e.u))?{u:e.u,l:String(e.l||'').replace(/[\u0000-\u001f]/g,'').slice(0,4)||'贴纸'}:undefined;
+function pkCv(e){const C=cxCol(e.u),P=[...cxPx(e.u)];let x0=99,y0=99,x1=-1,y1=-1;P.forEach((ch,i)=>{if(C(ch)){const x=i%24,y=i/24|0;x0=Math.min(x0,x);x1=Math.max(x1,x);y0=Math.min(y0,y);y1=Math.max(y1,y)}});const s=Math.max(x1-x0+1,y1-y0+1,12)+1,ox=(x0+x1+1)/2-s/2,oy=(y0+y1+1)/2-s/2;
+  const cv=el('canvas','stk pk');cv.width=cv.height=17*CS;const g=cv.getContext('2d'),k=17*CS/s;g.setTransform(k,0,0,k,-ox*k,-oy*k);P.forEach((ch,i)=>{const c=C(ch);if(c){g.fillStyle=c;g.fillRect(i%24,i/24|0,1.02,1.02)}});cv.setAttribute('role','img');cv.setAttribute('aria-label','表情：'+e.l);return cv}
 
 if(!ME){$('pair').hidden=false;$('app').remove();crab($('pc'),cleanLook(null),false);return}
 $('app').hidden=false;
@@ -297,11 +302,11 @@ function onTopic(m){const d=m.data||{};const from=peers.get(m.peer)||{peer:m.pee
     if(d.fr==='come'&&knocked[m.by]){delete knocked[m.by];toast(nm(from)+' 欢迎你的螃蟹去 TA 家玩 🏠\n（电脑上的小螃蟹会过去）',3500)}
     else if(d.fr==='nope'&&knocked[m.by]){delete knocked[m.by];toast(nm(from)+' 现在不太方便…')}
     return}
-  if(m.topic==='note'){if(!mine(d.to)||typeof d.t!=='string'||m.by===ME.u)return;notes.unshift({by:m.by,n:nm(from),t:d.t.slice(0,200),at:Date.now()});notes=notes.slice(0,100);ls.set('notes',notes);mark('nt');toast('✉️ '+nm(from)+'：'+d.t.slice(0,60),3500);render();return}
+  if(m.topic==='note'){if(!mine(d.to)||typeof d.t!=='string'||m.by===ME.u)return;notes.unshift({by:m.by,n:nm(from),t:d.t.slice(0,200),at:Date.now(),e:mE(d.e)});notes=notes.slice(0,100);ls.set('notes',notes);mark('nt');toast('✉️ '+nm(from)+'：'+d.t.slice(0,60),3500);render();return}
   if(m.topic==='gchat'){if(typeof d.t!=='string')return;
     if(m.peer===myPeer)return; // 自己发的已经先放进去了
     const at=Array.isArray(d.at)?d.at.filter(x=>typeof x==='string'):[];const atMe=at.some(mine);
-    glog.push({k:d.k==='a'?'a':d.k==='s'?'s':'u',n:m.by===ME.u?'你（电脑）':nm(from),pn:clean(d.pn)||pn(from),t:d.t.slice(0,1200),me:m.by===ME.u,atMe,at:Date.now(),look:stkOf(d.t)?cleanLook(d.look||from?.presence?.look):undefined});
+    glog.push({k:d.k==='a'?'a':d.k==='s'?'s':'u',n:m.by===ME.u?'你（电脑）':nm(from),pn:clean(d.pn)||pn(from),t:d.t.slice(0,1200),me:m.by===ME.u,atMe,at:Date.now(),look:stkOf(d.t)?cleanLook(d.look||from?.presence?.look):undefined,e:d.k!=='a'&&d.k!=='s'?mE(d.e):undefined});
     glog=glog.slice(-150);ls.set('glog',glog);mark('gc');if(atMe)toast('📣 '+nm(from)+' 在大厅 @ 了你',3000);if(tab==='gc')renderLog()}}
 
 /* ---------- 画面 ---------- */
@@ -385,7 +390,7 @@ $('dOk').onclick=()=>{dlgFn?.();$('dlg').classList.remove('on')};
 $('dlg').onclick=e=>{if(e.target.id==='dlg')$('dlg').classList.remove('on')};
 const ago=t=>{const s=(Date.now()-t)/1000;return s<60?'刚刚':s<3600?Math.floor(s/60)+' 分钟前':s<86400?Math.floor(s/3600)+' 小时前':new Date(t).toLocaleDateString()};
 function renderNotes(){const box=$('notes');box.innerHTML='';if(!notes.length){box.appendChild(el('div','empty','还没有小纸条\n在「好友」里点 ✉️ 就能给朋友递一张'));return}
-  notes.forEach(n=>{const c=el('div','card note');const sk=stkOf(n.t),fl=!n.to&&n.by&&FL().find(x=>x[0]===n.by);c.append(el('div','h',(n.to?'你 → '+n.n:n.n+' → 你')+' · '+ago(n.at)),sk?stkCv(sk,n.to?myLook():cleanLook(fl&&fl[4])):el('div','x',n.t));
+  notes.forEach(n=>{const c=el('div','card note');const sk=stkOf(n.t),fl=!n.to&&n.by&&FL().find(x=>x[0]===n.by);c.append(el('div','h',(n.to?'你 → '+n.n:n.n+' → 你')+' · '+ago(n.at)),n.e?pkCv(n.e):sk?stkCv(sk,n.to?myLook():cleanLook(fl&&fl[4])):el('div','x',n.t));
     if(!n.to&&n.by){const p=friendPeer(n.by),f=FL().find(x=>x[0]===n.by);if(p||f){const a=el('div','acts'),b=el('button',null,'回一张');b.onclick=()=>p&&friendPeer(n.by)?noteTo(p):f?noteOff(f):toast('TA 刚下线了');a.appendChild(b);c.appendChild(a)}}box.appendChild(c)})}
 
 /* 大厅（所有人一起聊） */
@@ -398,7 +403,7 @@ function scrollLog(){const m=document.querySelector('main');requestAnimationFram
 function renderLog(){const box=$('log');const m=document.querySelector('main');const stick=m.scrollHeight-m.scrollTop-m.clientHeight<80;box.innerHTML='';
   if(!glog.length)box.appendChild(el('div','empty','大厅里大家的消息会出现在这里\n（手机打开以后收到的才有）'));
   glog.forEach(x=>{if(x.k==='s'){box.appendChild(el('div','sys',x.t));return}const d=el('div','m'+(x.me?' mine':'')+(x.k==='a'?' ai':'')+(x.atMe?' atme':''));
-    const sk=stkOf(x.t);d.append(el('div','nm',x.k==='a'?x.pn+(x.me?'（你家的）':'（'+x.n+'家的）'):x.n),sk?stkCv(sk,x.me&&!x.look?myLook():cleanLook(x.look)):el('div','b',x.t));box.appendChild(d)});if(stick)scrollLog()}
+    const sk=stkOf(x.t);d.append(el('div','nm',x.k==='a'?x.pn+(x.me?'（你家的）':'（'+x.n+'家的）'):x.n),x.e?pkCv(x.e):sk?stkCv(sk,x.me&&!x.look?myLook():cleanLook(x.look)):el('div','b',x.t));box.appendChild(d)});if(stick)scrollLog()}
 function sendG(over){const t=over||$('inp').value.trim();if(!t)return;const at=[...atSel].filter(id=>peers.has(id));const txt=(at.length?at.map(id=>'@'+nm(peers.get(id))+' ').join(''):'')+t;
   if(!emit('gchat',{t:txt.slice(0,1200),k:'u',g:ME.g||'',pn:ME.p,look:myLook(),at:at.slice(0,20),ai:[]})){toast('没连上，等会儿再试');return}
   glog.push({k:'u',n:'你',pn:ME.p,t:txt.slice(0,1200),me:true,at:Date.now(),look:stkOf(txt)?myLook():undefined});glog=glog.slice(-150);ls.set('glog',glog);if(!over)$('inp').value='';atSel.clear();renderChips();renderLog();scrollLog()}

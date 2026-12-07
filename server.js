@@ -87,6 +87,9 @@ async function askAI(msgs) {
 const seaEnc = v => ({ ...v, rep: [...(v.rep || [])] }), seaDec = v => ({ ...v, rep: new Set(Array.isArray(v.rep) ? v.rep : []) });
 const SEA = new PMap('sea', seaEnc, seaDec); const SEA_BAN = new PMap('seaban', seaEnc, seaDec); // key -> 下架时的记录（后台能看到、能恢复）
 const SEA_U = /^(?:[.WRrKGgPpBbNnSYLl]{256}|[.WRrKGgPpBbNnSYLlACDEFHIJ]{480}(?:~(?:[0-9a-f]{6}){1,8})?)$/; const SEA_K = new Set(['f', 'g', 's', 'x', 'h', 'u', 'b']);
+// 表情包（k = 'e'）：最多 8 张 24×20 的图，每张前面一个 1~4 字的名字：「名字:图|名字:图…」
+const EPK = /^[^:|~\u0000-\u001f]{1,4}:[.WRrKGgPpBbNnSYLlACDEFHIJ]{480}(?:~(?:[0-9a-f]{6}){1,8})?(?:\|[^:|~\u0000-\u001f]{1,4}:[.WRrKGgPpBbNnSYLlACDEFHIJ]{480}(?:~(?:[0-9a-f]{6}){1,8})?){0,7}$/;
+const itemOK = (k, u) => k === 'e' ? EPK.test(u) && u.split('|').every(p => /[^.]/.test(p.slice(p.indexOf(':') + 1).split('~')[0])) : SEA_K.has(k) && SEA_U.test(u) && /[^.]/.test(u.split('~')[0]);
 const BAD = /(傻逼|傻b|煞笔|sb|操你|草你|日你|cnm|nmsl|妈的|鸡巴|屌|逼|婊|贱人|去死|色情|黄图|约炮|裸|fuck|shit|bitch|cunt|dick|porn|sex|nigg|nazi|hitler)/i;
 // 带话的漂流瓶：写一句话 + 必须放一样东西（贝壳 或 自己画的装扮）。一个瓶子只会被一个人捞到；捞到的人可以回一句，回信等扔瓶子的人上线来取
 // 投稿上架：玩家把自己画的装扮投上来，后台审核通过就进 SHOP，所有人上线都会拿到（常驻）。SHOP_N：给投稿人的「上架啦」提醒
@@ -380,7 +383,7 @@ wss.on('connection', (ws, req) => {
         .finally(() => { c.aiBusy = false; });
     } else if (m.t === 'seaPut') {
       const k = String(m.k || ''), u = String(m.u || ''), n = String(m.n || '').replace(/[\u0000-\u001f]/g, '').trim().slice(0, 12);
-      if (!SEA_K.has(k) || !SEA_U.test(u) || !/[^.]/.test(u)) return send(ws, { t: 'res', id: m.id, ok: false, err: 'bad' });
+      if (!itemOK(k, u)) return send(ws, { t: 'res', id: m.id, ok: false, err: 'bad' });
       if (BAD.test(n.replace(/\s/g, ''))) return send(ws, { t: 'res', id: m.id, ok: false, err: 'name' });
       const key = seaKey(k, u);
       if (SEA_BAN.has(key)) return send(ws, { t: 'res', id: m.id, ok: false, err: 'banned' });
@@ -389,11 +392,11 @@ wss.on('connection', (ws, req) => {
         if (mine.length >= 5) SEA.delete(mine.sort((a, b) => a[1].t - b[1].t)[0][0]);
         if (SEA.size >= 3000) SEA.delete(SEA.keys().next().value);
         const nick = String((c.presence && c.presence.nick) || '').replace(/[\u0000-\u001f]/g, '').trim().slice(0, 20);
-        SEA.set(key, { n: n || '无名装扮', k, u, by, nick, rep: new Set(), t: Date.now() });
+        SEA.set(key, { n: n || (k === 'e' ? '无名表情包' : '无名装扮'), k, u, by, nick, rep: new Set(), t: Date.now() });
       }
       send(ws, { t: 'res', id: m.id, ok: true, key });
     } else if (m.t === 'seaGet') {
-      const list = [...SEA.entries()].filter(([, v]) => v.by !== by);
+      const list = [...SEA.entries()].filter(([, v]) => v.by !== by && (v.k !== 'e' || m.e)); // 老版本认不得表情包，不给它
       if (!list.length) return send(ws, { t: 'res', id: m.id, ok: true, it: null });
       const [key, v] = list[Math.floor(Math.random() * list.length)];
       send(ws, { t: 'res', id: m.id, ok: true, it: { key, n: v.n, k: v.k, u: v.u } });
@@ -522,7 +525,7 @@ wss.on('connection', (ws, req) => {
       const no = err => send(ws, { t: 'res', id: m.id, ok: false, err });
       if (c.mob || !by) return no('bad');
       const id = String(m.id2 || ''), v = SHOP.get(id); if (!v) return no('gone');
-      const tgt = m.for == null ? by : String(m.for); if (!okBy(tgt)) return no('bad');
+      const tgt = m.for == null ? by : String(m.for); if (!okBy(tgt) || (tgt !== by && v.k === 'e')) return no('bad');
       if (v.by === tgt) return no(tgt === by ? 'mine' : 'theirs');
       const o = SHOP_O.get(tgt) || []; if (o.includes(id)) return tgt === by ? send(ws, { t: 'res', id: m.id, ok: true, p: 0 }) : no('has');
       const day = new Date().toDateString(), r0 = buyRate.get(by), rr = r0 && r0.d === day ? r0 : { d: day, n: 0 }; buyRate.set(by, rr);
@@ -538,7 +541,7 @@ wss.on('connection', (ws, req) => {
       const no = err => send(ws, { t: 'res', id: m.id, ok: false, err });
       if (c.mob || !by) return no('bad');
       const k = String(m.k || ''), u = String(m.u || ''), n = btlName(m.n);
-      if (!SEA_K.has(k) || !SEA_U.test(u) || !/[^.]/.test(u.split('~')[0])) return no('bad');
+      if (!itemOK(k, u)) return no('bad');
       if (!n || BAD.test(n.replace(/\s/g, ''))) return no('word');
       const key = seaKey(k, u); if (SHOP.has(key)) return no('dup'); if (SUBQ.has(key)) return no('wait');
       const day = new Date().toDateString(), r0 = subRate.get(by), rr = r0 && r0.d === day ? r0 : { d: day, n: 0 }; subRate.set(by, rr);
@@ -578,7 +581,8 @@ wss.on('connection', (ws, req) => {
       const qi0 = mailIpRate.get(c.ip); const qi = qi0 && now3 - qi0[1] < 3600e3 ? qi0 : [0, now3]; qi[0]++; mailIpRate.set(c.ip, qi);
       if (q[0] > 120 || (c.ip && qi[0] > 240)) return send(ws, { t: 'res', id: m.id, ok: false, err: 'limit' });
       const l = mailFor(to);
-      if (!l.some(x => x.mid === mid && x.from === by)) { l.push({ from: by, text, mid, at: now3 }); while (l.length > 50) l.shift(); MAIL.set(to, l); }
+      const e = m.e && typeof m.e === 'object' && typeof m.e.u === 'string' && SEA_U.test(m.e.u) ? { u: m.e.u, l: String(m.e.l || '').replace(/[\u0000-\u001f]/g, '').slice(0, 4), p: String(m.e.p || '').replace(/[\u0000-\u001f]/g, '').slice(0, 12) } : undefined; // 表情包贴纸
+      if (!l.some(x => x.mid === mid && x.from === by)) { l.push({ from: by, text, mid, at: now3, e }); while (l.length > 50) l.shift(); MAIL.set(to, l); }
       while (MAIL.size > 5000) MAIL.delete(MAIL.keys().next().value);
       send(ws, { t: 'res', id: m.id, ok: true });
     } else if (m.t === 'mailGet') {
