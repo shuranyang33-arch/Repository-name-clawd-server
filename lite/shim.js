@@ -82,9 +82,10 @@
   document.addEventListener('DOMContentLoaded', () => document.documentElement.classList.toggle('noai', !aiOn));
   const ERR = { limit: '今天聊太多啦，明天再来找我吧', busy: '等我先回完上一句', noai: '服务器还没打开 AI', bad: '这句我没看懂', offline: '连不上服务器' };
   async function sample(msgs, opts) {
-    if (!server()) throw { code: 'unavailable', message: '还没设置联机服务器' };
+    const tr = s => (window.__T || (x => x))(s); // 页面的翻译（英文 / 德文界面时）
+    if (!server()) throw { code: 'unavailable', message: tr('还没设置联机服务器') };
     const r = await getRoom()._request({ t: 'ai', msgs }, 50000).catch(() => ({ ok: false, err: 'offline' }));
-    if (!r.ok) throw { code: r.err === 'limit' ? 'rate_limited' : 'unavailable', message: ERR[r.err] || r.msg || 'AI 出了点问题' };
+    if (!r.ok) throw { code: r.err === 'limit' ? 'rate_limited' : 'unavailable', message: tr(ERR[r.err] || r.msg || 'AI 出了点问题') };
     try { opts?.onText?.({ text: r.text }); } catch {}
     return { text: r.text };
   }
