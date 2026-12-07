@@ -6,13 +6,17 @@
   const ls = { get: (k, d) => { try { const v = localStorage.getItem(k); return v == null ? d : v; } catch { return d; } }, set: (k, v) => { try { localStorage.setItem(k, v); } catch {} } };
   let uid = ls.get('lite-uid', '');
   if (!/^[a-z0-9]{16,}$/.test(uid)) { uid = Array.from(crypto.getRandomValues(new Uint8Array(10)), b => b.toString(36).padStart(2, '0')).join('').slice(0, 20); ls.set('lite-uid', uid); }
+  // 身份钥匙：只有自己知道，连服务器时带上，别人光知道 uid 冒充不了
+  let ukey = ls.get('lite-ukey', '');
+  if (!/^[a-z0-9]{24,64}$/.test(ukey)) { ukey = Array.from(crypto.getRandomValues(new Uint8Array(18)), b => b.toString(36).padStart(2, '0')).join('').slice(0, 32); ls.set('lite-ukey', ukey); }
   const server = () => { const s = ls.get('lite-server', ''); return s || (DEFAULT_SERVER.startsWith('__') ? '' : DEFAULT_SERVER); };
   window.claudeLite = {
     getNick: () => ls.get('lite-nick', ''),
     setNick: v => ls.set('lite-nick', String(v).slice(0, 20)),
     getServer: server,
     setServer: v => ls.set('lite-server', String(v).trim()),
-    uid
+    uid,
+    ukey
   };
 
   /* ---------- 联机房间 ---------- */
@@ -25,7 +29,7 @@
       let s = server(); if (!s) return '';
       if (!/^wss?:\/\//i.test(s)) { const h = s.replace(/^https?:\/\//i, ''); s = (/^http:\/\//i.test(s) || /^(localhost|127\.|192\.168\.|10\.)/.test(h) ? 'ws://' : 'wss://') + h; } // http:// → ws://，https:// → wss://
       s = s.replace(/^http/i, 'ws').replace(/\/+$/, '');
-      return s + '/?room=clawd&uid=' + uid;
+      return s + '/?room=clawd&uid=' + uid + '&k=' + ukey;
     }
     function connect() {
       const u = url(); if (!u) return;
@@ -48,14 +52,16 @@
           try { f({ topic: m.topic, data: m.data, peer: m.peer, by: m.by, isMe: m.by === uid, sameTab: m.peer === myPeer }); } catch (e) { console.error(e); }
         } else if (m.t === 'res' && pending[m.id]) { pending[m.id](m); delete pending[m.id]; }
       };
-      ws.onclose = () => {
+      ws.onclose = ev => {
+        if (ev && ev.code === 4001) { badKey = true; try { window.dispatchEvent(new Event('clawd-badkey')); } catch {} }
         const gone = [...peers.values()].filter(p => p.peer !== myPeer);
         welcomed = false; peers.clear(); if (gone.length) fire({ left: gone });
         Object.values(pending).forEach(f => f({ ok: false, err: 'offline' })); for (const k in pending) delete pending[k];
         retry();
       };
     }
-    function retry() { setTimeout(connect, backoff); backoff = Math.min(30000, backoff * 2); }
+    let badKey = false;
+    function retry() { if (badKey) return; setTimeout(connect, backoff); backoff = Math.min(30000, backoff * 2); }
     function send(o) { if (ws && ws.readyState === 1) { ws.send(JSON.stringify(o)); return true; } return false; }
     function request(o, ms) { return new Promise((res, rej) => { const id = ++reqN; o.id = id; if (!send(o)) return rej({ code: 'unavailable' }); pending[id] = res; setTimeout(() => { if (pending[id]) { delete pending[id]; rej({ code: 'unavailable' }); } }, ms || 8000); }); }
     connect();

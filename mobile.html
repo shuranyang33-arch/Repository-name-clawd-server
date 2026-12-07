@@ -131,9 +131,11 @@ const okCol=c=>typeof c==='string'&&/^#[0-9a-f]{6}$/i.test(c)?c:'#d97757';
   /* 已经存过同一个人：以存着的为准（电脑会把最新的名字、颜色、装扮同步过来）。
      主屏幕图标的网址里还是扫码那一刻的旧名字，点通知打开时网址里只有 u，都不能拿来盖掉 */
   const old=ls.get('me',null);
-  if(u.length>=8&&!(old&&old.u===u))ls.set('me',{u,n:clean(h.get('n'))||'我',p:clean(h.get('p'))||'小钳',c:okCol(h.get('c')),g:clean(h.get('g'),32),gn:clean(h.get('gn'))||'大厅'})}
+  const k=(h.get('k')||'').replace(/[^a-z0-9]/gi,'').slice(0,64);
+  if(u.length>=8&&!(old&&old.u===u))ls.set('me',{u,k,n:clean(h.get('n'))||'我',p:clean(h.get('p'))||'小钳',c:okCol(h.get('c')),g:clean(h.get('g'),32),gn:clean(h.get('gn'))||'大厅'});
+  else if(old&&old.u===u&&k&&old.k!==k)ls.set('me',{...old,k}) /* 重新扫码：换上新钥匙 */}
 const ME=ls.get('me',null);if(ME){ME.g='';ME.gn='大厅'} // 现在只有一个大厅，所有人一起聊
-if(ME){const hs=new URLSearchParams({u:ME.u,n:ME.n,p:ME.p,c:ME.c,g:ME.g||'',gn:ME.gn||''}).toString();
+if(ME){const hs=new URLSearchParams({u:ME.u,...(ME.k?{k:ME.k}:{}),n:ME.n,p:ME.p,c:ME.c,g:ME.g||'',gn:ME.gn||''}).toString();
   if(location.search.slice(1)!==hs){history.replaceState(null,'','/m?'+hs);location.replace('/m?'+hs)}
   const lk=document.querySelector('link[rel=manifest]');if(lk&&!/\?h=/.test(lk.getAttribute('href')))lk.href='/manifest.webmanifest?h='+encodeURIComponent(hs)}
 
@@ -156,13 +158,15 @@ const CUS='ACDEFHIJ',cxPx=u=>u.split('~')[0],cxPal=u=>{const h=u.split('~')[1]||
 const UOK=/^(?:[.WRrKGgPpBbNnSYLl]{256}|[.WRrKGgPpBbNnSYLlACDEFHIJ]{480}(?:~(?:[0-9a-f]{6}){1,8})?)$/,cxDim=u=>cxPx(u).length===480?{w:24,x0:-5,y0:-10}:{w:16,x0:-1,y0:-6},CXK=['f','g','s','x','h','u','b'];
 const own=(o,k)=>typeof k==='string'&&Object.prototype.hasOwnProperty.call(o,k);
 function cleanLook(l,c0){const o={c:okCol(c0),h:'none',x:'none',s:'none',g:'none',f:'none'};if(!l||typeof l!=='object')return o;
-  if(typeof l.c==='string'&&/^#[0-9a-f]{6}$/i.test(l.c))o.c=l.c;if(typeof l.e==='string'&&/^#[0-9a-f]{6}$/i.test(l.e))o.e=l.e;
+  if(typeof l.c==='string'&&/^#[0-9a-f]{6}$/i.test(l.c))o.c=l.c;if(typeof l.e==='string'&&/^#[0-9a-f]{6}$/i.test(l.e))o.e=l.e;if(typeof l.e2==='string'&&/^#[0-9a-f]{6}$/i.test(l.e2))o.e2=l.e2;if(typeof l.eg==='string'&&/^#[0-9a-f]{6}$/i.test(l.eg))o.eg=l.eg;if(typeof l.c2==='string'&&/^#[0-9a-f]{6}$/i.test(l.c2))o.c2=l.c2;
   if(own(HATS,l.h))o.h=l.h;if(own(GLASSES,l.x))o.x=l.x;if(own(SCARF,l.s))o.s=l.s;if(own(GLOVES,l.g))o.g=l.g;if(own(SHOES,l.f))o.f=l.f;
   const cx={};if(l.cx&&typeof l.cx==='object')CXK.forEach(k=>{const v=l.cx[k];if(typeof v==='string'&&UOK.test(v)&&/[^.]/.test(v))cx[k]=v});if(Object.keys(cx).length)o.cx=cx;return o}
+const mixC=(a,b,t)=>'#'+[1,3,5].map(i=>Math.round(parseInt(a.slice(i,i+2),16)*(1-t)+parseInt(b.slice(i,i+2),16)*t).toString(16).padStart(2,'0')).join('');
+const bodyC=(look,y)=>look.c2?mixC(look.c,look.c2,Math.max(0,Math.min(1,y/8))):look.c;
 function pixels(look,sleep,fr){const cb=look.cx?.b;if(cb){const D=cxDim(cb),C=cxCol(cb),b=sleep?.6:(fr%8<4?0:-.25),o=[];[...cxPx(cb)].forEach((ch,i)=>{const c=C(ch);if(c)o.push([(i%D.w)+D.x0,(i/D.w|0)+D.y0+b,c])});return o};const out=[],col=look.c,dy=sleep?1:0;
-  BODY.forEach((r,j)=>[...r].forEach((ch,i)=>{if(ch==='.')return;out.push([i,j+dy,ch==='E'&&!sleep?(look.e||EYE):col])}));
-  if(sleep)out.push([4,4.5,look.e||EYE,.4],[9,4.5,look.e||EYE,.4]);
-  const legs=sleep||!(fr%2)?LA:LB;legs.forEach((r,j)=>[...r].forEach((ch,i)=>{if(ch==='X')out.push([i,j+7,col])}));
+  BODY.forEach((r,j)=>[...r].forEach((ch,i)=>{if(ch==='.')return;out.push([i,j+dy,ch==='E'&&!sleep?(j===3&&look.eg||(i>=7&&look.e2)||look.e||EYE):bodyC(look,j)])}));
+  if(sleep)out.push([4,4.5,look.e||EYE,.4],[9,4.5,look.e2||look.e||EYE,.4]);
+  const legs=sleep||!(fr%2)?LA:LB;legs.forEach((r,j)=>[...r].forEach((ch,i)=>{if(ch==='X')out.push([i,j+7,bodyC(look,j+7)])}));
   // 呆毛：没戴帽子、头顶也没画东西时才有，走路时尖儿晃一晃
   if(look.h==='none'&&!(look.cx&&Object.values(look.cx).some(u=>/[^.]/.test(cxPx(u).slice(0,cxDim(u).w*-cxDim(u).y0))))){const s=fr%2?.25:0,y=v=>v+dy;
     out.push([0,0,col,0,0,'M7 '+y(.3)+' C7 '+y(-1.4)+' '+(7.4+s)+' '+y(-2.6)+' '+(8.5+s)+' '+y(-2.5)+' S'+(9.6+s)+' '+y(-1.5)+' '+(8.9+s)+' '+y(-1.2)])}
@@ -229,14 +233,15 @@ let flushT;const flushSoon=(ms=2500)=>{clearTimeout(flushT);flushT=setTimeout(fl
 
 /* ---------- 联机 ---------- */
 const peers=new Map();let ws=null,myPeer='',okConn=false,backoff=2000,wakeT,retryT=null;
-const WSURL=location.origin.replace(/^http/,'ws')+'/?room=clawd&mob=1&uid='+encodeURIComponent(ME.u);
+const WSURL=location.origin.replace(/^http/,'ws')+'/?room=clawd&mob=1&uid='+encodeURIComponent(ME.u)+(ME.k?'&k='+encodeURIComponent(ME.k):'');
+let badKey=false;
 function setConn(t,on){$('conn').textContent=t;$('dot').classList.toggle('on',!!on)}
 function connect(){if(ws&&ws.readyState<=1)return;clearTimeout(retryT);retryT=null;setConn(okConn?'重新连接中…':'连接中…');clearTimeout(wakeT);wakeT=setTimeout(()=>{if(!okConn)setConn('服务器在醒来…（第一次大概要一分钟）')},5000);
   let sock;try{sock=new WebSocket(WSURL);ws=sock}catch(e){retry();return}
   sock.onopen=()=>{if(ws!==sock)return;backoff=2000};
   sock.onmessage=e=>{if(ws!==sock)return;let m;try{m=JSON.parse(e.data)}catch(x){return}onMsg(m)};
-  sock.onclose=()=>{if(ws!==sock)return;ws=null;okConn=false;peers.clear();setConn('断开了，等会儿再连');render();retry()}}
-function retry(){if(retryT)return;retryT=setTimeout(()=>{retryT=null;if(!document.hidden||!okConn)connect()},backoff);backoff=Math.min(30000,backoff*1.6)}
+  sock.onclose=e=>{if(ws!==sock)return;ws=null;okConn=false;peers.clear();if(e.code===4001){badKey=true;setConn('身份钥匙对不上：请在电脑上点「手机版」重新扫码');render();return}setConn('断开了，等会儿再连');render();retry()}}
+function retry(){if(retryT||badKey)return;retryT=setTimeout(()=>{retryT=null;if(!document.hidden||!okConn)connect()},backoff);backoff=Math.min(30000,backoff*1.6)}
 function send(o){if(ws?.readyState===1){ws.send(JSON.stringify(o));return true}return false}
 const pending={};let reqN=0;
 function req(o,ms=10000){return new Promise((res,rej)=>{const id=++reqN;o.id=id;if(!send(o))return rej(new Error('offline'));pending[id]=res;setTimeout(()=>{if(pending[id]){delete pending[id];rej(new Error('timeout'))}},ms)})}
