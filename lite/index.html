@@ -736,8 +736,11 @@ function drawFr(el){const out=frNow(el)?.presence?.out;if(el.classList.contains(
   const dir=st.dir||(-ySide),leg=moving&&st.f%8>=4?1:0,key=dir+':'+leg+':'+zz;if(key===st.key)return;st.key=key;
   const g=el.querySelector('g');g.setAttribute('transform',dir<0?'translate(14,0) scale(-1,1)':'');g.innerHTML=pixels(zz,false,lookOf(frNow(el)),leg?4:0).map(rect).join('')}
 setInterval(()=>{frEls().forEach(el=>{const st=el._st;if(!st)return;
-  if(st.tx!=null){const dd=st.tx-st.ox,sp=st.sp||1.4;if(Math.abs(dd)<=sp){st.ox=st.tx;st.tx=null;st.dir=0;st.sp=0;const f=st.done;st.done=null;f&&f()}else{st.ox+=Math.sign(dd)*sp;st.dir=Math.sign(dd);st.walk=Date.now()+150}}
-  el.style.transform=st.ox?`translateX(${st.ox.toFixed(1)}px)`:'';drawFr(el)})},70);
+  if(st.tx!=null){const dd=st.tx-st.ox,sp=st.sp||1.4;if(Math.abs(dd)<=sp){st.ox=st.tx;st.tx=null;st.dir=0;st.sp=0;st.jump=null;const f=st.done;st.done=null;f&&f()}else{st.ox+=Math.sign(dd)*sp;st.dir=Math.sign(dd);st.walk=Date.now()+150}}
+  // 从别的螃蟹头上跳过去：走一道弧线，上下错开，谁都点得到
+  let want=0;if(st.jump&&st.tx!=null){const me=el.getBoundingClientRect();if(frEls().some(o=>{if(o===el)return false;const r=o.getBoundingClientRect();return r.left<me.right+18&&r.right>me.left-18}))want=-(me.height+4)}
+  st.jy=(st.jy||0)+(want-(st.jy||0))*(want<(st.jy||0)?.7:.5);if(Math.abs(st.jy)<.5)st.jy=0;const jy=st.jy;
+  el.style.transform=st.ox||jy?`translate(${st.ox.toFixed(1)}px,${jy.toFixed(1)}px)`:'';drawFr(el)})},70);
 function fxAt(el,cls,txt){if(!el)return;const w=wrap.getBoundingClientRect(),b=el.getBoundingClientRect();fx(cls,txt,b.left-w.left+b.width*(.3+Math.random()*.3),b.top-w.top-4)}
 function fxBetween(a,b,txt){const w=wrap.getBoundingClientRect(),r1=a.getBoundingClientRect(),r2=b.getBoundingClientRect();
   fx('emo',txt,(Math.min(r1.right,r2.right)+Math.max(r1.left,r2.left))/2-w.left-9,Math.min(r1.top,r2.top)-w.top-2)}
@@ -758,7 +761,7 @@ const ACTS={poke:{n:T('戳一下 👉'),me:T('戳了'),them:T('戳了你一下�
 function toFront(el,done){const els=frEls(),i=els.indexOf(el),st=el._st;
   if(!st){done&&done();return}
   if(i>0){const sw=FRW()+GAP();$('friends').insertBefore(el,els[0]);const pr=el.dataset.peer;yardOrder=[pr,...yardOrder.filter(x=>x!==pr)];
-    st.ox+=i*sw*ySide;els.slice(0,i).forEach(o=>{const so=o._st;if(!so)return;so.ox-=sw*ySide;so.done=null;so.sp=3;so.tx=0})}
+    st.ox+=i*sw*ySide;st.jump=st.ox;tall(Math.round(i*sw/3.5*70)+600);els.slice(0,i).forEach(o=>{const so=o._st;if(!so)return;so.ox-=sw*ySide;so.done=null;so.sp=3;so.tx=0})}
   if(!st.ox){st.tx=null;done&&done();return}
   st.sp=3.5;st.tx=0;st.done=done}
 /* 我的螃蟹真的走到某个位置（离院子 g 像素），窗口跟着挪，和平时散步一样 */
