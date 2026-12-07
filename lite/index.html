@@ -1946,9 +1946,10 @@ draw();showAff();showName();render();applyPW();startRoom();
     /* 「总在最上层」时不时会被 Windows 弄丢（显示桌面、别的置顶软件…），点一下才回来：
        安装包版每 4 秒重新置顶一次（先取消再设上，Windows 才会真的把它放回最上面；不会抢焦点） */
     /* 「总在最上层」：别的窗口（比如打开网页）抢到前面时，Windows 有时会把我们压下去——切走的那一刻和之后几秒再重新顶上来，平时每 4 秒也顶一下 */
-    {let topBusy=false;const reTop=()=>{if(!onTop||d||hdrag||topBusy)return;topBusy=true;desktop.window.setOptions({alwaysOnTop:false}).then(()=>onTop&&desktop.window.setOptions({alwaysOnTop:true})).catch(()=>{}).finally(()=>{topBusy=false})};
+    /* 只在安装包版做：Claude 版改 alwaysOnTop 会让窗口重开一遍，反复改会一直闪、冒出好几个 */
+    if(LITE){let topBusy=false;const reTop=()=>{if(!onTop||d||hdrag||topBusy)return;topBusy=true;desktop.window.setOptions({alwaysOnTop:false}).then(()=>onTop&&desktop.window.setOptions({alwaysOnTop:true})).catch(()=>{}).finally(()=>{topBusy=false})};
      addEventListener('blur',()=>{[300,1200,3000].forEach(t=>setTimeout(reTop,t))});
-     setInterval(reTop,LITE?4000:8000)}
+     setInterval(reTop,4000)}
     /* 旧安装包（外壳 1）的置顶只能靠上面这样隔几秒补救；新安装包由程序本身盯着。提醒一次去下新的 */
     if(LITE&&window.lite?.invoke)window.lite.invoke('pageVer').then(v=>{if((v?.app|0)>=131||store.get('clawd-app131tip',0))return;
       setTimeout(async()=>{if(store.get('clawd-app131tip',0))return;store.set('clawd-app131tip',1);
