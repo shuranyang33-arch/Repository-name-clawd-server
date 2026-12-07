@@ -50,6 +50,10 @@ html.lite .head{cursor:grab}html.lite .head:active{cursor:grabbing}
 #panel>*{zoom:var(--pz,1)}
 #panel{position:absolute;inset:8px 8px calc(var(--ph) + 20px + var(--hat,0px)) 8px;background:var(--paper);border-radius:18px;box-shadow:0 8px 24px rgba(0,0,0,.25);display:none;flex-direction:column;overflow:hidden;border:1px solid var(--line);user-select:none}
 .chat #panel{display:flex}
+#pgrip{display:none;position:absolute;top:0;right:0;width:22px;height:22px;z-index:30;cursor:nesw-resize;app-region:no-drag;touch-action:none}.chat #pgrip{display:block}.web #pgrip{display:none!important}
+#pgrip::before{content:"";position:absolute;inset:3px;border-radius:50%;background:var(--paper);border:1.5px solid var(--line);box-shadow:0 1px 4px rgba(0,0,0,.25)}#pgrip::after{content:"";position:absolute;left:8px;top:8px;width:6px;height:6px;border-top:2px solid var(--ink);border-right:2px solid var(--ink);opacity:.55}
+#pgrip:hover::before,#pgrip.on::before{border-color:var(--c)}
+.vflip #pgrip{top:auto;bottom:0;cursor:nwse-resize}.vflip #pgrip::after{transform:scaleY(-1)}.hflip #pgrip{right:auto;left:0;cursor:nwse-resize}.hflip #pgrip::after{transform:scaleX(-1)}.vflip.hflip #pgrip{cursor:nesw-resize}.vflip.hflip #pgrip::after{transform:scale(-1,-1)}
 .chat #bub{display:none}.chat #ask.on{position:absolute;left:18px;right:18px;top:50%;bottom:auto;transform:translateY(-50%);z-index:26;box-shadow:0 10px 30px rgba(0,0,0,.35)}
 .head{display:flex;align-items:center;gap:6px;padding:8px 8px 6px 14px;border-bottom:1px solid var(--line);app-region:drag}
 .head b{font-size:18px;font-weight:400}.head .aff{flex:1;font-size:13px;color:#e2556b;white-space:nowrap}
@@ -392,7 +396,9 @@ function hatPx(){return Math.round(PW/14*(topped(LOOK)?Math.max(6,cxHigh(LOOK)):
 function clampP(){const a=WA(),ph=Math.round(PW*.6875),hp=hatPx();P.x=Math.min(Math.max(P.x,a.x+4),a.x+a.w-PW-4);P.y=Math.min(Math.max(P.y,a.y+hp+8),a.y+a.h-ph-8)}
 let PZM=+store.get('clawd-pz',1)||1;document.documentElement.style.setProperty('--pz',PZM);
 const PZS=[[T('小一点'),.9],[T('正常'),1],[T('大一点'),1.15],[T('特别大'),1.3]];
-function setPZ(v){PZM=v;store.set('clawd-pz',v);document.documentElement.style.setProperty('--pz',v);lastSize='';fit()}
+/* 拖角改大小：面板的宽和高（窗口像素），存在 clawd-psz；选档位时清掉 */
+let PSZ=store.get('clawd-psz',null);if(!(PSZ&&PSZ.w>0&&PSZ.h>0))PSZ=null;let gripping=false;
+function setPZ(v){PZM=v;PSZ=null;store.set('clawd-psz',null);store.set('clawd-pz',v);document.documentElement.style.setProperty('--pz',v);lastSize='';fit()}
 function fit(){
   const hp=hatPx();document.documentElement.style.setProperty('--hat',hp+'px');document.documentElement.style.setProperty('--pex',petPad()+'px');
   if(!desktop?.window||!P)return;
@@ -400,7 +406,7 @@ function fit(){
   const anyHat=hp||friends.some(p=>topped(lookOf(p)))||castleOn()?Math.max(hp,Math.round(PW/14*Math.max(6,...friends.map(p=>cxHigh(lookOf(p)))))):0;
   const yard=fw>0;
   let w=PW+20+2*petPad()+(yard?yGap+fw:0),extra=0;
-  if(mode==='chat'){w=Math.max(w,Math.round(380*PZM));const a0=WA(),rm=Math.max(P.y+ph+8-a0.y,a0.y+a0.h-(P.y-anyHat-8))-(ph+16+anyHat)-4;extra=Math.max(300,Math.min(Math.round(470*PZM),rm))}
+  if(mode==='chat'){const a0=WA();w=Math.max(w,Math.min(PSZ?PSZ.w:Math.round(380*PZM),a0.w-8));const up=P.y+ph+8-a0.y,dn=a0.y+a0.h-(P.y-anyHat-8),rm=(gripping?(vflip?dn:up):Math.max(up,dn))-(ph+16+anyHat)-4;extra=Math.max(Math.min(PSZ?220:300,rm),Math.min(PSZ?PSZ.h:Math.round(470*PZM),rm))}
   else if(asking){w=Math.max(w,290);extra=asking==='in'?230:130}
   else if(tallUntil>Date.now()||wrap.classList.contains('dragging')){w=Math.max(w,190);extra=56}
   const h=ph+16+anyHat+extra,a=WA();
@@ -512,7 +518,7 @@ function colorBtn(val,onPick,title,cls){const b=el('button','cbtn'+(cls?' '+cls:
     const top=el('div','crow');top.append(sw,hx);const bot=el('div','crow');bot.append(ok,no);p.append(wh,vw,top,bot);(b.closest('.opts,.pal')||b).after(p);upd();p.scrollIntoView({block:'nearest'})};
   return b}
 function setThrough(v){if(v&&isPicking())v=false;if(!overlayOK||!desktop?.window||v===through)return;through=v;desktop.window.setIgnoreMouseEvents(v,v?{forward:true}:undefined).catch(()=>{overlayOK=false;through=null})}
-function hitAt(x,y){const el=document.elementFromPoint(x,y);if(!el)return false;return pet.contains(el)||!!el.closest('#ask,.fr,.more,.castle,#bub.invite,#ground')||(mode==='chat'&&$('panel').contains(el))}
+function hitAt(x,y){const el=document.elementFromPoint(x,y);if(!el)return false;return pet.contains(el)||!!el.closest('#ask,.fr,.more,.castle,#bub.invite,#ground,#pgrip')||(mode==='chat'&&$('panel').contains(el))}
 document.addEventListener('mousemove',e=>{if(!d&&!dragOS)setThrough(!hitAt(e.clientX,e.clientY))});
 async function poll(){
   if(!desktop?.window||!overlayOK||polling||d||dragOS||hdrag||document.hidden)return;polling=true;
@@ -576,6 +582,17 @@ if(LITE){const hd=document.querySelector('#panel .head');hd?.addEventListener('p
   const up=()=>{if(!hdrag)return;hdrag=false;cancelAnimationFrame(rq);rq=0;hd.removeEventListener('pointermove',mv);removeEventListener('pointerup',up,true);removeEventListener('blur',up);hd.removeEventListener('lostpointercapture',up);savePos()};
   const mv=ev=>{if(!hdrag)return;if(!(ev.buttons&1)){up();return}if(rq)return;rq=requestAnimationFrame(()=>{rq=0;if(!hdrag)return;P={x:s0.p.x+ev.screenX-s0.x,y:s0.p.y+ev.screenY-s0.y};fit()})};
   hd.addEventListener('pointermove',mv);addEventListener('pointerup',up,true);addEventListener('blur',up);hd.addEventListener('lostpointercapture',up)})}
+/* 面板右上角（离螃蟹最远的那个角）的把手：拖着改大小，松手记住 */
+{const gp=document.createElement('div');gp.id='pgrip';gp.title=T('拖我改大小');wrap.appendChild(gp);
+  gp.addEventListener('dblclick',e=>{e.stopPropagation();setPZ(PZM)});
+  gp.addEventListener('pointerdown',e=>{if(e.button!==0||mode!=='chat'||!want||gripping)return;e.preventDefault();e.stopPropagation();
+    gripping=true;hdrag=true;setThrough(false);gp.classList.add('on');try{gp.setPointerCapture(e.pointerId)}catch(_){}stopWalk();
+    const ph=Math.round(PW*.6875),top0=parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--top'))||0;
+    const s0={x:e.screenX,y:e.screenY,w:want.width,h:want.height-ph-16-top0},hf=hflip,vf=vflip;let rq=0,le=null;
+    const size=ev=>{const a=WA(),dx=ev.screenX-s0.x,dy=ev.screenY-s0.y;PSZ={w:Math.round(Math.max(300,Math.min(a.w-8,s0.w+(hf?-dx:dx)))),h:Math.round(Math.max(220,Math.min(a.h,s0.h+(vf?dy:-dy))))}};
+    const end=ev=>{if(!gripping)return;if(ev&&ev.type==='pointerup')le=ev;cancelAnimationFrame(rq);rq=0;if(le)size(le);if(PSZ){fit();const t=parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--top'))||0;PSZ.h=Math.max(220,Math.min(PSZ.h,want.height-Math.round(PW*.6875)-16-t))}gripping=false;hdrag=false;gp.classList.remove('on');gp.removeEventListener('pointermove',mv);removeEventListener('pointerup',end,true);removeEventListener('blur',end);gp.removeEventListener('lostpointercapture',end);if(PSZ)store.set('clawd-psz',PSZ);lastSize='';fit()};
+    const mv=ev=>{if(!gripping)return;if(!(ev.buttons&1)){end();return}le=ev;if(rq)return;rq=requestAnimationFrame(()=>{rq=0;if(!gripping)return;size(le);fit()})};
+    gp.addEventListener('pointermove',mv);addEventListener('pointerup',end,true);addEventListener('blur',end);gp.addEventListener('lostpointercapture',end)})}
 pet.addEventListener('pointerenter',()=>stopWalk());
 pet.addEventListener('pointerup',()=>{if(!d)return;const m=d.moved;d=null;if(m){savePos();lastSize='';fit();return}
   taps++;clearTimeout(tapT);if(taps>=2){taps=0;setChat(mode!=='chat');return}
