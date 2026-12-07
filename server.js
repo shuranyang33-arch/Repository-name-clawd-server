@@ -107,7 +107,7 @@ const gcKey = s => String(s || '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice
 // 推荐码：每人一个 6 位码。新人（第一次连上 7 天内）填朋友的码，两边各得 REF_C 贝壳；推荐人每周最多拿 10 次
 const REF_C = 50, REF_WEEK = 10;
 const FIRST = new PMap('first'), REFK = new PMap('refk'), REFM = new PMap('refm'), REFU = new PMap('refu'), REFN = new PMap('refn');
-const GIFT = new PMap('gift'); const giftRate = new Map();
+const GIFT = new PMap('gift'); const giftRate = new Map(); const objRate = new Map(); // 每人每天最多送 30 件东西
 // 作者收入榜：SHOP_W 每周一份（周一开始，北京时间），{ by: { c, nick } }，卖出 + 打赏都算
 const SHOP_W = new PMap('shopw');
 const weekId = (t = Date.now()) => String(Math.floor((t + 8 * 3600e3 - 4 * 86400e3) / (7 * 86400e3)));
@@ -509,8 +509,31 @@ wss.on('connection', (ws, req) => {
         giftPush(to, { f: nick, c: cc }); console.log('送贝壳：', cc);
       }
       send(ws, { t: 'res', id: m.id, ok: true });
+    } else if (m.t === 'giftObj') {
+      // 送朋友东西：自己画的 / 捡到的装扮、表情包（送一份），或者家具（送的人电脑上扣掉）。商店里别人上架的不能白送，要去商店买下送
+      const no = err => send(ws, { t: 'res', id: m.id, ok: false, err });
+      if (c.mob || !by) return no('bad');
+      const to = String(m.to || ''); if (!okBy(to) || to === by) return no('bad');
+      const day = new Date().toDateString(), r0 = objRate.get(by), r = r0 && r0.d === day ? r0 : { d: day, n: 0 };
+      if (r.n >= 30) return no('much');
+      const nick = String((c.presence && c.presence.nick) || '').replace(/[\u0000-\u001f]/g, '').trim().slice(0, 20);
+      let o;
+      if (m.fi != null) {
+        const fi = String(m.fi); if (!/^[a-z0-9_]{1,16}$/i.test(fi)) return no('bad');
+        o = { fi, c: Math.max(1, Math.min(9, m.c | 0 || 1)) };
+      } else {
+        const k = String(m.k || ''), u = String(m.u || ''), n = String(m.n || '').replace(/[\u0000-\u001f]/g, '').trim().slice(0, 12);
+        if (!itemOK(k, u)) return no('bad');
+        for (const v of SHOP.values()) if (v.k === k && v.u === u && v.by !== by) return no('shop');
+        o = { k, u, n };
+      }
+      r.n++; objRate.set(by, r);
+      giftPush(to, { f: nick, o }); console.log('送朋友东西：', o.fi || o.k);
+      send(ws, { t: 'res', id: m.id, ok: true });
     } else if (m.t === 'giftGet') {
-      const l = (by && GIFT.get(by)) || []; if (l.length) GIFT.delete(by);
+      // 老版本认不得 o（送的装扮 / 家具 / 表情包）：不给它，留着等它更新
+      const all = (by && GIFT.get(by)) || [], l = m.o ? all : all.filter(x => !x.o), keep = m.o ? [] : all.filter(x => x.o);
+      if (all.length) { if (keep.length) GIFT.set(by, keep); else GIFT.delete(by); }
       send(ws, { t: 'res', id: m.id, ok: true, l });
     } else if (m.t === 'shopRank') {
       const top = o => Object.entries(o || {}).sort((a, b) => b[1].c - a[1].c).slice(0, 10).map(([k, v]) => ({ nick: v.nick || '', c: v.c, me: k === by, by: k }));
