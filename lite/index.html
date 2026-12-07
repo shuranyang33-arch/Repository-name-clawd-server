@@ -1762,6 +1762,9 @@ draw();showAff();showName();render();applyPW();startRoom();
     if(!P||typeof P.x!=='number'){try{const b=await desktop.window.getBounds();const ph=Math.round(PW*.6875);P={x:b.x+10,y:b.y+b.height-8-ph}}catch(e){const a=WA();P={x:a.x+a.w-PW-40,y:a.y+a.h-120}}}
     lastSize='';fit();setInterval(watchdog,1500);setInterval(poll,250);autoState().then(()=>setTimeout(autoDefault,8000));setTimeout(abkRun,30000);setInterval(abkRun,3*3600e3);
     if(LITE&&window.claudeLite&&!window.claudeLite.getNick())setTimeout(()=>askNick(true),2500);
+    /* 「总在最上层」时不时会被 Windows 弄丢（显示桌面、别的置顶软件…），点一下才回来：
+       安装包版每 4 秒重新置顶一次（先取消再设上，Windows 才会真的把它放回最上面；不会抢焦点） */
+    if(LITE)setInterval(()=>{if(onTop&&!d&&!hdrag)desktop.window.setOptions({alwaysOnTop:false}).then(()=>onTop&&desktop.window.setOptions({alwaysOnTop:true})).catch(()=>{})},4000);
     if(needRestart)say(T('第一次要把我退出再打开一次，才会变透明哦'),6000);
     else say(AFF?T('回来啦～'):(LITE?T('戳我、蹭我～双击打开面板'):T('戳我、蹭我～双击聊天')),3200);
     if(!needRestart&&!store.get('clawd-tour',0))tourSoon();
