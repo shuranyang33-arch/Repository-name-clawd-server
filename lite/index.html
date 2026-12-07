@@ -392,7 +392,8 @@ const SFXS={
   coin:()=>{tone(1568,0,0,.07,'triangle',.06);tone(2093,0,.05,.14,'triangle',.05)}, // 花贝壳
   back:()=>[523,659,784].forEach((f,i)=>tone(f,0,i*.09,.18,'triangle',.07))}; // 赶海回来
 function sfx(n){if(!SFXL||!SFXS[n])return;const now=Date.now();if(now-(sfxLast[n]||0)<250)return;sfxLast[n]=now;
-  try{actx=actx||new(window.AudioContext||window.webkitAudioContext)();if(actx.state==='suspended')actx.resume().catch(()=>{});SFXS[n]()}catch(e){}}
+  /* latencyHint:'playback'：不要「低延迟」模式——Windows 上它会让系统音频重新调一次，正在放的音乐/视频会卡一下 */
+  try{if(!actx){const AC=window.AudioContext||window.webkitAudioContext;try{actx=new AC({latencyHint:'playback'})}catch(e){actx=new AC()}}if(actx.state==='suspended')actx.resume().catch(()=>{});SFXS[n]()}catch(e){}}
 function setSfx(v){SFXL=v===true?2:v===false?0:Math.max(0,Math.min(3,+v||0));SFX=SFXL>0;store.set('clawd-sfx',SFX);store.set('clawd-sfxv',SFXL);
   if(SFXL){sfxLast.heart=0;sfx('heart')}say(SFXL?T('音效：')+T(SFXVN[SFXL])+' 🔔':T('音效关掉啦 🔕'),1800)}
 Object.assign(I18N.en,{"音效：":"Sound: ","关掉":"Off","小声":"Quiet","正常":"Normal","大声":"Loud"});
