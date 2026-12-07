@@ -60,7 +60,7 @@ html.lite .head{cursor:grab}html.lite .head:active{cursor:grabbing}
 /* 三个把手：hf/hn = 离螃蟹远/近的那一侧，vf/vn = 远/近的那一边（vn 在螃蟹头顶那条边上） */
 .pgrip.hf{right:0}.pgrip.hn{left:0}.hflip .pgrip.hf{right:auto;left:0}.hflip .pgrip.hn{left:auto;right:0}
 .pgrip.vf{top:0}.vflip .pgrip.vf{top:auto;bottom:0}.pgrip.vn{bottom:calc(var(--ph) + 9px + var(--hat,0px))}.vflip .pgrip.vn{bottom:auto;top:calc(var(--top,0px) + var(--ph) + 9px)}
-.pgrip.hf.vf,.vflip.hflip .pgrip.hf.vf,.hflip .pgrip.hn.vf,.vflip .pgrip.hn.vf{cursor:nesw-resize}.vflip .pgrip.hf.vf,.hflip .pgrip.hf.vf,.pgrip.hn.vf,.vflip.hflip .pgrip.hn.vf{cursor:nwse-resize}.pgrip.vn{cursor:ew-resize}
+.pgrip.hf.vf,.vflip.hflip .pgrip.hf.vf,.hflip .pgrip.hn.vf,.vflip .pgrip.hn.vf{cursor:nesw-resize}.vflip .pgrip.hf.vf,.hflip .pgrip.hf.vf,.pgrip.hn.vf,.vflip.hflip .pgrip.hn.vf{cursor:nwse-resize}.pgrip.vn,.vflip.hflip .pgrip.vn{cursor:nwse-resize}.vflip .pgrip.vn,.hflip .pgrip.vn{cursor:nesw-resize}
 .chat #bub{display:none}.chat #ask.on{position:absolute;left:18px;right:18px;top:50%;bottom:auto;transform:translateY(-50%);z-index:26;box-shadow:0 10px 30px rgba(0,0,0,.35)}
 .head{display:flex;align-items:center;gap:6px;padding:8px 8px 6px 14px;border-bottom:1px solid var(--line);app-region:drag}
 .head b{font-size:18px;font-weight:400}.head .aff{flex:1;font-size:13px;color:#e2556b;white-space:nowrap}
@@ -442,7 +442,9 @@ function fit(){pwClamp();
   const anyHat=hp||friends.some(p=>topped(lookOf(p)))||castleOn()?Math.max(hp,Math.round(PW/14*Math.max(6,...friends.map(p=>cxHigh(lookOf(p)))))):0;
   const yard=fw>0;
   let w=PW+20+2*petPad()+(yard?yGap+fw:0),extra=0;
-  if(mode==='chat'){const a0=WA();w=Math.max(w,Math.min(PSZ?PSZ.w:Math.round(380*PZM),a0.w-8));const up=P.y+ph+8-a0.y,dn=a0.y+a0.h-(P.y-anyHat-8),rm=(gripping?(vflip?dn:up):Math.max(up,dn))-(ph+16+anyHat)-4;extra=Math.max(Math.min(PSZ?220:300,rm),Math.min(PSZ?PSZ.h:Math.round(470*PZM),rm))}
+  if(mode==='chat'){const a0=WA();w=Math.max(w,Math.min(PSZ?PSZ.w:Math.round(380*PZM),a0.w-8));let up=P.y+ph+8-a0.y,dn=a0.y+a0.h-(P.y-anyHat-8);
+    if(gripping&&PSZ){const need=PSZ.h+ph+16+anyHat+4,room=vflip?dn:up;if(need>room){const d=Math.min(need-room,vflip?P.y-anyHat-8-a0.y:a0.y+a0.h-(P.y+ph+8));if(d>0){P.y+=vflip?-d:d;up=P.y+ph+8-a0.y;dn=a0.y+a0.h-(P.y-anyHat-8)}}}
+    const rm=(gripping?(vflip?dn:up):Math.max(up,dn))-(ph+16+anyHat)-4;extra=Math.max(Math.min(PSZ?220:300,rm),Math.min(PSZ?PSZ.h:Math.round(470*PZM),rm))}
   else if(asking){w=Math.max(w,290);extra=Math.max(asking==='in'?230:130,askX)}
   else if(tallUntil>Date.now()||wrap.classList.contains('dragging')){w=Math.max(w,190);extra=56}
   const h=ph+16+anyHat+extra,a=WA();
@@ -620,22 +622,23 @@ if(LITE){const hd=document.querySelector('#panel .head');hd?.addEventListener('p
   const mv=ev=>{if(!hdrag)return;if(!(ev.buttons&1)){up();return}if(rq)return;rq=requestAnimationFrame(()=>{rq=0;if(!hdrag)return;P={x:s0.p.x+ev.screenX-s0.x,y:s0.p.y+ev.screenY-s0.y};fit()})};
   hd.addEventListener('pointermove',mv);addEventListener('pointerup',up,true);addEventListener('blur',up);hd.addEventListener('lostpointercapture',up)})}
 /* 面板三个角上的把手（螃蟹那个角没有）：拖着改大小，松手记住；双击把手恢复默认
-   hf 离螃蟹远的一侧：改宽；hn 螃蟹这一侧：往螃蟹外面伸（PSZ.l）；vf 远的那条边：改高；vn 螃蟹头顶那条边：只改宽 */
+   hf 离螃蟹远的一侧：改宽；hn 螃蟹这一侧：往螃蟹外面伸（PSZ.l）；vf 远的那条边：改高；vn 螃蟹头顶那条边：改宽也改高（螃蟹跟着挪）。往一边拉高地方不够时，会把螃蟹往另一头推 */
 for(const k of ['hf vf','hn vf','hf vn']){const gp=document.createElement('div');gp.className='pgrip '+k;gp.title=T('拖我改大小（双击恢复）');wrap.appendChild(gp);
   const H=k.split(' ')[0],V=k.split(' ')[1];
   gp.addEventListener('dblclick',e=>{e.stopPropagation();setPZ(PZM)});
   gp.addEventListener('pointerdown',e=>{if(e.button!==0||mode!=='chat'||!want||gripping)return;e.preventDefault();e.stopPropagation();
     gripping=true;hdrag=true;setThrough(false);gp.classList.add('on');try{gp.setPointerCapture(e.pointerId)}catch(_){}stopWalk();
     const panH=()=>want.height-Math.round(PW*.6875)-16-(parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--top'))||0);
-    const s0={x:e.screenX,y:e.screenY,w:want.width,h:panH(),l:panL},hf=hflip,vf=vflip;let rq=0,le=null;
+    const s0={x:e.screenX,y:e.screenY,w:want.width,h:panH(),l:panL,py:P.y},hf=hflip,vf=vflip;let rq=0,le=null;
     const size=ev=>{const a=WA(),dx=(ev.screenX-s0.x)*(hf?-1:1),dy=ev.screenY-s0.y;let w=s0.w,l=s0.l,h=s0.h;
       if(H==='hf')w=s0.w+dx;else{const d=Math.max(-s0.l,-dx);l=s0.l+d;w=s0.w+d}
       if(V==='vf')h=s0.h+(vf?dy:-dy);
+      else{h=Math.max(220,s0.h+(vf?-dy:dy));const ay=a.y+hatPx()+8,by=a.y+a.h-Math.round(PW*.6875)-8;P.y=Math.min(by,Math.max(ay,s0.py+(vf?-(h-s0.h):h-s0.h)))}
       if(w<300){if(H==='hn')l=Math.max(0,l-(300-w));w=300}
       PSZ={w:Math.round(Math.min(a.w-8,w)),h:Math.round(Math.max(220,Math.min(a.h,h))),l:Math.round(Math.max(0,l))}};
     const end=ev=>{if(!gripping)return;if(ev&&ev.type==='pointerup')le=ev;cancelAnimationFrame(rq);rq=0;if(le)size(le);
       if(PSZ){fit();PSZ.h=Math.max(220,Math.min(PSZ.h,panH()));PSZ.l=panL}
-      gripping=false;hdrag=false;gp.classList.remove('on');gp.removeEventListener('pointermove',mv);removeEventListener('pointerup',end,true);removeEventListener('blur',end);gp.removeEventListener('lostpointercapture',end);if(PSZ)store.set('clawd-psz',PSZ);lastSize='';fit()};
+      gripping=false;hdrag=false;gp.classList.remove('on');gp.removeEventListener('pointermove',mv);removeEventListener('pointerup',end,true);removeEventListener('blur',end);gp.removeEventListener('lostpointercapture',end);if(PSZ)store.set('clawd-psz',PSZ);savePos();lastSize='';fit()};
     const mv=ev=>{if(!gripping)return;if(!(ev.buttons&1)){end();return}le=ev;if(rq)return;rq=requestAnimationFrame(()=>{rq=0;if(!gripping)return;size(le);fit()})};
     gp.addEventListener('pointermove',mv);addEventListener('pointerup',end,true);addEventListener('blur',end);gp.addEventListener('lostpointercapture',end)})}
 pet.addEventListener('pointerenter',()=>stopWalk());
