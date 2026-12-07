@@ -404,21 +404,25 @@ const SIZES=[[T('迷你'),52],[T('小'),76],[T('中'),100],[T('大'),128]];
 let PW=+store.get('clawd-size',76);if(!(PW>=32&&PW<=6000))PW=76;
 let tallUntil=0,asking=false,lastSize='',friends=[];
 function applyPW(){document.documentElement.style.setProperty('--pw',PW+'px');fit()}
-/* 自己调大小：除了四个档位，还能拖滑条随便调，最大就是刚好铺满整个屏幕（= 100%）。clawd-size 存的是像素宽 */
-const sizeK=()=>.6875+(topped(LOOK)?Math.max(6,cxHigh(LOOK)):3)/14; // 身高（连帽子）是宽的几倍
-function maxPW(room){const a=WA(),pr=cxWide(LOOK)/14;return Math.max(52,Math.floor(Math.min((a.w-28)/(1+2*pr),(a.h-16-(room||0))/sizeK())))}
-function setPW(w){PW=Math.max(32,Math.min(maxPW(0),Math.round(+w||76)));store.set('clawd-size',PW);applyPW()}
-const sizeName=()=>(SIZES.find(s=>s[1]===PW)||[])[0]||Math.round(PW/maxPW(0)*100)+'%';
-function sizeMenu(){const pre=SIZES.some(s=>s[1]===PW);return [...SIZES.map(([n,w])=>({label:n,type:'radio',checked:PW===w,click:()=>{setPW(w);hop()}})),{type:'separator'},
-  {label:T('自己调（拖滑条）…')+(pre?'':'  ✓ '+sizeName()),click:()=>sizePick()},{label:T('铺满屏幕 🖥️'),click:()=>{setPW(maxPW(0));hop()}}]}
-async function sizePick(){if(mode==='chat')setChat(false);const old=PW,full=maxPW(0),top=Math.max(52,Math.min(full,maxPW(150))); // 滑条最大留出这个小框的地方；要整个铺满点「铺满屏幕」
-  const pr=choose(T('拖一拖，调小钳的大小（100% 就是铺满屏幕）'),[{label:T('恢复原来'),value:'old'},{label:T('🖥️ 铺满'),value:'full'},{label:T('好了'),value:'ok',go:true}]);
+/* 自己调大小：除了四个档位，还能拖滑条随便调。最大 = 自己、来玩的朋友、沙堡都还放得下（朋友快碰到屏幕边），这就是 100%。
+   PWW 是想要的大小（存在 clawd-size），PW 是现在实际的：朋友来了放不下时临时缩小，朋友走了再变回去 */
+let PWW=PW;
+function needAt(pw){const o=PW;PW=pw;try{const fw=yardW(),pe=petPad(),hp=hatPx(),fh=friends.length?Math.round(pw/14*Math.max(6,...friends.map(p=>cxHigh(lookOf(p))))):0,ch=castleOn()?Math.round(pw/14*6):0;
+  return{w:pw+20+2*pe+(fw>0?yGap+fw:0),h:Math.round(pw*.6875)+16+Math.max(hp,fh,ch)+8}}finally{PW=o}}
+function maxPW(room){const a=WA();let lo=32,hi=Math.max(52,a.w);while(lo<hi){const m=(lo+hi+1)>>1,n=needAt(m);if(n.w<=a.w-16&&n.h+(room||0)<=a.h-8)lo=m;else hi=m-1}return Math.max(52,lo)}
+function pwClamp(){if(PWW<=52)return;if(PW===PWW){const A=WA(),n=needAt(PW);if(n.w<=A.w-16&&n.h<=A.h-8)return}const e=Math.min(PWW,maxPW(0));if(e!==PW){PW=e;document.documentElement.style.setProperty('--pw',PW+'px');lastSize=''}}
+function setPW(w){PWW=Math.max(32,Math.min(maxPW(0),Math.round(+w||76)));PW=PWW;store.set('clawd-size',PWW);applyPW()}
+const sizeName=()=>(SIZES.find(s=>s[1]===PWW)||[])[0]||Math.round(PWW/maxPW(0)*100)+'%';
+function sizeMenu(){const pre=SIZES.some(s=>s[1]===PWW);return [...SIZES.map(([n,w])=>({label:n,type:'radio',checked:PWW===w,click:()=>{setPW(w);hop()}})),{type:'separator'},
+  {label:T('自己调（拖滑条）…')+(pre?'':'  ✓ '+sizeName()),click:()=>sizePick()}]}
+async function sizePick(){if(mode==='chat')setChat(false);const old=PWW,full=maxPW(0),top=Math.max(52,Math.min(full,maxPW(150))); // 滑条最大留出这个小框的地方
+  const pr=choose(T('拖一拖，调小钳的大小（100% 是最大：朋友们快碰到屏幕边）'),[{label:T('恢复原来'),value:'old'},{label:T('好了'),value:'ok',go:true}]);
   const row=$('ask').querySelector('.row'),box=el('div','szr'),r=el('input'),lab=el('b');r.type='range';r.min=32;r.max=top;r.step=1;r.value=Math.min(PW,top);r.setAttribute('aria-label',T('小钳的大小'));
-  const show=()=>{lab.textContent=Math.round(PW/full*100)+'%'};show();let raf=0;
-  r.oninput=()=>{cancelAnimationFrame(raf);raf=requestAnimationFrame(()=>{PW=+r.value;document.documentElement.style.setProperty('--pw',PW+'px');fit();show()})};
+  const show=()=>{lab.textContent=Math.round(PW/full*100)+'%'};show();let tm=0;
+  r.oninput=()=>{clearTimeout(tm);tm=setTimeout(()=>{PW=PWW=+r.value;document.documentElement.style.setProperty('--pw',PW+'px');fit();show()},16)};
   box.append(r,lab);row.parentNode.insertBefore(box,row);setTimeout(()=>r.focus(),120);
-  const v=await pr;box.remove();cancelAnimationFrame(raf);
-  setPW(v==='full'?full:v==='old'?old:PW);hop()}
+  const v=await pr;box.remove();clearTimeout(tm);
+  setPW(v==='old'?old:PWW);hop()}
 /* 位置模型：P 是 小钳 本体左上角在屏幕上的位置；窗口围着它算 */
 let P=store.get('clawd-pos',null),vflip=false,hflip=false,want=null;
 let ySide=1,yGap=8,yardMoveUntil=0,meeting=false;const frState={};let yardOrder=[];
@@ -431,7 +435,7 @@ const PZS=[[T('小一点'),.9],[T('正常'),1],[T('大一点'),1.15],[T('特别�
 /* 拖角改大小：面板的宽和高（窗口像素），存在 clawd-psz；选档位时清掉 */
 var panL=0;let PSZ=store.get('clawd-psz',null);if(!(PSZ&&PSZ.w>0&&PSZ.h>0))PSZ=null;else PSZ.l=Math.max(0,+PSZ.l||0);let gripping=false;
 function setPZ(v){PZM=v;PSZ=null;store.set('clawd-psz',null);store.set('clawd-pz',v);document.documentElement.style.setProperty('--pz',v);lastSize='';fit()}
-function fit(){
+function fit(){pwClamp();
   const hp=hatPx();document.documentElement.style.setProperty('--hat',hp+'px');document.documentElement.style.setProperty('--pex',petPad()+'px');
   if(!desktop?.window||!P)return;
   const ph=Math.round(PW*.6875),fw=yardW();
@@ -1241,10 +1245,11 @@ function openWS(){const d=$('dress');d.innerHTML='';if(!wsPix){wsPal=[];wsHist=[
   const top=el('div','wsb');const back=el('button','ghost',wsPack?T('← 返回表情包'):T('← 返回换装'));back.type='button';back.onclick=()=>{wsLook=null;if(wsPack){const p=wsPack.pk;wsPack=null;openPack(p)}else buildDress()};top.appendChild(back);d.appendChild(top);
   const PK=!!wsPack;if(PK)d.appendChild(el('div','note',T('画一张表情（整张图就是表情，不管螃蟹）。可以先点「用我的样子当底稿」，再改表情、加字')));else{
   d.appendChild(el('h4',null,T('做什么部位？')));const sr=el('div','opts');['b','h','x','s','g','f','u'].forEach(k=>{const b=el('button',k===wsSlot?'on':'',k==='b'?'🧑‍🎨 '+CXN[k]:CXN[k]);b.type='button';b.onclick=()=>{wsSlot=k;openWS()};sr.appendChild(b)});d.appendChild(sr);
-  d.appendChild(el('div','note',wsSlot==='b'?T('自己创作：穿上以后螃蟹整个不见了，画什么就是什么 🧑‍🎨 最下面一行是地面'):T('淡色的是螃蟹的身体。画在头顶就是帽子 🎨')))}
+  d.appendChild(el('div','note',wsSlot==='b'?T('自己创作：穿上以后螃蟹整个不见了，画什么就是什么 🧑‍🎨 最下面一行是地面。淡淡的光头小人是模板，可以照着描，或者点「照模板起稿」'):T('淡色的是螃蟹的身体。画在头顶就是帽子 🎨')))}
   const body=new Set();if(wsSlot!=='b'&&!PK)pixels(false,false,{c:'#000',h:'none',x:'none',s:'none',g:'none',f:'none'},0).forEach(([x,y])=>{const X=Math.round(x)+5,Y=Math.round(y)+10;if(X>=0&&X<24&&Y>=0&&Y<20)body.add(Y*24+X)});
   const g=el('div','ws');g.setAttribute('role','img');g.setAttribute('aria-label',T('像素画布 24×20'));const cells=[];
-  const bg=i=>wsC(wsPix[i])||(body.has(i)?'color-mix(in srgb,'+LOOK.c+' 35%,transparent)':'');
+  const guide=wsSlot==='b'&&!PK&&WSTPL?tplGuide():null;
+  const bg=i=>wsC(wsPix[i])||(body.has(i)?'color-mix(in srgb,'+LOOK.c+' 35%,transparent)':guide?.has(i)?'color-mix(in srgb,'+guide.get(i)+' 30%,transparent)':'');
   /* 呆毛也画成淡色描边（和桌面上一样，头顶画了东西就不显示） */
   const ahoge=document.createElementNS('http://www.w3.org/2000/svg','svg');ahoge.setAttribute('viewBox','-5 -10 24 20');ahoge.setAttribute('aria-hidden','true');
   const showAhoge=()=>{if(wsSlot==='b'||PK){ahoge.innerHTML='';return}ahoge.innerHTML=pixels(false,false,{...wsLook,c:'color-mix(in srgb,'+LOOK.c+' 45%,transparent)'},0).filter(p=>p[5]).map(rect).join('')};
@@ -1267,8 +1272,10 @@ function openWS(){const d=$('dress');d.innerHTML='';if(!wsPix){wsPal=[];wsHist=[
   const nm=el('input','nm');if(PK){nm.maxLength=4;nm.placeholder=T('这张叫什么（最多 4 个字，比如：开心）');nm.value=wsLbl;nm.setAttribute('aria-label',T('表情名字'));nm.oninput=()=>wsLbl=nm.value}else{nm.maxLength=12;nm.placeholder=T('给装扮起个名字');nm.value=wsName;nm.setAttribute('aria-label',T('装扮名字'));nm.oninput=()=>wsName=nm.value}d.appendChild(nm);
   const bar=el('div','wsb');bar.appendChild(ub);const clr=el('button','ghost',T('清空'));clr.type='button';clr.onclick=()=>{wsSnap();wsPix=Array(480).fill('.');openWS()};
   const cur=el('button','ghost',T('改现在穿的'));cur.type='button';cur.onclick=()=>{const u=LOOK.cx?.[wsSlot];if(!u){say(T('这个部位现在没穿自己做的装扮'),2000);return}wsLoad(u);openWS()};
-  if(PK){const me=el('button','ghost',T('用我的样子当底稿'));me.type='button';me.title=T('把现在的小螃蟹（或自己画的小人）连装扮铺到画布上');me.onclick=fromMyLook;const sv=el('button',null,T('存进表情包'));sv.type='button';sv.onclick=savePk;bar.append(clr,me);if(wsPack.i<wsPack.pk.s.length){const dl=el('button','ghost',T('删掉这张'));dl.type='button';dl.onclick=()=>{if(!dl.dataset.ok){dl.dataset.ok=1;dl.textContent=T('确定？');return}delPkSticker()};bar.appendChild(dl)}bar.appendChild(sv)}else{
-  const sv=el('button',null,T('保存并生成兑换码'));sv.type='button';sv.onclick=()=>saveWS(sv);bar.append(clr,cur,sv)}d.appendChild(bar);
+  if(PK){const me=el('button','ghost',T('用我的样子当底稿'));me.type='button';me.title=T('把现在的小螃蟹（或自己画的小人）连装扮铺到画布上');me.onclick=()=>fromMyLook();const tp=el('button','ghost',T('👤 照模板起稿'));tp.type='button';tp.title=T('铺一个光头小人当底稿，再加头发、表情');tp.onclick=()=>fromMyLook(TPL_LOOK());bar.append(tp);const sv=el('button',null,T('存进表情包'));sv.type='button';sv.onclick=savePk;bar.append(clr,me);if(wsPack.i<wsPack.pk.s.length){const dl=el('button','ghost',T('删掉这张'));dl.type='button';dl.onclick=()=>{if(!dl.dataset.ok){dl.dataset.ok=1;dl.textContent=T('确定？');return}delPkSticker()};bar.appendChild(dl)}bar.appendChild(sv)}else{
+  const sv=el('button',null,T('保存并生成兑换码'));sv.type='button';sv.onclick=()=>saveWS(sv);bar.append(clr,cur);
+  if(wsSlot==='b'){const tp=el('button','ghost',T('👤 照模板起稿'));tp.type='button';tp.title=T('把光头小人模板铺到画布上，再加头发、衣服、表情');tp.onclick=()=>fromMyLook(TPL_LOOK());const tg=el('button','ghost',WSTPL?T('隐藏模板'):T('显示模板'));tg.type='button';tg.title=T('画布上淡淡的光头小人，照着描');tg.onclick=()=>{WSTPL=!WSTPL;store.set('clawd-wstpl',WSTPL);openWS()};bar.append(tp,tg)}
+  bar.append(sv)}d.appendChild(bar);
   const out=el('div');out.id='wsout';d.appendChild(out);drawPreview()}
 function showCode(it,note){const out=$('wsout');if(!out)return;out.className='codebox';out.innerHTML='';
   out.append(el('div',null,CXN[it.k]+T('「')+it.n+T('」已经存进「我做的」、穿上啦！想送朋友就把兑换码发给 TA：')),el('b',null,it.code));
@@ -1345,11 +1352,15 @@ function savePk(){wsPal.forEach(wsRec);const {pk,i}=wsPack;const u=wsU();if(!okE
 function delPkSticker(){const {pk,i}=wsPack;if(i>=pk.s.length)return;pk.s.splice(i,1);if(!pk.s.length){if(pk.sea)seaReq({t:'seaDel',k:'e',u:pk.su||''}).catch(()=>{});PACKS=PACKS.filter(x=>x!==pk);pkSave();wsLook=null;wsPack=null;buildDress();return}
   pkTouch(pk);pkSave();wsLook=null;wsPack=null;openPack(pk)}
 /* 用我现在的样子当底稿：把小螃蟹（或自己画的小人）连同装扮一起铺到画布上，颜色对不上的变成自选色 */
-function fromMyLook(){const a=Array(480).fill('.'),pal=[];const hx=c=>/^#[0-9a-f]{6}$/i.test(c)?c.toLowerCase():null;
+/* 画小人的模板：朋友画的那个（螃蟹样的脑袋 + 黑衣服），不要头发，光头。肤色是自选色，选中它再调就能整片换色 */
+const TPL_SKIN='#f5d3b3',TPL_LOOK=()=>({tpl:1,c:TPL_SKIN,h:'none',x:'none',s:'none',g:'none',f:'none',cx:{f:'.'.repeat(176)+('...'+'K'.repeat(10)+'...').repeat(5)}});
+let WSTPL=store.get('clawd-wstpl',true)!==false;
+function tplGuide(){const m=new Map();pixels(false,false,TPL_LOOK(),0).forEach(([x,y,c,h,w,d])=>{if(d||(h&&h<.5))return;const X=Math.round(x)+5,Y=Math.round(y)+10;if(X>=0&&X<24&&Y>=0&&Y<20)m.set(Y*24+X,c)});return m}
+function fromMyLook(look){look=look||LOOK;const a=Array(480).fill('.'),pal=[];const hx=c=>/^#[0-9a-f]{6}$/i.test(c)?c.toLowerCase():null;
   const near=c=>{const v=[1,3,5].map(i=>parseInt(c.slice(i,i+2),16));let best='.',bd=1e9;[...Object.entries(PAL),...pal.map((p,i)=>[CUS[i],p])].forEach(([k,p])=>{const w=[1,3,5].map(i=>parseInt(p.slice(i,i+2),16));const dd=w.reduce((s,x,j)=>s+(x-v[j])**2,0);if(dd<bd){bd=dd;best=k}});return best};
   const key=c=>{const k=Object.keys(PAL).find(k=>PAL[k].toLowerCase()===c);if(k)return k;const j=pal.indexOf(c);if(j>=0)return CUS[j];if(pal.length<8){pal.push(c);return CUS[pal.length-1]}return near(c)};
   const put=(x,y,c)=>{c=hx(c);if(!c)return;const X=Math.round(x)+5,Y=Math.round(y)+10;if(X>=0&&X<24&&Y>=0&&Y<20)a[Y*24+X]=key(c)};
-  pixels(false,false,LOOK,0).forEach(([x,y,c,h,w,d])=>{if(d){[[7,-1],[7,-2],[8,-3],[9,-2]].forEach(([X,Y])=>put(X,Y,c));return}if(h&&h<.5)return;put(x,y,c)});
+  pixels(false,false,look,0).forEach(([x,y,c,h,w,d])=>{if(d){if(look.tpl)return;[[7,-1],[7,-2],[8,-3],[9,-2]].forEach(([X,Y])=>put(X,Y,c));return}if(h&&h<.5)return;put(x,y,c)});
   wsSnap();wsPix=a;wsPal=pal;openWS()}
 async function toSeaPk(pk){if(SEA_BAD.test(String(pk.n).replace(/\s/g,''))||pk.s.some(x=>SEA_BAD.test(x.l))){say(T('名字里有不太好的词，换个名字再扔吧'),2600);return}
   try{const u=pkStr(pk);const r=await seaReq({t:'seaPut',n:pk.n||'我的表情包',k:'e',u});if(!r?.ok){say(r?.err==='banned'?T('这套表情包被举报下架了，扔不进去'):r?.err==='name'?T('名字里有不太好的词，换个名字再扔吧'):T('没扔进去，等会儿再试'),2600);return}
