@@ -34,6 +34,7 @@ input,select{font:inherit;padding:6px 10px;border:1px solid var(--line);border-r
 #msg{color:var(--bad)}
 .tag{display:inline-block;font-size:11px;border-radius:6px;padding:0 5px;background:#f3e3d8;color:var(--ink)}
 .tag.w{background:#fde2cf;color:#b4541f}
+#gcf{align-items:center}.gc{display:flex;gap:10px;align-items:center;flex-wrap:wrap;background:var(--card);border-radius:12px;padding:8px 12px;margin-bottom:6px;box-shadow:0 1px 0 var(--line)}.gc code{font-size:15px;font-weight:700;letter-spacing:1px}.gc.dead{opacity:.5}
 </style>
 </head>
 <body>
@@ -55,6 +56,10 @@ input,select{font:inherit;padding:6px 10px;border:1px solid var(--line);border-r
   <button id="out">退出</button>
 </header>
 <main>
+  <h3>🎟️ 官方兑换码 <span class="m" id="gcnt"></span></h3>
+  <p class="hint">发给群里的福利码：每人每个码只能用一次，送的贝壳直接到账。码可以自己起（字母数字 4~16 位，比如 XIAOQIAN666），不填就随机生成。</p>
+  <div class="r" id="gcf"><input id="gc_code" placeholder="码（可不填）" maxlength="16" style="width:150px"><input id="gc_c" type="number" min="1" max="999" value="20" style="width:90px" title="送多少贝壳"> 🐚 <input id="gc_max" type="number" min="1" max="10000" value="50" style="width:90px" title="最多几个人能用"> 人 <input id="gc_days" type="number" min="0" max="365" value="7" style="width:80px" title="几天后失效，0 = 不过期"> 天 <input id="gc_note" placeholder="备注（自己看）" maxlength="40" style="width:150px"><button class="pri" id="gc_go">发一个</button></div>
+  <div id="gcl" style="margin-top:8px"></div>
   <h3>📮 投稿：等你审核 <span class="m" id="scnt"></span></h3>
   <p class="hint">价格是作者投稿时自己定的（🐚 1~99）。点「✅ 通过」就上架到商店（带作者名字），别人花贝壳买断，贝壳全部给作者；投稿人上线会收到「上架啦」的提醒。作者之后也能自己改价，你在「已上架」里也能改。</p>
   <div class="grid" id="sub"></div>
@@ -103,13 +108,17 @@ function render(){const q=$('q').value.trim().toLowerCase(),sort=$('sort').value
   $('scnt').textContent='（'+sub.length+'）';$('pcnt').textContent='（'+shop.length+'）';document.title=(sub.length?'('+sub.length+') ':'')+'小钳 上帝视角';
   const U=$('sub');U.innerHTML='';if(!sub.length)U.appendChild(el('div','empty','没有要审核的投稿 🎉'));sub.forEach(v=>U.appendChild(card(v,false,'sub')));
   const H=$('shop');H.innerHTML='';if(!shop.length)H.appendChild(el('div','empty','还没有上架的'));shop.forEach(v=>H.appendChild(card(v,false,'shop')));
+  {const G=$('gcl');G.innerHTML='';const gl=data.gc||[];$('gcnt').textContent='（'+gl.length+'）';if(!gl.length)G.appendChild(el('div','empty','还没发过'));
+   gl.forEach(v=>{const dead=(v.exp&&Date.now()>v.exp)||v.used>=v.max;const r=el('div','gc'+(dead?' dead':''));r.append(el('code',null,v.k.length===8?v.k.slice(0,4)+'-'+v.k.slice(4):v.k),el('span',null,'🐚 '+v.c),el('span','m','已用 '+v.used+' / '+v.max+' 人'),el('span','m',v.exp?(Date.now()>v.exp?'已过期':'还剩 '+Math.max(1,Math.ceil((v.exp-Date.now())/864e5))+' 天'):'不过期'));if(v.note)r.append(el('span','m',v.note));
+     const cp=el('button',null,'复制');cp.onclick=()=>navigator.clipboard.writeText(v.k.length===8?v.k.slice(0,4)+'-'+v.k.slice(4):v.k).then(()=>{cp.textContent='已复制 ✓'});const x=el('button','bad','删掉');x.onclick=()=>{if(confirm('删掉码 '+v.k+'？还没用的人就用不了了'))load({act:'gcDel',code:v.k})};r.append(cp,x);G.appendChild(r)})}
   const ban=data.ban.filter(f);
   $('cnt').textContent='（'+sea.length+(sea.length!==data.sea.length?' / '+data.sea.length:'')+'）';$('bcnt').textContent='（'+ban.length+'）';
   const S=$('sea');S.innerHTML='';if(!sea.length)S.appendChild(el('div','empty','海里现在空空的'));sea.forEach(v=>S.appendChild(card(v,false)));
   const B=$('ban');B.innerHTML='';if(!ban.length)B.appendChild(el('div','empty','还没有下架过的'));ban.forEach(v=>B.appendChild(card(v,true)))}
 $('go').onclick=()=>{KEY=$('pw').value.trim();if(!KEY)return;sessionStorage.setItem('clawd-admin',KEY);load()};
 $('pw').onkeydown=e=>{if(e.isComposing||e.keyCode===229)return;if(e.key==='Enter')$('go').click()};
-$('re').onclick=()=>load();$('out').onclick=()=>{sessionStorage.removeItem('clawd-admin');KEY='';location.reload()};
+$('re').onclick=()=>load();
+$('gc_go').onclick=()=>load({act:'gcAdd',code:$('gc_code').value.trim(),c:+$('gc_c').value,max:+$('gc_max').value,days:+$('gc_days').value,note:$('gc_note').value.trim()}).then(()=>{$('gc_code').value='';$('gc_note').value=''});$('out').onclick=()=>{sessionStorage.removeItem('clawd-admin');KEY='';location.reload()};
 $('sort').onchange=render;$('q').oninput=render;
 if(KEY)load();
 })();

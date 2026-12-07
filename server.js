@@ -98,6 +98,9 @@ const SHOP = new PMap('shop'); const SUBQ = new PMap('subq'); const SHOP_N = new
 const SHOP_O = new PMap('shopo'); const SHOP_E = new PMap('shope'); const buyRate = new Map();
 const shopP = v => Math.max(1, Math.min(99, (v && v.p) | 0 || 10));
 // 贝壳往来：GIFT 别人送我的（贝壳 / 装扮），我上线 giftGet 一次领走；giftRate 每人每天最多送出 300 贝壳（送贝壳 + 打赏 + 买装扮送人都算）
+// 官方兑换码：后台发的，送贝壳；可以限人数、限天数，每个人每个码只能用一次
+const GC = new PMap('gcode'), GCU = new PMap('gcused'); const gcRate = new Map();
+const gcKey = s => String(s || '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 16);
 const GIFT = new PMap('gift'); const giftRate = new Map();
 // 作者收入榜：SHOP_W 每周一份（周一开始，北京时间），{ by: { c, nick } }，卖出 + 打赏都算
 const SHOP_W = new PMap('shopw');
@@ -246,12 +249,15 @@ function adminApi(req, res) {
     else if (m.act === 'restore') { const v = SEA_BAN.get(key); if (v) { SEA_BAN.delete(key); SEA.set(key, { ...v, rep: new Set(), why: undefined, bt: undefined }); } }
     else if (m.act === 'ok') { const v = SUBQ.get(key); if (v) { SUBQ.delete(key); SHOP.set(key, { ...v, p: shopP(m.p != null ? { p: m.p } : v), s: 0, t: Date.now() }); const l = SHOP_N.get(v.by) || []; l.push({ n: v.n }); while (l.length > 20) l.shift(); SHOP_N.set(v.by, l); console.log('上架：', v.n); } }
     else if (m.act === 'no') { if (SUBQ.delete(key)) console.log('没通过的投稿删掉了'); }
+    else if (m.act === 'gcAdd') { let k = gcKey(m.code); if (k.length < 4) { const CH = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'; k = ''; for (const b of crypto.randomBytes(8)) k += CH[b % 32]; }
+      if (!GC.has(k) && GC.size < 500) { GC.set(k, { c: Math.max(1, Math.min(999, m.c | 0 || 20)), max: Math.max(1, Math.min(10000, m.max | 0 || 50)), used: 0, exp: (m.days | 0) > 0 ? Date.now() + Math.min(365, m.days | 0) * 864e5 : 0, note: String(m.note || '').replace(/[\u0000-\u001f]/g, '').slice(0, 40), t: Date.now() }); console.log('后台发了兑换码：', k); } }
+    else if (m.act === 'gcDel') { const k = gcKey(m.code); if (GC.delete(k)) for (const k2 of [...GCU.keys()]) if (k2.startsWith(k + ':')) GCU.delete(k2); }
     else if (m.act === 'unkey') { const who = String(m.who || ''); let n = 0; for (const k2 of [...AUTH.keys()]) if (shortId(k2) === who) { AUTH.delete(k2); n++; } console.log('后台清掉了身份钥匙：', n); }
     else if (m.act === 'price') { const v = SHOP.get(key); if (v) SHOP.set(key, { ...v, p: shopP({ p: m.p }) }); }
     else if (m.act === 'off') { const v = SHOP.get(key); if (v) { SHOP.delete(key); console.log('从常驻里下架：', v.n); } }
     else if (m.act === 'purge') { const who = String(m.who || ''); for (const [k2, v] of [...SEA]) if (shortId(v.by) === who) { SEA.delete(k2); SEA_BAN.set(k2, { ...v, why: '后台清掉这个人的', bt: Date.now() }); } }
     let online = 0, mob = 0; for (const set of rooms.values()) for (const c of set) { online++; if (c.mob) mob++; }
-    json(200, { online, mob, ai: !!AI_KEY, sub: [...SUBQ].map(([k2, v]) => seaRow(k2, v)).sort((x, y) => x.t - y.t), shop: [...SHOP].map(([k2, v]) => seaRow(k2, v)).sort((x, y) => y.t - x.t), sea: [...SEA].map(([k2, v]) => seaRow(k2, v)).sort((x, y) => y.t - x.t), ban: [...SEA_BAN].map(([k2, v]) => seaRow(k2, v)).sort((x, y) => (y.bt || 0) - (x.bt || 0)) });
+    json(200, { gc: [...GC].map(([k2, v]) => ({ k: k2, c: v.c, max: v.max, used: v.used | 0, exp: v.exp, note: v.note, t: v.t })).sort((x, y) => y.t - x.t), online, mob, ai: !!AI_KEY, sub: [...SUBQ].map(([k2, v]) => seaRow(k2, v)).sort((x, y) => x.t - y.t), shop: [...SHOP].map(([k2, v]) => seaRow(k2, v)).sort((x, y) => y.t - x.t), sea: [...SEA].map(([k2, v]) => seaRow(k2, v)).sort((x, y) => y.t - x.t), ban: [...SEA_BAN].map(([k2, v]) => seaRow(k2, v)).sort((x, y) => (y.bt || 0) - (x.bt || 0)) });
   });
 }
 const fileOr = f => { try { return fs.readFileSync(path.join(__dirname, f)); } catch { return null; } };
@@ -448,6 +454,16 @@ wss.on('connection', (ws, req) => {
       const e = (by && SHOP_E.get(by)) || null; if (e) SHOP_E.delete(by);
       const o = (by && SHOP_O.get(by)) || [];
       send(ws, { t: 'res', id: m.id, ok: true, l: [...SHOP].map(([id, v]) => ({ id, n: v.n, k: v.k, u: v.u, a: v.nick || '', p: shopP(v), m: !!by && v.by === by })), n, o, e, king: shopKing() });
+    } else if (m.t === 'gcode') {
+      const no = err => send(ws, { t: 'res', id: m.id, ok: false, err });
+      if (!by) return no('bad');
+      const now = Date.now(), r = gcRate.get(by) || { t: now, n: 0 }; if (now - r.t > 600000) { r.t = now; r.n = 0; } r.n++; gcRate.set(by, r); if (r.n > 20) return no('slow');
+      const k = gcKey(m.code), v = k.length >= 4 && GC.get(k); if (!v) return no('none');
+      if (v.exp && now > v.exp) return no('old');
+      if (GCU.get(k + ':' + by)) return no('used');
+      if ((v.used | 0) >= v.max) return no('full');
+      GCU.set(k + ':' + by, now); GC.set(k, { ...v, used: (v.used | 0) + 1 }); console.log('官方兑换码被用了：', k, (v.used | 0) + 1, '/', v.max);
+      send(ws, { t: 'res', id: m.id, ok: true, c: v.c | 0, note: v.note || '' });
     } else if (m.t === 'shopTip' || m.t === 'gift') {
       // 打赏作者 / 给朋友送贝壳：贝壳在送的人电脑上扣，服务器记给对方，对方上线领
       const no = err => send(ws, { t: 'res', id: m.id, ok: false, err });
