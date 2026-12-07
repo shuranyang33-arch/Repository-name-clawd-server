@@ -56,6 +56,7 @@ h4{margin:16px 4px 4px;font-size:13px;color:var(--mute);font-weight:500}
 .bar textarea{flex:1;border:1px solid var(--line);border-radius:18px;padding:8px 12px;font:inherit;resize:none;height:40px;max-height:100px;background:#fff;color:var(--ink)}
 #chips{display:flex;gap:6px;padding:0 12px;overflow-x:auto}
 #stb{padding:0 10px;font-size:18px}
+.fr .sub.rel{color:var(--acc)}
 #stkp{display:grid;grid-template-columns:repeat(4,1fr);gap:2px;padding:6px 10px;background:var(--bg);border-top:1px solid var(--line)}#stkp[hidden]{display:none}
 #stkp button{border:0;background:transparent;border-radius:12px;display:flex;flex-direction:column;align-items:center;font:inherit;font-size:11.5px;color:var(--ink);padding:2px 0 4px}#stkp button:active{background:#0001}
 canvas.stk{width:84px;height:84px;image-rendering:pixelated}#stkp canvas.stk{width:52px;height:52px}
@@ -279,7 +280,7 @@ let glog=ls.get('glog',[]);if(!Array.isArray(glog))glog=[];let notes=ls.get('not
 const knocked={};
 function onTopic(m){const d=m.data||{};const from=peers.get(m.peer)||{peer:m.peer,by:m.by,presence:{}};
   if(m.topic==='poke'){if(!mine(d.to))return;
-    if(d.fr==='flist'&&m.by===ME.u&&Array.isArray(d.l)){ls.set('fl',d.l.filter(x=>Array.isArray(x)&&typeof x[0]==='string').slice(0,200).map(x=>[x[0].slice(0,40),clean(x[1]),clean(x[2]),typeof x[3]==='string'&&x[3].length<1200?x[3]:'',x[4]&&typeof x[4]==='object'?cleanLook(x[4]):null]));if(d.g!=null){ME.g=clean(d.g,32);ME.gn=clean(d.gn)||'大厅';ls.set('me',ME)}if(d.me&&typeof d.me==='object')syncMe(d.me.n,d.me.p,d.me.look);render();return}
+    if(d.fr==='flist'&&m.by===ME.u&&Array.isArray(d.l)){ls.set('fl',d.l.filter(x=>Array.isArray(x)&&typeof x[0]==='string').slice(0,200).map(x=>[x[0].slice(0,40),clean(x[1]),clean(x[2]),typeof x[3]==='string'&&x[3].length<1200?x[3]:'',x[4]&&typeof x[4]==='object'?cleanLook(x[4]):null,RELS[x[5]]?x[5]:'',RELS[x[6]]?x[6]:'']));if(d.g!=null){ME.g=clean(d.g,32);ME.gn=clean(d.gn)||'大厅';ls.set('me',ME)}if(d.me&&typeof d.me==='object')syncMe(d.me.n,d.me.p,d.me.look);render();return}
     if(d.to!==myPeer)return;
     if(d.fr==='come'&&knocked[m.by]){delete knocked[m.by];toast(nm(from)+' 欢迎你的螃蟹去 TA 家玩 🏠\n（电脑上的小螃蟹会过去）',3500)}
     else if(d.fr==='nope'&&knocked[m.by]){delete knocked[m.by];toast(nm(from)+' 现在不太方便…')}
@@ -303,20 +304,22 @@ function renderHome(){const c=$('homeCard');c.innerHTML='';const d=deskPeer();co
   const h=hereOf(d);c.append(h.length?'家里来玩的：'+h.map(x=>clean(x[0])+'（'+clean(x[1])+'）').join('、'):'家里现在没人来玩');
   const away=[];for(const p of peers.values()){if(p.by===ME.u||p.presence?.mob)continue;if(hereOf(p).some(x=>x[2]===ME.u))away.push(nm(p))}
   if(away.length){c.append(el('br'),'你的螃蟹正在 '+away.join('、')+' 家玩')}}
+const RELS={gm:['闺蜜','👭'],xd:['兄弟','🍻'],jm:['姐妹','🌸'],jy:['基友','😎'],ql:['情侣','💞']};
+function relLine(f){const r=f&&RELS[f[5]],c=f&&RELS[f[6]];return [r&&r[1]+' 和你是'+r[0],c&&'🦀'+c[1]+' 螃蟹们是'+c[0]].filter(Boolean).join(' · ')}
 function renderFr(){const box=$('frList');box.innerHTML='';const fl=FL();
   if(!fl.length){box.appendChild(el('div','empty',deskPeer()?'正在从电脑同步好友…':'好友列表要从电脑同步过来\n打开电脑上的小螃蟹就好'));return}
   const on=[],off=[];fl.forEach(f=>{const p=friendPeer(f[0]);(p?on:off).push({f,p,mob:!p&&friendMob(f[0])})});
   box.appendChild(el('h4',null,'在线 · '+on.length));
   if(!on.length)box.appendChild(el('div','empty','好友们现在都不在线'));
   on.forEach(({f,p})=>{const card=el('div','card fr');const cv=el('canvas');crab(cv,cleanLook(p.presence?.look,p.presence?.col),!!p.presence?.zz);
-    const t=el('div','t');t.appendChild(el('div','n',nm(p)+' 和 '+pn(p)));
+    const t=el('div','t');t.appendChild(el('div','n',nm(p)+' 和 '+pn(p)));{const rl=relLine(fl.find(x=>x[0]===f[0]));if(rl)t.appendChild(el('div','sub rel',rl))}
     let sub=p.presence?.zz?'💤 睡着了':(clean(p.presence?.st,24)||'在线');if(typeof p.presence?.dy==='string'&&p.presence.dy)sub+=' · “'+p.presence.dy.slice(0,40)+'”';
     const h=hereOf(p);if(h.length)sub+='\n🏠 家里有：'+h.map(x=>clean(x[0])+'（'+clean(x[1])+'）').join('、')+(h.some(x=>x[2]===ME.u)?'（你的螃蟹也在）':'');
     t.appendChild(el('div','sub',sub));const a=el('div','acts');
     const nb=el('button',null,'✉️ 小纸条');nb.onclick=()=>noteTo(p);a.appendChild(nb);
     if(!h.some(x=>x[2]===ME.u)){const kb=el('button',null,knocked[p.by]?'等 TA 回应…':'🚪 敲门');kb.disabled=!!knocked[p.by];kb.onclick=()=>knock(p);a.appendChild(kb)}
     t.appendChild(a);card.append(cv,t);box.appendChild(card)});
-  if(off.length){box.appendChild(el('h4',null,'不在线 · '+off.length));off.forEach(({f,mob})=>{const card=el('div','card fr off');const cv=el('canvas');crab(cv,cleanLook(f[4],'#b9a89d'),true);const t=el('div','t');t.append(el('div','n',(f[1]||'朋友')+' 和 '+(f[2]||'小钳')),el('div','sub',mob?'📱 在手机上':'离线'));
+  if(off.length){box.appendChild(el('h4',null,'不在线 · '+off.length));off.forEach(({f,mob})=>{const card=el('div','card fr off');const cv=el('canvas');crab(cv,cleanLook(f[4],'#b9a89d'),true);const t=el('div','t');t.append(el('div','n',(f[1]||'朋友')+' 和 '+(f[2]||'小钳')),el('div','sub',mob?'📱 在手机上':'离线'));if(relLine(f))t.appendChild(el('div','sub rel',relLine(f)));
     card.style.opacity='.8';const a=el('div','acts'),nb=el('button',null,f[3]?'✉️ 留言（推到 TA 手机）':'✉️ 留言');nb.onclick=()=>noteOff(f);a.appendChild(nb);t.appendChild(a);card.append(cv,t);box.appendChild(card)})}}
 const mkMid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
 /* 给不在线的好友留言：放进服务器信箱（TA 电脑上线会收到，在「💌 好友」里），TA 开了手机提醒的话再推到 TA 手机 */

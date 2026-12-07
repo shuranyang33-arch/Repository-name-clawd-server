@@ -87,6 +87,11 @@ const seaEnc = v => ({ ...v, rep: [...(v.rep || [])] }), seaDec = v => ({ ...v, 
 const SEA = new PMap('sea', seaEnc, seaDec); const SEA_BAN = new PMap('seaban', seaEnc, seaDec); // key -> 下架时的记录（后台能看到、能恢复）
 const SEA_U = /^[.WRrKGgPpBbNnSYLl]{256}$/; const SEA_K = new Set(['f', 'g', 's', 'x', 'h', 'u']);
 const BAD = /(傻逼|傻b|煞笔|sb|操你|草你|日你|cnm|nmsl|妈的|鸡巴|屌|逼|婊|贱人|去死|色情|黄图|约炮|裸|fuck|shit|bitch|cunt|dick|porn|sex|nigg|nazi|hitler)/i;
+// 带话的漂流瓶：写一句话 + 必须放一样东西（贝壳 或 自己画的装扮）。一个瓶子只会被一个人捞到；捞到的人可以回一句，回信等扔瓶子的人上线来取
+const BTL = new PMap('btl'); const BTL_P = new PMap('btlp'); const BTL_R = new PMap('btlr'); const BTL_REP = new PMap('btlrep');
+const btlRate = new Map();
+const btlTxt = v => String(v || '').replace(/[\u0000-\u0008\u000b-\u001f]/g, '').trim().slice(0, 120);
+const btlName = v => String(v || '').replace(/[\u0000-\u001f]/g, '').trim().slice(0, 12);
 const seaKey = (k, u) => crypto.createHash('sha1').update(k + ':' + u).digest('hex').slice(0, 16);
 fs.mkdirSync(DATA_DIR, { recursive: true });
 const CODES_FILE = path.join(DATA_DIR, 'codes.json');
@@ -343,6 +348,51 @@ wss.on('connection', (ws, req) => {
     } else if (m.t === 'seaDel') {
       const k = String(m.k || ''), u = String(m.u || ''); const key = seaKey(k, u); const v = SEA.get(key);
       if (v && v.by === by) SEA.delete(key);
+      send(ws, { t: 'res', id: m.id, ok: true });
+    } else if (m.t === 'btlPut' || m.t === 'btlGet' || m.t === 'btlRe' || m.t === 'btlMine' || m.t === 'btlRep') {
+      const no = err => send(ws, { t: 'res', id: m.id, ok: false, err });
+      if (c.mob) return no('bad');
+      const day = new Date().toDateString(); const r0 = btlRate.get(by); const rr = r0 && r0.d === day ? r0 : { d: day, put: 0, get: 0, re: 0 }; btlRate.set(by, rr);
+      const nick = String((c.presence && c.presence.nick) || '').replace(/[\u0000-\u001f]/g, '').trim().slice(0, 20);
+      if (m.t === 'btlPut') {
+        const text = btlTxt(m.text), g = m.gift || {}; let gift = null;
+        if (Number.isInteger(g.sh) && g.sh >= 1 && g.sh <= 50) gift = { sh: g.sh };
+        else if (SEA_K.has(String(g.k)) && SEA_U.test(String(g.u)) && /[^.]/.test(g.u)) { const n = btlName(g.n); if (BAD.test(n.replace(/\s/g, ''))) return no('word'); gift = { k: g.k, u: g.u, n: n || '无名装扮' }; }
+        if (!text || !gift) return no('bad');
+        if (BAD.test(text.replace(/\s/g, ''))) return no('word');
+        if (((BTL_REP.get(by) || {}).r || []).length >= 2) return no('banned');
+        if (rr.put >= 10) return no('limit'); rr.put++;
+        const id = crypto.randomBytes(6).toString('hex');
+        BTL.set(id, { by, nick, pn: btlName(m.pn), text, gift, t: Date.now() });
+        while (BTL.size > 5000) BTL.delete(BTL.keys().next().value);
+        return send(ws, { t: 'res', id: m.id, ok: true, bid: id });
+      }
+      if (m.t === 'btlGet') {
+        if (rr.get >= 10) return no('limit');
+        const list = [...BTL.entries()].filter(([, v]) => v.by !== by);
+        if (!list.length) return send(ws, { t: 'res', id: m.id, ok: true, it: null });
+        rr.get++;
+        const [id, v] = list[Math.floor(Math.random() * list.length)]; BTL.delete(id);
+        BTL_P.set(id, { by: v.by, f: by, t: Date.now() }); while (BTL_P.size > 20000) BTL_P.delete(BTL_P.keys().next().value);
+        return send(ws, { t: 'res', id: m.id, ok: true, it: { id, text: v.text, gift: v.gift, nick: v.nick, pn: v.pn, t: v.t } });
+      }
+      const bid = String(m.bid || '').replace(/[^a-f0-9]/g, '').slice(0, 12);
+      if (m.t === 'btlRe') {
+        const text = btlTxt(m.text), pk = BTL_P.get(bid);
+        if (!pk || pk.f !== by || pk.re || !text) return no('bad');
+        if (BAD.test(text.replace(/\s/g, ''))) return no('word');
+        if (rr.re >= 30) return no('limit'); rr.re++;
+        pk.re = 1; BTL_P.set(bid, pk);
+        const l = BTL_R.get(pk.by) || []; l.push({ bid, text, nick, pn: btlName(m.pn), at: Date.now() }); while (l.length > 30) l.shift(); BTL_R.set(pk.by, l);
+        return send(ws, { t: 'res', id: m.id, ok: true });
+      }
+      if (m.t === 'btlMine') {
+        const l = BTL_R.get(by) || []; if (l.length) BTL_R.delete(by);
+        return send(ws, { t: 'res', id: m.id, ok: true, l, n: [...BTL.values()].filter(v => v.by === by).length });
+      }
+      // btlRep：捞到的人举报；被 2 个不同的人举报，这个人就不能再扔瓶子
+      const pk = BTL_P.get(bid);
+      if (pk && pk.f === by && !pk.rep) { pk.rep = 1; BTL_P.set(bid, pk); const b = BTL_REP.get(pk.by) || { r: [] }; if (!b.r.includes(by)) { b.r.push(by); BTL_REP.set(pk.by, b); console.log('漂流瓶被举报：', shortId(pk.by), b.r.length); } }
       send(ws, { t: 'res', id: m.id, ok: true });
     } else if (m.t === 'pushReg') {
       // 手机登记推送：返回加密后的推送地址，同时记在内存里方便电脑来取
