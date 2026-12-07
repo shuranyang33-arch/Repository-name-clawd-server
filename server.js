@@ -66,7 +66,8 @@ const AI_KEY = process.env.AI_KEY || '';
 const AI_URL = process.env.AI_URL || 'https://open.bigmodel.cn/api/paas/v4/chat/completions';
 const AI_MODEL = process.env.AI_MODEL || 'glm-4-flash';
 const AI_DAILY = +process.env.AI_DAILY || 150; // 每个人每天最多问几句
-const aiUse = new Map(); let aiDay = new Date().toDateString();
+const AI_IP_DAILY = +process.env.AI_IP_DAILY || 300; // 同一来源地址每日总量，防止客户端轮换 UID 绕过限额
+const aiUse = new Map(), aiIpUse = new Map(); let aiDay = new Date().toDateString();
 async function askAI(msgs) {
   const ctl = new AbortController(); const tm = setTimeout(() => ctl.abort(), 45000);
   try {
@@ -115,7 +116,7 @@ const manifestFor = h => {
 const SW = "self.addEventListener('install',e=>self.skipWaiting());self.addEventListener('activate',e=>e.waitUntil(self.clients.claim()));self.addEventListener('fetch',()=>{});" +
   "self.addEventListener('push',e=>{let d={};try{d=e.data?e.data.json():{}}catch(x){d={body:e.data&&e.data.text()}}" +
   "e.waitUntil(self.registration.showNotification(d.title||'小钳 🦀',{body:d.body||'',icon:'/icon.png',badge:'/icon.png',tag:d.tag||undefined,data:{u:d.u||''}}))});" +
-  "self.addEventListener('notificationclick',e=>{e.notification.close();e.waitUntil(self.clients.matchAll({type:'window',includeUncontrolled:true}).then(l=>{for(const c of l){if(c.url.includes('/m'))return c.focus()}return self.clients.openWindow('/m')}))});";
+  "self.addEventListener('notificationclick',e=>{e.notification.close();e.waitUntil(self.clients.matchAll({type:'window',includeUncontrolled:true}).then(l=>{const u=e.notification.data&&e.notification.data.u;for(const c of l){try{const x=new URL(c.url);if(x.pathname==='/m'&&(!u||x.searchParams.get('u')===u))return c.focus()}catch{}}return self.clients.openWindow('/m'+(u?'?u='+encodeURIComponent(u):''))}))});";
 
 // ---------- 手机推送（Web Push，不用公众号）----------
 // 手机主屏幕 App 点「打开提醒」后，把订阅交给服务器，服务器加密成一串「推送地址」(token)。
@@ -180,22 +181,32 @@ function encryptPush(o, payload) {
   return Buffer.concat([salt, rs, Buffer.from([as.length]), as, ct]);
 }
 async function webPush(o, msg) {
+  msg = { ...msg, u: o.b };
   const body = encryptPush(o, JSON.stringify(msg).slice(0, 3000));
   const r = await fetch(o.e, { method: 'POST', body, headers: { 'content-encoding': 'aes128gcm', 'content-type': 'application/octet-stream', ttl: '86400', urgency: 'high', authorization: 'vapid t=' + vapidAuth(o.e) + ', k=' + VAPID.pubB64 } });
   return r.status;
 }
-const pushRate = new Map(); // 发送人 -> [次数, 开始时间]：每人每小时最多 60 条
+const pushRate = new Map(), pushIpRate = new Map(); // 每人每小时最多 60 条；同一来源每小时最多 120 条
 const PUSH_MINE = new PMap('push'); // by -> 最新 token（连了数据库就存下来；没连的话重启就没了，靠电脑和好友带回来）
 // ---------- 上帝视角（后台）：在 Render 的 Environment 里设 ADMIN_KEY 才能用 ----------
 // 只管漂流瓶这类公开内容；私信（小纸条、敲门）服务器不存，后台也看不到。
 const ADMIN_KEY = process.env.ADMIN_KEY || '';
 const adminFails = new Map(); // ip -> [次数, 开始时间]
+function clientIp(req) {
+  // Render 公网流量经过 Cloudflare；它校验 CF-Connecting-IP，避免客户端伪造 X-Forwarded-For。
+  // 非 Render 环境没有可信代理头时退回 socket 地址，不直接信任可由客户端填写的 X-Forwarded-For。
+  // 在 Render 上却没有 CF-Connecting-IP 时，socket 地址是 Render 的代理，所有人都一样：返回空串，按来源地址的限额就跳过，免得大家共用一份额度。
+  const cf = String(req.headers['cf-connecting-ip'] || '').trim();
+  if (!ipNoted) { ipNoted = true; console.log('来源地址：' + (cf ? '用 CF-Connecting-IP' : process.env.RENDER ? '没有 CF-Connecting-IP，按来源地址的限额先不启用' : '用连接地址')); }
+  return (cf || (process.env.RENDER ? '' : req.socket.remoteAddress || '')).slice(0, 80);
+}
+let ipNoted = false;
 const shortId = by => String(by).slice(0, 6);
 const seaRow = (key, v) => ({ key, n: v.n, k: v.k, u: v.u, nick: v.nick || '', who: shortId(v.by), t: v.t, rep: v.rep ? v.rep.size : 0, why: v.why, bt: v.bt });
 function adminApi(req, res) {
   const json = (code, o) => { res.writeHead(code, { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store' }); res.end(JSON.stringify(o)); };
   if (!ADMIN_KEY) return json(503, { err: '服务器还没设置 ADMIN_KEY' });
-  const ip = String(req.headers['x-forwarded-for'] || req.socket.remoteAddress || '').split(',')[0].trim();
+  const ip = clientIp(req) || 'shared';
   const f = adminFails.get(ip); if (f && f[0] >= 8 && Date.now() - f[1] < 15 * 60000) return json(429, { err: '密码错太多次了，15 分钟后再试' });
   let body = ''; req.on('data', d => { body += d; if (body.length > 20000) req.destroy(); });
   req.on('end', () => {
@@ -248,7 +259,7 @@ const wss = new WebSocketServer({ server, maxPayload: 300 * 1024 });
 
 const rooms = new Map(); // room -> Set<client>
 // 离线信箱：收件人 ID -> [{from,text,mid,at}]，存 7 天
-const MAIL = new PMap('mail'), mailRate = new Map(), MAIL_TTL = 7 * 864e5;
+const MAIL = new PMap('mail'), mailRate = new Map(), mailIpRate = new Map(), MAIL_TTL = 7 * 864e5;
 function mailFor(to) { const l = (MAIL.get(to) || []).filter(x => Date.now() - x.at < MAIL_TTL); if (l.length) MAIL.set(to, l); else MAIL.delete(to); return l; }
 const info = c => ({ peer: c.peer, by: c.by, presence: c.presence });
 function send(ws, obj) { if (ws.readyState === 1) ws.send(JSON.stringify(obj)); }
@@ -262,7 +273,7 @@ wss.on('connection', (ws, req) => {
   const room = (u.searchParams.get('room') || 'clawd').replace(/[^\w-]/g, '').slice(0, 32) || 'clawd';
   const by = (u.searchParams.get('uid') || '').replace(/[^a-z0-9]/gi, '').slice(0, 40);
   if (by.length < 8) { ws.close(4000, 'bad uid'); return; }
-  const c = { ws, room, by, peer: crypto.randomBytes(6).toString('hex'), presence: {}, mob: u.searchParams.get('mob') === '1', alive: true, bucket: 40, last: Date.now() };
+  const c = { ws, room, by, ip: clientIp(req), peer: crypto.randomBytes(6).toString('hex'), presence: {}, mob: u.searchParams.get('mob') === '1', alive: true, bucket: 40, last: Date.now() };
   // 手机网页连进来：一开始就标好「在手机上」，朋友家的螃蟹不会把它当成来串门的
   if (c.mob) c.presence = { mob: 1, vis: false };
   if (!rooms.has(room)) rooms.set(room, new Set());
@@ -296,12 +307,13 @@ wss.on('connection', (ws, req) => {
     } else if (m.t === 'ai') {
       if (!AI_KEY) return send(ws, { t: 'res', id: m.id, ok: false, err: 'noai' });
       if (c.aiBusy) return send(ws, { t: 'res', id: m.id, ok: false, err: 'busy' });
-      const today = new Date().toDateString(); if (today !== aiDay) { aiDay = today; aiUse.clear(); }
+      const today = new Date().toDateString(); if (today !== aiDay) { aiDay = today; aiUse.clear(); aiIpUse.clear(); }
       const used = aiUse.get(by) || 0; if (used >= AI_DAILY) return send(ws, { t: 'res', id: m.id, ok: false, err: 'limit' });
+      const ipUsed = aiIpUse.get(c.ip) || 0; if (c.ip && ipUsed >= AI_IP_DAILY) return send(ws, { t: 'res', id: m.id, ok: false, err: 'limit' });
       let msgs = typeof m.msgs === 'string' ? [{ role: 'user', content: m.msgs }] : Array.isArray(m.msgs) ? m.msgs : null;
       if (!msgs || !msgs.length) return send(ws, { t: 'res', id: m.id, ok: false, err: 'bad' });
       msgs = msgs.slice(-20).map(x => ({ role: x && x.role === 'assistant' ? 'assistant' : 'user', content: String((x && x.content) || '').slice(0, 6000) }));
-      aiUse.set(by, used + 1); c.aiBusy = true;
+      aiUse.set(by, used + 1); if (c.ip) aiIpUse.set(c.ip, ipUsed + 1); c.aiBusy = true;
       askAI(msgs).then(text => send(ws, { t: 'res', id: m.id, ok: true, text }))
         .catch(e => { console.log('AI 出错：', e.message); send(ws, { t: 'res', id: m.id, ok: false, err: 'ai', msg: String(e.message || e).slice(0, 200) }); })
         .finally(() => { c.aiBusy = false; });
@@ -346,7 +358,8 @@ wss.on('connection', (ws, req) => {
       if (!o || o.b !== to) return send(ws, { t: 'res', id: m.id, ok: false, err: 'notok' });
       if (m.ifAway) { for (const x of rooms.get(room) || []) if (x.by === to && !x.mob && !(x.presence && x.presence.zz)) return send(ws, { t: 'res', id: m.id, ok: true, skip: 'here' }); }
       const now2 = Date.now(); const r0 = pushRate.get(by); const r = r0 && now2 - r0[1] < 3600e3 ? r0 : [0, now2]; r[0]++; pushRate.set(by, r);
-      if (r[0] > 60) return send(ws, { t: 'res', id: m.id, ok: false, err: 'limit' });
+      const ri0 = pushIpRate.get(c.ip); const ri = ri0 && now2 - ri0[1] < 3600e3 ? ri0 : [0, now2]; ri[0]++; pushIpRate.set(c.ip, ri);
+      if (r[0] > 60 || (c.ip && ri[0] > 120)) return send(ws, { t: 'res', id: m.id, ok: false, err: 'limit' });
       const clip = (v, n) => String(v || '').replace(/[\u0000-\u0008\u000b-\u001f]/g, '').slice(0, n);
       const msg = { title: clip(m.title, 60) || '小钳 🦀', body: clip(m.body, 300), tag: clip(m.tag, 40) || undefined };
       webPush(o, msg).then(st => {
@@ -360,7 +373,8 @@ wss.on('connection', (ws, req) => {
       const mid = String(m.mid || '').replace(/[^\w-]/g, '').slice(0, 24);
       if (to.length < 8 || to === by || !text.trim() || !mid) return send(ws, { t: 'res', id: m.id, ok: false, err: 'bad' });
       const now3 = Date.now(); const q0 = mailRate.get(by); const q = q0 && now3 - q0[1] < 3600e3 ? q0 : [0, now3]; q[0]++; mailRate.set(by, q);
-      if (q[0] > 120) return send(ws, { t: 'res', id: m.id, ok: false, err: 'limit' });
+      const qi0 = mailIpRate.get(c.ip); const qi = qi0 && now3 - qi0[1] < 3600e3 ? qi0 : [0, now3]; qi[0]++; mailIpRate.set(c.ip, qi);
+      if (q[0] > 120 || (c.ip && qi[0] > 240)) return send(ws, { t: 'res', id: m.id, ok: false, err: 'limit' });
       const l = mailFor(to);
       if (!l.some(x => x.mid === mid && x.from === by)) { l.push({ from: by, text, mid, at: now3 }); while (l.length > 50) l.shift(); MAIL.set(to, l); }
       while (MAIL.size > 5000) MAIL.delete(MAIL.keys().next().value);

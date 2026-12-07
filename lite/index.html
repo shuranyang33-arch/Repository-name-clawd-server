@@ -132,6 +132,7 @@ textarea:focus{outline:2px solid var(--c);outline-offset:0}
 .wsb button.ghost{background:transparent;color:var(--ink);border:1px solid var(--line)}
 .itm{display:inline-flex;align-items:center;gap:2px}.itm .cp{min-width:30px;padding:0 6px!important;border:0!important;background:transparent!important;opacity:.7}
 .ws{display:grid;grid-template-columns:repeat(16,1fr);width:min(100%,288px);aspect-ratio:1;margin:6px auto;border:1px solid var(--line);border-radius:6px;overflow:hidden;touch-action:none;cursor:crosshair;background:repeating-conic-gradient(#0000000a 0 25%,transparent 0 50%) 0 0/12.5% 12.5%}
+.ws{position:relative}.ws svg{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
 .ws i{display:block;border-right:1px solid #0000000d;border-bottom:1px solid #0000000d}
 .pal{display:flex;flex-wrap:wrap;gap:5px;justify-content:center;margin:6px 0}.pal button{width:26px;height:26px;border-radius:7px;border:2px solid var(--paper);box-shadow:0 0 0 1px var(--line);cursor:pointer;padding:0}
 .pal button.on{box-shadow:0 0 0 3px var(--ink)}.pal .er{background:repeating-linear-gradient(45deg,#ddd 0 4px,#fff 0 8px)}
@@ -904,8 +905,12 @@ function openWS(){const d=$('dress');d.innerHTML='';wsPix=wsPix||Array(256).fill
   const body=new Set();pixels(false,false,{c:'#000',h:'none',x:'none',s:'none',g:'none',f:'none'},0).forEach(([x,y])=>{const i=(Math.round(y)+6)*16+Math.round(x)+1;if(i>=0&&i<256)body.add(i)});
   const g=el('div','ws');g.setAttribute('role','img');g.setAttribute('aria-label',T('像素画布 16×16'));const cells=[];
   const bg=i=>PAL[wsPix[i]]||(body.has(i)?'color-mix(in srgb,'+LOOK.c+' 35%,transparent)':'');
-  const paint=i=>{wsPix[i]=wsColor;cells[i].style.background=bg(i);wsLook=wsPreviewLook();drawPreview()};
+  /* 呆毛也画成淡色描边（和桌面上一样，头顶画了东西就不显示） */
+  const ahoge=document.createElementNS('http://www.w3.org/2000/svg','svg');ahoge.setAttribute('viewBox','-1 -6 16 16');ahoge.setAttribute('aria-hidden','true');
+  const showAhoge=()=>{ahoge.innerHTML=pixels(false,false,{...wsLook,c:'color-mix(in srgb,'+LOOK.c+' 45%,transparent)'},0).filter(p=>p[5]).map(rect).join('')};
+  const paint=i=>{wsPix[i]=wsColor;cells[i].style.background=bg(i);wsLook=wsPreviewLook();showAhoge();drawPreview()};
   for(let i=0;i<256;i++){const c=el('i');c.style.background=bg(i);cells.push(c);g.appendChild(c)}
+  g.appendChild(ahoge);showAhoge();
   let down=false;const at=e=>{const b=g.getBoundingClientRect(),x=Math.floor((e.clientX-b.left)/b.width*16),y=Math.floor((e.clientY-b.top)/b.height*16);return x>=0&&x<16&&y>=0&&y<16?y*16+x:-1};
   g.onpointerdown=e=>{down=true;g.setPointerCapture(e.pointerId);const i=at(e);if(i>=0)paint(i)};g.onpointermove=e=>{if(!down)return;const i=at(e);if(i>=0&&wsPix[i]!==wsColor)paint(i)};g.onpointerup=g.onpointercancel=()=>{down=false};
   d.appendChild(g);
@@ -1319,9 +1324,16 @@ function befriend(p){if(!p.by)return;moment(T('和 ')+petName(p)+T('（')+nameOf
 const knockT={};
 function knock(p){if(!room||!p?.by)return;if(Date.now()-(knockT[p.by]||0)<60000){say(T('刚敲过门啦，等一会儿'),1800);return}knockT[p.by]=Date.now();
   room.emit('poke',{to:p.peer,fr:'knock'}).then(()=>say(T('敲门啦，等 TA 回应 🚪'),2200)).catch(()=>say(T('发不出去，可能没有互动权限'),2400));if(tab==='rel'&&mode==='chat')buildRel()}
+/* 主人在手机上摸它：在线时马上有反应；电脑关着时攒下的，上线后一起补上（最多算 10 点好感） */
+const MPET=[T('（手机那边有人在摸我）'),T('隔着手机也摸得到！'),T('嘿嘿，是手机里的你吗'),T('你在外面也想我啦？')];
+let mpetT=0;
+function phonePet(d){if(OUT||!d)return;const n=Math.max(1,Math.min(99,d.n|0));
+  if(d.away){wake();hop();love(Math.min(n,10));setTimeout(()=>say(T('你刚才在手机上摸我了吧')+(n>1?T('（')+n+T(' 下，我都记着呢）'):'')+' ♥',4500),400);if(!store.get('clawd-mpet1',0)){store.set('clawd-mpet1',1);moment(T('第一次被主人隔着手机摸了摸 📱'))}return}
+  love(1);if(Date.now()-mpetT>6000){mpetT=Date.now();say(MPET[Math.random()*MPET.length|0],2200)}}
 async function onFriendMsg(m,p){const k=m.data.fr;if(!p.by)return;
   if(k==='fsync'){if(p.by===myBy())room.emit('poke',{to:m.peer,fr:'flist',l:Object.entries(FRIENDS).slice(0,200).map(([b,o])=>[b,cleanName(o?.name)||'',cleanName(o?.pn)||'',typeof o?.pt==='string'?o.pt:'']),g:GRP.id,gn:GRP.n}).catch(()=>{});return}
   if(k==='ptok'){if(p.by===myBy())setMyPt(m.data?.tok);return}
+  if(k==='mpet'){if(p.by===myBy())phonePet(m.data);return}
   {const nm=nameOf(p);if(k==='req'&&!FRIENDS[p.by])phone('req',nm+T(' 想加你好友'));else if(FRIENDS[p.by]&&k==='knock')phone('knock',nm+T(' 家的 ')+petName(p)+T(' 想来你家玩'));else if(FRIENDS[p.by]&&k==='inv')phone('inv',nm+T(' 请你的螃蟹去 TA 家玩啦 🏠'))}
   if(k==='req'){if(FRIENDS[p.by]){room.emit('poke',{to:m.peer,fr:'ok'}).catch(()=>{});return}
     if(frWait[p.by]){delete frWait[p.by];befriend(p);room.emit('poke',{to:m.peer,fr:'ok'}).catch(()=>{});say(T('和 ')+nameOf(p)+T(' 成为好友啦！'),2600);return}
