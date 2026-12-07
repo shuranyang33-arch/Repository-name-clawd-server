@@ -94,6 +94,16 @@ const SHOP = new PMap('shop'); const SUBQ = new PMap('subq'); const SHOP_N = new
 // 商店买断：SHOP_O 每个人买过的（id 列表，永久）；SHOP_E 作者还没领的收入（贝壳 + 谁买了什么），作者上线 shopList 时一次领走
 const SHOP_O = new PMap('shopo'); const SHOP_E = new PMap('shope'); const buyRate = new Map();
 const shopP = v => Math.max(1, Math.min(99, (v && v.p) | 0 || 10));
+// 贝壳往来：GIFT 别人送我的（贝壳 / 装扮），我上线 giftGet 一次领走；giftRate 每人每天最多送出 300 贝壳（送贝壳 + 打赏 + 买装扮送人都算）
+const GIFT = new PMap('gift'); const giftRate = new Map();
+// 作者收入榜：SHOP_W 每周一份（周一开始，北京时间），{ by: { c, nick } }，卖出 + 打赏都算
+const SHOP_W = new PMap('shopw');
+const weekId = (t = Date.now()) => String(Math.floor((t + 8 * 3600e3 - 4 * 86400e3) / (7 * 86400e3)));
+const okBy = v => typeof v === 'string' && /^[a-z0-9]{8,40}$/i.test(v);
+function addEarn(author, nick, c) { const w = weekId(), o = SHOP_W.get(w) || {}; const e = o[author] || { c: 0, nick: '' }; e.c += c; if (nick) e.nick = nick; o[author] = e; SHOP_W.set(w, o); }
+function shopKing() { const top = o => Object.entries(o || {}).sort((a, b) => b[1].c - a[1].c)[0]; const last = top(SHOP_W.get(String(+weekId() - 1))); const now = top(SHOP_W.get(weekId())); return (last || now || [''])[0]; }
+function giftSpend(by, c) { const day = new Date().toDateString(), r0 = giftRate.get(by), rr = r0 && r0.d === day ? r0 : { d: day, c: 0 }; if (rr.c + c > 300) return false; rr.c += c; giftRate.set(by, rr); return true; }
+function giftPush(to, x) { const l = GIFT.get(to) || []; l.push({ ...x, t: Date.now() }); while (l.length > 30) l.shift(); GIFT.set(to, l); while (GIFT.size > 20000) GIFT.delete(GIFT.keys().next().value); }
 const BTL = new PMap('btl'); const BTL_P = new PMap('btlp'); const BTL_R = new PMap('btlr'); const BTL_REP = new PMap('btlrep');
 const btlRate = new Map();
 const btlTxt = v => String(v || '').replace(/[\u0000-\u0008\u000b-\u001f]/g, '').trim().slice(0, 120);
@@ -387,18 +397,21 @@ wss.on('connection', (ws, req) => {
         if (((BTL_REP.get(by) || {}).r || []).length >= 2) return no('banned');
         if (rr.put >= 10) return no('limit'); rr.put++;
         const id = crypto.randomBytes(6).toString('hex');
-        BTL.set(id, { by, nick, pn: btlName(m.pn), text, gift, t: Date.now() });
+        const to = okBy(m.to) && m.to !== by ? m.to : undefined, fast = m.fast ? 1 : undefined;
+        BTL.set(id, { by, nick, pn: btlName(m.pn), text, gift, to, fast, t: Date.now() });
         while (BTL.size > 5000) BTL.delete(BTL.keys().next().value);
         return send(ws, { t: 'res', id: m.id, ok: true, bid: id });
       }
       if (m.t === 'btlGet') {
         if (rr.get >= 10) return no('limit');
-        const list = [...BTL.entries()].filter(([, v]) => v.by !== by);
+        // 先捞写给我的，再捞加急的，最后随便捞；写给别人的我捞不到
+        const all = [...BTL.entries()].filter(([, v]) => v.by !== by && (!v.to || v.to === by)), forMe = all.filter(([, v]) => v.to === by), fast = all.filter(([, v]) => v.fast);
+        const list = forMe.length ? forMe : fast.length ? fast : all;
         if (!list.length) return send(ws, { t: 'res', id: m.id, ok: true, it: null });
         rr.get++;
         const [id, v] = list[Math.floor(Math.random() * list.length)]; BTL.delete(id);
         BTL_P.set(id, { by: v.by, f: by, t: Date.now() }); while (BTL_P.size > 20000) BTL_P.delete(BTL_P.keys().next().value);
-        return send(ws, { t: 'res', id: m.id, ok: true, it: { id, text: v.text, gift: v.gift, nick: v.nick, pn: v.pn, t: v.t } });
+        return send(ws, { t: 'res', id: m.id, ok: true, it: { id, text: v.text, gift: v.gift, nick: v.nick, pn: v.pn, t: v.t, to: v.to ? 1 : undefined } });
       }
       const bid = String(m.bid || '').replace(/[^a-f0-9]/g, '').slice(0, 12);
       if (m.t === 'btlRe') {
@@ -422,7 +435,30 @@ wss.on('connection', (ws, req) => {
       const n = (by && SHOP_N.get(by)) || []; if (n.length) SHOP_N.delete(by);
       const e = (by && SHOP_E.get(by)) || null; if (e) SHOP_E.delete(by);
       const o = (by && SHOP_O.get(by)) || [];
-      send(ws, { t: 'res', id: m.id, ok: true, l: [...SHOP].map(([id, v]) => ({ id, n: v.n, k: v.k, u: v.u, a: v.nick || '', p: shopP(v), m: !!by && v.by === by })), n, o, e });
+      send(ws, { t: 'res', id: m.id, ok: true, l: [...SHOP].map(([id, v]) => ({ id, n: v.n, k: v.k, u: v.u, a: v.nick || '', p: shopP(v), m: !!by && v.by === by })), n, o, e, king: shopKing() });
+    } else if (m.t === 'shopTip' || m.t === 'gift') {
+      // 打赏作者 / 给朋友送贝壳：贝壳在送的人电脑上扣，服务器记给对方，对方上线领
+      const no = err => send(ws, { t: 'res', id: m.id, ok: false, err });
+      if (c.mob || !by) return no('bad');
+      const cc = m.c | 0; if (cc < 1 || cc > 99) return no('bad');
+      const nick = String((c.presence && c.presence.nick) || '').replace(/[\u0000-\u001f]/g, '').trim().slice(0, 20);
+      if (m.t === 'shopTip') {
+        const v = SHOP.get(String(m.id2 || '')); if (!v) return no('gone'); if (v.by === by) return no('mine');
+        if (!giftSpend(by, cc)) return no('much');
+        const e = SHOP_E.get(v.by) || { c: 0, l: [] }; e.c = Math.min(99999, e.c + cc); e.l.push({ n: v.n, b: nick, p: cc, tip: 1 }); while (e.l.length > 20) e.l.shift(); SHOP_E.set(v.by, e); addEarn(v.by, v.nick, cc);
+        console.log('打赏作者：', v.n, cc);
+      } else {
+        const to = String(m.to || ''); if (!okBy(to) || to === by) return no('bad');
+        if (!giftSpend(by, cc)) return no('much');
+        giftPush(to, { f: nick, c: cc }); console.log('送贝壳：', cc);
+      }
+      send(ws, { t: 'res', id: m.id, ok: true });
+    } else if (m.t === 'giftGet') {
+      const l = (by && GIFT.get(by)) || []; if (l.length) GIFT.delete(by);
+      send(ws, { t: 'res', id: m.id, ok: true, l });
+    } else if (m.t === 'shopRank') {
+      const top = o => Object.entries(o || {}).sort((a, b) => b[1].c - a[1].c).slice(0, 10).map(([k, v]) => ({ nick: v.nick || '', c: v.c, me: k === by, by: k }));
+      send(ws, { t: 'res', id: m.id, ok: true, l: top(SHOP_W.get(weekId())), last: top(SHOP_W.get(String(+weekId() - 1))).slice(0, 1), king: shopKing() });
     } else if (m.t === 'shopPrice') {
       // 作者给自己上架的装扮改价
       const v = SHOP.get(String(m.id2 || ''));
@@ -433,14 +469,16 @@ wss.on('connection', (ws, req) => {
       const no = err => send(ws, { t: 'res', id: m.id, ok: false, err });
       if (c.mob || !by) return no('bad');
       const id = String(m.id2 || ''), v = SHOP.get(id); if (!v) return no('gone');
-      if (v.by === by) return no('mine');
-      const o = SHOP_O.get(by) || []; if (o.includes(id)) return send(ws, { t: 'res', id: m.id, ok: true, p: 0 });
+      const tgt = m.for == null ? by : String(m.for); if (!okBy(tgt)) return no('bad');
+      if (v.by === tgt) return no(tgt === by ? 'mine' : 'theirs');
+      const o = SHOP_O.get(tgt) || []; if (o.includes(id)) return tgt === by ? send(ws, { t: 'res', id: m.id, ok: true, p: 0 }) : no('has');
       const day = new Date().toDateString(), r0 = buyRate.get(by), rr = r0 && r0.d === day ? r0 : { d: day, n: 0 }; buyRate.set(by, rr);
       if (rr.n >= 30) return no('limit'); rr.n++;
-      const p = shopP(v); o.push(id); while (o.length > 500) o.shift(); SHOP_O.set(by, o);
+      const p = shopP(v); if (tgt !== by && !giftSpend(by, p)) { rr.n--; return no('much'); } o.push(id); while (o.length > 500) o.shift(); SHOP_O.set(tgt, o);
       SHOP.set(id, { ...v, s: (v.s || 0) + 1 });
       const nick = String((c.presence && c.presence.nick) || '').replace(/[\u0000-\u001f]/g, '').trim().slice(0, 20);
-      const e = SHOP_E.get(v.by) || { c: 0, l: [] }; e.c = Math.min(99999, e.c + p); e.l.push({ n: v.n, b: nick, p }); while (e.l.length > 20) e.l.shift(); SHOP_E.set(v.by, e);
+      const e = SHOP_E.get(v.by) || { c: 0, l: [] }; e.c = Math.min(99999, e.c + p); e.l.push({ n: v.n, b: nick, p, g: tgt !== by ? 1 : undefined }); while (e.l.length > 20) e.l.shift(); SHOP_E.set(v.by, e); addEarn(v.by, v.nick, p);
+      if (tgt !== by) giftPush(tgt, { f: nick, n: v.n, k: v.k });
       console.log('商店卖出：', v.n, p);
       send(ws, { t: 'res', id: m.id, ok: true, p });
     } else if (m.t === 'shopSub') {
