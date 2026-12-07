@@ -283,7 +283,7 @@ const server = http.createServer((req, res) => {
   if (p === '/sw.js') return out('text/javascript', SW);
   if (p === '/push/key') return out('text/plain', VAPID.pubB64, 'max-age=3600');
   // 安装包版自动更新：最新页面放在 lite/ 里（manifest 带签名，安装包自己验）
-  if (p === '/lite/manifest.json' || p === '/lite/app.json' || p === '/lite/index.html' || p === '/lite/shim.js') {
+  if (p === '/lite/manifest.json' || p === '/lite/app.json' || p === '/lite/app-mac.json' || p === '/lite/index.html' || p === '/lite/shim.js') {
     let body; try { body = fs.readFileSync(path.join(__dirname, 'lite', p.slice(6))); } catch { res.writeHead(404); return res.end(); }
     return out(p.endsWith('.json') ? 'application/json; charset=utf-8' : p.endsWith('.js') ? 'text/javascript; charset=utf-8' : 'text/html; charset=utf-8', body, 'no-cache');
   }

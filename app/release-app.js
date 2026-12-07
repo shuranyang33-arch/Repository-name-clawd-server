@@ -4,8 +4,10 @@
 // 先把压缩包传到 GitHub Release（release-github.ps1），再跑这个；然后在仓库里提交推送 lite/app.json，Render 部署后，
 // 装着新外壳（v1.3.1 起）的人会在后台下载、核对签名和 sha256，问一句「重启更新吗」，或下次打开时自动换上。
 // 私钥和页面更新用同一把：~/.clawd/update-key.pem
+// Mac 包：加 --mac，写到 lite/app-mac.json（Mac 版只提示「去下载页」，不自己换外壳）
 const fs = require('fs'), path = require('path'), os = require('os'), crypto = require('crypto');
-const [repo, zip, appvS, url] = process.argv.slice(2);
+const MACF = process.argv.includes('--mac');
+const [repo, zip, appvS, url] = process.argv.slice(2).filter(a => a !== '--mac');
 if (!repo || !zip || !appvS || !url) throw new Error('用法：node release-app.js <仓库目录> <zip> <appv> <下载地址>');
 const appv = Number(appvS); if (!Number.isInteger(appv)) throw new Error('appv 要是整数');
 const m = fs.readFileSync(path.join(__dirname, 'main.js'), 'utf8').match(/const APPV = (\d+);/);
@@ -15,5 +17,6 @@ const buf = fs.readFileSync(zip);
 const body = { appv, url, sha256: crypto.createHash('sha256').update(buf).digest('hex'), size: buf.length };
 const sig = crypto.sign(null, Buffer.from(JSON.stringify(body)), key).toString('base64');
 const out = path.join(repo, 'lite'); fs.mkdirSync(out, { recursive: true });
-fs.writeFileSync(path.join(out, 'app.json'), JSON.stringify({ ...body, sig }));
-console.log('已签名安装包', appv, body.size, '字节 →', path.join(out, 'app.json'));
+const name = MACF ? 'app-mac.json' : 'app.json';
+fs.writeFileSync(path.join(out, name), JSON.stringify({ ...body, sig }));
+console.log('已签名安装包', appv, body.size, '字节 →', path.join(out, name));
