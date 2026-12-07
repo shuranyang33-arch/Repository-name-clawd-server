@@ -89,6 +89,8 @@ const SEA = new PMap('sea', seaEnc, seaDec); const SEA_BAN = new PMap('seaban', 
 const SEA_U = /^(?:[.WRrKGgPpBbNnSYLl]{256}|[.WRrKGgPpBbNnSYLlACDEFHIJ]{480}(?:~(?:[0-9a-f]{6}){1,8})?)$/; const SEA_K = new Set(['f', 'g', 's', 'x', 'h', 'u', 'b']);
 const BAD = /(傻逼|傻b|煞笔|sb|操你|草你|日你|cnm|nmsl|妈的|鸡巴|屌|逼|婊|贱人|去死|色情|黄图|约炮|裸|fuck|shit|bitch|cunt|dick|porn|sex|nigg|nazi|hitler)/i;
 // 带话的漂流瓶：写一句话 + 必须放一样东西（贝壳 或 自己画的装扮）。一个瓶子只会被一个人捞到；捞到的人可以回一句，回信等扔瓶子的人上线来取
+// 投稿上架：玩家把自己画的装扮投上来，后台审核通过就进 SHOP，所有人上线都会拿到（常驻）。SHOP_N：给投稿人的「上架啦」提醒
+const SHOP = new PMap('shop'); const SUBQ = new PMap('subq'); const SHOP_N = new PMap('shopn'); const subRate = new Map();
 const BTL = new PMap('btl'); const BTL_P = new PMap('btlp'); const BTL_R = new PMap('btlr'); const BTL_REP = new PMap('btlrep');
 const btlRate = new Map();
 const btlTxt = v => String(v || '').replace(/[\u0000-\u0008\u000b-\u001f]/g, '').trim().slice(0, 120);
@@ -226,9 +228,12 @@ function adminApi(req, res) {
     const key = String(m.key || '');
     if (m.act === 'del') { const v = SEA.get(key); if (v) { SEA.delete(key); SEA_BAN.set(key, { ...v, why: '后台下架', bt: Date.now() }); console.log('后台下架：', v.n); } }
     else if (m.act === 'restore') { const v = SEA_BAN.get(key); if (v) { SEA_BAN.delete(key); SEA.set(key, { ...v, rep: new Set(), why: undefined, bt: undefined }); } }
+    else if (m.act === 'ok') { const v = SUBQ.get(key); if (v) { SUBQ.delete(key); SHOP.set(key, { ...v, t: Date.now() }); const l = SHOP_N.get(v.by) || []; l.push({ n: v.n }); while (l.length > 20) l.shift(); SHOP_N.set(v.by, l); console.log('上架：', v.n); } }
+    else if (m.act === 'no') { if (SUBQ.delete(key)) console.log('没通过的投稿删掉了'); }
+    else if (m.act === 'off') { const v = SHOP.get(key); if (v) { SHOP.delete(key); console.log('从常驻里下架：', v.n); } }
     else if (m.act === 'purge') { const who = String(m.who || ''); for (const [k2, v] of [...SEA]) if (shortId(v.by) === who) { SEA.delete(k2); SEA_BAN.set(k2, { ...v, why: '后台清掉这个人的', bt: Date.now() }); } }
     let online = 0, mob = 0; for (const set of rooms.values()) for (const c of set) { online++; if (c.mob) mob++; }
-    json(200, { online, mob, ai: !!AI_KEY, sea: [...SEA].map(([k2, v]) => seaRow(k2, v)).sort((x, y) => y.t - x.t), ban: [...SEA_BAN].map(([k2, v]) => seaRow(k2, v)).sort((x, y) => (y.bt || 0) - (x.bt || 0)) });
+    json(200, { online, mob, ai: !!AI_KEY, sub: [...SUBQ].map(([k2, v]) => seaRow(k2, v)).sort((x, y) => x.t - y.t), shop: [...SHOP].map(([k2, v]) => seaRow(k2, v)).sort((x, y) => y.t - x.t), sea: [...SEA].map(([k2, v]) => seaRow(k2, v)).sort((x, y) => y.t - x.t), ban: [...SEA_BAN].map(([k2, v]) => seaRow(k2, v)).sort((x, y) => (y.bt || 0) - (x.bt || 0)) });
   });
 }
 const fileOr = f => { try { return fs.readFileSync(path.join(__dirname, f)); } catch { return null; } };
@@ -408,6 +413,21 @@ wss.on('connection', (ws, req) => {
       // btlRep：捞到的人举报；被 2 个不同的人举报，这个人就不能再扔瓶子
       const pk = BTL_P.get(bid);
       if (pk && pk.f === by && !pk.rep) { pk.rep = 1; BTL_P.set(bid, pk); const b = BTL_REP.get(pk.by) || { r: [] }; if (!b.r.includes(by)) { b.r.push(by); BTL_REP.set(pk.by, b); console.log('漂流瓶被举报：', shortId(pk.by), b.r.length); } }
+      send(ws, { t: 'res', id: m.id, ok: true });
+    } else if (m.t === 'shopList') {
+      const n = (by && SHOP_N.get(by)) || []; if (n.length) SHOP_N.delete(by);
+      send(ws, { t: 'res', id: m.id, ok: true, l: [...SHOP].map(([id, v]) => ({ id, n: v.n, k: v.k, u: v.u, a: v.nick || '' })), n });
+    } else if (m.t === 'shopSub') {
+      const no = err => send(ws, { t: 'res', id: m.id, ok: false, err });
+      if (c.mob || !by) return no('bad');
+      const k = String(m.k || ''), u = String(m.u || ''), n = btlName(m.n);
+      if (!SEA_K.has(k) || !SEA_U.test(u) || !/[^.]/.test(u.split('~')[0])) return no('bad');
+      if (!n || BAD.test(n.replace(/s/g, ''))) return no('word');
+      const key = seaKey(k, u); if (SHOP.has(key)) return no('dup'); if (SUBQ.has(key)) return no('wait');
+      const day = new Date().toDateString(), r0 = subRate.get(by), rr = r0 && r0.d === day ? r0 : { d: day, n: 0 }; subRate.set(by, rr);
+      if (rr.n >= 3) return no('limit'); if (SUBQ.size >= 300) return no('full'); rr.n++;
+      const nick = String((c.presence && c.presence.nick) || '').replace(/[ -]/g, '').trim().slice(0, 20);
+      SUBQ.set(key, { n, k, u, by, nick, t: Date.now() }); console.log('新投稿：', n);
       send(ws, { t: 'res', id: m.id, ok: true });
     } else if (m.t === 'pushReg') {
       // 手机登记推送：返回加密后的推送地址，同时记在内存里方便电脑来取
