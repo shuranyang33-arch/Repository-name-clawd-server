@@ -106,9 +106,18 @@ a{color:var(--c)}
   </ol>
   <div class="warn"><b>🔒 二维码就是你的身份</b>谁扫了它就能用你的身份聊天，只在自己的手机上扫，别发到群里。</div>
 
-  <footer>小钳是个人做的小作品，有问题欢迎告诉做它的人 🦀</footer>
+  <h2>💬 意见和问题</h2>
+  <div class="phone">
+    <p>遇到 bug、有想要的新功能，或者只是想说声喜欢，都欢迎发邮件给我：</p>
+    <p><a id="mail" class="dl" style="font-size:16px;padding:10px 22px" href="#">✉️ 写邮件给我</a></p>
+    <p id="mailtxt" style="font-size:14px;opacity:.75"></p>
+  </div>
+
+  <footer>小钳是个人做的小作品 🦀</footer>
 </main>
 <script>
+// 反馈邮箱：拆开拼，少被爬虫抓去发垃圾邮件
+(()=>{const a=['shuranyang33','gmail.com'].join('@'),m=document.getElementById('mail');m.href='mailto:'+a+'?subject='+encodeURIComponent('小钳 意见反馈');document.getElementById('mailtxt').textContent='邮箱：'+a})();
 // 截图轮播：一张一张翻，可以点箭头、点圆点、左右滑、键盘左右键
 (()=>{const S=[['desk','住在桌面角落，朋友的螃蟹也会来串门'],['group','群聊：螃蟹头上也会冒对话框'],['dm','好友私聊，不在线也能留言'],['dress','换装：颜色、帽子、性格随你挑'],['home','赶海捡贝壳，布置自己的沙堡']];
 const stage=document.getElementById('stage'),cap=document.getElementById('cap'),dots=document.getElementById('dots');let i=0;
