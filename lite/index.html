@@ -1049,7 +1049,12 @@ function pushTo(by,tok,title,body,tag,ifAway){if(!room?._request)return Promise.
   return room._request({t:'pushTo',to:by,tok,title,body:String(body).slice(0,300),tag,ifAway:!!ifAway},10000).then(r=>{
     if(!r?.ok&&r?.err==='gone'){if(by===myBy()&&tok===MYPT){MYPT='';store.set('clawd-ptok','');pushMe()}else if(FRIENDS[by]?.pt===tok){delete FRIENDS[by].pt;saveFriends()}}
     if(!r?.ok)throw new Error(r?.err||'push');return r})}
-function notePt(p){const pt=p?.presence?.pt;if(!p?.by||p.isMe||typeof pt!=='string'||pt.length<40||pt.length>1200)return;const f=FRIENDS[p.by];if(f&&f.pt!==pt){f.pt=pt;saveFriends()}}
+function notePt(p){if(!p?.by||p.isMe||p.presence?.mob)return;const f=FRIENDS[p.by];if(!f)return;let ch=false;
+  const pt=p.presence?.pt;if(typeof pt==='string'&&pt.length>=40&&pt.length<=1200&&f.pt!==pt){f.pt=pt;ch=true}
+  // 记下好友最新的样子、名字（给手机同步用，TA 下线后也照这个画）
+  if(p.presence?.look){const lk=cleanLook(p.presence.look);if(JSON.stringify(lk)!==JSON.stringify(f.look||null)){f.look=lk;ch=true}}
+  const pn=petName(p),nm=nameOf(p);if(pn&&pn!==f.pn){f.pn=pn;ch=true}if(nm&&nm!==T('朋友')&&nm!==f.name){f.name=nm;ch=true}
+  if(ch)saveFriends()}
 async function noteOffline(by){const f=FRIENDS[by];if(!f?.pt){say(T('TA 没开手机提醒，纸条送不到'),2400);return}
   if(room){dmOpen(by);return}
   const t=await ask(T('给 ')+(cleanName(f.pn)||'小钳')+T('（')+(cleanName(f.name)||T('朋友'))+T('）捎句话：\nTA 不在电脑前，会推到 TA 手机上 📱'),true,[T('算了'),T('送出 ✉️')]);if(!t)return;
@@ -1331,7 +1336,11 @@ function phonePet(d){if(OUT||!d)return;const n=Math.max(1,Math.min(99,d.n|0));
   if(d.away){wake();hop();love(Math.min(n,10));setTimeout(()=>say(T('你刚才在手机上摸我了吧')+(n>1?T('（')+n+T(' 下，我都记着呢）'):'')+' ♥',4500),400);if(!store.get('clawd-mpet1',0)){store.set('clawd-mpet1',1);moment(T('第一次被主人隔着手机摸了摸 📱'))}return}
   love(1);if(Date.now()-mpetT>6000){mpetT=Date.now();say(MPET[Math.random()*MPET.length|0],2200)}}
 async function onFriendMsg(m,p){const k=m.data.fr;if(!p.by)return;
-  if(k==='fsync'){if(p.by===myBy())room.emit('poke',{to:m.peer,fr:'flist',l:Object.entries(FRIENDS).slice(0,200).map(([b,o])=>[b,cleanName(o?.name)||'',cleanName(o?.pn)||'',typeof o?.pt==='string'?o.pt:'']),g:GRP.id,gn:GRP.n}).catch(()=>{});return}
+  if(k==='fsync'){if(p.by===myBy()){
+    // 好友名单 + 每个好友最后一次见到的样子 + 自己的名字和装扮，手机照着画；太大就先不带好友自己画的装扮
+    let l=Object.entries(FRIENDS).slice(0,200).map(([b,o])=>{const lk=o?.look||FOND['u:'+b]?.look;return [b,cleanName(o?.name)||'',cleanName(o?.pn)||'',typeof o?.pt==='string'?o.pt:'',lk?cleanLook(lk):null]});
+    if(JSON.stringify(l).length>48000)l=l.map(x=>x[4]?.cx?[...x.slice(0,4),{...x[4],cx:undefined}]:x);
+    room.emit('poke',{to:m.peer,fr:'flist',l,g:GRP.id,gn:GRP.n,me:{n:myName||'',p:PNAME,look:LOOK}}).catch(()=>{})}return}
   if(k==='ptok'){if(p.by===myBy())setMyPt(m.data?.tok);return}
   if(k==='mpet'){if(p.by===myBy())phonePet(m.data);return}
   {const nm=nameOf(p);if(k==='req'&&!FRIENDS[p.by])phone('req',nm+T(' 想加你好友'));else if(FRIENDS[p.by]&&k==='knock')phone('knock',nm+T(' 家的 ')+petName(p)+T(' 想来你家玩'));else if(FRIENDS[p.by]&&k==='inv')phone('inv',nm+T(' 请你的螃蟹去 TA 家玩啦 🏠'))}

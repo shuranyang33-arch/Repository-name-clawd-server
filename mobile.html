@@ -16,7 +16,7 @@
 html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);font:15px/1.5 -apple-system,"PingFang SC","Microsoft YaHei",system-ui,sans-serif}
 body{display:flex;flex-direction:column;padding-top:env(safe-area-inset-top)}
 header{display:flex;align-items:center;gap:12px;padding:14px 16px 10px}
-#me{width:64px;height:55px;image-rendering:pixelated;cursor:pointer;flex:none;transition:transform .15s}
+#me{width:68px;height:68px;margin:-6px 0 -4px;cursor:pointer;flex:none;transition:transform .15s}
 #me.hop{transform:translateY(-8px)}
 .who{flex:1;min-width:0}
 .who b{font-size:17px}
@@ -33,7 +33,7 @@ section{display:none}section.on{display:block}
 .home{font-size:14px;color:var(--mute)}
 .home b{color:var(--ink)}
 .fr{display:flex;gap:10px;align-items:flex-start}
-.fr canvas{width:40px;height:34px;image-rendering:pixelated;flex:none;margin-top:3px}
+.fr canvas{width:48px;height:48px;flex:none;margin-top:-4px}
 .fr.off{opacity:.5}
 .fr .t{flex:1;min-width:0}
 .fr .n{font-weight:600}
@@ -75,7 +75,7 @@ h4{margin:16px 4px 4px;font-size:13px;color:var(--mute);font-weight:500}
 </head>
 <body>
 <div id="pair" hidden>
-  <canvas id="pc" width="14" height="12" style="width:112px;height:96px;image-rendering:pixelated"></canvas>
+  <canvas id="pc" width="17" height="17" style="width:136px;height:136px"></canvas>
   <h2>还没连上你的小螃蟹</h2>
   <ol>
     <li>在电脑上右键小螃蟹</li>
@@ -86,7 +86,7 @@ h4{margin:16px 4px 4px;font-size:13px;color:var(--mute);font-weight:500}
 </div>
 <div id="app" hidden style="display:contents">
 <header>
-  <canvas id="me" width="14" height="12" title="摸摸它"></canvas>
+  <canvas id="me" width="17" height="17" title="摸摸它"></canvas>
   <div class="who"><b id="myName">你</b><div class="s" id="myS"><span class="dot" id="dot"></span><span id="conn">连接中…</span></div></div>
 </header>
 <nav>
@@ -119,34 +119,59 @@ const okCol=c=>typeof c==='string'&&/^#[0-9a-f]{6}$/i.test(c)?c:'#d97757';
    iOS 的主屏幕 App 和 Safari 存储是分开的，所以配对信息要一直留在网址里：
    服务器会把它写进 manifest 的 start_url，「添加到主屏幕」后从图标打开也带着它。 */
 {const h=new URLSearchParams(location.search.slice(1)||location.hash.slice(1));const u=(h.get('u')||'').replace(/[^a-z0-9]/gi,'');
-  /* 点通知打开时网址里只有 u：已经存过同一个人就别用默认值盖掉名字、颜色、群 */
+  /* 已经存过同一个人：以存着的为准（电脑会把最新的名字、颜色、装扮同步过来）。
+     主屏幕图标的网址里还是扫码那一刻的旧名字，点通知打开时网址里只有 u，都不能拿来盖掉 */
   const old=ls.get('me',null);
-  if(u.length>=8&&!(old&&old.u===u&&!h.get('n')))ls.set('me',{u,n:clean(h.get('n'))||'我',p:clean(h.get('p'))||'小钳',c:okCol(h.get('c')),g:clean(h.get('g'),32),gn:clean(h.get('gn'))||'大厅'})}
+  if(u.length>=8&&!(old&&old.u===u))ls.set('me',{u,n:clean(h.get('n'))||'我',p:clean(h.get('p'))||'小钳',c:okCol(h.get('c')),g:clean(h.get('g'),32),gn:clean(h.get('gn'))||'大厅'})}
 const ME=ls.get('me',null);
 if(ME){const hs=new URLSearchParams({u:ME.u,n:ME.n,p:ME.p,c:ME.c,g:ME.g||'',gn:ME.gn||''}).toString();
   if(location.search.slice(1)!==hs){history.replaceState(null,'','/m?'+hs);location.replace('/m?'+hs)}
   const lk=document.querySelector('link[rel=manifest]');if(lk&&!/\?h=/.test(lk.getAttribute('href')))lk.href='/manifest.webmanifest?h='+encodeURIComponent(hs)}
 
-/* ---------- 像素小螃蟹 ---------- */
+/* ---------- 像素小螃蟹：和电脑上同一套画法（index.html 的 pixels()），装扮、呆毛都一样 ---------- */
 const BODY=["..XXXXXXXXXX..","..XXXXXXXXXX..","..XXEXXXXEXX..","XXXXEXXXXEXXXX","XXXXXXXXXXXXXX","..XXXXXXXXXX..","..XXXXXXXXXX.."];
-const LEGS=["...X.X..X.X...","...X.X..X.X..."];
-/* 画布放大 8 倍画，这样呆毛能画成和电脑上一样的平滑曲线；头顶多留 3 行给呆毛 */
+const LA=["..X.X....X.X..","..X.X....X.X.."],LB=["...X.X..X.X...","...X.X..X.X..."],EYE='#2a1d17';
+const PAL={W:'#ffffff',R:'#d63a3a',r:'#a92a2a',K:'#26232b',G:'#f2c14e',g:'#c99a24',P:'#f28ab2',p:'#d9668f',B:'#4f7fd9',b:'#3a5fa8',N:'#8a5a3b',n:'#6b432a',S:'#9fd6ef',Y:'#ffe58a',L:'#7cc47c',l:'#4f9a55'};
+function grid(rows,y0,x0=0){const o=[];rows.forEach((r,j)=>[...r].forEach((ch,i)=>{if(PAL[ch])o.push([i+x0,j+y0,PAL[ch]])}));return o}
+const HATS={santa:()=>grid(["..........WW..","........RRWW..",".......RRR....",".....RRRRR....","...RRRRRRRR...","..WWWWWWWWWW.."],-6),
+  top:()=>grid(["....KKKKKK....","....KKKKKK....","....KKKKKK....","....RRRRRR....","..KKKKKKKKKK.."],-5),
+  crown:()=>grid(["...G..G..G....","...GG.GG.GG...","...GGGRGBGG...","...ggggggggg.."],-4,0.5),
+  bow:()=>grid(["PP.PP","PPpPP","P...P"],-2,8),
+  beanie:()=>grid([".....WW.....","...BBBBBB...","..BBBBBBBB..","..bBbBbBbB.."].map(r=>' '+r+' '),-4),
+  frog:()=>grid(["..LL....LL..",".LWKL..LWKL.","LLLLLLLLLLLL"].map(r=>' '+r+' '),-3)};
+const GLASSES={sun:()=>grid(["...KKKKKKKK...","...KKK..KKK..."],2),round:()=>grid(["...GGG..GGG...","...G.GGGG.G...","...GGG..GGG..."],1.5),star:()=>grid(["..YYYY..YYYY..","...YY....YY..."],2)};
+const SCARF={red:()=>[...grid(["..RRRRRRRRRR.."],5),...grid(["R","r"],6,9)],stripe:()=>[...grid(["..WRWRWRWRWR.."],5),...grid(["W","R"],6,9)],green:()=>[...grid(["..LLLLLLLLLL.."],5),...grid(["L","l"],6,3)]};
+const GLOVES={white:()=>grid(["WW..........WW","WW..........WW"],3),box:()=>[...grid(["RRR","RRR","rrr"],2.5,-1),...grid(["RRR","RRR","rrr"],2.5,12)],mitten:()=>grid(["BB..........BB","bb..........bb"],3)};
+const SHOES={red:'R',boot:'N',white:'W',gold:'G'};
+const UOK=/^[.WRrKGgPpBbNnSYLl]{256}$/,CXK=['f','g','s','x','h','u'];
+const own=(o,k)=>typeof k==='string'&&Object.prototype.hasOwnProperty.call(o,k);
+function cleanLook(l,c0){const o={c:okCol(c0),h:'none',x:'none',s:'none',g:'none',f:'none'};if(!l||typeof l!=='object')return o;
+  if(typeof l.c==='string'&&/^#[0-9a-f]{6}$/i.test(l.c))o.c=l.c;
+  if(own(HATS,l.h))o.h=l.h;if(own(GLASSES,l.x))o.x=l.x;if(own(SCARF,l.s))o.s=l.s;if(own(GLOVES,l.g))o.g=l.g;if(own(SHOES,l.f))o.f=l.f;
+  const cx={};if(l.cx&&typeof l.cx==='object')CXK.forEach(k=>{const v=l.cx[k];if(typeof v==='string'&&UOK.test(v)&&/[^.]/.test(v))cx[k]=v});if(Object.keys(cx).length)o.cx=cx;return o}
+function pixels(look,sleep,fr){const out=[],col=look.c,dy=sleep?1:0;
+  BODY.forEach((r,j)=>[...r].forEach((ch,i)=>{if(ch==='.')return;out.push([i,j+dy,ch==='E'&&!sleep?EYE:col])}));
+  if(sleep)out.push([4,4.5,EYE,.4],[9,4.5,EYE,.4]);
+  const legs=sleep||!(fr%2)?LA:LB;legs.forEach((r,j)=>[...r].forEach((ch,i)=>{if(ch==='X')out.push([i,j+7,col])}));
+  // 呆毛：没戴帽子、头顶也没画东西时才有，走路时尖儿晃一晃
+  if(look.h==='none'&&!(look.cx&&Object.values(look.cx).some(u=>/[^.]/.test(u.slice(0,96))))){const s=fr%2?.25:0,y=v=>v+dy;
+    out.push([0,0,col,0,0,'M7 '+y(.3)+' C7 '+y(-1.4)+' '+(7.4+s)+' '+y(-2.6)+' '+(8.5+s)+' '+y(-2.5)+' S'+(9.6+s)+' '+y(-1.5)+' '+(8.9+s)+' '+y(-1.2)])}
+  const sh=SHOES[look.f];if(sh)[...legs[1]].forEach((ch,i)=>{if(ch==='X')out.push([i-.25,8.55,PAL[sh],.55,1.5])});
+  for(const [k,T] of [['x',GLASSES],['s',SCARF],['g',GLOVES],['h',HATS]]){const f=T[look[k]];if(f)f().forEach(([x,y,c])=>out.push([x,y+(k==='h'||k==='x'?dy:0),c]))}
+  if(look.cx)CXK.forEach(k=>{const u=look.cx[k];if(u)[...u].forEach((ch,i)=>{if(PAL[ch])out.push([(i%16)-1,(i/16|0)-6+dy,PAL[ch]])})});
+  return out}
+/* 画布和电脑上的头像一样取景（-1.5,-6.5 起，17×17 格），放大 8 倍画，曲线才平滑 */
 const CS=8;
-const hasHat=l=>!!l&&typeof l==='object'&&((typeof l.h==='string'&&l.h!=='none')||(!!l.cx&&typeof l.cx==='object'&&Object.values(l.cx).some(u=>typeof u==='string'&&/[^.]/.test(u.slice(0,96)))));
-function crab(cv,col,sleep,f=0,hair=true){if(cv.width!==14*CS){cv.width=14*CS;cv.height=12*CS}const g=cv.getContext('2d');g.setTransform(CS,0,0,CS,0,0);g.clearRect(0,0,14,12);const rows=[...BODY,...LEGS];
-  rows.forEach((r,y)=>[...r].forEach((ch,x)=>{if(ch==='.')return;let yy=y+3;if(y>=7&&f%2&&(x===3||x===8))yy--;
-    if(ch==='E'){g.fillStyle=sleep?col:'#2a1a12';if(sleep&&y===2)return}else g.fillStyle=col;g.fillRect(x,yy,1,1)}));
-  if(sleep){g.fillStyle='#2a1a12';g.fillRect(4,6,1,1);g.fillRect(9,6,1,1)}
-  // 呆毛：和电脑上同一条曲线（身体顶上是 y=3），戴帽子时不画，走路时尖儿晃一晃
-  if(hair){const s=f%2?.25:0,o=3;g.strokeStyle=col;g.lineWidth=.62;g.lineCap='round';
-    g.stroke(new Path2D('M7 '+(o+.3)+' C7 '+(o-1.4)+' '+(7.4+s)+' '+(o-2.6)+' '+(8.5+s)+' '+(o-2.5)+' S'+(9.6+s)+' '+(o-1.5)+' '+(8.9+s)+' '+(o-1.2)))}}
-if(!ME){$('pair').hidden=false;$('app').remove();crab($('pc'),'#d97757',false);return}
+function crab(cv,look,sleep,f=0){if(cv.width!==17*CS){cv.width=cv.height=17*CS}const g=cv.getContext('2d');g.setTransform(CS,0,0,CS,1.5*CS,6.5*CS);g.clearRect(-1.5,-6.5,17,17);
+  pixels(look,sleep,f).forEach(([x,y,c,h,w,d])=>{if(d){g.strokeStyle=c;g.lineWidth=.62;g.lineCap='round';g.stroke(new Path2D(d));return}g.fillStyle=c;g.fillRect(x,y,w||1.02,h||1.02)})}
+const myLook=()=>cleanLook(ME.look,ME.c);
+if(!ME){$('pair').hidden=false;$('app').remove();crab($('pc'),cleanLook(null),false);return}
 $('app').hidden=false;
 
 /* ---------- 基本界面 ---------- */
 let toastT;function toast(t,ms=2600){const e=$('toast');e.textContent=t;e.classList.add('on');clearTimeout(toastT);toastT=setTimeout(()=>e.classList.remove('on'),ms)}
 function heartAt(x,y){const h=el('div','heart','❤️');h.style.left=x+'px';h.style.top=y+'px';document.body.appendChild(h);setTimeout(()=>h.remove(),1000)}
-$('myName').textContent=ME.n+' 和 '+ME.p;
+
 let tab='fr';const badge={};
 function setTab(t){tab=t;document.querySelectorAll('nav button').forEach(b=>{b.classList.toggle('on',b.dataset.t===t);if(b.dataset.t===t){badge[t]=0;b.querySelector('i')?.remove()}});
   document.querySelectorAll('section').forEach(s=>s.classList.toggle('on',s.id==='s-'+t));$('gcBar').hidden=t!=='gc';if(t==='gc')scrollLog();render()}
@@ -158,7 +183,7 @@ const PET=['嘿嘿～','痒！','你在外面也想我啦？','我在家乖乖�
 const PET_LIVE=['电脑上的'+ME.p+'蹭了蹭屏幕 ❤️','它在电脑那边跳了一下！','嘿嘿，电脑上的我感觉到了','隔着手机也摸得到～'];
 let pf=0;const meCv=$('me');
 const deskAway=()=>{const d=deskPeer();return !okConn||!d||!!d.presence?.out};
-function drawMe(){const d=deskPeer();crab(meCv,ME.c,!d||!!d.presence?.zz,pf,!hasHat(d?.presence?.look))}
+function drawMe(){const d=deskPeer();crab(meCv,myLook(),!d||!!d.presence?.zz,pf)}
 setInterval(()=>{pf++;drawMe()},500);
 /* 手机上摸它：电脑在线就让电脑上那只马上有反应；不在线（或出门了）就先攒着，等电脑上线一起补上 */
 const petQ=()=>{const q=ls.get('mpet',null);return q&&typeof q.n==='number'&&q.n>0?q:{n:0,at:0}};
@@ -192,14 +217,24 @@ document.addEventListener('visibilitychange',()=>{if(!document.hidden&&(!ws||ws.
 
 function onMsg(m){
   if(m.t==='res'){const f=pending[m.id];if(f){delete pending[m.id];f(m)}return}
-  if(m.t==='welcome'){okConn=true;myPeer=m.peer;peers.clear();(m.peers||[]).forEach(p=>peers.set(p.peer,p));setConn('在线',1);presence();askSync();render();pushRefresh();flushSoon(1500)}
-  else if(m.t==='peers'){(m.joined||[]).forEach(p=>peers.set(p.peer,p));(m.updated||[]).forEach(p=>peers.set(p.peer,p));(m.left||[]).forEach(id=>peers.delete(id));
+  if(m.t==='welcome'){okConn=true;myPeer=m.peer;peers.clear();(m.peers||[]).forEach(p=>peers.set(p.peer,p));syncPeers(m.peers);setConn('在线',1);presence();askSync();render();pushRefresh();flushSoon(1500)}
+  else if(m.t==='peers'){(m.joined||[]).forEach(p=>peers.set(p.peer,p));(m.updated||[]).forEach(p=>peers.set(p.peer,p));(m.left||[]).forEach(id=>peers.delete(id));syncPeers([...(m.joined||[]),...(m.updated||[])]);
     if((m.joined||[]).some(p=>p.by===ME.u&&!p.presence?.mob))setTimeout(()=>{askSync();giveTok()},1500);
     if([...(m.joined||[]),...(m.updated||[])].some(p=>p.by===ME.u&&!p.presence?.mob))flushSoon(3000);
     (m.joined||[]).forEach(p=>{if(p.by!==ME.u&&!p.presence?.mob&&isFriend(p.by)&&Date.now()-(onl[p.by]||0)>3600000){onl[p.by]=Date.now();setTimeout(()=>{const q=peers.get(p.peer);if(q)toast(nm(q)+' 上线啦 👋')},1500)}});
     render()}
   else if(m.t==='msg')onTopic(m)}
 const onl={};
+/* 同步：电脑上改了名字、颜色、装扮，手机跟着变；好友在线时顺手记下 TA 最新的样子，下线后也照这个画 */
+function syncMe(n,p,look){const o=JSON.stringify([ME.n,ME.p,ME.c,ME.look||null]);n=clean(n);p=clean(p);if(n)ME.n=n;if(p)ME.p=p;if(look&&typeof look==='object'){ME.look=cleanLook(look,ME.c);ME.c=ME.look.c}
+  if(JSON.stringify([ME.n,ME.p,ME.c,ME.look||null])!==o){ls.set('me',ME);presence();return true}return false}
+function syncPeers(list){let ch=false;const fl=FL();
+  (list||[]).forEach(p=>{if(!p||p.presence?.mob)return;const pr=p.presence||{};
+    if(p.by===ME.u){if(pr.look||pr.pn||pr.nick)ch=syncMe(pr.nick,pr.pn,pr.look)||ch;return}
+    const f=fl.find(x=>x[0]===p.by);if(!f)return;const o=JSON.stringify(f);
+    if(clean(pr.nick))f[1]=clean(pr.nick);if(clean(pr.pn))f[2]=clean(pr.pn);if(pr.look&&typeof pr.look==='object')f[4]=cleanLook(pr.look,pr.col);
+    if(JSON.stringify(f)!==o)ch=true});
+  if(ch)ls.set('fl',fl);return ch}
 
 /* 谁是谁 */
 const mine=id=>{const p=peers.get(id);return !!p&&p.by===ME.u};
@@ -217,7 +252,7 @@ let glog=ls.get('glog',[]);if(!Array.isArray(glog))glog=[];let notes=ls.get('not
 const knocked={};
 function onTopic(m){const d=m.data||{};const from=peers.get(m.peer)||{peer:m.peer,by:m.by,presence:{}};
   if(m.topic==='poke'){if(!mine(d.to))return;
-    if(d.fr==='flist'&&m.by===ME.u&&Array.isArray(d.l)){ls.set('fl',d.l.filter(x=>Array.isArray(x)&&typeof x[0]==='string').slice(0,200).map(x=>[x[0].slice(0,40),clean(x[1]),clean(x[2]),typeof x[3]==='string'&&x[3].length<1200?x[3]:'']));if(d.g!=null){ME.g=clean(d.g,32);ME.gn=clean(d.gn)||'大厅';ls.set('me',ME)}render();return}
+    if(d.fr==='flist'&&m.by===ME.u&&Array.isArray(d.l)){ls.set('fl',d.l.filter(x=>Array.isArray(x)&&typeof x[0]==='string').slice(0,200).map(x=>[x[0].slice(0,40),clean(x[1]),clean(x[2]),typeof x[3]==='string'&&x[3].length<1200?x[3]:'',x[4]&&typeof x[4]==='object'?cleanLook(x[4]):null]));if(d.g!=null){ME.g=clean(d.g,32);ME.gn=clean(d.gn)||'大厅';ls.set('me',ME)}if(d.me&&typeof d.me==='object')syncMe(d.me.n,d.me.p,d.me.look);render();return}
     if(d.to!==myPeer)return;
     if(d.fr==='come'&&knocked[m.by]){delete knocked[m.by];toast(nm(from)+' 欢迎你的螃蟹去 TA 家玩 🏠\n（电脑上的小螃蟹会过去）',3500)}
     else if(d.fr==='nope'&&knocked[m.by]){delete knocked[m.by];toast(nm(from)+' 现在不太方便…')}
@@ -230,7 +265,7 @@ function onTopic(m){const d=m.data||{};const from=peers.get(m.peer)||{peer:m.pee
     glog=glog.slice(-150);ls.set('glog',glog);mark('gc');if(atMe)toast('📣 '+nm(from)+' 在群里 @ 了你',3000);if(tab==='gc')renderLog()}}
 
 /* ---------- 画面 ---------- */
-function render(){renderHome();renderFr();renderChips();renderNotes();if(tab==='gc')renderLog();drawMe()}
+function render(){$('myName').textContent=ME.n+' 和 '+ME.p;renderHome();renderFr();renderChips();renderNotes();if(tab==='gc')renderLog();drawMe()}
 function hereOf(p){const h=p?.presence?.here;return Array.isArray(h)?h.filter(x=>Array.isArray(x)&&typeof x[0]==='string').slice(0,6):[]}
 function renderHome(){const c=$('homeCard');c.innerHTML='';const d=deskPeer();const q=petQ();
   const saved=q.n?el('span',null,'（攒了 '+q.n+' 下摸摸，等它回来补给它）'):null;
@@ -246,7 +281,7 @@ function renderFr(){const box=$('frList');box.innerHTML='';const fl=FL();
   const on=[],off=[];fl.forEach(f=>{const p=friendPeer(f[0]);(p?on:off).push({f,p,mob:!p&&friendMob(f[0])})});
   box.appendChild(el('h4',null,'在线 · '+on.length));
   if(!on.length)box.appendChild(el('div','empty','好友们现在都不在线'));
-  on.forEach(({f,p})=>{const card=el('div','card fr');const cv=el('canvas');crab(cv,okCol(p.presence?.look?.c||p.presence?.col),!!p.presence?.zz,0,!hasHat(p.presence?.look));
+  on.forEach(({f,p})=>{const card=el('div','card fr');const cv=el('canvas');crab(cv,cleanLook(p.presence?.look,p.presence?.col),!!p.presence?.zz);
     const t=el('div','t');t.appendChild(el('div','n',nm(p)+' 和 '+pn(p)));
     let sub=p.presence?.zz?'💤 睡着了':(clean(p.presence?.st,24)||'在线');if(typeof p.presence?.dy==='string'&&p.presence.dy)sub+=' · “'+p.presence.dy.slice(0,40)+'”';
     const h=hereOf(p);if(h.length)sub+='\n🏠 家里有：'+h.map(x=>clean(x[0])+'（'+clean(x[1])+'）').join('、')+(h.some(x=>x[2]===ME.u)?'（你的螃蟹也在）':'');
@@ -254,7 +289,7 @@ function renderFr(){const box=$('frList');box.innerHTML='';const fl=FL();
     const nb=el('button',null,'✉️ 小纸条');nb.onclick=()=>noteTo(p);a.appendChild(nb);
     if(!h.some(x=>x[2]===ME.u)){const kb=el('button',null,knocked[p.by]?'等 TA 回应…':'🚪 敲门');kb.disabled=!!knocked[p.by];kb.onclick=()=>knock(p);a.appendChild(kb)}
     t.appendChild(a);card.append(cv,t);box.appendChild(card)});
-  if(off.length){box.appendChild(el('h4',null,'不在线 · '+off.length));off.forEach(({f,mob})=>{const card=el('div','card fr off');const cv=el('canvas');crab(cv,'#b9a89d',true);const t=el('div','t');t.append(el('div','n',(f[1]||'朋友')+' 和 '+(f[2]||'小钳')),el('div','sub',mob?'📱 在手机上':'离线'));
+  if(off.length){box.appendChild(el('h4',null,'不在线 · '+off.length));off.forEach(({f,mob})=>{const card=el('div','card fr off');const cv=el('canvas');crab(cv,cleanLook(f[4],'#b9a89d'),true);const t=el('div','t');t.append(el('div','n',(f[1]||'朋友')+' 和 '+(f[2]||'小钳')),el('div','sub',mob?'📱 在手机上':'离线'));
     card.style.opacity='.8';const a=el('div','acts'),nb=el('button',null,f[3]?'✉️ 留言（推到 TA 手机）':'✉️ 留言');nb.onclick=()=>noteOff(f);a.appendChild(nb);t.appendChild(a);card.append(cv,t);box.appendChild(card)})}}
 const mkMid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
 /* 给不在线的好友留言：放进服务器信箱（TA 电脑上线会收到，在「💌 好友」里），TA 开了手机提醒的话再推到 TA 手机 */
@@ -323,7 +358,7 @@ function renderLog(){const box=$('log');const m=document.querySelector('main');c
   glog.forEach(x=>{if(x.k==='s'){box.appendChild(el('div','sys',x.t));return}const d=el('div','m'+(x.me?' mine':'')+(x.k==='a'?' ai':'')+(x.atMe?' atme':''));
     d.append(el('div','nm',x.k==='a'?x.pn+(x.me?'（你家的）':'（'+x.n+'家的）'):x.n),el('div','b',x.t));box.appendChild(d)});if(stick)scrollLog()}
 function sendG(){const t=$('inp').value.trim();if(!t)return;const at=[...atSel].filter(id=>peers.has(id));const txt=(at.length?at.map(id=>'@'+nm(peers.get(id))+' ').join(''):'')+t;
-  if(!emit('gchat',{t:txt.slice(0,1200),k:'u',g:ME.g||'',pn:ME.p,look:{c:ME.c},at:at.slice(0,20),ai:[]})){toast('没连上，等会儿再试');return}
+  if(!emit('gchat',{t:txt.slice(0,1200),k:'u',g:ME.g||'',pn:ME.p,look:myLook(),at:at.slice(0,20),ai:[]})){toast('没连上，等会儿再试');return}
   glog.push({k:'u',n:'你',pn:ME.p,t:txt.slice(0,1200),me:true,at:Date.now()});glog=glog.slice(-150);ls.set('glog',glog);$('inp').value='';atSel.clear();renderChips();renderLog();scrollLog()}
 $('send').onclick=sendG;
 $('inp').onkeydown=e=>{if(e.isComposing||e.keyCode===229)return;if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();sendG()}};
