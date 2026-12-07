@@ -152,22 +152,23 @@ const GLASSES={sun:()=>grid(["...KKKKKKKK...","...KKK..KKK..."],2),round:()=>gri
 const SCARF={red:()=>[...grid(["..RRRRRRRRRR.."],5),...grid(["R","r"],6,9)],stripe:()=>[...grid(["..WRWRWRWRWR.."],5),...grid(["W","R"],6,9)],green:()=>[...grid(["..LLLLLLLLLL.."],5),...grid(["L","l"],6,3)]};
 const GLOVES={white:()=>grid(["WW..........WW","WW..........WW"],3),box:()=>[...grid(["RRR","RRR","rrr"],2.5,-1),...grid(["RRR","RRR","rrr"],2.5,12)],mitten:()=>grid(["BB..........BB","bb..........bb"],3)};
 const SHOES={red:'R',boot:'N',white:'W',gold:'G'};
-const UOK=/^(?:[.WRrKGgPpBbNnSYLl]{256}|[.WRrKGgPpBbNnSYLl]{480})$/,cxDim=u=>u.length===480?{w:24,x0:-5,y0:-10}:{w:16,x0:-1,y0:-6},CXK=['f','g','s','x','h','u'];
+const CUS='ACDEFHIJ',cxPx=u=>u.split('~')[0],cxPal=u=>{const h=u.split('~')[1]||'',m={};for(let i=0;i<8&&i*6<h.length;i++)m[CUS[i]]='#'+h.slice(i*6,i*6+6);return m},cxCol=u=>{const p=cxPal(u);return ch=>PAL[ch]||p[ch]};
+const UOK=/^(?:[.WRrKGgPpBbNnSYLl]{256}|[.WRrKGgPpBbNnSYLlACDEFHIJ]{480}(?:~(?:[0-9a-f]{6}){1,8})?)$/,cxDim=u=>cxPx(u).length===480?{w:24,x0:-5,y0:-10}:{w:16,x0:-1,y0:-6},CXK=['f','g','s','x','h','u','b'];
 const own=(o,k)=>typeof k==='string'&&Object.prototype.hasOwnProperty.call(o,k);
 function cleanLook(l,c0){const o={c:okCol(c0),h:'none',x:'none',s:'none',g:'none',f:'none'};if(!l||typeof l!=='object')return o;
   if(typeof l.c==='string'&&/^#[0-9a-f]{6}$/i.test(l.c))o.c=l.c;if(typeof l.e==='string'&&/^#[0-9a-f]{6}$/i.test(l.e))o.e=l.e;
   if(own(HATS,l.h))o.h=l.h;if(own(GLASSES,l.x))o.x=l.x;if(own(SCARF,l.s))o.s=l.s;if(own(GLOVES,l.g))o.g=l.g;if(own(SHOES,l.f))o.f=l.f;
   const cx={};if(l.cx&&typeof l.cx==='object')CXK.forEach(k=>{const v=l.cx[k];if(typeof v==='string'&&UOK.test(v)&&/[^.]/.test(v))cx[k]=v});if(Object.keys(cx).length)o.cx=cx;return o}
-function pixels(look,sleep,fr){const out=[],col=look.c,dy=sleep?1:0;
+function pixels(look,sleep,fr){const cb=look.cx?.b;if(cb){const D=cxDim(cb),C=cxCol(cb),b=sleep?.6:(fr%8<4?0:-.25),o=[];[...cxPx(cb)].forEach((ch,i)=>{const c=C(ch);if(c)o.push([(i%D.w)+D.x0,(i/D.w|0)+D.y0+b,c])});return o};const out=[],col=look.c,dy=sleep?1:0;
   BODY.forEach((r,j)=>[...r].forEach((ch,i)=>{if(ch==='.')return;out.push([i,j+dy,ch==='E'&&!sleep?(look.e||EYE):col])}));
   if(sleep)out.push([4,4.5,look.e||EYE,.4],[9,4.5,look.e||EYE,.4]);
   const legs=sleep||!(fr%2)?LA:LB;legs.forEach((r,j)=>[...r].forEach((ch,i)=>{if(ch==='X')out.push([i,j+7,col])}));
   // 呆毛：没戴帽子、头顶也没画东西时才有，走路时尖儿晃一晃
-  if(look.h==='none'&&!(look.cx&&Object.values(look.cx).some(u=>/[^.]/.test(u.slice(0,cxDim(u).w*-cxDim(u).y0))))){const s=fr%2?.25:0,y=v=>v+dy;
+  if(look.h==='none'&&!(look.cx&&Object.values(look.cx).some(u=>/[^.]/.test(cxPx(u).slice(0,cxDim(u).w*-cxDim(u).y0))))){const s=fr%2?.25:0,y=v=>v+dy;
     out.push([0,0,col,0,0,'M7 '+y(.3)+' C7 '+y(-1.4)+' '+(7.4+s)+' '+y(-2.6)+' '+(8.5+s)+' '+y(-2.5)+' S'+(9.6+s)+' '+y(-1.5)+' '+(8.9+s)+' '+y(-1.2)])}
   const sh=SHOES[look.f];if(sh)[...legs[1]].forEach((ch,i)=>{if(ch==='X')out.push([i-.25,8.55,PAL[sh],.55,1.5])});
   for(const [k,T] of [['x',GLASSES],['s',SCARF],['g',GLOVES],['h',HATS]]){const f=T[look[k]];if(f)f().forEach(([x,y,c])=>out.push([x,y+(k==='h'||k==='x'?dy:0),c]))}
-  if(look.cx)CXK.forEach(k=>{const u=look.cx[k];if(u){const D=cxDim(u);[...u].forEach((ch,i)=>{if(PAL[ch])out.push([(i%D.w)+D.x0,(i/D.w|0)+D.y0+dy,PAL[ch]])})}});
+  if(look.cx)CXK.forEach(k=>{const u=look.cx[k];if(u){const D=cxDim(u),C=cxCol(u);[...cxPx(u)].forEach((ch,i)=>{const c=C(ch);if(c)out.push([(i%D.w)+D.x0,(i/D.w|0)+D.y0+dy,c])})}});
   return out}
 /* 画布和电脑上的头像一样取景（-1.5,-6.5 起，17×17 格），放大 8 倍画，曲线才平滑 */
 const CS=8;
