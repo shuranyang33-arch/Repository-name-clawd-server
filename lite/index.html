@@ -25,8 +25,8 @@ html.lite .head{cursor:grab}html.lite .head:active{cursor:grabbing}
 #pet svg{width:100%;height:100%;display:block;shape-rendering:crispEdges;overflow:visible;filter:drop-shadow(0 3px 2px rgba(0,0,0,.25))}
 #pet.bob svg{animation:bob 2.6s ease-in-out infinite}
 @keyframes bob{50%{transform:translateY(-2px)}}
-#pet.hop svg{animation:hop .45s cubic-bezier(.3,1.6,.5,1)}
-@keyframes hop{40%{transform:translateY(-12px)}80%{transform:translateY(1px) scaleY(.94)}}
+#pet.hop svg{animation:hop .58s linear}
+@keyframes hop{0%{transform:none;animation-timing-function:ease-out}14%{transform:scale(1.14,.82);animation-timing-function:cubic-bezier(.2,.75,.35,1)}46%{transform:translateY(-15px) scale(.93,1.09);animation-timing-function:cubic-bezier(.55,0,.85,.4)}76%{transform:scale(1.16,.8);animation-timing-function:ease-out}89%{transform:scale(.96,1.05);animation-timing-function:ease-in-out}100%{transform:none}}@keyframes land{0%{transform:scale(1.15,.8)}60%{transform:scale(.97,1.04)}100%{transform:none}}.fr.land svg{animation:land .26s ease-out}
 #glow{position:absolute;left:2px;bottom:0;width:calc(var(--pw) + 16px);height:calc(var(--ph) + 16px);border-radius:50%;background:radial-gradient(closest-side,color-mix(in srgb,var(--c) 35%,transparent),transparent);display:none;pointer-events:none}
 .dragging #glow{display:block}
 #bub{position:absolute;left:6px;bottom:calc(var(--ph) + 14px + var(--hat,0px));background:var(--paper);padding:4px 10px;border-radius:12px;width:max-content;max-width:170px;font-size:14px;line-height:1.35;box-shadow:0 2px 8px rgba(0,0,0,.2);opacity:0;transition:opacity .2s;pointer-events:none}
@@ -89,7 +89,7 @@ textarea:focus{outline:2px solid var(--c);outline-offset:0}
 .fr{width:calc(var(--pw)*.8);height:calc(var(--pw)*.55);cursor:pointer;position:relative}
 .fr .fbub{position:absolute;left:50%;bottom:calc(100% + 6px);transform:translateX(-50%);background:var(--paper);color:var(--ink);padding:3px 9px;border-radius:12px;width:max-content;max-width:150px;font-size:13px;line-height:1.35;box-shadow:0 2px 8px rgba(0,0,0,.2);white-space:pre-line;pointer-events:none;z-index:5;opacity:0;transition:opacity .2s}.fr .fbub.on{opacity:1}.vflip .fr .fbub{bottom:auto;top:calc(100% + 6px)}
 .fr svg{width:100%;height:100%;display:block;shape-rendering:crispEdges;overflow:visible;filter:drop-shadow(0 2px 2px rgba(0,0,0,.22));animation:bob 3s ease-in-out infinite}
-.fr.hop svg{animation:hop .45s cubic-bezier(.3,1.6,.5,1)}
+.fr.hop svg{animation:hop .58s linear}
 .fr{transition:none;will-change:transform}
 #pet svg,.fr svg{transform-origin:50% 100%}
 .emo-dance svg{animation:dance .5s ease-in-out 4!important}
@@ -395,7 +395,7 @@ function setSfx(v){SFXL=v===true?2:v===false?0:Math.max(0,Math.min(3,+v||0));SFX
   if(SFXL){sfxLast.heart=0;sfx('heart')}say(SFXL?T('音效：')+T(SFXVN[SFXL])+' 🔔':T('音效关掉啦 🔕'),1800)}
 Object.assign(I18N.en,{"音效：":"Sound: ","关掉":"Off","小声":"Quiet","正常":"Normal","大声":"Loud"});
 function heart(n=1){sfx('heart');tall(1500+n*110);for(let k=0;k<n;k++)setTimeout(()=>fx('heart','♥',pet.offsetLeft+pet.offsetWidth*(.15+Math.random()*.6),pet.offsetTop-4+Math.random()*10),k*110)}
-function hop(){pet.classList.remove('hop','bob');void pet.offsetWidth;pet.classList.add('hop');setTimeout(()=>{pet.classList.remove('hop');pet.classList.add('bob')},460)}
+function hop(){pet.classList.remove('hop','bob');void pet.offsetWidth;pet.classList.add('hop');setTimeout(()=>{pet.classList.remove('hop');pet.classList.add('bob')},590)}
 function wake(){idle=0;if(sleeping){sleeping=false;if(window.plazaNews?.length){const t=plazaNews.splice(0).join('\n');setTimeout(()=>say(T('趁你不在：')+'\n'+t,9000),50)}else say(T('唔…醒了'))}}
 setInterval(()=>{frame++;blink=!sleeping&&Math.random()<.08;idle+=300;if(mode==='pet'&&!busy&&idle>60000&&!sleeping)sleeping=true;if(sleeping&&frame%6===0)fx('z','z',pet.offsetLeft+pet.offsetWidth*.6,pet.offsetTop+pet.offsetHeight*.3);
   if(sleeping!==lastZz){lastZz=sleeping;pushMe()}
@@ -770,15 +770,20 @@ const frEl=p=>p&&frEls().find(el=>el.dataset.peer===p.peer);
 /* 朋友的主人走开了、TA 的螃蟹睡着了，在我家也跟着睡 */
 const frNow=el=>allFriends.find(x=>x.peer===el.dataset.peer)||el._p;const frZz=el=>!!frNow(el)?.presence?.zz;
 function drawFr(el){const out=frNow(el)?.presence?.out;if(el.classList.contains('out')!==!!out){el.classList.toggle('out',!!out);let sg=el.querySelector('.frsign');if(!sg){sg=document.createElement('div');sg.className='frsign';el.appendChild(sg)}sg.textContent=out==='plaza'?'🏖️':'🌊'}
-  const st=el._st,zz=frZz(el),moving=!zz&&(st.walk>Date.now()||Date.now()<yardMoveUntil);if(moving)st.f++;
-  const dir=st.dir||(-ySide),leg=moving&&st.f%8>=4?1:0,key=dir+':'+leg+':'+zz;if(key===st.key)return;st.key=key;
+  const st=el._st,zz=frZz(el),moving=!zz&&(st.walk>Date.now()||Date.now()<yardMoveUntil);if(moving)st.f+=frK;
+  const dir=st.dir||(-ySide),leg=moving&&Math.floor(st.f)%8>=4?1:0,key=dir+':'+leg+':'+zz;if(key===st.key)return;st.key=key;
   const g=el.querySelector('g');g.setAttribute('transform',dir<0?'translate(14,0) scale(-1,1)':'');g.innerHTML=pixels(zz,false,lookOf(frNow(el)),leg?4:0).map(rect).join('')}
-setInterval(()=>{frEls().forEach(el=>{const st=el._st;if(!st)return;
-  if(st.tx!=null){const dd=st.tx-st.ox,sp=st.sp||1.4;if(Math.abs(dd)<=sp){st.ox=st.tx;st.tx=null;st.dir=0;st.sp=0;st.jump=null;const f=st.done;st.done=null;f&&f()}else{st.ox+=Math.sign(dd)*sp;st.dir=Math.sign(dd);st.walk=Date.now()+150}}
-  // 从别的螃蟹头上跳过去：走一道弧线，上下错开，谁都点得到
-  let want=0;if(st.jump&&st.tx!=null){const me=el.getBoundingClientRect();if(frEls().some(o=>{if(o===el)return false;const r=o.getBoundingClientRect();return r.left<me.right+18&&r.right>me.left-18}))want=-(me.height+4)}
-  st.jy=(st.jy||0)+(want-(st.jy||0))*(want<(st.jy||0)?.7:.5);if(Math.abs(st.jy)<.5)st.jy=0;const jy=st.jy;
-  el.style.transform=st.ox||jy?`translate(${st.ox.toFixed(1)}px,${jy.toFixed(1)}px)`:'';drawFr(el)})},70);
+var frK=1,frT0=0;
+function frTick(now){let k=frT0?(now-frT0)/70:1;if(k<.2)return;frT0=now;frK=k=Math.min(k,4); // k：过了几个 70ms 拍
+  frEls().forEach(el=>{const st=el._st;if(!st)return;
+  if(st.tx!=null){const dd=st.tx-st.ox,jumping=st.jump!=null;let sp=st.sp||1.4;
+    if(jumping)sp=Math.max(sp,(Math.abs(st.tx-st.jump)||1)/8); // 跳过去：大约半秒落地
+    sp*=k;if(Math.abs(dd)<=sp){st.ox=st.tx;st.tx=null;st.dir=0;st.sp=0;st.jump=null;if(jumping)cls(el,'land',270);const f=st.done;st.done=null;f&&f()}else{st.ox+=Math.sign(dd)*sp;st.dir=Math.sign(dd);st.walk=Date.now()+150}}
+  // 从别的螃蟹头上跳过去：一道抛物线，起跳时身子往前仰、下落时往前探
+  let jy=0,rot=0;if(st.jump!=null&&st.tx!=null){const D=Math.abs(st.tx-st.jump)||1,p=Math.min(1,Math.max(0,1-Math.abs(st.tx-st.ox)/D)),H=el.offsetHeight*.95+6+Math.min(24,D*.06);jy=-4*H*p*(1-p);rot=-(st.dir||0)*11*(1-2*p)}
+  el.style.transform=st.ox||jy?`translate(${st.ox.toFixed(1)}px,${jy.toFixed(1)}px)`+(rot?` rotate(${rot.toFixed(1)}deg)`:''):'';drawFr(el)})}
+(function frLoop(t){requestAnimationFrame(frLoop);frTick(t)})(performance.now());
+setInterval(()=>{const n=performance.now();if(n-frT0>200)frTick(n)},250); // 看不见时浏览器会停掉逐帧，用这个兜底，互动不会卡住
 function fxAt(el,cls,txt){if(!el)return;const w=wrap.getBoundingClientRect(),b=el.getBoundingClientRect();fx(cls,txt,b.left-w.left+b.width*(.3+Math.random()*.3),b.top-w.top-4)}
 function fxBetween(a,b,txt){const w=wrap.getBoundingClientRect(),r1=a.getBoundingClientRect(),r2=b.getBoundingClientRect();
   fx('emo',txt,(Math.min(r1.right,r2.right)+Math.max(r1.left,r2.left))/2-w.left-9,Math.min(r1.top,r2.top)-w.top-2)}
@@ -787,7 +792,7 @@ function cls(el,c,ms){if(!el)return;el.classList.remove(c);void el.offsetWidth;e
 const EMOS={wave:T('挥挥手 👋'),dance:T('跳个舞 💃'),spin:T('转圈圈 🌀'),bow:T('鞠个躬 🙇'),hop:T('蹦一蹦 🐇')};
 function emoteEl(el,emo,isPet){if(!el||!EMOS[emo])return;tall(2200);
   if(emo==='wave'){isPet?hop():hopEl(el);fxAt(el,'emo','👋');setTimeout(()=>fxAt(el,'emo','👋'),500)}
-  else if(emo==='hop'){const h=()=>isPet?hop():hopEl(el);h();setTimeout(h,480);setTimeout(h,960)}
+  else if(emo==='hop'){const h=()=>isPet?hop():hopEl(el);h();setTimeout(h,620);setTimeout(h,1240)}
   else cls(el,'emo-'+emo,emo==='dance'?2000:emo==='spin'?1400:1300);
   if(emo==='dance')fxAt(el,'emo','🎵')}
 function emote(emo){wake();stopWalk();emoteEl(pet,emo,true);if(Math.random()<.5)say(persLine?.()||T('嘿嘿'),1500);
@@ -849,7 +854,7 @@ function guestLife(){const els=frEls();if(!els.length||meeting||asking)return;co
     st.done=()=>{cls(el,'squish',500);cls(o,'squish',500);fxBetween(el,o,['💥','✨','💬'][Math.random()*3|0]);setTimeout(()=>{st.tx=0;so.tx=0},900)}}
   else if(mode==='pet'){const p=el._p;if(p&&Math.random()<.6&&!walking&&!d&&!asking)meet(p,['bump','poke','hi5'][Math.random()*3|0],false,()=>{})}}
 (function loop(){setTimeout(()=>{guestLife();loop()},5000+Math.random()*9000)})();
-function hopEl(el){if(!el)return;el.classList.remove('hop');void el.offsetWidth;el.classList.add('hop');setTimeout(()=>el.classList.remove('hop'),460)}
+function hopEl(el){if(!el)return;el.classList.remove('hop');void el.offsetWidth;el.classList.add('hop');setTimeout(()=>el.classList.remove('hop'),590)}
 let pokeT=0;
 function poke(p){interact(p,'poke')}
 async function note(p){if(p?.by&&FRIENDS[p.by]&&room){dmOpen(p.by);return}const t=await ask(T('给 ')+petName(p)+T('（')+nameOf(p)+T('）捎句话：'),true,[T('算了'),T('送出 ✉️')]);if(!t)return;
