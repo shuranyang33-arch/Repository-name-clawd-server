@@ -6,7 +6,22 @@
 <title>小钳 · 会串门的桌面小螃蟹</title>
 <meta name="description" content="一只住在你电脑桌面上的小螃蟹：会散步、会赶海、能和朋友的螃蟹串门聊天。免费下载。">
 <link rel="icon" href="/icon.png">
+<link rel="apple-touch-icon" href="/icon.png">
+<link rel="canonical" href="https://repository-name-clawd-server.onrender.com/download">
+<meta name="theme-color" content="#d97757">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="小钳">
+<meta property="og:title" content="小钳 · 会串门的桌面小螃蟹">
+<meta property="og:description" content="一只住在你电脑桌面上的小螃蟹：会散步、会赶海、能和朋友的螃蟹串门聊天。免费下载。">
+<meta property="og:url" content="https://repository-name-clawd-server.onrender.com/download">
+<meta property="og:image" content="https://repository-name-clawd-server.onrender.com/shots/og.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="小钳和朋友的螃蟹在桌面角落，旁边是沙堡">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:image" content="https://repository-name-clawd-server.onrender.com/shots/og.jpg">
 <style>
+[hidden]{display:none!important}
 :root{color-scheme:light dark;--c:#d97757;--paper:light-dark(#fffaf2,#26222d);--ink:light-dark(#3a2e26,#efe6da);--soft:light-dark(#f2e6d6,#35303d);--line:light-dark(#e6d6c2,#463f50);--bg:light-dark(#f3ead9,#1d1a24)}
 *{box-sizing:border-box}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.65 system-ui,"Segoe UI","Microsoft YaHei UI","PingFang SC",sans-serif}
@@ -17,7 +32,7 @@ main{max-width:680px;margin:0 auto;padding:40px 20px 60px}
 @media (prefers-reduced-motion:reduce){.crab{animation:none}}
 h1{font-size:40px;line-height:1.15;margin:8px 0 6px;letter-spacing:.02em}
 .tag{font-size:18px;opacity:.8;margin:0 0 26px}
-.dl{display:inline-flex;align-items:center;gap:10px;background:var(--c);color:#fff;text-decoration:none;font-size:19px;font-weight:600;padding:14px 30px;border-radius:999px;box-shadow:0 6px 16px color-mix(in srgb,var(--c) 40%,transparent)}
+.dl{display:inline-flex;align-items:center;gap:10px;background:var(--c);color:#fff;text-decoration:none;font-size:19px;font-weight:600;padding:14px 30px;border:0;font-family:inherit;cursor:pointer;border-radius:999px;box-shadow:0 6px 16px color-mix(in srgb,var(--c) 40%,transparent)}
 .dl:hover{filter:brightness(1.06)}.dl:focus-visible{outline:3px solid var(--ink);outline-offset:3px}
 .meta{font-size:13.5px;opacity:.7;margin-top:10px}
 h2{font-size:20px;margin:44px 0 14px}
@@ -31,6 +46,12 @@ ol.steps li::before{content:counter(s);position:absolute;left:14px;top:12px;widt
 .warn{background:light-dark(#fff3d6,#3a3322);border:1px solid light-dark(#efd08a,#6b5a2e);border-radius:16px;padding:14px 16px;margin-top:6px}
 .warn b{display:block;margin-bottom:4px}
 kbd{font:inherit;background:var(--soft);border:1px solid var(--line);border-radius:6px;padding:0 6px}
+.note{background:var(--paper);border:1px solid var(--line);border-radius:16px;padding:12px 16px;margin:16px auto 0;max-width:440px;font-size:15px;text-align:left}
+.note p{margin:0 0 6px}.note p:last-child{margin:0}
+.alt{font-size:13.5px;opacity:.75}
+.wide{margin:0 0 22px}
+.wide img{display:block;width:100%;height:auto;aspect-ratio:960/420;object-fit:cover;object-position:50% 100%;border:1px solid var(--line);border-radius:18px;background:#c6def0}
+.wide figcaption{text-align:center;font-size:14.5px;margin-top:10px}
 .shots{max-width:300px;margin:0 auto}
 .stage{position:relative;background:var(--paper);border:1px solid var(--line);border-radius:18px;overflow:hidden;aspect-ratio:2/3}
 .slide{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;opacity:0;transition:opacity .3s;background:linear-gradient(160deg,#9cc9e8,#c6def0 45%,#f3d9c4)}
@@ -56,10 +77,16 @@ a{color:var(--c)}
     <h1>小钳</h1>
     <p class="tag">一只住在你电脑桌面上的小螃蟹，会串门的那种。</p>
     <a class="dl" id="dl" href="https://github.com/shuranyang33-arch/Repository-name-clawd-server/releases/latest/download/xiaoqian-win.zip">⬇ 下载 Windows 版</a>
-    <div class="meta">免费 · Windows 10 / 11 · 约 110 MB · 装好后自己更新</div>
+    <button class="dl" id="send" type="button" hidden>📋 把链接发到电脑上</button>
+    <div class="meta" id="meta">免费 · Windows 10 / 11 · 约 110 MB · 装好后自己更新</div>
+    <div class="note" id="note" hidden></div>
   </section>
 
   <h2>看看它的样子</h2>
+  <figure class="wide">
+    <img src="/shots/desk.jpg" alt="桌面右下角：小钳在说话，旁边是沙堡和来串门的朋友螃蟹" width="960" height="600">
+    <figcaption>住在桌面角落，朋友的螃蟹也会来串门</figcaption>
+  </figure>
   <div class="shots" id="shots" role="region" aria-roledescription="轮播" aria-label="使用截图">
     <div class="stage" id="stage">
       <button class="nav prev" type="button" id="prev" aria-label="上一张">‹</button>
@@ -97,7 +124,7 @@ a{color:var(--c)}
     <li>两个人都开着电脑，螃蟹就会互相串门啦。</li>
   </ol>
 
-  <h2>📱 手机上也能用</h2>
+  <h2 id="phone">📱 手机上也能用</h2>
   <ol class="steps">
     <li>电脑上先装好小钳，在小钳身上点右键 → <b>手机 📱</b> → <b>在手机上打开（扫码）</b>。</li>
     <li>用手机相机扫屏幕上的二维码，就能在手机上看好友、回群聊、递小纸条。</li>
@@ -118,8 +145,24 @@ a{color:var(--c)}
 <script>
 // 反馈邮箱：拆开拼，少被爬虫抓去发垃圾邮件
 (()=>{const a=['shuranyang33','gmail.com'].join('@'),m=document.getElementById('mail');m.href='mailto:'+a+'?subject='+encodeURIComponent('小钳 意见反馈');document.getElementById('mailtxt').textContent='邮箱：'+a})();
+// 看是什么设备：手机上不让直接下 zip，改成把链接发到电脑；Mac / Linux 说明暂时只有 Windows 版
+(()=>{const ua=navigator.userAgent,phone=/iPhone|iPod|Android|iPad/i.test(ua)||(/Macintosh/.test(ua)&&navigator.maxTouchPoints>1),win=/Windows/.test(ua);
+if(win&&!phone)return;
+const dl=document.getElementById('dl'),send=document.getElementById('send'),note=document.getElementById('note'),meta=document.getElementById('meta');
+const url=location.origin+'/download',p=(h,c)=>{const e=document.createElement('p');if(c)e.className=c;e.innerHTML=h;note.appendChild(e);return e};
+note.hidden=false;
+if(phone){dl.hidden=true;send.hidden=false;meta.textContent='小钳住在 Windows 电脑上 · 免费';
+  p('📱 你现在用的是手机。小钳要装在 <b>Windows 电脑</b>上，把这个页面发到电脑上再下载吧。');
+  p('电脑上装好以后，手机也能扫码一起玩，<a href="#phone">看看手机上能做什么 ↓</a>');
+  const st=p('','alt');
+  send.onclick=async()=>{try{if(navigator.share){await navigator.share({title:document.title,url});return}}catch(e){if(e.name==='AbortError')return}
+    try{await navigator.clipboard.writeText(url);st.textContent='链接复制好啦，发给电脑上的自己就行（比如微信「文件传输助手」）'}catch(e){st.textContent='复制不了，手动记下这个地址吧：'+url}};
+}else{
+  p('🍎 小钳现在只有 <b>Windows</b> 版，Mac 和 Linux 上还用不了，抱歉呀。');
+  p('可以把这个页面发给用 Windows 的朋友，或者在自己的 Windows 电脑上打开。','alt');
+}})();
 // 截图轮播：一张一张翻，可以点箭头、点圆点、左右滑、键盘左右键
-(()=>{const S=[['desk','住在桌面角落，朋友的螃蟹也会来串门'],['group','群聊：螃蟹头上也会冒对话框'],['dm','好友私聊，不在线也能留言'],['dress','换装：颜色、帽子、性格随你挑'],['home','赶海捡贝壳，布置自己的沙堡']];
+(()=>{const S=[['group','群聊：螃蟹头上也会冒对话框'],['dm','好友私聊，不在线也能留言'],['dress','换装：颜色、帽子、性格随你挑'],['home','赶海捡贝壳，布置自己的沙堡']];
 const stage=document.getElementById('stage'),cap=document.getElementById('cap'),dots=document.getElementById('dots');let i=0;
 const slides=S.map(([f,t],k)=>{const d=document.createElement('div');d.className='slide';d.setAttribute('role','group');d.setAttribute('aria-label',(k+1)+' / '+S.length);
   const im=document.createElement('img');im.src='/shots/'+f+'.jpg';im.alt=t;im.loading=k?'lazy':'eager';d.appendChild(im);stage.insertBefore(d,stage.firstChild);
