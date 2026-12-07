@@ -101,6 +101,9 @@ const shopP = v => Math.max(1, Math.min(99, (v && v.p) | 0 || 10));
 // 官方兑换码：后台发的，送贝壳；可以限人数、限天数，每个人每个码只能用一次
 const GC = new PMap('gcode'), GCU = new PMap('gcused'); const gcRate = new Map();
 const gcKey = s => String(s || '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 16);
+// 推荐码：每人一个 6 位码。新人（第一次连上 7 天内）填朋友的码，两边各得 REF_C 贝壳；推荐人每周最多拿 10 次
+const REF_C = 50, REF_WEEK = 10;
+const FIRST = new PMap('first'), REFK = new PMap('refk'), REFM = new PMap('refm'), REFU = new PMap('refu'), REFN = new PMap('refn');
 const GIFT = new PMap('gift'); const giftRate = new Map();
 // 作者收入榜：SHOP_W 每周一份（周一开始，北京时间），{ by: { c, nick } }，卖出 + 打赏都算
 const SHOP_W = new PMap('shopw');
@@ -326,6 +329,7 @@ wss.on('connection', (ws, req) => {
     if (ah) { if (!kh || !crypto.timingSafeEqual(Buffer.from(ah), Buffer.from(kh))) { ws.close(4001, 'bad key'); return; } }
     else if (kh) AUTH.set(by, kh);
   }
+  if (!FIRST.has(by)) FIRST.set(by, Date.now());
   const c = { ws, room, by, ip: clientIp(req), peer: crypto.randomBytes(6).toString('hex'), presence: {}, mob: u.searchParams.get('mob') === '1', alive: true, bucket: 40, last: Date.now() };
   // 手机网页连进来：一开始就标好「在手机上」，朋友家的螃蟹不会把它当成来串门的
   if (c.mob) c.presence = { mob: 1, vis: false };
@@ -454,6 +458,27 @@ wss.on('connection', (ws, req) => {
       const e = (by && SHOP_E.get(by)) || null; if (e) SHOP_E.delete(by);
       const o = (by && SHOP_O.get(by)) || [];
       send(ws, { t: 'res', id: m.id, ok: true, l: [...SHOP].map(([id, v]) => ({ id, n: v.n, k: v.k, u: v.u, a: v.nick || '', p: shopP(v), m: !!by && v.by === by })), n, o, e, king: shopKing() });
+    } else if (m.t === 'refMy') {
+      if (!by || c.mob) return send(ws, { t: 'res', id: m.id, ok: false, err: 'bad' });
+      let k = REFM.get(by);
+      if (!k) { const CH = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'; for (let i = 0; i < 20 && (!k || REFK.has(k)); i++) { k = ''; for (const b of crypto.randomBytes(6)) k += CH[b % 32]; } REFM.set(by, k); REFK.set(k, by); }
+      const u2 = REFU.get(by), n2 = REFN.get(by) || {};
+      send(ws, { t: 'res', id: m.id, ok: true, code: k, used: !!u2, can: !u2 && Date.now() - (FIRST.get(by) || 0) < 7 * 864e5, n: n2.n | 0, c: REF_C });
+    } else if (m.t === 'refUse') {
+      const no = err => send(ws, { t: 'res', id: m.id, ok: false, err });
+      if (!by || c.mob) return no('bad');
+      const now = Date.now(), r = gcRate.get(by) || { t: now, n: 0 }; if (now - r.t > 600000) { r.t = now; r.n = 0; } r.n++; gcRate.set(by, r); if (r.n > 20) return no('slow');
+      const k = String(m.code || '').toUpperCase().replace(/[^A-Z0-9]/g, ''), from = REFK.get(k);
+      if (!from) return no('none'); if (from === by) return no('mine');
+      if (REFU.get(by)) return no('used');
+      if (now - (FIRST.get(by) || 0) > 7 * 864e5) return no('old');
+      const wk = weekId(), rn = REFN.get(from) || { n: 0, w: wk, wn: 0 }; if (rn.w !== wk) { rn.w = wk; rn.wn = 0; }
+      const nick = String((c.presence && c.presence.nick) || '').replace(/[\u0000-\u001f]/g, '').trim().slice(0, 20);
+      REFU.set(by, { from, t: now });
+      if (rn.wn < REF_WEEK) { rn.wn++; rn.n++; REFN.set(from, rn); giftPush(from, { f: nick, c: REF_C, r: 1 }); for (const set of rooms.values()) for (const x of set) if (x.by === from) send(x.ws, { t: 'msg', topic: 'poke', data: { to: x.peer, gf: 1 }, peer: c.peer, by: c.by }); }
+      console.log('推荐码被用了：', k);
+      let fp = ''; for (const set of rooms.values()) for (const x of set) if (x.by === from && !x.mob) fp = x.peer;
+      send(ws, { t: 'res', id: m.id, ok: true, c: REF_C, from, peer: fp });
     } else if (m.t === 'gcode') {
       const no = err => send(ws, { t: 'res', id: m.id, ok: false, err });
       if (!by) return no('bad');
