@@ -67,7 +67,7 @@ const AI_KEY = process.env.AI_KEY || '';
 const AI_URL = process.env.AI_URL || 'https://open.bigmodel.cn/api/paas/v4/chat/completions';
 const AI_MODEL = process.env.AI_MODEL || 'glm-4-flash';
 const AI_DAILY = +process.env.AI_DAILY || 150; // 每个人每天最多问几句
-const AI_IP_DAILY = +process.env.AI_IP_DAILY || 300; // 同一来源地址每日总量，防止客户端轮换 UID 绕过限额
+const AI_IP_DAILY = +process.env.AI_IP_DAILY || 600; // 同一来源地址每日总量，防止客户端轮换 UID 绕过限额
 const aiUse = new Map(), aiIpUse = new Map(); let aiDay = new Date().toDateString();
 async function askAI(msgs) {
   const ctl = new AbortController(); const tm = setTimeout(() => ctl.abort(), 45000);
