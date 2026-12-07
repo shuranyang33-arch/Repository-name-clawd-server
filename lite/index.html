@@ -43,7 +43,7 @@ html.lite .head{cursor:grab}html.lite .head:active{cursor:grabbing}
 #ask .row{display:flex;gap:8px}#ask button{flex:1;min-height:34px;border-radius:10px;border:0;font:inherit;cursor:pointer;background:var(--soft);color:var(--ink)}#ask button.go{background:var(--c);color:#fff}
 #panel{position:absolute;inset:8px 8px calc(var(--ph) + 20px + var(--hat,0px)) 8px;background:var(--paper);border-radius:18px;box-shadow:0 8px 24px rgba(0,0,0,.25);display:none;flex-direction:column;overflow:hidden;border:1px solid var(--line);user-select:none}
 .chat #panel{display:flex}
-.chat #bub,.chat #ask{display:none}
+.chat #bub{display:none}.chat #ask.on{position:absolute;left:18px;right:18px;top:50%;bottom:auto;transform:translateY(-50%);z-index:26;box-shadow:0 10px 30px rgba(0,0,0,.35)}
 .head{display:flex;align-items:center;gap:6px;padding:8px 8px 6px 14px;border-bottom:1px solid var(--line);app-region:drag}
 .head b{font-size:18px;font-weight:400}.head .aff{flex:1;font-size:13px;color:#e2556b;white-space:nowrap}
 .head button{app-region:no-drag}
@@ -376,7 +376,7 @@ async function watchdog(){
 }
 function savePos(){store.set('clawd-pos',P)}
 function tall(ms){tallUntil=Math.max(tallUntil,Date.now()+ms);fit();setTimeout(fit,ms+60)}
-let bt;function say(t,ms=1800){bub.textContent=t;tall(ms+250);bub.classList.add('on');clearTimeout(bt);bt=setTimeout(()=>bub.classList.remove('on'),ms)}
+let bt;function say(t,ms=1800){if(mode==='chat'){toast(t,Math.max(ms,2200));return}bub.textContent=t;tall(ms+250);bub.classList.add('on');clearTimeout(bt);bt=setTimeout(()=>bub.classList.remove('on'),ms)}
 function fx(cls,txt,x,y){const e=document.createElement('div');e.className='fx '+cls;e.textContent=txt;e.style.left=x+'px';e.style.top=y+'px';wrap.appendChild(e);setTimeout(()=>e.remove(),2500)}
 /* ---------- 音效：用 WebAudio 现合成，轻、短，设置里可以关（clawd-sfx） ---------- */
 let SFX=store.get('clawd-sfx',true),actx=null;const sfxLast={};
@@ -759,7 +759,7 @@ pet.addEventListener('contextmenu',e=>{if(!desktop?.Menu)return;e.preventDefault
 });
 
 /* ---------- 联机 ---------- */
-let pushMe=()=>{},allFriends=[],room=null,userCap=null,myPeer='',names={},tab='solo',glog=store.get('clawd-glog',[]);if(!Array.isArray(glog))glog=[];
+let pushMe=()=>{},allFriends=[],allPeers=[],room=null,userCap=null,myPeer='',names={},tab='solo',glog=store.get('clawd-glog',[]);if(!Array.isArray(glog))glog=[];
 const COLS=['#5b8def','#3fae8c','#c75fd1','#e0a43a','#e2556b','#6c7ae0','#2fa7c4','#8a6d3b'];
 function colOf(p){const c=p.presence?.col;return typeof c==='string'&&/^#[0-9a-f]{6}$/i.test(c)?c:COLS[[...p.peer].reduce((a,ch)=>a+ch.charCodeAt(0),0)%COLS.length]}
 function petName(p){return cleanName(p.presence?.pn)||'小钳'}
@@ -1124,7 +1124,7 @@ let myUid='',myNum='',eligible=[];
 let FRIENDS=store.get('clawd-friends',{});if(!FRIENDS||typeof FRIENDS!=='object'||Array.isArray(FRIENDS))FRIENDS={};
 let visOn=store.get('clawd-vis',true),gIn=true;
 let GRP={id:'',n:T('大厅')},GROUPS=[]; // 只有一个大厅，所有人一起聊（以前的群号都不用了）
-const inGrp=p=>(typeof p.presence?.grp==='string'?p.presence.grp:'')===GRP.id&&p.presence?.gc!==false;
+const inGrp=p=>true; // 大厅：所有在线的人（包括还没更新的、手机上的）都算
 function numOf(id){let h=2166136261;for(const c of String(id)){h^=c.charCodeAt(0);h=Math.imul(h,16777619)>>>0}return String(10000000+h%90000000)}
 const pNum=p=>{const n=p.presence?.num;return typeof n==='string'&&/^\d{8}$/.test(n)?n:(p.by?numOf(p.by):'')};
 const isFriend=p=>p.isMe||(!!p.by&&!!FRIENDS[p.by]);
@@ -1586,8 +1586,8 @@ function setGIn(v){if(v===gIn)return;
   gIn=v;store.set('clawd-gin',v);pushMe();if(v&&room)setTimeout(()=>room.emit('gchat',{t:PNAME+T('（')+(myName||T('朋友'))+T('）加入了群聊'),k:'s',g:GRP.id}).catch(()=>{}),200);
   if(mode==='chat'&&tab==='group')renderGroup();showGTalk();say(v?T('回到群聊啦'):T('已退出群聊，不会再收到群消息'),2200)}
 function esc(t){return String(t).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
-function glogHere(){return glog.filter(m=>(m.g||'')===GRP.id)}
-function grpLabel(){const n=new Set(allFriends.filter(inGrp).map(p=>p.isMe?p.peer:(p.by||p.peer))).size;$('tGroup').textContent=T('聊天 💬');$('cGroup').textContent='👥 '+T('大厅')+(n?' · '+(n+1):'');document.documentElement.classList.toggle('hasroom',!!room);$('gid').textContent='#'+(GRP.id||T('大厅'))}
+function glogHere(){return glog}
+function grpLabel(){const n=new Set(allPeers.filter(p=>!p.isMe).map(p=>p.isMe?p.peer:(p.by||p.peer))).size;$('tGroup').textContent=T('聊天 💬');$('cGroup').textContent='👥 '+T('大厅')+(n?' · '+(n+1):'');document.documentElement.classList.toggle('hasroom',!!room);$('gid').textContent='#'+(GRP.id||T('大厅'))}
 function sysG(t){room?.emit('gchat',{t,k:'s',g:GRP.id}).catch(()=>{})}
 function switchGrp(g){if(g.id===GRP.id){showGrpMgr(false);return}if(GRP.id)sysG(PNAME+T('（')+(myName||T('朋友'))+T('）离开了'));
   GRP={id:g.id,n:cleanName(g.n)||(g.id?T('群 ')+g.id:T('大厅'))};store.set('clawd-grp',GRP);if(g.id&&!GROUPS.some(x=>x.id===g.id))GROUPS.unshift({...GRP});GROUPS=GROUPS.slice(0,12);store.set('clawd-grps',GROUPS);
@@ -1612,14 +1612,14 @@ function showGrpMgr(v){grpMgr=v;memOpen=false;if(!v){renderGroup();return}log.in
   log.appendChild(box)}
 $('gid').onclick=()=>showGrpMgr(!grpMgr);
 /* 群成员：现在在这个群里的人，点头像——好友就私聊，不是好友可以加好友或递纸条 */
-function grpMembers(){const seen=new Set(),out=[];allFriends.forEach(p=>{if(p.isMe||!inGrp(p))return;const k=p.by||p.peer;if(seen.has(k))return;seen.add(k);out.push(p)});return out}
+function grpMembers(){const seen=new Set(),out=[];allPeers.forEach(p=>{if(p.isMe||!inGrp(p))return;const k=p.by||p.peer;if(seen.has(k))return;seen.add(k);out.push(p)});return out}
 let memOpen=false;
 function showMembers(){grpMgr=true;memOpen=true;closeAt();log.innerHTML='';const box=el('div','gmgr');
   const hd=el('div','card');hd.appendChild(el('div','rn',T('大厅')+T(' · 现在在线')));const bk=el('button',null,T('← 回聊天'));bk.type='button';bk.onclick=()=>showGrpMgr(false);hd.appendChild(bk);box.appendChild(hd);
   const ms=grpMembers(),list=el('div','mems');
   const row=(look,name,sub,fn)=>{const r=el('button','mem');r.type='button';r.appendChild(avatar(look));const t=el('div','t');t.append(el('div','rn',name),el('div','sub',sub));r.appendChild(t);if(fn)r.onclick=fn;else r.disabled=true;list.appendChild(r)};
   row(LOOK,myName?myName+T('（我）'):T('我'),PNAME+T(' · 我的小螃蟹'),null);
-  ms.forEach(p=>{const fr=p.by&&FRIENDS[p.by];row(lookOf(p),nameOf(p)+(fr&&relOf(p.by)?' · '+relTag(relOf(p.by)):''),petName(p)+(fr&&crelOf(p.by)?' '+relTag(crelOf(p.by),true):'')+(fr?T(' · 好友 · 点一下私聊 💌'):p.by&&frWait[p.by]?T(' · 已申请，等 TA 同意 ⏳'):T(' · 点一下加好友 / 递纸条')),()=>memTap(p))});
+  ms.forEach(p=>{const fr=p.by&&FRIENDS[p.by];row(lookOf(p),nameOf(p)+(p.presence?.mob?' 📱':'')+(fr&&relOf(p.by)?' · '+relTag(relOf(p.by)):''),petName(p)+(fr&&crelOf(p.by)?' '+relTag(crelOf(p.by),true):'')+(fr?T(' · 好友 · 点一下私聊 💌'):p.by&&frWait[p.by]?T(' · 已申请，等 TA 同意 ⏳'):T(' · 点一下加好友 / 递纸条')),()=>memTap(p))});
   box.appendChild(list);box.appendChild(el('div','note',ms.length?T('一共 ')+(ms.length+1)+T(' 个人在线。只显示现在开着 小钳 的人'):T('现在大厅里只有你一个人～')));
   log.appendChild(box);log.scrollTop=0}
 async function memTap(p){if(p.by&&FRIENDS[p.by]){dmOpen(p.by);return}
@@ -1842,7 +1842,7 @@ async function startRoom(){
   room.onPeers(ch=>{[...(ch.joined||[]),...(ch.updated||[])].forEach(p=>{notePt(p);dmFlush(p)});
     const mine=ch.peers.find(p=>p.sameTab);if(mine)myPeer=mine.peer;
     const before=new Set(friends.map(p=>p.peer));
-    allFriends=ch.peers.filter(p=>!p.sameTab&&p.kind==='viewer'&&!p.presence?.mob&&!BLOCK[p.by]);pickFriends();
+    allFriends=ch.peers.filter(p=>!p.sameTab&&p.kind==='viewer'&&!p.presence?.mob&&!BLOCK[p.by]);allPeers=ch.peers.filter(p=>!p.sameTab&&p.kind==='viewer'&&!BLOCK[p.by]);pickFriends();
     loadNames(allFriends).then(renderFriends);renderFriends();renderFriendTitles();showGTalk();
     ch.joined.forEach(p=>{if(friends.some(f=>f.peer===p.peer)&&!before.has(p.peer)){if(p.by)onlSeen[p.by]=Date.now();setTimeout(()=>{const q=allFriends.find(x=>x.peer===p.peer)||p;say(nameOf(q)+T(' 家的')+petName(q)+T('来串门啦！'),2600)},1500);return}
       if(onlAlert&&!p.isMe&&p.by&&!p.presence?.mob&&isFriend(p)&&Date.now()-(onlSeen[p.by]||0)>3600000){onlSeen[p.by]=Date.now();setTimeout(()=>{const q=allFriends.find(x=>x.peer===p.peer)||p;phone('onl',nameOf(q)+' '+T('上线啦 👋'));wake();hop();say(nameOf(q)+' '+T('上线啦 👋'),2600)},1500)}});
@@ -1858,7 +1858,7 @@ async function startRoom(){
     if(x.s==='ask'){wake();hop();const h=await choose(petName(p)+T('（')+nameOf(p)+T('）找你猜拳！出：'),handOpts(),false,20000);if(h)room.emit('rps',{s:'ans',to:m.peer,id,h}).catch(()=>{})}
     else if(x.s==='ans'&&rpsWait[id]&&HANDS[x.h]){const mine=rpsWait[id].h;delete rpsWait[id];room.emit('rps',{s:'res',to:m.peer,id,h:mine,oh:x.h}).catch(()=>{});rpsShow(mine,x.h,petName(p),p)}
     else if(x.s==='res'&&HANDS[x.h]&&HANDS[x.oh])rpsShow(x.oh,x.h,petName(p),p)});
-  room.on('gchat',m=>{const t=m.data?.t;if(typeof t!=='string'||!gIn||BLOCK[m.by])return;if((typeof m.data?.g==='string'?m.data.g:'')!==GRP.id)return;const p=peerBy(m);
+  room.on('gchat',m=>{const t=m.data?.t;if(typeof t!=='string'||!gIn||BLOCK[m.by])return;const p=peerBy(m);
     if(m.data?.k==='s'){if(!m.sameTab)pushG({peer:m.peer,k:'s',t:t.slice(0,80)});return}const isU=m.data?.k!=='a';pushG({peer:m.peer,by:typeof m.by==='string'?m.by:undefined,n:m.sameTab?T('你'):nameOf(p),pn:cleanName(m.data?.pn)||petName(p),look:cleanLook(m.data?.look||p.presence?.look),k:m.data?.k==='a'?'a':'u',t:t.slice(0,1200),d:Math.min(9,m.data?.d|0),ps:PERS[m.data?.ps]?m.data.ps:null,at:Array.isArray(m.data?.at)?m.data.at.filter(x=>typeof x==='string').slice(0,20):[],ai:Array.isArray(m.data?.ai)?m.data.ai.filter(x=>typeof x==='string').slice(0,20):[]});const last=glog[glog.length-1];
     if(isU&&!m.sameTab&&last.at.includes(myPeer))atMe(last);
     if(m.sameTab&&!isU)return;

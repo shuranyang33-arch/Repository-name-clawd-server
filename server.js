@@ -269,9 +269,19 @@ const MAIL = new PMap('mail'), mailRate = new Map(), mailIpRate = new Map(), MAI
 function mailFor(to) { const l = (MAIL.get(to) || []).filter(x => Date.now() - x.at < MAIL_TTL); if (l.length) MAIL.set(to, l); else MAIL.delete(to); return l; }
 const info = c => ({ peer: c.peer, by: c.by, presence: c.presence });
 function send(ws, obj) { if (ws.readyState === 1) ws.send(JSON.stringify(obj)); }
+// 大厅：所有人在一起。还没更新的老版本还带着以前的群号，只认自己群号的消息和成员——
+// 发给它们时把群号改成它们自己的，这样不用更新也能看到所有人、收到大厅消息
+function lobbyFix(obj, rc) {
+  const g = rc.presence && typeof rc.presence.grp === 'string' ? rc.presence.grp : '';
+  if (!g && !(rc.presence && rc.presence.gc === false)) return null;
+  if (obj.t === 'msg') return obj.topic === 'gchat' && obj.data && typeof obj.data === 'object' ? { ...obj, data: { ...obj.data, g } } : null;
+  if (obj.t !== 'peers' && obj.t !== 'welcome') return null;
+  const fx = l => Array.isArray(l) ? l.map(p => p && p.presence && typeof p.presence === 'object' ? { ...p, presence: { ...p.presence, grp: g, gc: true } } : p) : l;
+  return { ...obj, joined: fx(obj.joined), updated: fx(obj.updated), peers: fx(obj.peers) };
+}
 function toRoom(room, obj, except) {
   const s = JSON.stringify(obj);
-  for (const c of rooms.get(room) || []) if (c !== except && c.ws.readyState === 1) c.ws.send(s);
+  for (const c of rooms.get(room) || []) if (c !== except && c.ws.readyState === 1) { const f = lobbyFix(obj, c); c.ws.send(f ? JSON.stringify(f) : s); }
 }
 
 wss.on('connection', (ws, req) => {
