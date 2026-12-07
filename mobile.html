@@ -184,19 +184,25 @@ const STK=[['开心','hop'],['哭哭','sob'],['生气','mad'],['爱你','beat'],
 const STKRE=/^\[贴纸:([^\]]{1,4})\]$/;
 function stkOf(t){const m=STKRE.exec(String(t||'').trim());return m&&STK.some(s=>s[0]===m[1])?m[1]:null}
 function stkGlyph(rows,x0,y0,c){const o=[];rows.forEach((r,j)=>[...r].forEach((ch,i)=>{if(ch==='X')o.push([x0+i,y0+j,c])}));return o}
-function stkPix(id,base,E){const keep=id==='晚安'||id==='疑问'||id==='哭哭';let o=keep?base.slice():base.filter(p=>!(p[2]===E&&(p[0]===4||p[0]===9)&&p[1]>=2&&p[1]<=4));const add=a=>{o=o.concat(a)};
+function ownFace(l){if(!l?.cx)return false;if(l.cx.b)return true;return Object.entries(l.cx).some(([k,u])=>{const D=cxDim(u),p=cxPx(u);for(let i=0;i<p.length;i++)if(p[i]!=='.'){const x=(i%D.w)+D.x0,y=(i/D.w|0)+D.y0;if(x>=3&&x<=10&&y>=1&&y<=4)return true}return false})}
+function stkPix(id,base,E,look){const own=ownFace(look),eL=look?.e||E,eR=look?.e2||eL;
+  const keep=own||id==='晚安'||id==='疑问'||id==='哭哭';let o=keep?base.slice():base.filter(p=>!((p[2]===eL&&p[0]===4||p[2]===eR&&p[0]===9)&&p[1]>=2&&p[1]<=4));
+  const add=a=>{a=a.filter(p=>!own||!(p[0]>=0&&p[0]<=13&&p[1]>=0&&p[1]<=7));o=o.concat(a.map(p=>p[2]===E?[p[0],p[1],p[1]<4.5&&p[0]>6.5?eR:eL,...p.slice(3)]:p))};
   const PK='#f28ab2',BL='#7fc8f0',RD='#d63a3a',YL='#f2c14e';
   if(id==='开心'||id==='好耶')add([[3,3,E],[4,2,E],[5,3,E],[8,3,E],[9,2,E],[10,3,E],[3,4,PK],[10,4,PK],[6,5,E],[7,5,E]]);
   if(id==='好耶')add([...stkGlyph(['.X.','XXX','.X.'],-1,-3,YL),...stkGlyph(['.X.','XXX','.X.'],12,-5,YL),[0,0.5,YL,.6,.6],[13.5,-1,YL,.6,.6]]);
+  if(own&&id==='哭哭')add(stkGlyph(['.X.','XXX','XXX','.X.'],12,-3,BL));
+  if(own&&id==='开心')add([...stkGlyph(['.X.','XXX','.X.'],12,-4,YL)]);
   if(id==='哭哭')add([[4,4,BL],[4,5,BL],[4,6,BL],[9,4,BL],[9,5,BL],[9,6,BL],[6,5,E],[7,5,E],[5,6,E],[8,6,E]]);
   if(id==='生气')add([[3,2,E],[4,3,E],[5,3,E],[10,2,E],[9,3,E],[8,3,E],[6,5,E],[7,5,E],...stkGlyph(['XX.XX','X...X','.....','X...X','XX.XX'],10.5,-6,RD)]);
   if(id==='爱你')add([[3,2,PK],[5,2,PK],[4,3,PK],[8,2,PK],[10,2,PK],[9,3,PK],[6,5,E],[7,5,E],...stkGlyph(['.X.X.','XXXXX','XXXXX','.XXX.','..X..'],10.5,-6,PK)]);
   if(id==='晚安')add([...stkGlyph(['XXX','..X','.X.','X..','XXX'],12,-6,'#7f8cc8'),...stkGlyph(['XX','.X','X.','XX'],9.5,-3,'#a9b2e0')]);
   if(id==='疑问')add([[7,5,E],...stkGlyph(['.XX.','X..X','..X.','.X..','....','.X..'],11.5,-6.5,'#4f7fd9')]);
   if(id==='震惊')add([[4,1,E],[4,2,E],[4,3,E],[9,1,E],[9,2,E],[9,3,E],[6,4,E],[7,4,E],[6,5,E],[7,5,E],...stkGlyph(['X','X','X','.','X'],12.5,-6,RD),...stkGlyph(['X','X','.','X'],14,-5,RD)]);
+  if(!own&&look){const g=GLASSES[look.x];if(g)o=o.concat(g().map(([x,y,c])=>[x,y+(id==='晚安'?1:0),c]));const u=look.cx?.x;if(u){const D=cxDim(u),C=cxCol(u);[...cxPx(u)].forEach((ch,i)=>{const c=C(ch);if(c)o.push([(i%D.w)+D.x0,(i/D.w|0)+D.y0+(id==='晚安'?1:0),c])})}}
   return o}
 function stkCv(id,look){const cv=el('canvas','stk');cv.width=cv.height=17*CS;const a=(STK.find(x=>x[0]===id)||[])[1]||'';if(a)cv.classList.add(a);const g=cv.getContext('2d');g.setTransform(CS,0,0,CS,1.5*CS,6.5*CS);
-  stkPix(id,pixels(look,id==='晚安',0),EYE).forEach(([x,y,c,h,w,d])=>{if(d){g.strokeStyle=c;g.lineWidth=.62;g.lineCap='round';g.stroke(new Path2D(d));return}g.fillStyle=c;g.fillRect(x,y,w||1.02,h||1.02)});cv.setAttribute('role','img');cv.setAttribute('aria-label','贴纸：'+id);return cv}
+  stkPix(id,pixels(look,id==='晚安',0),EYE,look).forEach(([x,y,c,h,w,d])=>{if(d){g.strokeStyle=c;g.lineWidth=.62;g.lineCap='round';g.stroke(new Path2D(d));return}g.fillStyle=c;g.fillRect(x,y,w||1.02,h||1.02)});cv.setAttribute('role','img');cv.setAttribute('aria-label','贴纸：'+id);return cv}
 
 if(!ME){$('pair').hidden=false;$('app').remove();crab($('pc'),cleanLook(null),false);return}
 $('app').hidden=false;
