@@ -16,7 +16,13 @@ permissions:
 
 jobs:
   mac:
-    runs-on: macos-latest
+    # Apple 芯片的 Mac 机器经常排不上队（2026-12-07 两次 15 分钟没分到机器），所以 Intel 的也一起跑；
+    # 两边打出来都是通用版，哪个先成功用哪个，顺便两种芯片各开一次试试
+    strategy:
+      fail-fast: false
+      matrix:
+        runner: [macos-15-intel, macos-latest]
+    runs-on: ${{ matrix.runner }}
     timeout-minutes: 40
     defaults:
       run:
@@ -74,7 +80,7 @@ jobs:
 
       - uses: actions/upload-artifact@v4
         with:
-          name: xiaoqian-mac
+          name: xiaoqian-mac-${{ matrix.runner }}
           path: |
             app/dist/xiaoqian-mac.zip
             app/dist/xiaoqian-mac.dmg
@@ -83,6 +89,6 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: smoke-test
+          name: smoke-test-${{ matrix.runner }}
           path: app/dist/smoke/
           retention-days: 30
