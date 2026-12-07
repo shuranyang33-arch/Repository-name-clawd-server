@@ -646,6 +646,10 @@ let updAsking=false;
 async function liteAskUpdate(){if(updAsking)return;if(OUT||$('ask').classList.contains('on')){setTimeout(liteAskUpdate,60000);return}updAsking=true;
   const ok=await choose(T('小螃蟹有新版本啦 ✨\n现在更新吗？几秒就好，东西都不会丢'),[{label:T('等会儿'),value:false},{label:T('现在更新'),value:true,go:true}]);updAsking=false;
   if(ok){say(T('换新衣服中…'),1500);setTimeout(()=>window.lite.invoke('applyUpdate').catch(()=>{}),600)}else say(T('好，下次打开我就是新版本啦'),2200)}
+/* 安装包自己更新：后台下载好了，问一句；不点的话下次打开时自动换上 */
+let appAsked=false;async function liteAskApp(){if(appAsked)return;if(OUT||$('ask').classList.contains('on')){setTimeout(liteAskApp,60000);return}appAsked=true;
+  const ok=await choose(T('安装包有新版本啦 📦 已经下载好了\n现在重启更新吗？几秒钟，东西都不会丢'),[{label:T('等会儿'),value:false},{label:T('现在重启'),value:true,go:true}]);
+  if(ok){say(T('马上回来～'),1500);setTimeout(()=>window.lite.invoke('applyApp').catch(()=>{}),700)}else say(T('好，下次打开我会自己换好'),2200)}
 async function liteCheck(){say(T('正在看看有没有新版本…'),3000);let r=null;try{r=await window.lite.invoke('checkUpdate')}catch(e){}
   const st=r?.st;if(st==='ready')liteAskUpdate();else if(st==='latest')say(T('已经是最新版啦 🦀'),2200);else if(st==='shell')say(T('有新的安装包啦，找给你安装包的朋友要一个新的吧 📦'),6000);else if(st==='busy')say(T('正在下载新版本，等一下下'),2200);else say(T('现在连不上更新服务器，等会儿再试试'),2600)}
 /* 开机自启默认打开：只在第一次做一次，之后用户自己关掉就不再动 */
@@ -1946,14 +1950,14 @@ draw();showAff();showName();render();applyPW();startRoom();
      addEventListener('blur',()=>{[300,1200,3000].forEach(t=>setTimeout(reTop,t))});
      setInterval(reTop,LITE?4000:8000)}
     /* 旧安装包（外壳 1）的置顶只能靠上面这样隔几秒补救；新安装包由程序本身盯着。提醒一次去下新的 */
-    if(LITE&&window.lite?.invoke)window.lite.invoke('pageVer').then(v=>{if((v?.shell|0)>=2||store.get('clawd-shell2tip',0))return;
-      setTimeout(async()=>{if(store.get('clawd-shell2tip',0))return;store.set('clawd-shell2tip',1);
-        const ok=await choose(T('有新安装包啦 📦 修好了「总在最上层」还会被网页盖住的问题。下载解压后覆盖原来的文件夹就行，数据都还在'),[{label:T('以后再说'),value:0},{label:T('去下载'),value:1,go:true}],false,60000);
+    if(LITE&&window.lite?.invoke)window.lite.invoke('pageVer').then(v=>{if((v?.app|0)>=131||store.get('clawd-app131tip',0))return;
+      setTimeout(async()=>{if(store.get('clawd-app131tip',0))return;store.set('clawd-app131tip',1);
+        const ok=await choose(T('有新安装包啦 📦 修好了「总在最上层」会被网页盖住的问题，以后安装包也会自己更新，不用再手动下载。下载解压后覆盖原来的文件夹就行，数据都还在'),[{label:T('以后再说'),value:0},{label:T('去下载'),value:1,go:true}],false,60000);
         if(ok)window.open('https://repository-name-clawd-server.onrender.com/download')},30000)}).catch(()=>{});
     if(needRestart)say(T('第一次要把我退出再打开一次，才会变透明哦'),6000);
     else say(AFF?T('回来啦～'):(LITE?T('戳我、蹭我～双击打开面板'):T('戳我、蹭我～双击聊天')),3200);
     if(!needRestart&&!store.get('clawd-tour',0))tourSoon();
-    if(LITE&&window.lite?.onUpdate){window.lite.invoke('pageOK').catch(()=>{});window.lite.onUpdate(d=>{if(d?.shell){say(T('有新的安装包啦，找给你安装包的朋友要一个新的吧 📦'),6000);return}liteAskUpdate()})}
+    if(LITE&&window.lite?.onUpdate){window.lite.invoke('pageOK').catch(()=>{});window.lite.onUpdate(d=>{if(d?.app){liteAskApp();return}if(d?.shell){say(T('有新的安装包啦，找给你安装包的朋友要一个新的吧 📦'),6000);return}liteAskUpdate()})}
   }else{
     document.body.classList.add('web');
     const b=$('ibtn'),t=$('itext');
