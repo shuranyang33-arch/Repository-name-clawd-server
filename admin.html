@@ -56,7 +56,7 @@ input,select{font:inherit;padding:6px 10px;border:1px solid var(--line);border-r
 </header>
 <main>
   <h3>📮 投稿：等你审核 <span class="m" id="scnt"></span></h3>
-  <p class="hint">先填价格（🐚 贝壳，默认 10）再点「✅ 通过」，就会上架到商店（带作者名字）。别人花贝壳买断，贝壳全部给作者；投稿人上线会收到「上架啦」的提醒。</p>
+  <p class="hint">价格是作者投稿时自己定的（🐚 1~99）。点「✅ 通过」就上架到商店（带作者名字），别人花贝壳买断，贝壳全部给作者；投稿人上线会收到「上架啦」的提醒。作者之后也能自己改价，你在「已上架」里也能改。</p>
   <div class="grid" id="sub"></div>
   <h3>🏪 已上架（大家都有） <span class="m" id="pcnt"></span></h3>
   <div class="grid" id="shop"></div>
@@ -89,7 +89,7 @@ function card(v,banned,mode){const c=el('div','c'+(!banned&&v.rep?' rep':'')+(mo
   const w=el('div','m');const s=el('span','who',(v.nick||'无名')+' #'+v.who);s.title='只看这个人扔的';s.onclick=()=>{whoF=whoF===v.who?'':v.who;render()};w.appendChild(s);c.appendChild(w);
   if(banned&&v.why)c.appendChild(el('div','m','下架原因：'+v.why));
   const r=el('div','r');
-  if(mode==='sub'){const pi=el('input');pi.type='number';pi.min=1;pi.max=99;pi.value=10;pi.style.width='52px';pi.title='卖多少贝壳（1~99），钱全给作者';const pl=el('span','m','🐚');const o=el('button','pri','✅ 通过');o.onclick=()=>load({act:'ok',key:v.key,p:+pi.value||10});r.append(pl,pi);const x=el('button','bad','不要');x.onclick=()=>{if(confirm('不要「'+v.n+'」？投稿会删掉'))load({act:'no',key:v.key})};r.append(o,x);c.appendChild(r);return c}
+  if(mode==='sub'){c.appendChild(el('div','m','作者定价 🐚 '+(v.p||10)));const o=el('button','pri','✅ 通过');o.onclick=()=>load({act:'ok',key:v.key});const x=el('button','bad','不要');x.onclick=()=>{if(confirm('不要「'+v.n+'」？投稿会删掉'))load({act:'no',key:v.key})};r.append(o,x);c.appendChild(r);return c}
   if(mode==='shop'){c.appendChild(el('div','m','🐚 '+(v.p||10)+' · 卖出 '+(v.s||0)+' 件'));const pb=el('button',null,'改价');pb.onclick=()=>{const x=prompt('「'+v.n+'」卖多少贝壳？（1~99）',v.p||10);if(x!=null&&+x>0)load({act:'price',key:v.key,p:+x})};r.appendChild(pb);const d=el('button','bad','下架');d.onclick=()=>{if(confirm('把「'+v.n+'」从大家的常驻装扮里拿掉？'))load({act:'off',key:v.key})};r.appendChild(d);c.appendChild(r);return c}
   if(!banned){const d=el('button','bad','下架');d.onclick=()=>{if(confirm('下架「'+v.n+'」？'))load({act:'del',key:v.key})};r.appendChild(d);
     const p=el('button',null,'清掉这个人的');p.onclick=()=>{if(confirm('把「'+(v.nick||'无名')+' #'+v.who+'」扔的全部下架？'))load({act:'purge',who:v.who})};r.appendChild(p)}

@@ -231,7 +231,7 @@ function adminApi(req, res) {
     const key = String(m.key || '');
     if (m.act === 'del') { const v = SEA.get(key); if (v) { SEA.delete(key); SEA_BAN.set(key, { ...v, why: '后台下架', bt: Date.now() }); console.log('后台下架：', v.n); } }
     else if (m.act === 'restore') { const v = SEA_BAN.get(key); if (v) { SEA_BAN.delete(key); SEA.set(key, { ...v, rep: new Set(), why: undefined, bt: undefined }); } }
-    else if (m.act === 'ok') { const v = SUBQ.get(key); if (v) { SUBQ.delete(key); SHOP.set(key, { ...v, p: shopP({ p: m.p }), s: 0, t: Date.now() }); const l = SHOP_N.get(v.by) || []; l.push({ n: v.n }); while (l.length > 20) l.shift(); SHOP_N.set(v.by, l); console.log('上架：', v.n); } }
+    else if (m.act === 'ok') { const v = SUBQ.get(key); if (v) { SUBQ.delete(key); SHOP.set(key, { ...v, p: shopP(m.p != null ? { p: m.p } : v), s: 0, t: Date.now() }); const l = SHOP_N.get(v.by) || []; l.push({ n: v.n }); while (l.length > 20) l.shift(); SHOP_N.set(v.by, l); console.log('上架：', v.n); } }
     else if (m.act === 'no') { if (SUBQ.delete(key)) console.log('没通过的投稿删掉了'); }
     else if (m.act === 'price') { const v = SHOP.get(key); if (v) SHOP.set(key, { ...v, p: shopP({ p: m.p }) }); }
     else if (m.act === 'off') { const v = SHOP.get(key); if (v) { SHOP.delete(key); console.log('从常驻里下架：', v.n); } }
@@ -423,6 +423,11 @@ wss.on('connection', (ws, req) => {
       const e = (by && SHOP_E.get(by)) || null; if (e) SHOP_E.delete(by);
       const o = (by && SHOP_O.get(by)) || [];
       send(ws, { t: 'res', id: m.id, ok: true, l: [...SHOP].map(([id, v]) => ({ id, n: v.n, k: v.k, u: v.u, a: v.nick || '', p: shopP(v), m: !!by && v.by === by })), n, o, e });
+    } else if (m.t === 'shopPrice') {
+      // 作者给自己上架的装扮改价
+      const v = SHOP.get(String(m.id2 || ''));
+      if (c.mob || !by || !v || v.by !== by) return send(ws, { t: 'res', id: m.id, ok: false, err: 'bad' });
+      const p = shopP({ p: m.p }); SHOP.set(String(m.id2), { ...v, p }); send(ws, { t: 'res', id: m.id, ok: true, p });
     } else if (m.t === 'shopBuy') {
       // 买断：记到买家名下（永久），贝壳记给作者，作者上线就领到。贝壳本身在各自电脑上，买家那边扣
       const no = err => send(ws, { t: 'res', id: m.id, ok: false, err });
@@ -448,7 +453,7 @@ wss.on('connection', (ws, req) => {
       const day = new Date().toDateString(), r0 = subRate.get(by), rr = r0 && r0.d === day ? r0 : { d: day, n: 0 }; subRate.set(by, rr);
       if (rr.n >= 3) return no('limit'); if (SUBQ.size >= 300) return no('full'); rr.n++;
       const nick = String((c.presence && c.presence.nick) || '').replace(/[\u0000-\u001f]/g, '').trim().slice(0, 20);
-      SUBQ.set(key, { n, k, u, by, nick, t: Date.now() }); console.log('新投稿：', n);
+      SUBQ.set(key, { n, k, u, by, nick, p: shopP({ p: m.p }), t: Date.now() }); console.log('新投稿：', n);
       send(ws, { t: 'res', id: m.id, ok: true });
     } else if (m.t === 'pushReg') {
       // 手机登记推送：返回加密后的推送地址，同时记在内存里方便电脑来取
