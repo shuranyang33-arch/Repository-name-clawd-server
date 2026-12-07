@@ -5,9 +5,12 @@ name: mac-build
 
 on:
   workflow_dispatch:
-  push:
-    branches: [mac-build]
-    paths: ['app/**', 'lite/**', '.github/workflows/mac-build.yml']
+    inputs:
+      runner:
+        description: '用哪种 Mac 机器（打出来都是通用版；Apple 芯片的机器经常要排很久）'
+        type: choice
+        default: macos-15-intel
+        options: [macos-15-intel, macos-latest]
   pull_request:
     paths: ['app/**', '.github/workflows/mac-build.yml']
 
@@ -16,13 +19,9 @@ permissions:
 
 jobs:
   mac:
-    # Apple 芯片的 Mac 机器经常排不上队（2026-12-07 两次 15 分钟没分到机器），所以 Intel 的也一起跑；
-    # 两边打出来都是通用版，哪个先成功用哪个，顺便两种芯片各开一次试试
-    strategy:
-      fail-fast: false
-      matrix:
-        runner: [macos-15-intel, macos-latest]
-    runs-on: ${{ matrix.runner }}
+    # 默认用 Intel 的 Mac 机器：Apple 芯片的（macos-latest）2026-12-07 连着两次排 15 分钟没分到机器被取消。
+    # 打出来的都是通用版（Apple 芯片 + Intel）。想在 Apple 芯片上试开一次：Actions → Run workflow 选 macos-latest
+    runs-on: ${{ inputs.runner || 'macos-15-intel' }}
     timeout-minutes: 40
     defaults:
       run:
@@ -80,7 +79,7 @@ jobs:
 
       - uses: actions/upload-artifact@v4
         with:
-          name: xiaoqian-mac-${{ matrix.runner }}
+          name: xiaoqian-mac
           path: |
             app/dist/xiaoqian-mac.zip
             app/dist/xiaoqian-mac.dmg
@@ -89,6 +88,6 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: smoke-test-${{ matrix.runner }}
+          name: smoke-test
           path: app/dist/smoke/
           retention-days: 30
