@@ -82,7 +82,8 @@ textarea:focus{outline:2px solid var(--c);outline-offset:0}
 .hflip #pet{left:auto;right:10px}.hflip #glow{left:auto;right:2px}
 .hflip #friends{flex-direction:row-reverse}
 .hflip #bub{left:auto;right:6px}
-#friends{position:absolute;left:calc(var(--pw) + 18px);bottom:8px;display:flex;gap:8px;align-items:flex-end}
+#friends{position:absolute;left:calc(var(--pw) + 18px);bottom:8px;display:flex;gap:calc(var(--pw)*.25);align-items:flex-end}
+#ground{position:absolute;bottom:2px;height:calc(var(--pw)*.22);border-radius:50%;cursor:pointer}#ground:hover{background:radial-gradient(closest-side,rgba(120,90,60,.16),transparent)}.vflip #ground{bottom:auto;top:calc(var(--top,0px) + 14px + var(--ph) - var(--pw)*.22)}.chat #ground{display:none}
 .more{align-self:center;font-size:13px;font-weight:600;background:var(--paper);color:var(--ink);border-radius:999px;padding:2px 8px;box-shadow:0 1px 4px rgba(0,0,0,.2)}
 .fr.out svg{opacity:.12;animation:none}.fr .frsign{display:none;position:absolute;left:50%;bottom:2px;transform:translateX(-50%);font-size:calc(var(--pw)*.22)}.fr.out .frsign{display:block}
 .fr{width:calc(var(--pw)*.8);height:calc(var(--pw)*.55);cursor:pointer;position:relative}
@@ -245,6 +246,8 @@ const C='#d97757',E='#2a1d17';
 const BODY=["..XXXXXXXXXX..","..XXXXXXXXXX..","..XXEXXXXEXX..","XXXXEXXXXEXXXX","XXXXXXXXXXXXXX","..XXXXXXXXXX..","..XXXXXXXXXX.."];
 const LA=["..X.X....X.X..","..X.X....X.X.."],LB=["...X.X..X.X...","...X.X..X.X..."];
 const wrap=$('wrap'),pet=$('pet'),g=$('g'),bub=$('bub'),log=$('log'),q=$('q'),chips=$('chips');
+/* 地面：有朋友来串门（或摆着沙堡）时，螃蟹们脚下这一条可以点，点哪我走到哪 */
+{const gr=document.createElement('div');gr.id='ground';gr.hidden=true;gr.title=T('点这里，我走过去');gr.addEventListener('click',e=>groundClick(e));wrap.prepend(gr)}
 let desktop=null,sample=null,canImg=false,dict=null,plat='';
 let frame=0,blink=false,sleeping=false,mouth=false,busy=false,idle=0,happy=0,mode='pet';
 
@@ -295,7 +298,7 @@ let tallUntil=0,asking=false,lastSize='',friends=[];
 function applyPW(){document.documentElement.style.setProperty('--pw',PW+'px');fit()}
 /* 位置模型：P 是 小钳 本体左上角在屏幕上的位置；窗口围着它算 */
 let P=store.get('clawd-pos',null),vflip=false,hflip=false,want=null;
-let ySide=1,yGap=8,yardMoveUntil=0,meeting=false;const frState={};
+let ySide=1,yGap=8,yardMoveUntil=0,meeting=false;const frState={};let yardOrder=[];
 function WA(){const sc=window.screen;return {x:sc.availLeft??0,y:sc.availTop??0,w:sc.availWidth||1280,h:sc.availHeight||800}}
 const topped=l=>l.h!=='none'||(!!l.cx&&Object.values(l.cx).some(u=>/[^.]/.test(u.slice(0,96))));
 function hatPx(){return Math.round(PW/14*(topped(LOOK)?6:3))}
@@ -319,8 +322,9 @@ function fit(){
       if(ySide>0&&x+w>a.x+a.w){ySide=-1;continue}
       if(ySide<0&&x<a.x){ySide=1;continue}break}
     hflip=ySide<0;
-    const fb=$('friends');fb.style.width=fw+'px';fb.style.left=(ySide>0?P.x+PW+yGap-x:P.x-yGap-fw-x)+'px';
-  }else{hflip=x+w>a.x+a.w; if(hflip)x=P.x+PW+10-w}
+    const fb=$('friends');fb.style.width=fw+'px';const fbL=ySide>0?P.x+PW+yGap-x:P.x-yGap-fw-x;fb.style.left=fbL+'px';
+    const gr=$('ground');if(gr){const pl=ySide>0?10:w-10-PW,L=Math.min(pl,fbL),R=Math.max(pl+PW,fbL+fw);gr.style.left=L+'px';gr.style.width=(R-L)+'px';gr.hidden=false}
+  }else{hflip=x+w>a.x+a.w; if(hflip)x=P.x+PW+10-w;const gr=$('ground');if(gr)gr.hidden=true}
   wrap.classList.toggle('vflip',vflip);wrap.classList.toggle('hflip',hflip);
   document.documentElement.style.setProperty('--top',anyHat+'px');
   want={x:Math.round(x),y:Math.round(y),width:Math.round(w),height:Math.round(h)};
@@ -373,7 +377,7 @@ function startWalk(ms){if(!P||OUT||walking||meeting||mode!=='pet'||d||asking||sl
   walkT=setInterval(()=>{if(!walking)return;const a=WA();P.x+=walkDir*2.4;frame++;
     if(friends.length||castleOn()){yGap-=walkDir*2.4*ySide;
       if(yGap<6){yGap=6;walkDir*=-1;face();if(!bumped&&friends.length){bumped=true;bumpInto()}}
-      const MAXG=Math.round(PW*4.5);if(yGap>MAXG){yGap=MAXG;if(castleOn()){walkDir*=-1;face()}else yardMoveUntil=Date.now()+250}}
+      const MAXG=Math.round(PW*(friends.length?1.5:4.5));if(yGap>MAXG){yGap=MAXG;if(castleOn()){walkDir*=-1;face()}else yardMoveUntil=Date.now()+250}}
     if(P.x<=a.x+6||P.x>=a.x+a.w-PW-6)walkDir*=-1,face();
     if(Date.now()>walkEnd||mode!=='pet'||d||asking){stopWalk();return}fit()},60)}
 function stopWalk(){if(!walking)return;walking=false;clearInterval(walkT);walkDir=1;face();pet.classList.add('bob');savePos()}
@@ -382,7 +386,7 @@ setInterval(()=>{if(walkOn&&desktop?.window&&!walking&&mode==='pet'&&!sleeping&&
 /* ---------- 隐形框不挡路：空白处点击穿透 ---------- */
 let through=null,overlayOK=true,polling=false,dragOS=false,hdrag=false;
 function setThrough(v){if(!overlayOK||!desktop?.window||v===through)return;through=v;desktop.window.setIgnoreMouseEvents(v,v?{forward:true}:undefined).catch(()=>{overlayOK=false;through=null})}
-function hitAt(x,y){const el=document.elementFromPoint(x,y);if(!el)return false;return pet.contains(el)||!!el.closest('#ask,.fr,.more,.castle,#bub.invite')||(mode==='chat'&&$('panel').contains(el))}
+function hitAt(x,y){const el=document.elementFromPoint(x,y);if(!el)return false;return pet.contains(el)||!!el.closest('#ask,.fr,.more,.castle,#bub.invite,#ground')||(mode==='chat'&&$('panel').contains(el))}
 document.addEventListener('mousemove',e=>{if(!d&&!dragOS)setThrough(!hitAt(e.clientX,e.clientY))});
 async function poll(){
   if(!desktop?.window||!overlayOK||polling||d||dragOS||hdrag||document.hidden)return;polling=true;
@@ -708,19 +712,21 @@ async function loadNames(list){if(!userCap?.profiles)return;const ids=list.map(p
 function lookOf(p){const l=cleanLook(p.presence?.look);if(!p.presence?.look)l.c=colOf(p),l.h='none';return l}
 function tinted(p){return pixels(false,false,lookOf(p),0).map(rect).join('')}
 function renderFriends(){
-  const box=$('friends');box.innerHTML='';if(castleOn())box.appendChild(castleEl());
-  friends.forEach(p=>{const el=document.createElement('div');el.className='fr';el.dataset.peer=p.peer;el.title=petName(p)+T('（')+nameOf(p)+T(' 的）· 单击戳，右键发纸条');
+  const box=$('friends');box.innerHTML='';
+  const oi=p=>{const i=yardOrder.indexOf(p.peer);return i<0?1e9:i};const row=friends.map((p,k)=>[p,k]).sort((a,b)=>oi(a[0])-oi(b[0])||a[1]-b[1]).map(x=>x[0]);yardOrder=row.map(p=>p.peer);
+  row.forEach(p=>{const el=document.createElement('div');el.className='fr';el.dataset.peer=p.peer;el.title=petName(p)+T('（')+nameOf(p)+T(' 的）· 单击戳，右键发纸条');
     el.innerHTML='<svg viewBox="0 0 14 10"><g></g></svg>';const st=frState[p.peer]||(frState[p.peer]={ox:0,tx:null,f:0,walk:0,key:''});st.key='';el._st=st;el._p=p;drawFr(el);
     el.onclick=()=>{const q=frNow(el)||p;if(q.presence?.out){say(petName(q)+(q.presence.out==='plaza'?T(' 去广场玩了，一会儿回来'):T(' 去赶海了，一会儿回来')),2000);return}poke(p)};el.oncontextmenu=e=>{e.preventDefault();e.stopPropagation();friendMenu(p)};
     el.onpointerenter=()=>say(petName(p)+(persOf(p)?'·'+PERS[persOf(p)].n:'')+T('（')+nameOf(p)+T('）♥ ')+fond(p)+(typeof p.presence?.st==='string'?'\n'+p.presence.st.slice(0,30):''),2000);box.appendChild(el)});
+  if(castleOn())box.appendChild(castleEl());
   const uniq=eligible.length;
   if(uniq>friends.length){const m=document.createElement('div');m.className='more';m.textContent='+'+(uniq-friends.length);m.title=T('还有 ')+(uniq-friends.length)+T(' 位在线');box.appendChild(m)}
   renderFriendTitles();$('tGroup').disabled=!room;grpLabel()
   lastSize='';fit();
 }
 /* ---------- 串门的小螃蟹：自己走动、互动 ---------- */
-const FRW=()=>Math.round(PW*.8);
-function yardW(){return (castleOn()?Math.round(PW*1.1)+8:0)+(friends.length?friends.length*(FRW()+8)+(eligible.length>friends.length?40:0):0)}
+const FRW=()=>Math.round(PW*.8),GAP=()=>Math.round(PW*.25);
+function yardW(){const w=[];friends.forEach(()=>w.push(FRW()));if(castleOn())w.push(Math.round(PW*1.1));if(friends.length&&eligible.length>friends.length)w.push(40);return w.length?w.reduce((a,b)=>a+b,0)+GAP()*(w.length-1)+2:0}
 const frEls=()=>[...$('friends').querySelectorAll('.fr')];
 const frEl=p=>p&&frEls().find(el=>el.dataset.peer===p.peer);
 /* 朋友的主人走开了、TA 的螃蟹睡着了，在我家也跟着睡 */
@@ -730,7 +736,7 @@ function drawFr(el){const out=frNow(el)?.presence?.out;if(el.classList.contains(
   const dir=st.dir||(-ySide),leg=moving&&st.f%8>=4?1:0,key=dir+':'+leg+':'+zz;if(key===st.key)return;st.key=key;
   const g=el.querySelector('g');g.setAttribute('transform',dir<0?'translate(14,0) scale(-1,1)':'');g.innerHTML=pixels(zz,false,lookOf(frNow(el)),leg?4:0).map(rect).join('')}
 setInterval(()=>{frEls().forEach(el=>{const st=el._st;if(!st)return;
-  if(st.tx!=null){const dd=st.tx-st.ox;if(Math.abs(dd)<=1.4){st.ox=st.tx;st.tx=null;st.dir=0;const f=st.done;st.done=null;f&&f()}else{st.ox+=Math.sign(dd)*1.4;st.dir=Math.sign(dd);st.walk=Date.now()+150}}
+  if(st.tx!=null){const dd=st.tx-st.ox,sp=st.sp||1.4;if(Math.abs(dd)<=sp){st.ox=st.tx;st.tx=null;st.dir=0;st.sp=0;const f=st.done;st.done=null;f&&f()}else{st.ox+=Math.sign(dd)*sp;st.dir=Math.sign(dd);st.walk=Date.now()+150}}
   el.style.transform=st.ox?`translateX(${st.ox.toFixed(1)}px)`:'';drawFr(el)})},70);
 function fxAt(el,cls,txt){if(!el)return;const w=wrap.getBoundingClientRect(),b=el.getBoundingClientRect();fx(cls,txt,b.left-w.left+b.width*(.3+Math.random()*.3),b.top-w.top-4)}
 function fxBetween(a,b,txt){const w=wrap.getBoundingClientRect(),r1=a.getBoundingClientRect(),r2=b.getBoundingClientRect();
@@ -748,24 +754,43 @@ function emote(emo){wake();stopWalk();emoteEl(pet,emo,true);if(Math.random()<.5)
   setTimeout(()=>{const els=frEls();if(els.length&&Math.random()<.6){const el=els[Math.random()*els.length|0];emoteEl(el,emo)}},900)}
 /* 和朋友互动：两只螃蟹走到一起做动作 */
 const ACTS={poke:{n:T('戳一下 👉'),me:T('戳了'),them:T('戳了你一下！')},bump:{n:T('碰一碰 💥'),me:T('碰了碰'),them:T('撞了你一下 💥')},hi5:{n:T('击个掌 ✋'),me:T('和 {} 击了个掌'),them:T('和你击了个掌 ✋')},hug:{n:T('抱一抱 🤗'),me:T('抱了抱'),them:T('抱了你一下 🤗')}};
-function meet(p,act,mine,after){const el=frEl(p);if(!el||meeting){after&&after();return}
-  meeting=true;stopWalk();const st=el._st,i=frEls().indexOf(el);st.tx=null;el.style.zIndex=3;
+/* 排到最前面（离我最近的位置）：其他朋友往后让一格，大家走过去，不会叠在一起很久 */
+function toFront(el,done){const els=frEls(),i=els.indexOf(el),st=el._st;
+  if(!st){done&&done();return}
+  if(i>0){const sw=FRW()+GAP();$('friends').insertBefore(el,els[0]);const pr=el.dataset.peer;yardOrder=[pr,...yardOrder.filter(x=>x!==pr)];
+    st.ox+=i*sw*ySide;els.slice(0,i).forEach(o=>{const so=o._st;if(!so)return;so.ox-=sw*ySide;so.done=null;so.sp=3;so.tx=0})}
+  if(!st.ox){st.tx=null;done&&done();return}
+  st.sp=3.5;st.tx=0;st.done=done}
+/* 我的螃蟹真的走到某个位置（离院子 g 像素），窗口跟着挪，和平时散步一样 */
+function walkGap(g,done){stopWalk();const MAXG=Math.round(PW*(friends.length?1.5:4.5));g=Math.max(4,Math.min(MAXG,g));
+  if(!P||!desktop?.window||Math.abs(yGap-g)<1){done&&done();return}
+  walking=true;walkDir=g<yGap?ySide:-ySide;face();pet.classList.remove('bob');walkEnd=Infinity;
+  walkT=setInterval(()=>{const left=Math.abs(yGap-g),a=WA(),step=Math.min(2.6,left);P.x+=walkDir*step;yGap-=walkDir*step*ySide;frame++;
+    const edge=P.x<=a.x+6||P.x>=a.x+a.w-PW-6;
+    if(left<=2.6||edge||d||asking||mode!=='pet'){stopWalk();walkDir=ySide;face();fit();done&&done();return}fit()},60)}
+/* 和朋友互动：我戳 TA → TA 排到最前面、我走到 TA 面前，演完就留在旁边；TA 戳我 → TA 排到最前面、走过来，演完回自己的位置 */
+function meet(p,act,mine,after){let el=frEl(p);if(!el||meeting){after&&after();return}
+  meeting=true;stopWalk();el.style.zIndex=3;const st=el._st;
   const canWalk=mine&&desktop?.window&&P&&mode==='pet'&&!d;
-  if(canWalk){walkDir=ySide;face();pet.classList.remove('bob')}
-  /* 窗口不动、不改大小（Windows 上一边挪一边改大小会抖），我只在窗口里面挪过去，演完再走回来 */
-  let n=0,mv=0;
-  const T=setInterval(()=>{n++;const dist=yGap-mv+i*(FRW()+8)+st.ox*ySide+(act==='hug'?10:2);
-    if(dist<=0||n>140||!el.isConnected||(desktop?.window&&mode!=='pet')){clearInterval(T);arrive();return}
-    st.ox-=ySide*2.2;st.dir=-ySide;st.walk=Date.now()+150;
-    if(canWalk&&dist>6&&!d&&mv<yGap-2){mv+=2.2;pet.style.translate=(ySide*mv).toFixed(1)+'px 0';frame++;draw()}},60);
-  function back(){if(!mv)return;walkDir=-ySide;face();let k=setInterval(()=>{mv=Math.max(0,mv-2.6);pet.style.translate=mv?(ySide*mv).toFixed(1)+'px 0':'';frame++;draw();if(!mv){clearInterval(k);walkDir=1;face();pet.classList.add('bob')}},60)}
-  function arrive(){tall(2000);const actor=mine?pet:el,target=mine?el:pet;
+  let fired=false;const safety=setTimeout(()=>arrive(),9000);
+  if(mine){let pend=canWalk?2:1;const go=()=>{if(--pend<=0)arrive()};toFront(el,go);if(canWalk)walkGap(act==='hug'?4:7,go)}
+  else toFront(el,()=>{const reach=Math.max(0,yGap-(act==='hug'?4:7));if(!reach||mode!=='pet'){arrive();return}st.sp=2.2;st.tx=-ySide*reach;st.done=arrive});
+  function arrive(){if(fired)return;fired=true;clearTimeout(safety);el=frEl(p)||el;tall(2000);const actor=mine?pet:el,target=mine?el:pet;
     if(act==='poke'){actor.style.setProperty('--ld',mine?ySide:-ySide);cls(actor,'lunge',400);setTimeout(()=>{target===pet?hop():hopEl(target);fxAt(target,'emo','❗')},180);fxBetween(pet,el,'👉')}
     else if(act==='bump'){cls(pet,'squish',500);cls(el,'squish',500);fxBetween(pet,el,'💥')}
     else if(act==='hi5'){hop();hopEl(el);setTimeout(()=>fxBetween(pet,el,'✋'),150)}
     else if(act==='hug'){heart(2);fxAt(el,'heart','♥');setTimeout(()=>fxAt(el,'heart','♥'),200);fxBetween(pet,el,'🤗')}
     after&&after();
-    setTimeout(()=>{st.tx=0;st.done=()=>{el.style.zIndex=''};meeting=false;if(canWalk){if(mv)back();else{walkDir=1;face();pet.classList.add('bob')}}},1200)}}
+    setTimeout(()=>{const s2=(frEl(p)||el)._st;if(!mine&&s2){s2.sp=2.2;s2.tx=0}el.style.zIndex='';meeting=false;if(canWalk)pet.classList.add('bob')},1200)}}
+/* 点地面：我的螃蟹走过去（点到朋友那边就走到队伍最前面） */
+function groundClick(e){if(OUT||meeting||mode!=='pet'||d||asking||!P)return;wake();const r=pet.getBoundingClientRect(),x=e.clientX;
+  // 点在朋友们站的那一片：走到离点的位置最近的那位旁边（TA 排到最前面）
+  const fr=frEls().filter(el=>!el.classList.contains('out')).map(el=>{const b=el.getBoundingClientRect();return {el,c:(b.left+b.right)/2,l:b.left,r:b.right}});
+  const lo=Math.min(...fr.map(f=>f.l)),hi=Math.max(...fr.map(f=>f.r));
+  if(fr.length&&x>=lo-4&&x<=hi+4){const t=fr.sort((a,b)=>Math.abs(a.c-x)-Math.abs(b.c-x))[0].el;meeting=true;let pend=2;
+    const go=()=>{if(--pend>0)return;meeting=false;pet.classList.add('bob');const p=t._p;if(p&&Math.random()<.5)say([T('嗨 ')+petName(p)+'～',T('来找你玩啦'),T('我站这儿啦')][Math.random()*3|0],1500)};
+    toFront(t,go);walkGap(7,go);setTimeout(()=>{if(meeting&&pend>0){pend=0;meeting=false}},9000);return}
+  walkGap(yGap-ySide*(x-(r.left+r.width/2)),()=>{pet.classList.add('bob')})}
 function interact(p,act){if(!room||Date.now()-pokeT<900)return;pokeT=Date.now();sfx('poke');
   room.emit('poke',{to:p.peer,act}).catch(()=>say(T('碰不到，可能没有互动权限'),2200));
   meet(p,act,true,()=>{bump(p,act==='hug'?2:1);if(act==='hug'||Math.random()<.3)momentOnce('act'+fkey(p),ACTS[act].me.includes('{}')?ACTS[act].me.replace('{}',petName(p)):ACTS[act].me+petName(p));if(act!=='poke'||Math.random()<.3)say((ACTS[act].me.includes('{}')?ACTS[act].me.replace('{}',petName(p)):ACTS[act].me+petName(p))+(act==='hug'?' ♥':''),1500)})}
@@ -774,12 +799,12 @@ function bumpInto(){const els=frEls();if(!els.length)return;const el=ySide>0?els
   const p=el._p;if(p)bump(p,1);if(Math.random()<.5)say([T('哎呀撞到')+petName(p)+T('了'),T('让一让～'),T('嘿 ')+petName(p)+T('！')][Math.random()*3|0],1500)}
 /* 来串门的小螃蟹自己找事做 */
 function guestLife(){const els=frEls();if(!els.length||meeting||asking)return;const el=els[Math.random()*els.length|0],st=el._st;if(!st||st.tx!=null||frZz(el)||el.classList.contains('out'))return;
-  const r=Math.random(),R=PW*.3;
+  const r=Math.random(),R=Math.max(2,GAP()/2-3);
   if(r<.35){st.tx=Math.round((Math.random()*2-1)*R)}                                   // 溜达两步
   else if(r<.5){const e=Object.keys(EMOS);emoteEl(el,e[Math.random()*e.length|0])}   // 自己做个动作
   else if(r<.62){st.dir=ySide;st.key='';setTimeout(()=>{st.dir=0;st.key=''},1500)}  // 回头看看
   else if(r<.8&&els.length>1){const j=els.indexOf(el),k=j?j-1:1,o=els[k],so=o._st;if(!so||so.tx!=null)return;
-    const toward=Math.sign(k-j)*(ySide>0?1:-1);st.tx=st.ox+toward*4;so.tx=so.ox-toward*4;
+    const toward=Math.sign(k-j)*(ySide>0?1:-1);const half=Math.max(2,GAP()/2-2);st.tx=toward*half;so.tx=-toward*half;
     st.done=()=>{cls(el,'squish',500);cls(o,'squish',500);fxBetween(el,o,['💥','✨','💬'][Math.random()*3|0]);setTimeout(()=>{st.tx=0;so.tx=0},900)}}
   else if(mode==='pet'){const p=el._p;if(p&&Math.random()<.6&&!walking&&!d&&!asking)meet(p,['bump','poke','hi5'][Math.random()*3|0],false,()=>{})}}
 (function loop(){setTimeout(()=>{guestLife();loop()},5000+Math.random()*9000)})();
