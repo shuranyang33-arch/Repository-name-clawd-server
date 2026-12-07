@@ -86,7 +86,7 @@ async function askAI(msgs) {
 // 所以每个人的软件一上线会把自己扔过的再扔回来。被 2 个不同的人举报就下架。
 const seaEnc = v => ({ ...v, rep: [...(v.rep || [])] }), seaDec = v => ({ ...v, rep: new Set(Array.isArray(v.rep) ? v.rep : []) });
 const SEA = new PMap('sea', seaEnc, seaDec); const SEA_BAN = new PMap('seaban', seaEnc, seaDec); // key -> 下架时的记录（后台能看到、能恢复）
-const SEA_U = /^[.WRrKGgPpBbNnSYLl]{256}$/; const SEA_K = new Set(['f', 'g', 's', 'x', 'h', 'u']);
+const SEA_U = /^(?:[.WRrKGgPpBbNnSYLl]{256}|[.WRrKGgPpBbNnSYLl]{480})$/; const SEA_K = new Set(['f', 'g', 's', 'x', 'h', 'u']);
 const BAD = /(傻逼|傻b|煞笔|sb|操你|草你|日你|cnm|nmsl|妈的|鸡巴|屌|逼|婊|贱人|去死|色情|黄图|约炮|裸|fuck|shit|bitch|cunt|dick|porn|sex|nigg|nazi|hitler)/i;
 // 带话的漂流瓶：写一句话 + 必须放一样东西（贝壳 或 自己画的装扮）。一个瓶子只会被一个人捞到；捞到的人可以回一句，回信等扔瓶子的人上线来取
 const BTL = new PMap('btl'); const BTL_P = new PMap('btlp'); const BTL_R = new PMap('btlr'); const BTL_REP = new PMap('btlrep');
