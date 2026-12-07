@@ -806,7 +806,7 @@ function walkGap(g,done){stopWalk();const MAXG=Math.round(PW*(friends.length?1.5
     const edge=P.x<=a.x+6||P.x>=a.x+a.w-PW-6;
     if(left<=2.6||edge||d||asking||mode!=='pet'){stopWalk();walkDir=ySide;face();fit();done&&done();return}fit()},60)}
 /* 和朋友互动：我戳 TA → TA 排到最前面、我走到 TA 面前，演完就留在旁边；TA 戳我 → TA 排到最前面、走过来，演完回自己的位置 */
-function meet(p,act,mine,after){let el=frEl(p);if(!el||meeting){after&&after();return}
+function meet(p,act,mine,after){if(sleeping){wake();draw()}let el=frEl(p);if(!el||meeting){after&&after();return}
   meeting=true;stopWalk();el.style.zIndex=3;const st=el._st;
   const canWalk=mine&&desktop?.window&&P&&mode==='pet'&&!d;
   let fired=false;const safety=setTimeout(()=>arrive(),9000);
@@ -828,7 +828,7 @@ function groundClick(e){if(OUT||meeting||mode!=='pet'||d||asking||!P)return;wake
     const go=()=>{if(--pend>0)return;meeting=false;pet.classList.add('bob');const p=t._p;if(p&&Math.random()<.5)say([T('嗨 ')+petName(p)+'～',T('来找你玩啦'),T('我站这儿啦')][Math.random()*3|0],1500)};
     toFront(t,go);walkGap(7,go);setTimeout(()=>{if(meeting&&pend>0){pend=0;meeting=false}},9000);return}
   walkGap(yGap-ySide*(x-(r.left+r.width/2)),()=>{pet.classList.add('bob')})}
-function interact(p,act){if(!room||Date.now()-pokeT<900)return;pokeT=Date.now();sfx('poke');
+function interact(p,act){if(!room||Date.now()-pokeT<900)return;pokeT=Date.now();if(sleeping){wake();draw()}sfx('poke');
   room.emit('poke',{to:p.peer,act}).catch(()=>say(T('碰不到，可能没有互动权限'),2200));
   meet(p,act,true,()=>{bump(p,act==='hug'?2:1);if(act==='hug'||Math.random()<.3)momentOnce('act'+fkey(p),ACTS[act].me.includes('{}')?ACTS[act].me.replace('{}',petName(p)):ACTS[act].me+petName(p));if(act!=='poke'||Math.random()<.3)say((ACTS[act].me.includes('{}')?ACTS[act].me.replace('{}',petName(p)):ACTS[act].me+petName(p))+(act==='hug'?' ♥':''),1500)})}
 /* 散步时撞上朋友 */
