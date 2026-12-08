@@ -1,7 +1,7 @@
 {
   "name": "clawd-lite",
   "productName": "Clawd",
-  "version": "1.3.1",
+  "version": "1.3.2",
   "description": "住在桌面上的小螃蟹（无 AI 联机版）",
   "main": "main.js",
   "private": true,
@@ -9,7 +9,8 @@
     "page": "node build-page.js",
     "start": "electron .",
     "dist": "node build-page.js https://repository-name-clawd-server.onrender.com && electron-builder --win zip --x64 && npm run icon",
-    "icon": "node seticon.mjs dist/win-unpacked/Clawd.exe icon.ico && cd dist/win-unpacked && rm -f ../Clawd-win.zip && zip -qr ../Clawd-win.zip ."
+    "icon": "node seticon.mjs dist/win-unpacked/Clawd.exe icon.ico && cd dist/win-unpacked && rm -f ../Clawd-win.zip && zip -qr ../Clawd-win.zip .",
+    "dist:mac": "node build-page-lite.js && node icon-mac.js icon.png build/icon.png && electron-builder --mac dir --universal"
   },
   "build": {
     "appId": "app.clawd.lite",
@@ -27,6 +28,17 @@
     },
     "directories": {
       "output": "dist"
+    },
+    "mac": {
+      "target": [
+        "dir"
+      ],
+      "icon": "build/icon.png",
+      "category": "public.app-category.entertainment",
+      "identity": null,
+      "hardenedRuntime": false,
+      "gatekeeperAssess": false,
+      "darkModeSupport": true
     }
   },
   "devDependencies": {

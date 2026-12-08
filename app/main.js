@@ -1,16 +1,17 @@
 // Clawd 无 AI 版：Electron 主进程
-const { app, BrowserWindow, ipcMain, screen, Menu, shell } = require('electron');
+const { app, BrowserWindow, ipcMain, screen, Menu, shell, dialog } = require('electron');
 const { execFile, spawn } = require('child_process');
 const path = require('path');
 const fs = require('fs');
 const ofs = require('original-fs'); // 不把 app.asar 当文件夹：删下载的安装包要用它
 const os = require('os');
 const crypto = require('crypto');
+const MAC = process.platform === 'darwin'; // Mac 版：自己换外壳、换图标这些只在 Windows 上做，Mac 上走下面标了 MAC 的路
 
 // 测试用：CLAWD_PROFILE 指定一个单独的数据文件夹（不碰正在用的那份）
 if (process.env.CLAWD_PROFILE) app.setPath('userData', process.env.CLAWD_PROFILE);
 // 换新安装包时，新版 Clawd.exe 会带着 --clawd-swap <安装文件夹> <旧进程号> 被打开：只负责把自己盖过去，不开窗口
-const SWAPI = process.argv.indexOf('--clawd-swap');
+const SWAPI = MAC ? -1 : process.argv.indexOf('--clawd-swap');
 if (SWAPI > 0) runSwap(process.argv[SWAPI + 1], Number(process.argv[SWAPI + 2]));
 else if (!app.requestSingleInstanceLock()) app.quit();
 let win;
@@ -104,7 +105,7 @@ async function checkUpdate() {
    服务器 /lite/app.json：{ appv, url, sha256, size, sig }，签名和页面更新用同一把钥匙。
    发现比自己新的：后台下载压缩包 → 核对大小和 sha256 → 解压到 userData/app-update/<appv> → 告诉页面「重启更新吗？」。
    用户点了就退出，由新版 Clawd.exe（带 --clawd-swap）等我们退出后把自己盖到安装文件夹、再打开；没点的话，下次打开时先自动换好再启动。 */
-const APPV = 131; // 安装包版本号：v1.3.1 → 131。发新安装包时调大，再用 release-app.js 签名
+const APPV = 132; // 安装包版本号：v1.3.2 → 132。发新安装包时调大，再用 release-app.js 签名
 const SRV = () => { const s = String(bundledVer().server || '').replace(/\/+$/, ''); return /^https:\/\//.test(s) || /^http:\/\/localhost(:\d+)?$/.test(s) ? s : ''; };
 const APPUPD = () => path.join(app.getPath('userData'), 'app-update');
 const q = s => String(s).replace(/'/g, "''"); // PowerShell 单引号字符串转义
@@ -116,6 +117,7 @@ function verifyApp(m) {
 }
 let appReady = null, appChecking = false;
 function appPending() { // 已经下载解压好、还没换上的新安装包
+  if (MAC) return null;
   const r = readJSON(path.join(APPUPD(), 'ready.json'));
   if (!r || !Number.isInteger(r.appv) || r.appv <= APPV) return null;
   const dir = path.join(APPUPD(), String(r.appv));
@@ -123,6 +125,7 @@ function appPending() { // 已经下载解压好、还没换上的新安装包
 }
 function tellApp() { if (appReady && win && !win.isDestroyed()) win.webContents.send('lite-update', { app: appReady.appv }); }
 async function checkApp() {
+  if (MAC) return checkAppMac();
   if (!app.isPackaged || process.platform !== 'win32' || appChecking) return { st: 'skip' };
   if (appReady) { tellApp(); return { st: 'ready' }; }
   appChecking = true;
@@ -151,7 +154,36 @@ async function checkApp() {
   } catch (e) { return { st: 'err', msg: String(e && e.message || e).slice(0, 200) }; }
   finally { appChecking = false; }
 }
+/* Mac 第一版：不自己换外壳（没签名的 .app 自己改自己会被 Gatekeeper 拦），只看服务器 /lite/app-mac.json
+   （格式和 app.json 一样、同一把钥匙签名），有新的就弹一次窗：「去下载页」。页面更新（index.html / shim.js）照常自动。 */
+const MAC_DL = 'https://repository-name-clawd-server.onrender.com/download';
+const MAC_TOLD = () => path.join(app.getPath('userData'), 'mac-update-told.json');
+async function checkAppMac(manual) {
+  if (!app.isPackaged || appChecking) return { st: 'skip' };
+  appChecking = true;
+  try {
+    const srv = SRV(); if (!srv) return { st: 'nosrv' };
+    const r = await fetch(srv + '/lite/app-mac.json', { signal: AbortSignal.timeout(30000), cache: 'no-store' });
+    if (!r.ok) return { st: 'none' };
+    const m = await r.json();
+    if (!verifyApp(m)) return { st: 'bad' };
+    if (m.appv <= APPV) return { st: 'latest' };
+    const told = readJSON(MAC_TOLD());
+    if (!manual && told && told.appv === m.appv) return { st: 'told' };
+    try { fs.writeFileSync(MAC_TOLD(), JSON.stringify({ appv: m.appv })); } catch {}
+    const v = 'v' + String(m.appv).split('').join('.');
+    const zh = /^zh/i.test(app.getLocale()), de = /^de/i.test(app.getLocale());
+    const t = zh ? ['小钳有新版本啦（' + v + '）', '去下载页下载新的 Mac 安装包，替换「应用程序」里的旧小钳就好，数据不会丢。', ['去下载', '以后再说']]
+      : de ? ['Neue Version von Xiaoqian (' + v + ')', 'Lade das neue Mac-Paket von der Download-Seite und ersetze die alte App. Deine Daten bleiben erhalten.', ['Herunterladen', 'Später']]
+      : ['New Xiaoqian version (' + v + ')', 'Get the new Mac build from the download page and replace the old app. Your data stays.', ['Download', 'Later']];
+    const { response } = await dialog.showMessageBox(win && !win.isDestroyed() ? win : undefined, { type: 'info', message: t[0], detail: t[1], buttons: t[2], defaultId: 0, cancelId: 1 });
+    if (response === 0) shell.openExternal(MAC_DL); // 下载页上有 Gatekeeper 说明，比直接下 zip 好
+    return { st: 'told' };
+  } catch (e) { return { st: 'err', msg: String(e && e.message || e).slice(0, 200) }; }
+  finally { appChecking = false; }
+}
 function applyApp() { // 退出，让新版自己把文件盖上去再打开
+  if (MAC) return false;
   const pend = appReady || appPending(); if (!pend || !app.isPackaged) return false;
   const rf = path.join(APPUPD(), 'ready.json'), r = readJSON(rf) || {};
   if ((r.tries | 0) >= 3) { ofs.rmSync(APPUPD(), { recursive: true, force: true }); appReady = null; return false; } // 换了几次都没成功：放弃这个版本，别一直重启
@@ -181,9 +213,20 @@ function create() {
   // 「总在最上层」：Windows 上别的窗口（比如浏览器打开网页）抢到前面时会把我们压下去。
   // 由程序本身盯着：切走的那一刻、之后每 1.5 秒都把窗口重新顶到最上层（screen-saver 级别比普通置顶更高；moveTop 不抢焦点）
   win.setAlwaysOnTop(true, 'screen-saver');
+  // 输入框里右键：剪切 / 复制 / 粘贴 / 全选（Electron 默认没有右键菜单，兑换码之类的没法右键粘贴）
+  win.webContents.on('context-menu', (_e, p) => {
+    if (!p.isEditable && !p.selectionText) return;
+    const f = p.editFlags || {}, t = [];
+    if (p.isEditable) t.push({ label: '剪切', role: 'cut', enabled: !!f.canCut });
+    t.push({ label: '复制', role: 'copy', enabled: !!f.canCopy });
+    if (p.isEditable) t.push({ label: '粘贴', role: 'paste', enabled: !!f.canPaste }, { type: 'separator' }, { label: '全选', role: 'selectAll' });
+    Menu.buildFromTemplate(t).popup({ window: win });
+  });
   win.on('blur', () => { if (wantTop) [100, 600, 1500].forEach(t => setTimeout(reTop, t)); });
   setInterval(reTop, 1500);
   win.setIgnoreMouseEvents(true, { forward: true });
+  // Mac：每个桌面（空间）都显示，别的程序全屏时也浮在上面
+  if (MAC) { try { win.setVisibleOnAllWorkspaces(true, { visibleOnFullScreen: true }); } catch {} }
   screen.on('display-metrics-changed', () => { const a = screen.getPrimaryDisplay().workArea; win.setResizable(true); win.setBounds(a); win.setResizable(false); });
   loadPage();
   setTimeout(checkUpdate, 15000); setInterval(checkUpdate, 6 * 3600e3);
@@ -191,6 +234,7 @@ function create() {
 }
 
 app.on('second-instance', () => { if (win) { win.show(); win.focus(); } });
+app.on('activate', () => { if (win && !win.isDestroyed()) win.show(); }); // Mac：点程序坞图标
 app.whenReady().then(() => {
   if (SWAPI > 0) return;
   if (appPending() && applyApp()) return;
@@ -218,7 +262,7 @@ h('setTop', v => { wantTop = !!v; win.setAlwaysOnTop(wantTop, 'screen-saver'); i
 h('platform', () => process.platform);
 h('quit', () => app.quit());
 h('pageOK', () => { clearTimeout(okTimer); });
-h('checkUpdate', () => { checkApp(); return checkUpdate(); });
+h('checkUpdate', () => { if (MAC) checkAppMac(true); else checkApp(); return checkUpdate(); });
 h('applyApp', () => applyApp());
 h('applyUpdate', () => { if (ready) { ready = null; loadPage(); } });
 h('pageVer', () => ({ v: cur, shell: SHELL, app: APPV }));
@@ -232,8 +276,9 @@ h('push', async (url, body) => {
   if (/pushplus/i.test(url)) { try { const j = JSON.parse(t); if (j.code !== 200) throw new Error(j.msg || ('code ' + j.code)); } catch (e) { if (!(e instanceof SyntaxError)) throw e; } }
   return true;
 });
-h('getAuto', () => app.getLoginItemSettings({ path: process.execPath }).openAtLogin);
-h('setAuto', v => { app.setLoginItemSettings({ openAtLogin: !!v, path: process.execPath }); });
+// 开机自启：Windows 用 exe 路径；Mac 上 path 参数没用，直接登记这个 .app（「系统设置 → 通用 → 登录项」里能看到）
+h('getAuto', () => MAC ? app.getLoginItemSettings().openAtLogin : app.getLoginItemSettings({ path: process.execPath }).openAtLogin);
+h('setAuto', v => { if (MAC) app.setLoginItemSettings({ openAtLogin: !!v }); else app.setLoginItemSettings({ openAtLogin: !!v, path: process.execPath }); });
 h('readdir', async p => (await fs.promises.readdir(expand(p), { withFileTypes: true })).map(d => ({ name: d.name, isDirectory: d.isDirectory(), isFile: d.isFile() })));
 h('stat', async p => { const s = await fs.promises.stat(expand(p)); return { isDirectory: s.isDirectory(), isFile: s.isFile(), size: s.size }; });
 h('trash', async p => { await shell.trashItem(expand(p)); });
