@@ -571,7 +571,7 @@ wss.on('connection', (ws, req) => {
       if (!n || BAD.test(n.replace(/\s/g, ''))) return no('word');
       const key = seaKey(k, u); if (SHOP.has(key)) return no('dup'); if (SUBQ.has(key)) return no('wait');
       const day = new Date().toDateString(), r0 = subRate.get(by), rr = r0 && r0.d === day ? r0 : { d: day, n: 0 }; subRate.set(by, rr);
-      if (rr.n >= 3) return no('limit'); if (SUBQ.size >= 300) return no('full'); rr.n++;
+      if (SUBQ.size >= 300) return no('full'); rr.n++;
       const nick = String((c.presence && c.presence.nick) || '').replace(/[\u0000-\u001f]/g, '').trim().slice(0, 20);
       SUBQ.set(key, { n, k, u, by, nick, p: shopP({ p: m.p }), t: Date.now() }); console.log('新投稿：', n);
       send(ws, { t: 'res', id: m.id, ok: true });

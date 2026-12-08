@@ -1799,7 +1799,7 @@ async function shopSubmit(it){if(!btlOK()){say(T('要连着联机服务器才能
   if(SHOP.some(x=>x.u===it.u&&x.k===it.k)){say(T('这件已经上架啦'),2000);return}
   const p=await askPrice(T('把「')+it.n+T('」投稿到商店？你自己定价：填卖多少贝壳（1~99）。通过后会写上你的名字，别人买一次，贝壳全给你'),10,T('📮 投稿'));if(!p)return;
   try{const r=await room._request({t:'shopSub',n:it.n,k:it.k,u:it.u,p},8000);
-    if(!r?.ok){say(r?.err==='dup'?T('这件已经上架啦'):r?.err==='wait'?T('已经投过了，在等审核'):r?.err==='limit'?T('今天投了 3 件啦，明天再投'):r?.err==='word'?T('名字里有不太好的词，换个名字再投'):r?.err==='full'?T('投稿箱满了，等管理员审一审'):T('没投出去，等会儿再试'),2600);return}
+    if(!r?.ok){say(r?.err==='dup'?T('这件已经上架啦'):r?.err==='wait'?T('已经投过了，在等审核'):r?.err==='word'?T('名字里有不太好的词，换个名字再投'):r?.err==='full'?T('投稿箱满了，等管理员审一审'):T('没投出去，等会儿再试'),2600);return}
     if(it._pk){it._pk.sub=1;pkSave()}else{it.sub=1;store.set('clawd-items',ITEMS)}hop();sfx('pop');say(T('📮 投稿成功！审核通过就会上架商店'),3200);if(it._pk)openPack(it._pk);else buildDress()}catch(e){say(T('连不上服务器…等会儿再试'),2400)}}
 let BTLN=store.get('clawd-btln',0)|0,BTLLAST=store.get('clawd-btllast',null); // 还在海上漂的个数 / 上一个扔的瓶子（一键再扔用）
 function btlDone(r,text,gift){if(gift.sh){HM.coins-=gift.sh;saveHome()}
@@ -2264,44 +2264,6 @@ function buildDress(){wsPack=null;
   const ni=document.createElement('input');ni.className='nm';ni.maxLength=12;ni.value=PNAME;ni.placeholder=T('给它取个名字');ni.setAttribute('aria-label',T('宠物名字'));
   ni.onchange=()=>{const v=cleanName(ni.value)||'小钳';PNAME=v;ni.value=v;store.set('clawd-name',v);showName();showGTalk();pushMe();say(T('我以后就叫「')+v+T('」啦！'),2200);hop()};
   ni.onkeydown=e=>{if(e.isComposing||e.keyCode===229)return;if(e.key==='Enter')ni.blur()};d.appendChild(ni);
-
-  // Phase 3 UI: Mode switch, AI Exit, Status Panel, Advice input
-  const ah=el('h4',null,T('🤖 运行模式与 AI 自主生活'));d.appendChild(ah);
-  const ar=el('div','opts');
-  const b1=el('button',!AIMODE?'on':'',T('单人陪伴模式'));b1.onclick=()=>{AIMODE=false;store.set('clawd-aimode',false);buildDress();say(T('已切换为单人陪伴模式'),1500)};
-  const b2=el('button',AIMODE?'on':'',T('AI 自主模式'));b2.onclick=()=>{AIMODE=true;store.set('clawd-aimode',true);buildDress();say(T('已切换为 AI 自主模式：螃蟹有自己的小生活啦'),2000)};
-  ar.append(b1,b2);d.appendChild(ar);
-
-  if(AIMODE){
-    const st=el('div','note');
-    st.innerHTML='<b>' + T('AI 性格：') + (PERS[AIPERS]?.n || AIPERS) + '</b><br>' +
-      T('打工赚贝壳：') + (CRABSTATE.shellsEarned||0) + ' 🐚<br>' +
-      T('心情状态：') + (CRABSTATE.heartbreak?T('失恋躲壳吃东西中…'):T('正常')) + '<br>' +
-      T('今日出门次数：') + (CRABSTATE.dayExits||0) + '/5';
-    d.appendChild(st);
-
-    const bt=el('button','',T('🏖️ 让螃蟹出门逛逛 / 打工'));
-    bt.onclick=()=>{
-      const today=new Date().toDateString();
-      if(CRABSTATE.lastExitDay!==today){CRABSTATE.lastExitDay=today;CRABSTATE.dayExits=0;}
-      if(CRABSTATE.dayExits>=5){say(T('今天已经出门好多次啦，让它歇会儿吧'),2000);return;}
-      CRABSTATE.dayExits++;
-      const events=['worked','friend','fight','heartbreak'];
-      const ev=events[Math.random()*events.length|0];
-      if(ev==='worked'){CRABSTATE.shellsEarned=(CRABSTATE.shellsEarned||0)+10;say(T('螃蟹去海鲜餐厅打工洗盘子回来啦！赚了 10 个贝壳 🐚'),3000);moment(T('今天去海鲜餐厅打工洗盘子，赚了 10 个贝壳 🐚'))}
-      else if(ev==='heartbreak'){CRABSTATE.heartbreak=true;say(T('哎呀…好像失恋了，躲在壳里狂吃零食中 🍫'),3000);moment(T('今天失恋了，难过得躲在壳里吃了很多零食…'))}
-      else{say(T('螃蟹今天出门转了一圈，交到了新朋友，还带回了一篇日记 📖'),3000);moment(T('今天出去散步，遇到了有趣的事～'))}
-      store.set('clawd-crabstate',CRABSTATE);buildDress();
-    };
-    d.appendChild(bt);
-
-    const advBox=el('div');
-    const advIn=el('input');advIn.className='nm';advIn.placeholder=T('给小钳提个建议（如：去和解吧）');
-    const advBtn=el('button','',T('发送建议给小钳'));
-    advBtn.onclick=()=>{const res=checkAdvice(advIn.value);say(res,3500);advIn.value=''};
-    advBox.append(advIn,advBtn);d.appendChild(advBox);
-  }
-
   const ph4=document.createElement('h4');ph4.textContent=T('性格');d.appendChild(ph4);const pr=document.createElement('div');pr.className='opts';
   Object.entries(PERS).forEach(([k,v])=>{const b=document.createElement('button');b.type='button';b.textContent=v.n;b.title=v.d;if(PKEY===k&&!WHIM.on)b.className='on';b.onclick=()=>{WHIM={on:false,d:''};store.set('clawd-whim',WHIM);PKEY=k;store.set('clawd-pers',k);pushMe();buildDress();hop();say(persLine(),2000)};pr.appendChild(b)});
   const rb=document.createElement('button');rb.type='button';rb.textContent=T('🎲 随性')+(WHIM.on?T('（今天：')+PERS[PKEY].n+T('）'):'');rb.title=T('每天早上它自己决定当天当什么性格');if(WHIM.on)rb.className='on';rb.onclick=()=>{if(WHIM.on)return;WHIM={on:true,d:''};whimPick(true)};pr.appendChild(rb);d.appendChild(pr);
