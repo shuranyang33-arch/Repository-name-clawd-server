@@ -1,0 +1,313 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>小钳 · 会串门的桌面小螃蟹</title>
+<meta name="description" content="一只住在你电脑桌面上的小螃蟹：会散步、会赶海、能和朋友的螃蟹串门聊天。免费下载。">
+<link rel="icon" href="/icon.png">
+<link rel="apple-touch-icon" href="/icon.png">
+<link rel="canonical" href="https://repository-name-clawd-server.onrender.com/download">
+<meta name="theme-color" content="#d97757">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="小钳">
+<meta property="og:title" content="小钳 · 会串门的桌面小螃蟹">
+<meta property="og:description" content="一只住在你电脑桌面上的小螃蟹：会散步、会赶海、能和朋友的螃蟹串门聊天。免费下载。">
+<meta property="og:url" content="https://repository-name-clawd-server.onrender.com/download">
+<meta property="og:image" content="https://repository-name-clawd-server.onrender.com/shots/og.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="小钳和朋友的螃蟹在桌面角落，旁边是沙堡">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:image" content="https://repository-name-clawd-server.onrender.com/shots/og.jpg">
+<style>
+[hidden]{display:none!important}
+:root{color-scheme:light dark;
+  --c:#cf6a45;--c2:#e48a5f;
+  --bg:light-dark(#f8f4ee,#15131a);--paper:light-dark(#ffffff,#1f1c25);--ink:light-dark(#221a15,#f1ebe3);
+  --mute:light-dark(#7a6c62,#a79d94);--line:light-dark(#ebe2d7,#2e2a35);--soft:light-dark(#f2ebe1,#27232e);
+  --shadow:light-dark(0 1px 2px rgba(60,40,20,.05),0 1px 2px rgba(0,0,0,.4));
+  --lift:light-dark(0 24px 60px -24px rgba(90,50,20,.28),0 24px 60px -24px rgba(0,0,0,.7))}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.7 system-ui,-apple-system,"Segoe UI","PingFang SC","Microsoft YaHei UI",sans-serif;-webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility}
+a{color:var(--c)}
+kbd{font:500 .92em ui-monospace,"Cascadia Mono",Consolas,monospace;background:var(--soft);border:1px solid var(--line);border-radius:6px;padding:1px 6px}
+
+/* 顶栏 */
+.top{position:sticky;top:0;z-index:5;backdrop-filter:saturate(1.4) blur(14px);-webkit-backdrop-filter:saturate(1.4) blur(14px);background:color-mix(in srgb,var(--bg) 78%,transparent);border-bottom:1px solid color-mix(in srgb,var(--line) 70%,transparent)}
+.top .in{max-width:1080px;margin:0 auto;padding:12px 24px;display:flex;align-items:center;justify-content:space-between}
+.brand{display:flex;align-items:center;gap:10px;white-space:nowrap;font-weight:700;letter-spacing:.01em;color:var(--ink);text-decoration:none}
+.brand img{width:26px;height:26px;border-radius:7px}
+.langs{display:flex;gap:2px;padding:3px;background:var(--soft);border:1px solid var(--line);border-radius:999px;font-size:13px}
+.langs a{padding:3px 12px;border-radius:999px;text-decoration:none;color:var(--mute);white-space:nowrap;transition:color .15s,background .15s}
+.langs a:hover{color:var(--ink)}
+.langs a[aria-current]{background:var(--paper);color:var(--ink);font-weight:600;box-shadow:var(--shadow)}
+
+/* 首屏 */
+.hero{position:relative;text-align:center;padding:88px 24px 96px;overflow:hidden}
+.hero::before{content:"";position:absolute;inset:-20% -10% auto;height:120%;z-index:-1;
+  background:radial-gradient(48% 42% at 50% 38%,color-mix(in srgb,var(--c2) 26%,transparent),transparent 70%),radial-gradient(30% 30% at 78% 20%,light-dark(rgba(156,201,232,.35),rgba(80,120,170,.18)),transparent 70%)}
+.eyebrow{display:inline-block;font-size:12.5px;font-weight:600;letter-spacing:.14em;text-transform:uppercase;color:var(--c);margin-bottom:18px}
+.crab{width:176px;height:154px;margin:0 auto 14px;display:block;shape-rendering:crispEdges;overflow:visible;filter:drop-shadow(0 14px 10px rgba(120,60,30,.22));animation:bob 2.8s ease-in-out infinite}
+@keyframes bob{50%{transform:translateY(-6px)}}
+h1{font-size:clamp(44px,8vw,76px);line-height:1.02;margin:0 0 16px;font-weight:800;letter-spacing:-.025em}
+.tag{font-size:clamp(17px,2.2vw,21px);color:var(--mute);margin:0 auto 34px;max-width:560px;line-height:1.55}
+.dl{display:inline-flex;align-items:center;gap:10px;color:#fff;text-decoration:none;font-family:inherit;font-size:17px;font-weight:600;line-height:1;padding:17px 32px;border:0;cursor:pointer;border-radius:14px;
+  background:linear-gradient(180deg,var(--c2),var(--c));box-shadow:inset 0 1px 0 rgba(255,255,255,.28),0 1px 2px rgba(120,50,20,.3),0 12px 28px -10px color-mix(in srgb,var(--c) 70%,transparent);transition:transform .15s,box-shadow .15s}
+.dl:hover{transform:translateY(-1px);box-shadow:inset 0 1px 0 rgba(255,255,255,.28),0 2px 4px rgba(120,50,20,.3),0 18px 34px -12px color-mix(in srgb,var(--c) 75%,transparent)}
+.dl:active{transform:none}
+.dl:focus-visible{outline:3px solid color-mix(in srgb,var(--c) 45%,transparent);outline-offset:3px}
+.meta{font-size:13.5px;color:var(--mute);margin-top:16px}
+.meta+.meta{margin-top:4px;opacity:.85}
+.note{background:var(--paper);border:1px solid var(--line);border-radius:16px;padding:14px 18px;margin:22px auto 0;max-width:460px;font-size:15px;text-align:left;box-shadow:var(--lift)}
+.note p{margin:0 0 6px}.note p:last-child{margin:0}
+.alt{font-size:13.5px;color:var(--mute)}
+
+/* 分区 */
+main{max-width:1080px;margin:0 auto;padding:0 24px 40px}
+.sec{padding:72px 0 8px}
+.sec>h2{font-size:clamp(26px,3.4vw,34px);line-height:1.2;font-weight:750;letter-spacing:-.015em;text-align:center;margin:0 0 36px}
+.sec>h2::before{content:"";display:block;width:28px;height:3px;border-radius:2px;background:var(--c);margin:0 auto 16px}
+.narrow{max-width:720px;margin-left:auto;margin-right:auto}
+
+.wide{margin:0 0 40px}
+.wide img{display:block;width:100%;height:auto;aspect-ratio:960/420;object-fit:cover;object-position:50% 100%;border-radius:22px;background:#c6def0;box-shadow:var(--lift),0 0 0 1px var(--line)}
+.wide figcaption{text-align:center;font-size:14.5px;color:var(--mute);margin-top:16px}
+.shots{max-width:320px;margin:0 auto}
+.stage{position:relative;background:var(--paper);border-radius:26px;overflow:hidden;aspect-ratio:2/3;box-shadow:var(--lift),0 0 0 1px var(--line)}
+.slide{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;opacity:0;transition:opacity .4s;background:linear-gradient(160deg,#9cc9e8,#c6def0 45%,#f3d9c4)}
+.slide.on{opacity:1}
+.slide img{width:100%;height:100%;object-fit:contain;display:block}
+.nav{position:absolute;top:50%;transform:translateY(-50%);width:38px;height:38px;border-radius:50%;border:0;background:rgba(255,255,255,.9);backdrop-filter:blur(6px);color:#221a15;font-size:20px;line-height:1;cursor:pointer;box-shadow:0 4px 14px rgba(0,0,0,.18);display:grid;place-items:center;z-index:2}
+.nav:focus-visible{outline:3px solid var(--c);outline-offset:2px}
+.prev{left:10px}.next{right:10px}
+.cap{text-align:center;font-size:14.5px;color:var(--mute);margin:16px 0 8px;min-height:1.6em}
+.dots{display:flex;justify-content:center;gap:6px}
+.dots button{width:8px;height:8px;border-radius:4px;border:0;padding:0;background:var(--line);cursor:pointer;transition:width .25s,background .25s}
+.dots button.on{background:var(--c);width:22px}
+
+.feats{display:grid;grid-template-columns:repeat(auto-fit,minmax(270px,1fr));gap:16px;padding:0;margin:0;list-style:none}
+.feats li{background:var(--paper);border:1px solid var(--line);border-radius:20px;padding:24px 24px 22px;box-shadow:var(--shadow);transition:transform .2s,box-shadow .2s}
+.feats li:hover{transform:translateY(-2px);box-shadow:var(--lift)}
+.feats b{display:block;font-size:17px;font-weight:650;margin-bottom:6px;letter-spacing:-.005em}
+.feats span{font-size:14.5px;color:var(--mute);line-height:1.65}
+
+ol.steps{padding:0;margin:0;list-style:none;counter-reset:s;background:var(--paper);border:1px solid var(--line);border-radius:20px;box-shadow:var(--shadow);overflow:hidden}
+ol.steps li{counter-increment:s;position:relative;padding:20px 24px 20px 76px;border-top:1px solid var(--line)}
+ol.steps li:first-child{border-top:0}
+ol.steps li::before{content:counter(s,decimal-leading-zero);position:absolute;left:24px;top:19px;font:600 15px/1.7 ui-monospace,"Cascadia Mono",Consolas,monospace;color:var(--c);letter-spacing:.04em}
+.warn{position:relative;background:var(--soft);border:1px solid var(--line);border-radius:16px;padding:16px 20px 16px 22px;margin-top:16px;font-size:15px;overflow:hidden}
+.warn::before{content:"";position:absolute;left:0;top:0;bottom:0;width:3px;background:var(--c)}
+.warn>b:first-child{display:block;margin-bottom:4px}
+.phone{background:var(--paper);border:1px solid var(--line);border-radius:20px;padding:28px;text-align:center;box-shadow:var(--shadow)}
+.phone p{margin:0 0 14px}.phone p:last-child{margin:0}
+.phone .dl{font-size:15.5px;padding:13px 24px}
+footer{max-width:1080px;margin:56px auto 0;padding:28px 24px 48px;border-top:1px solid var(--line);font-size:13px;color:var(--mute);text-align:center}
+@media (max-width:560px){.hero{padding:56px 20px 64px}.hero .dl{font-size:16px;padding:15px 22px}.sec{padding:56px 0 4px}.sec>h2{margin-bottom:26px}ol.steps li{padding:16px 18px 16px 60px}ol.steps li::before{left:18px;top:15px}.top .in{padding:10px 16px}}
+@media (prefers-reduced-motion:reduce){.crab{animation:none}html{scroll-behavior:auto}.feats li,.dl{transition:none}}
+</style>
+</head>
+<body>
+<header class="top"><div class="in">
+  <a class="brand" href="#"><img src="/icon.png" alt="" width="26" height="26"><span data-t="name">小钳</span></a>
+  <nav class="langs" aria-label="语言 / Language"><a href="?lang=zh" data-l="zh" lang="zh">中文</a><a href="?lang=en" data-l="en" lang="en">English</a><a href="?lang=de" data-l="de" lang="de">Deutsch</a></nav>
+</div></header>
+<section class="hero">
+  <svg class="crab" viewBox="-1 -3.5 16 14" role="img" aria-label="小钳：一只有呆毛的像素小螃蟹" data-ta="aria-label:crab" id="crab"></svg>
+  <h1 data-t="name">小钳</h1>
+  <p class="tag" data-t="tag">一只住在你电脑桌面上的小螃蟹，会串门的那种。</p>
+  <a class="dl" id="dl" data-t="dl" href="https://github.com/shuranyang33-arch/Repository-name-clawd-server/releases/latest/download/xiaoqian-win.zip">⬇ 下载 Windows 版</a>
+  <button class="dl" id="send" type="button" data-t="send" hidden>📋 把链接发到电脑上</button>
+  <div class="meta" id="meta" data-t="meta">免费 · Windows 10 / 11 · 约 110 MB · 装好后自己更新</div>
+  <div class="meta" data-t="lnote">小钳会用你电脑的语言（中文 / English / Deutsch），之后可以在它身上点右键 → 🌐 语言 里换。</div>
+  <div class="note" id="note" hidden></div>
+</section>
+<main>
+  <section class="sec">
+  <h2 data-t="see">看看它的样子</h2>
+  <figure class="wide">
+    <img src="/shots/desk.jpg" alt="桌面右下角：小钳在说话，旁边是沙堡和来串门的朋友螃蟹" data-ta="alt:deskalt" width="960" height="600">
+    <figcaption data-t="deskcap">住在桌面角落，朋友的螃蟹也会来串门</figcaption>
+  </figure>
+  <div class="shots" id="shots" role="region" aria-roledescription="轮播" aria-label="使用截图" data-ta="aria-roledescription:carrd;aria-label:carlbl">
+    <div class="stage" id="stage">
+      <button class="nav prev" type="button" id="prev" aria-label="上一张" data-ta="aria-label:prev">‹</button>
+      <button class="nav next" type="button" id="next" aria-label="下一张" data-ta="aria-label:next">›</button>
+    </div>
+    <p class="cap" id="cap" aria-live="polite"></p>
+    <div class="dots" id="dots"></div>
+  </div>
+  </section>
+
+  <section class="sec">
+  <h2 data-t="what">它会做什么</h2>
+  <ul class="feats">
+    <li data-t="f1"><b>🦀 陪着你</b><span>在桌面上散步、眨眼、打瞌睡，戳一下会跳起来。</span></li>
+    <li data-t="f2"><b>🏠 去朋友家串门</b><span>加好友以后，你的螃蟹会跑到朋友桌面上玩。</span></li>
+    <li data-t="f3"><b>💬 私聊和群聊</b><span>螃蟹头上冒对话框，朋友不在线也能留言。</span></li>
+    <li data-t="f4"><b>🌊 赶海</b><span>自己出门捡贝壳，回来布置沙堡。</span></li>
+    <li data-t="f5"><b>🎀 换装</b><span>帽子、眼镜、围巾，还能自己画装扮送朋友。</span></li>
+    <li data-t="f6"><b>📱 手机提醒</b><span>朋友找你时，手机上也能收到。</span></li>
+  </ul>
+  </section>
+
+  <section class="sec narrow">
+  <h2 data-t="how">怎么装</h2>
+  <ol class="steps">
+    <li data-t="i1">点上面的按钮，下载 <kbd>xiaoqian-win.zip</kbd>。</li>
+    <li data-t="i2">在下载的文件上点右键 → <b>全部解压缩</b>，解压到一个你找得到的地方，比如 <kbd>C:\小钳</kbd>。</li>
+    <li data-t="i3">打开解压出来的文件夹，双击 <kbd>Clawd.exe</kbd>，小钳就出现在桌面右下角了。</li>
+  </ol>
+  <div class="warn" data-t="warn">
+    <b>⚠️ 如果 Windows 说「Windows 已保护你的电脑」</b>
+    点 <b>更多信息</b> → <b>仍要运行</b> 就行。这是因为小钳是个人做的，没有花钱买数字签名，不是病毒。
+  </div>
+  </section>
+
+  <section class="sec narrow">
+  <h2 data-t="fr">和朋友一起玩</h2>
+  <ol class="steps">
+    <li data-t="fr1">把这个页面发给朋友，让 TA 也装上。</li>
+    <li data-t="fr2">在小钳身上点右键 → <b>朋友 → 加好友…</b>，互相加上。</li>
+    <li data-t="fr3">两个人都开着电脑，螃蟹就会互相串门啦。</li>
+  </ol>
+  </section>
+
+  <section class="sec narrow">
+  <h2 id="phone" data-t="ph">📱 手机上也能用</h2>
+  <ol class="steps">
+    <li data-t="p1">电脑上先装好小钳，在小钳身上点右键 → <b>手机 📱</b> → <b>在手机上打开（扫码）</b>。</li>
+    <li data-t="p2">用手机相机扫屏幕上的二维码，就能在手机上看好友、回群聊、递小纸条。</li>
+    <li data-t="p3"><b>iPhone</b>：在 Safari 里点 <b>分享 → 添加到主屏幕</b>，以后从主屏幕打开，就像一个小 App。<br><b>安卓</b>：在 Chrome 里点右上角 <b>⋮ → 添加到主屏幕</b>。</li>
+    <li data-t="p4">在手机上点 <b>打开提醒</b> → 允许。朋友给你发私聊或纸条时，手机会响，电脑关着也收得到。</li>
+  </ol>
+  <div class="warn" data-t="qr"><b>🔒 二维码就是你的身份</b>谁扫了它就能用你的身份聊天，只在自己的手机上扫，别发到群里。</div>
+  </section>
+
+  <section class="sec narrow">
+  <h2 data-t="fb">💬 意见和问题</h2>
+  <div class="phone">
+    <p data-t="fb1">遇到 bug、有想要的新功能，或者只是想说声喜欢，都欢迎发邮件给我：</p>
+    <p><a id="mail" class="dl" href="#" data-t="mailbtn">✉️ 写邮件给我</a></p>
+    <p id="mailtxt" style="font-size:14px;color:var(--mute)"></p>
+    <p style="margin-top:18px"><a href="/tip" data-t="tip">🍫 觉得小钳不错？可以请作者喝杯热可可</a></p>
+  </div>
+  </section>
+</main>
+<footer><span data-t="foot">小钳是个人做的小作品 🦀</span> · <a href="/privacy" data-t="priv">隐私政策</a></footer>
+<script>
+// 多语言：中文写在页面里；英文 / 德文从这里换。顺序：网址 ?lang= → 上次选的 → 浏览器语言（不是中文 / 德文就用英文）
+const L10N={
+en:{title:'Xiaoqian · a little desktop crab that visits friends',crab:'Xiaoqian: a pixel crab with a little curl on its head',name:'Xiaoqian',
+ tag:'A little crab that lives on your desktop, and goes visiting.',dl:'⬇ Download for Windows',send:'📋 Send the link to my computer',
+ meta:'Free · Windows 10 / 11 · about 110 MB · updates itself',lnote:'Xiaoqian uses your computer\'s language (中文 / English / Deutsch). You can switch any time: right-click it → 🌐 Language.',
+ see:'See it in action',deskalt:'Bottom corner of the desktop: Xiaoqian talking, with a sandcastle and a friend\'s crab visiting',deskcap:'Lives in a corner of your desktop, and friends\' crabs come over',
+ carrd:'carousel',carlbl:'Screenshots',prev:'Previous',next:'Next',what:'What it does',
+ f1:'<b>🦀 Keeps you company</b><span>Strolls, blinks and naps on your desktop. Poke it and it hops.</span>',
+ f2:'<b>🏠 Visits friends</b><span>Once you add friends, your crab goes over to play on their desktop.</span>',
+ f3:'<b>💬 Private and group chat</b><span>Speech bubbles pop up over the crabs. Friends can leave messages while you\'re away.</span>',
+ f4:'<b>🌊 Beachcombing</b><span>It heads out to collect shells, then you decorate its sandcastle.</span>',
+ f5:'<b>🎀 Outfits</b><span>Hats, glasses, scarves, and you can draw your own outfits to give friends.</span>',
+ f6:'<b>📱 Phone alerts</b><span>When a friend looks for you, your phone gets it too.</span>',
+ how:'How to install',i1:'Click the button above to download <kbd>xiaoqian-win.zip</kbd>.',
+ i2:'Right-click the downloaded file → <b>Extract All</b>, and extract it somewhere you can find, e.g. <kbd>C:\\Xiaoqian</kbd>.',
+ i3:'Open the extracted folder and double-click <kbd>Clawd.exe</kbd>. Xiaoqian appears in the bottom-right corner of your desktop.',
+ warn:'<b>⚠️ If Windows says “Windows protected your PC”</b> Click <b>More info</b> → <b>Run anyway</b>. Xiaoqian is a one-person project without a paid code-signing certificate. It isn\'t a virus.',
+ fr:'Play with friends',fr1:'Send this page to a friend so they can install it too.',fr2:'Right-click Xiaoqian → <b>Friends → Add friend…</b> and add each other.',fr3:'When both computers are on, your crabs visit each other.',
+ ph:'📱 Works on your phone too',p1:'Install Xiaoqian on your computer first, then right-click it → <b>Phone 📱</b> → <b>Open on phone (scan)</b>.',
+ p2:'Scan the QR code with your phone camera to see friends, reply in group chat and pass notes from your phone.',
+ p3:'<b>iPhone</b>: in Safari tap <b>Share → Add to Home Screen</b>, and it opens like a little app.<br><b>Android</b>: in Chrome tap <b>⋮ → Add to Home screen</b>.',
+ p4:'On your phone, tap <b>Turn on alerts</b> → Allow. Your phone will ring when a friend messages you, even with the computer off.',
+ qr:'<b>🔒 The QR code is your identity</b>Anyone who scans it can chat as you. Only scan it with your own phone, and don\'t post it in a group.',
+ fb:'💬 Feedback',fb1:'Found a bug, want a feature, or just want to say you like it? Send me an email:',mailbtn:'✉️ Email me',tip:'🍫 Like Xiaoqian? Buy the author a hot cocoa',foot:'Xiaoqian is a little one-person project 🦀',priv:'Privacy',
+ mailsub:'Xiaoqian feedback',mailtxt:'Email: ',dot:n=>'Slide '+n,
+ caps:['Group chat: speech bubbles over the crabs too','Private chat with friends, messages wait if they\'re offline','Outfits: colors, hats and personality, your pick','Collect shells at the beach and decorate your sandcastle'],
+ phMeta:'Xiaoqian lives on Windows computers · free',phNote1:'📱 You\'re on a phone. Xiaoqian installs on a <b>Windows computer</b>, so send this page to your computer and download it there.',
+ phNote2:'Once it\'s installed, your phone can join by scanning a code. <a href="#phone">See what the phone can do ↓</a>',
+ copied:'Link copied. Send it to yourself on your computer.',nocopy:'Couldn\'t copy. Note down this address: ',
+ mac1:'🍎 Xiaoqian is only on <b>Windows</b> for now. Sorry, it doesn\'t run on Mac or Linux yet.',mac2:'You can send this page to a friend who uses Windows, or open it on your own Windows computer.'},
+de:{title:'Xiaoqian · eine kleine Desktop-Krabbe, die Freunde besucht',crab:'Xiaoqian: eine Pixelkrabbe mit einer kleinen Locke auf dem Kopf',name:'Xiaoqian',
+ tag:'Eine kleine Krabbe, die auf deinem Desktop wohnt und gern zu Besuch geht.',dl:'⬇ Für Windows herunterladen',send:'📋 Link an meinen Computer schicken',
+ meta:'Kostenlos · Windows 10 / 11 · ca. 110 MB · aktualisiert sich selbst',lnote:'Xiaoqian nutzt die Sprache deines Computers (中文 / English / Deutsch). Umstellen geht jederzeit: Rechtsklick → 🌐 Sprache.',
+ see:'So sieht es aus',deskalt:'Untere Ecke des Desktops: Xiaoqian redet, daneben eine Sandburg und die Krabbe eines Freundes zu Besuch',deskcap:'Wohnt in einer Ecke deines Desktops, und die Krabben deiner Freunde kommen vorbei',
+ carrd:'Karussell',carlbl:'Screenshots',prev:'Zurück',next:'Weiter',what:'Was es kann',
+ f1:'<b>🦀 Leistet dir Gesellschaft</b><span>Spaziert, blinzelt und döst auf deinem Desktop. Stups es an, dann hüpft es.</span>',
+ f2:'<b>🏠 Besucht Freunde</b><span>Wenn ihr befreundet seid, spielt deine Krabbe auf dem Desktop deiner Freunde.</span>',
+ f3:'<b>💬 Privat- und Gruppenchat</b><span>Über den Krabben erscheinen Sprechblasen. Freunde können dir Nachrichten hinterlassen, wenn du weg bist.</span>',
+ f4:'<b>🌊 Strandsuche</b><span>Sie geht Muscheln sammeln, und du richtest damit ihre Sandburg ein.</span>',
+ f5:'<b>🎀 Outfits</b><span>Hüte, Brillen, Schals, und du kannst eigene Outfits malen und verschenken.</span>',
+ f6:'<b>📱 Handy-Benachrichtigungen</b><span>Wenn ein Freund dich sucht, merkt es auch dein Handy.</span>',
+ how:'Installation',i1:'Klick oben auf den Knopf und lade <kbd>xiaoqian-win.zip</kbd> herunter.',
+ i2:'Rechtsklick auf die Datei → <b>Alle extrahieren</b>, an einen Ort, den du wiederfindest, z. B. <kbd>C:\\Xiaoqian</kbd>.',
+ i3:'Öffne den entpackten Ordner und doppelklick auf <kbd>Clawd.exe</kbd>. Xiaoqian erscheint unten rechts auf deinem Desktop.',
+ warn:'<b>⚠️ Wenn Windows sagt „Der Computer wurde durch Windows geschützt“</b> Klick auf <b>Weitere Informationen</b> → <b>Trotzdem ausführen</b>. Xiaoqian ist ein Ein-Personen-Projekt ohne gekauftes Signaturzertifikat. Es ist kein Virus.',
+ fr:'Mit Freunden spielen',fr1:'Schick diese Seite an Freunde, damit sie es auch installieren.',fr2:'Rechtsklick auf Xiaoqian → <b>Freunde → Freund hinzufügen…</b> und fügt euch gegenseitig hinzu.',fr3:'Wenn beide Computer an sind, besuchen sich eure Krabben.',
+ ph:'📱 Auch auf dem Handy',p1:'Installier Xiaoqian zuerst auf dem Computer, dann Rechtsklick → <b>Handy 📱</b> → <b>Auf dem Handy öffnen (scannen)</b>.',
+ p2:'Scann den QR-Code mit der Handykamera. Dann siehst du Freunde, antwortest im Gruppenchat und schickst Zettel vom Handy aus.',
+ p3:'<b>iPhone</b>: in Safari auf <b>Teilen → Zum Home-Bildschirm</b> tippen, dann öffnet es sich wie eine kleine App.<br><b>Android</b>: in Chrome auf <b>⋮ → Zum Startbildschirm hinzufügen</b> tippen.',
+ p4:'Tipp auf dem Handy auf <b>Benachrichtigungen an</b> → Erlauben. Dein Handy klingelt, wenn dir ein Freund schreibt, auch wenn der Computer aus ist.',
+ qr:'<b>🔒 Der QR-Code ist deine Identität</b>Wer ihn scannt, kann als du chatten. Scann ihn nur mit deinem eigenen Handy und poste ihn nicht in Gruppen.',
+ fb:'💬 Feedback',fb1:'Einen Fehler gefunden, einen Wunsch, oder willst du einfach sagen, dass es dir gefällt? Schreib mir eine E-Mail:',mailbtn:'✉️ E-Mail schreiben',tip:'🍫 Gefällt dir Xiaoqian? Spendier dem Entwickler eine heiße Schokolade',foot:'Xiaoqian ist ein kleines Ein-Personen-Projekt 🦀',priv:'Datenschutz',
+ mailsub:'Xiaoqian Feedback',mailtxt:'E-Mail: ',dot:n=>'Bild '+n,
+ caps:['Gruppenchat: Sprechblasen auch über den Krabben','Privatchat mit Freunden, Nachrichten warten, wenn sie offline sind','Outfits: Farben, Hüte und Persönlichkeit nach Wahl','Muscheln am Strand sammeln und die eigene Sandburg einrichten'],
+ phMeta:'Xiaoqian wohnt auf Windows-Computern · kostenlos',phNote1:'📱 Du bist am Handy. Xiaoqian wird auf einem <b>Windows-Computer</b> installiert, schick dir diese Seite also an den Computer und lade es dort herunter.',
+ phNote2:'Wenn es installiert ist, kann dein Handy per Code mitmachen. <a href="#phone">Was das Handy kann ↓</a>',
+ copied:'Link kopiert. Schick ihn dir selbst an den Computer.',nocopy:'Kopieren ging nicht. Merk dir diese Adresse: ',
+ mac1:'🍎 Xiaoqian gibt es vorerst nur für <b>Windows</b>. Auf Mac und Linux läuft es leider noch nicht.',mac2:'Du kannst diese Seite an Freunde mit Windows schicken oder sie auf deinem eigenen Windows-Computer öffnen.'},
+zh:{mailsub:'小钳 意见反馈',mailtxt:'邮箱：',dot:n=>'第 '+n+' 张',
+ caps:['群聊：螃蟹头上也会冒对话框','好友私聊，不在线也能留言','换装：颜色、帽子、性格随你挑','赶海捡贝壳，布置自己的沙堡'],
+ phMeta:'小钳住在 Windows 电脑上 · 免费',phNote1:'📱 你现在用的是手机。小钳要装在 <b>Windows 电脑</b>上，把这个页面发到电脑上再下载吧。',
+ phNote2:'电脑上装好以后，手机也能扫码一起玩，<a href="#phone">看看手机上能做什么 ↓</a>',
+ copied:'链接复制好啦，发给电脑上的自己就行（比如微信「文件传输助手」）',nocopy:'复制不了，手动记下这个地址吧：',
+ mac1:'🍎 小钳现在只有 <b>Windows</b> 版，Mac 和 Linux 上还用不了，抱歉呀。',mac2:'可以把这个页面发给用 Windows 的朋友，或者在自己的 Windows 电脑上打开。'}};
+const LANG=(()=>{const ok=v=>v==='zh'||v==='en'||v==='de';let v=new URLSearchParams(location.search).get('lang');
+  if(ok(v)){try{localStorage.setItem('dl-lang',v)}catch(e){}return v}
+  try{v=localStorage.getItem('dl-lang')}catch(e){}if(ok(v))return v;
+  for(const l of navigator.languages||[navigator.language||'']){const x=String(l).toLowerCase();if(x.startsWith('zh'))return 'zh';if(x.startsWith('de'))return 'de';if(x.startsWith('en'))return 'en'}
+  return 'en'})();
+const D=L10N[LANG];
+document.documentElement.lang=LANG==='zh'?'zh-CN':LANG;
+if(LANG!=='zh'){document.title=D.title;
+  document.querySelectorAll('[data-t]').forEach(e=>{const v=D[e.dataset.t];if(v!=null)e.innerHTML=v});
+  document.querySelectorAll('[data-ta]').forEach(e=>e.dataset.ta.split(';').forEach(p=>{const [a,k]=p.split(':');if(D[k]!=null)e.setAttribute(a,D[k])}))}
+document.querySelectorAll('.langs a').forEach(a=>{if(a.dataset.l===LANG)a.setAttribute('aria-current','true');
+  a.onclick=e=>{e.preventDefault();try{localStorage.setItem('dl-lang',a.dataset.l)}catch(x){}const u=new URL(location.href);u.searchParams.set('lang',a.dataset.l);location.href=u}});
+// 反馈邮箱：拆开拼，少被爬虫抓去发垃圾邮件
+(()=>{const a=['shuranyang33','gmail.com'].join('@'),m=document.getElementById('mail');m.href='mailto:'+a+'?subject='+encodeURIComponent(D.mailsub);document.getElementById('mailtxt').textContent=D.mailtxt+a})();
+// 看是什么设备：手机上不让直接下 zip，改成把链接发到电脑；Mac / Linux 说明暂时只有 Windows 版
+(()=>{const ua=navigator.userAgent,phone=/iPhone|iPod|Android|iPad/i.test(ua)||(/Macintosh/.test(ua)&&navigator.maxTouchPoints>1),win=/Windows/.test(ua);
+if(win&&!phone)return;
+const dl=document.getElementById('dl'),send=document.getElementById('send'),note=document.getElementById('note'),meta=document.getElementById('meta');
+const url=location.origin+'/download'+(LANG==='zh'?'':'?lang='+LANG),p=(h,c)=>{const e=document.createElement('p');if(c)e.className=c;e.innerHTML=h;note.appendChild(e);return e};
+note.hidden=false;
+if(phone){dl.hidden=true;send.hidden=false;meta.textContent=D.phMeta;
+  p(D.phNote1);p(D.phNote2);
+  const st=p('','alt');
+  send.onclick=async()=>{try{if(navigator.share){await navigator.share({title:document.title,url});return}}catch(e){if(e.name==='AbortError')return}
+    try{await navigator.clipboard.writeText(url);st.textContent=D.copied}catch(e){st.textContent=D.nocopy+url}};
+}else{p(D.mac1);p(D.mac2,'alt')}})();
+// 截图轮播：一张一张翻，可以点箭头、点圆点、左右滑、键盘左右键
+(()=>{const S=['group','dm','dress','home'].map((f,k)=>[f,D.caps[k]]);
+const stage=document.getElementById('stage'),cap=document.getElementById('cap'),dots=document.getElementById('dots');let i=0;
+const slides=S.map(([f,t],k)=>{const d=document.createElement('div');d.className='slide';d.setAttribute('role','group');d.setAttribute('aria-label',(k+1)+' / '+S.length);
+  const im=document.createElement('img');im.src='/shots/'+f+'.jpg';im.alt=t;im.loading=k?'lazy':'eager';d.appendChild(im);stage.insertBefore(d,stage.firstChild);
+  const b=document.createElement('button');b.type='button';b.setAttribute('aria-label',D.dot(k+1));b.onclick=()=>go(k);dots.appendChild(b);return d});
+const bs=[...dots.children];
+function go(k){i=(k+S.length)%S.length;slides.forEach((s,j)=>{s.classList.toggle('on',j===i);s.setAttribute('aria-hidden',j===i?'false':'true')});bs.forEach((b,j)=>{b.classList.toggle('on',j===i);b.setAttribute('aria-current',j===i?'true':'false')});cap.textContent=S[i][1]}
+document.getElementById('prev').onclick=()=>go(i-1);document.getElementById('next').onclick=()=>go(i+1);
+document.getElementById('shots').addEventListener('keydown',e=>{if(e.key==='ArrowLeft')go(i-1);if(e.key==='ArrowRight')go(i+1)});
+let x0=null;stage.addEventListener('touchstart',e=>{x0=e.touches[0].clientX},{passive:true});stage.addEventListener('touchend',e=>{if(x0==null)return;const dx=e.changedTouches[0].clientX-x0;if(Math.abs(dx)>40)go(i+(dx<0?1:-1));x0=null});
+go(0)})();
+// 画一只带呆毛的像素小螃蟹（和桌宠里的一样）
+(()=>{const C='#d97757',E='#26232b',BODY=["..XXXXXXXXXX..","..XXXXXXXXXX..","..XXEXXXXEXX..","XXXXEXXXXEXXXX","XXXXXXXXXXXXXX","..XXXXXXXXXX..","..XXXXXXXXXX.."],
+LA=["..X.X....X.X..","..X.X....X.X.."],LB=["...X.X..X.X...","...X.X..X.X..."],svg=document.getElementById('crab');let f=0,blink=false;
+const r=(x,y,c,s=1.02)=>`<rect x="${x}" y="${y}" width="${s}" height="${s}" fill="${c}"/>`;
+function draw(){const o=[];BODY.forEach((row,j)=>[...row].forEach((ch,i)=>{if(ch!=='.')o.push(r(i,j,ch==='E'&&!blink?E:C))}));
+  (f%2?LB:LA).forEach((row,j)=>[...row].forEach((ch,i)=>{if(ch==='X')o.push(r(i,j+7,C))}));
+  const s=f%2?.25:0;o.push(`<path d="M7 .3 C7 -1.4 ${7.4+s} -2.6 ${8.5+s} -2.5 S${9.6+s} -1.5 ${8.9+s} -1.2" fill="none" stroke="${C}" stroke-width=".62" stroke-linecap="round" shape-rendering="geometricPrecision"/>`);
+  svg.innerHTML=o.join('')}
+draw();if(!matchMedia('(prefers-reduced-motion: reduce)').matches){setInterval(()=>{f++;draw()},700);setInterval(()=>{blink=true;draw();setTimeout(()=>{blink=false;draw()},160)},3400)}})();
+</script>
+</body>
+</html>

@@ -1,0 +1,17 @@
+# Windows 一键安装程序 xiaoqian-setup.exe
+
+把已经发布的 Windows 版文件（和 xiaoqian-win.zip 里一模一样）包成一个双击就装好的安装程序：
+不用选位置，装到 %LOCALAPPDATA%\Programs\Clawd，桌面和开始菜单加「小钳」图标，装好自动打开。
+数据还在 %APPDATA%\Clawd，卸载不删数据。自动更新照常（安装文件夹是用户自己的，能被新版覆盖）。
+
+出一个新的（PowerShell，在本文件夹里）：
+
+    Expand-Archive <xiaoqian-win.zip> app-win
+    Copy-Item ..\icon.ico .
+    npm i --no-save electron-builder@25.1.8
+    npx electron-builder --win nsis --x64 --prepackaged app-win
+
+产物：out\xiaoqian-setup.exe。electronVersion 要和 app-win 里 Clawd.exe 的 Electron 版本一致（现在 33.4.11）。
+注意：安装 / 卸载时会关掉所有正在运行的 Clawd.exe（按进程名），在自己电脑上测试时会关掉你正在用的那只。
+
+传到 GitHub Release（文件名必须是 xiaoqian-setup.exe，下载页链接写死了）和 itch。xiaoqian-win.zip 不能删：自动更新要用它。

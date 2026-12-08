@@ -1,0 +1,4 @@
+app-win/
+out/
+node_modules/
+icon.ico

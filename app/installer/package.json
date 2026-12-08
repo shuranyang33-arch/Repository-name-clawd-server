@@ -1,0 +1,41 @@
+{
+  "name": "clawd-lite",
+  "productName": "Clawd",
+  "version": "1.3.2",
+  "description": "小钳 Windows 一键安装程序（NSIS）。把发布用的 win-unpacked 文件放进 app-win/ 再打包，见 README",
+  "author": "Clawd",
+  "private": true,
+  "build": {
+    "appId": "app.clawd.lite",
+    "productName": "Clawd",
+    "directories": {
+      "output": "out"
+    },
+    "win": {
+      "target": [
+        {
+          "target": "nsis",
+          "arch": [
+            "x64"
+          ]
+        }
+      ],
+      "icon": "icon.ico",
+      "signAndEditExecutable": false
+    },
+    "nsis": {
+      "oneClick": true,
+      "perMachine": false,
+      "runAfterFinish": true,
+      "createDesktopShortcut": "always",
+      "createStartMenuShortcut": true,
+      "shortcutName": "小钳",
+      "uninstallDisplayName": "小钳 Clawd",
+      "deleteAppDataOnUninstall": false,
+      "installerIcon": "icon.ico",
+      "uninstallerIcon": "icon.ico",
+      "artifactName": "xiaoqian-setup.exe"
+    },
+    "electronVersion": "33.4.11"
+  }
+}

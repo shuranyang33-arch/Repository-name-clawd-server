@@ -1,0 +1,432 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#d97757">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="小钳">
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="apple-touch-icon" href="/icon.png">
+<link rel="icon" href="/icon.png">
+<title>小钳 小螃蟹</title>
+<style>
+:root{--bg:#fbf3ec;--card:#fff;--ink:#3b2a22;--mute:#9a8579;--acc:#d97757;--acc2:#f3d9cc;--line:#eedfd4}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);font:15px/1.5 -apple-system,"PingFang SC","Microsoft YaHei",system-ui,sans-serif}
+body{display:flex;flex-direction:column;padding-top:env(safe-area-inset-top)}
+header{display:flex;align-items:center;gap:12px;padding:14px 16px 10px}
+#me{width:68px;height:68px;margin:-6px 0 -4px;cursor:pointer;flex:none;transition:transform .15s}
+#me.hop{transform:translateY(-8px)}
+.who{flex:1;min-width:0}
+.who b{font-size:17px}
+.who .s{color:var(--mute);font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.dot{display:inline-block;width:8px;height:8px;border-radius:50%;background:#bbb;margin-right:5px;vertical-align:1px}
+.dot.on{background:#5cb85c}
+nav{display:flex;gap:6px;padding:0 12px 8px}
+nav button{flex:1;border:0;background:transparent;padding:8px 0;border-radius:12px;font:inherit;color:var(--mute);position:relative}
+nav button.on{background:var(--acc2);color:var(--ink);font-weight:600}
+nav button i{position:absolute;top:4px;right:18%;min-width:8px;height:8px;border-radius:4px;background:var(--acc)}
+main{flex:1;overflow:auto;padding:4px 12px 12px;-webkit-overflow-scrolling:touch}
+section{display:none}section.on{display:block}
+.card{background:var(--card);border-radius:16px;padding:12px 14px;margin:8px 0;box-shadow:0 1px 0 var(--line)}
+.home{font-size:14px;color:var(--mute)}
+.home b{color:var(--ink)}
+.fr{display:flex;gap:10px;align-items:flex-start}
+.fr canvas{width:48px;height:48px;flex:none;margin-top:-4px}
+.fr.off{opacity:.5}
+.fr .t{flex:1;min-width:0}
+.fr .n{font-weight:600}
+.fr .sub{font-size:13px;color:var(--mute);white-space:pre-line;word-break:break-word}
+.acts{display:flex;gap:6px;margin-top:8px;flex-wrap:wrap}
+.acts button,.btn{border:1px solid var(--line);background:#fff;border-radius:999px;padding:5px 12px;font:inherit;font-size:13px;color:var(--ink)}
+.btn.pri{background:var(--acc);border-color:var(--acc);color:#fff}
+h4{margin:16px 4px 4px;font-size:13px;color:var(--mute);font-weight:500}
+.empty{color:var(--mute);text-align:center;padding:28px 12px;font-size:14px;white-space:pre-line}
+#log .m{margin:6px 0;display:flex;flex-direction:column;align-items:flex-start}
+#log .m .nm{font-size:12px;color:var(--mute);margin:0 6px}
+#log .m .b{background:#fff;border-radius:14px;padding:7px 11px;max-width:85%;word-break:break-word;white-space:pre-wrap;user-select:text;-webkit-user-select:text}
+#log .m.mine{align-items:flex-end}
+#log .m.mine .b{background:var(--acc);color:#fff}
+#log .m.ai .b{background:#fff6ef;border:1px dashed var(--acc2);color:var(--ink)}
+#log .m.mine.ai .b{background:#fde3d6;border-color:var(--acc)}
+#log .m.atme .b{box-shadow:0 0 0 2px var(--acc)}
+#log .sys{text-align:center;font-size:12px;color:var(--mute);margin:6px 0}
+.bar{display:flex;gap:8px;padding:8px 12px calc(8px + env(safe-area-inset-bottom));background:var(--bg);border-top:1px solid var(--line)}
+.bar textarea{flex:1;border:1px solid var(--line);border-radius:18px;padding:8px 12px;font:inherit;resize:none;height:40px;max-height:100px;background:#fff;color:var(--ink)}
+#chips{display:flex;gap:6px;padding:0 12px;overflow-x:auto}
+#stb{padding:0 10px;font-size:18px}
+.fr .sub.rel{color:var(--acc)}
+#stkp{display:grid;grid-template-columns:repeat(4,1fr);gap:2px;padding:6px 10px;background:var(--bg);border-top:1px solid var(--line)}#stkp[hidden]{display:none}
+#stkp button{border:0;background:transparent;border-radius:12px;display:flex;flex-direction:column;align-items:center;font:inherit;font-size:11.5px;color:var(--ink);padding:2px 0 4px}#stkp button:active{background:#0001}
+canvas.stk{width:84px;height:84px;image-rendering:pixelated}#stkp canvas.stk{width:52px;height:52px}
+canvas.stk.hop{animation:skhop 1.2s ease-in-out infinite}canvas.stk.sob{animation:sksob .6s ease-in-out infinite}canvas.stk.mad{animation:skmad .28s linear infinite}canvas.stk.beat{animation:skbeat 1.1s ease-in-out infinite}canvas.stk.tilt{transform:rotate(-9deg)}
+@keyframes skhop{0%,60%,100%{transform:translateY(0)}30%{transform:translateY(-9%)}}@keyframes sksob{0%,100%{transform:translateX(0)}50%{transform:translateX(3%)}}@keyframes skmad{0%,100%{transform:translateX(-2%)}50%{transform:translateX(2%)}}@keyframes skbeat{0%,45%,100%{transform:scale(1)}20%{transform:scale(1.09)}}
+@media (prefers-reduced-motion:reduce){canvas.stk{animation:none!important}}
+#chips button{border:1px solid var(--line);background:#fff;border-radius:999px;padding:2px 10px;font:inherit;font-size:12px;white-space:nowrap;color:var(--ink)}
+#chips button.on{background:var(--acc2)}
+.note{font-size:14px}
+.note .h{font-size:12px;color:var(--mute)}
+.note .x{white-space:pre-wrap;word-break:break-word;user-select:text;-webkit-user-select:text}
+#toast{position:fixed;left:50%;bottom:calc(84px + env(safe-area-inset-bottom));transform:translateX(-50%) translateY(20px);background:rgba(59,42,34,.92);color:#fff;padding:9px 16px;border-radius:14px;font-size:14px;opacity:0;transition:.25s;pointer-events:none;max-width:86%;text-align:center;white-space:pre-line;z-index:9}
+#toast.on{opacity:1;transform:translateX(-50%)}
+#dlg{position:fixed;inset:0;background:rgba(0,0,0,.3);display:none;align-items:flex-end;z-index:8}
+#dlg.on{display:flex}
+#dlg .p{background:var(--bg);width:100%;border-radius:20px 20px 0 0;padding:16px 16px calc(16px + env(safe-area-inset-bottom))}
+#dlg textarea{width:100%;height:90px;border:1px solid var(--line);border-radius:12px;padding:8px 10px;font:inherit;margin:8px 0;background:#fff;color:var(--ink)}
+#dlg .r{display:flex;gap:8px;justify-content:flex-end}
+.heart{position:fixed;pointer-events:none;font-size:18px;animation:up 1s ease-out forwards}
+@keyframes up{to{transform:translateY(-50px);opacity:0}}
+#pair{padding:24px 18px;text-align:center}
+#pair ol{text-align:left;line-height:1.9}
+#lng{position:fixed;top:calc(8px + env(safe-area-inset-top));right:10px;border:1px solid var(--line);background:#fff;border-radius:999px;padding:3px 10px;font:inherit;font-size:12px;color:var(--mute);z-index:7}
+</style>
+</head>
+<body>
+<button id="lng" aria-label="Language / 语言"></button>
+<div id="pair" hidden>
+  <canvas id="pc" width="17" height="17" style="width:136px;height:136px"></canvas>
+  <h2>还没连上你的小螃蟹</h2>
+  <ol>
+    <li>在电脑上右键小螃蟹</li>
+    <li>点 <b>手机 📱 → 在手机上打开（扫码）</b></li>
+    <li>用手机扫出来的二维码（或者打开复制的链接）</li>
+  </ol>
+  <p class="home">连好以后，点浏览器的「分享 → 添加到主屏幕」，就像一个 App 一样了。</p>
+</div>
+<div id="app" hidden style="display:contents">
+<header>
+  <canvas id="me" width="17" height="17" title="摸摸它"></canvas>
+  <div class="who" style="padding-right:64px"><b id="myName">你</b><div class="s" id="myS"><span class="dot" id="dot"></span><span id="conn">连接中…</span></div></div>
+</header>
+<nav>
+  <button data-t="fr" class="on">好友</button>
+  <button data-t="gc">大厅</button>
+  <button data-t="nt">小纸条</button>
+</nav>
+<main>
+  <section id="s-fr" class="on"><div class="card home" id="homeCard"></div><div class="card home" id="pushCard" hidden></div><div id="frList"></div></section>
+  <section id="s-gc"><div id="log"></div></section>
+  <section id="s-nt"><div id="notes"></div></section>
+</main>
+<div id="gcBar" hidden>
+  <div id="chips"></div>
+  <div id="stkp" hidden></div>
+  <div class="bar"><button class="btn" id="stb" aria-label="小钳贴纸" title="小钳贴纸">🦀</button><textarea id="inp" placeholder="说点什么…（点上面的名字可以 @ TA）" enterkeyhint="send"></textarea><button class="btn pri" id="send">发送</button></div>
+</div>
+</div>
+<div id="dlg"><div class="p"><b id="dT"></b><textarea id="dI" maxlength="200"></textarea><div class="r"><button class="btn" id="dNo">算了</button><button class="btn pri" id="dOk">发出去</button></div></div></div>
+<div id="toast"></div>
+<script>
+(()=>{
+const $=id=>document.getElementById(id);
+const el=(t,c,x)=>{const e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e};
+const ls={get:(k,d)=>{try{const v=localStorage.getItem('m-'+k);return v==null?d:JSON.parse(v)}catch(e){return d}},set:(k,v)=>{try{localStorage.setItem('m-'+k,JSON.stringify(v))}catch(e){}}};
+const clean=(s,n=20)=>typeof s==='string'?s.replace(/[\u0000-\u001f]/g,'').trim().slice(0,n):'';
+const okCol=c=>typeof c==='string'&&/^#[0-9a-f]{6}$/i.test(c)?c:'#d97757';
+/* ---------- 语言：?lang= > 自己选过的 > 手机系统语言（中/德/英，其余英文） ---------- */
+const LANG=(()=>{let v=(new URLSearchParams(location.search).get('lang')||'').slice(0,2).toLowerCase();try{if(/^(zh|en|de)$/.test(v))localStorage.setItem('m-lang',v);else v=localStorage.getItem('m-lang')||''}catch(e){}
+  if(/^(zh|en|de)$/.test(v))return v;for(const l of navigator.languages||[navigator.language||'']){const b=String(l).slice(0,2).toLowerCase();if(b==='zh'||b==='de'||b==='en')return b}return 'en'})();
+const I18N={en:{"小钳 小螃蟹":"Xiaoqian the crab","还没连上你的小螃蟹":"Not connected to your crab yet","在电脑上右键小螃蟹":"Right-click the crab on your computer","点":"Click","手机 📱 → 在手机上打开（扫码）":"Phone 📱 → Open on phone (scan)","用手机扫出来的二维码（或者打开复制的链接）":"Scan the QR code with your phone (or open the copied link)","连好以后，点浏览器的「分享 → 添加到主屏幕」，就像一个 App 一样了。":"Once connected, tap Share → Add to Home Screen in your browser and it works like an app.","摸摸它":"Pet it","连接中…":"Connecting…","重新连接中…":"Reconnecting…","好友":"Friends","大厅":"Lobby","小纸条":"Notes","小钳贴纸":"Xiaoqian stickers","说点什么…（点上面的名字可以 @ TA）":"Say something… (tap a name above to @ them)","发送":"Send","算了":"Never mind","发出去":"Send it","我":"Me","你":"You","小钳":"Xiaoqian","朋友":"Friend","贴纸：":"Sticker: ","表情：":"Sticker: ","开心":"Happy","哭哭":"Crying","生气":"Angry","爱你":"Love you","晚安":"Good night","疑问":"Huh?","好耶":"Yay!","震惊":"Shocked","嘿嘿～":"Hehe~","痒！":"That tickles!","你在外面也想我啦？":"Missing me while you're out?","我在家乖乖的":"I'm being good at home","咔嚓咔嚓 🦀":"Snip snip 🦀","再摸一下嘛":"One more pat?","今天过得怎么样？":"How's your day going?","手机里也是我！":"It's me in your phone too!","要早点回来哦":"Come home early, okay?","（开心地横着走）":"(scuttles sideways happily)","电脑上的{0}蹭了蹭屏幕 ❤️":"{0} on your computer nuzzled the screen ❤️","它在电脑那边跳了一下！":"It just hopped on your computer!","嘿嘿，电脑上的我感觉到了":"Hehe, the me on your computer felt that","隔着手机也摸得到～":"I can feel pats even through the phone~","（它在电脑那边被你摸醒了，揉了揉眼睛）":"(You woke it up on your computer. It's rubbing its eyes)","（它出门玩啦，回来我告诉它你摸过它）":"(It's out playing. I'll tell it you petted it when it's back)","（它在睡觉 💤 等电脑打开，我告诉它你摸过它）":"(It's asleep 💤 When the computer is on, I'll tell it you petted it)","（攒了 {0} 下摸摸，电脑打开就补给它）":"(Pats saved: {0}. It gets them when the computer is on)","（攒了 {0} 下摸摸，等它回来补给它）":"(Pats saved: {0}, for when it's back)","服务器在醒来…（第一次大概要一分钟）":"Server is waking up… (about a minute the first time)","身份钥匙对不上：请在电脑上点「手机版」重新扫码":"Key doesn't match: on your computer, open Phone 📱 and scan again","断开了，等会儿再连":"Disconnected, retrying soon","在手机上":"On phone","在线":"Online","离线":"Offline","{0} 上线啦 👋":"{0} is online 👋","你（电脑）":"You (computer)","{0} 欢迎你的螃蟹去 TA 家玩 🏠\n（电脑上的小螃蟹会过去）":"{0} invited your crab over 🏠\n(The crab on your computer will head there)","{0} 现在不太方便…":"{0} can't have visitors right now…","✉️ {0}：{1}":"✉️ {0}: {1}","📣 {0} 在大厅 @ 了你":"📣 {0} mentioned you in the lobby","{0} 和 {1}":"{0} & {1}","💤 {0} 在睡觉":"💤 {0} is asleep","还没连上服务器…好友名单和纸条记录照样能看":"Not connected to the server yet… You can still see your friends and notes","电脑关着呢。小纸条、大厅照样能用，摸摸它也会记着，电脑打开就告诉它":"The computer is off. Notes and the lobby still work, and pats are saved until the computer is on","🏖️ {0} 出门赶海啦":"🏖️ {0} went beachcombing","🌳 {0} 出门玩啦":"🌳 {0} is out playing","一会儿就回家":"Back home soon","💤 {0} 在家睡觉":"💤 {0} is asleep at home","🏠 {0} 在家":"🏠 {0} is home","家里来玩的：":"Visiting: ","（":" (","）":")","、":", ","家里现在没人来玩":"No visitors right now","你的螃蟹正在 {0} 家玩":"Your crab is visiting {0}","闺蜜":"BFFs","兄弟":"Bros","姐妹":"Sisters","基友":"Buddies","情侣":"Sweethearts","{0} 和你是{1}":"{0} You're {1}","🦀{0} 螃蟹们是{1}":"🦀{0} Your crabs are {1}","正在从电脑同步好友…":"Syncing friends from your computer…","好友列表要从电脑同步过来\n打开电脑上的小螃蟹就好":"Your friend list comes from your computer\nJust open the crab on your computer","在线 · {0}":"Online · {0}","不在线 · {0}":"Offline · {0}","好友们现在都不在线":"None of your friends are online","💤 睡着了":"💤 Asleep","🏠 家里有：":"🏠 Visitors: ","（你的螃蟹也在）":" (your crab too)","✉️ 小纸条":"✉️ Note","等 TA 回应…":"Waiting for a reply…","🚪 敲门":"🚪 Knock","📱 在手机上":"📱 On phone","✉️ 留言（推到 TA 手机）":"✉️ Message (to their phone)","✉️ 留言":"✉️ Message","给 {0} 留言（也推到 TA 手机）":"Message for {0} (also sent to their phone)","给 {0} 留言（TA 上线就能看到）":"Message for {0} (they'll see it when they're online)","没送出去，等会儿再试":"Couldn't send. Try again later","没连上服务器，等会儿再试":"Not connected to the server. Try again later","推到 TA 手机上啦 ✉️":"Sent to their phone ✉️","留好啦，TA 上线就能看到 ✉️":"Message left. They'll see it when they're online ✉️","纸条递过去啦 ✉️":"Note delivered ✉️","没连上，等会儿再试":"Not connected. Try again later","🔔 想让手机收到提醒：":"🔔 To get alerts on your phone:","这台手机的系统太旧了，要 iOS 16.4 以上":"This phone's system is too old. You need iOS 16.4 or later","先点 Safari 的「分享 → 添加到主屏幕」，再从主屏幕的图标打开这里":"First tap Share → Add to Home Screen in Safari, then open this page from the home screen icon","🔔 手机提醒开着":"🔔 Phone alerts are on","有人 @ 你、敲门、递纸条，电脑关着也会推到这里":"When someone @s you, knocks or sends a note, you get an alert here, even with the computer off","发条测试":"Send a test","🔕 通知被关掉了。去 iPhone「设置 → 通知 → 小钳」里打开，再回来点一下":"🔕 Notifications are off. Turn them on in iPhone Settings → Notifications → 小钳, then come back and tap again","再试一次":"Try again","🔔 打开提醒后，有人 @ 你、敲门、递纸条，电脑关着也能推到手机":"🔔 Turn on alerts to get @mentions, knocks and notes on your phone, even with the computer off","正在打开…":"Turning on…","打开提醒":"Turn on alerts","没打开通知":"Notifications not allowed","提醒打开啦 🔔":"Alerts are on 🔔","没打开成功：":"Couldn't turn on: ","发了，锁屏看看 📱":"Sent. Check your lock screen 📱","测试成功！以后有朋友找你，我会在这里喊你":"It works! When friends look for you, I'll call you here","提醒过期了，再点一次「打开提醒」":"Alerts expired. Tap “Turn on alerts” again","没发出去：":"Not sent: ","电脑上的小螃蟹不在线，没法出门哦":"The crab on your computer is offline, so it can't go out","敲门啦，等 TA 回应 🚪":"Knocked. Waiting for a reply 🚪","给 {0} 的小纸条":"Note for {0}","TA 刚下线了":"They just went offline","刚刚":"just now","{0} 分钟前":"{0} min ago","{0} 小时前":"{0} h ago","还没有小纸条\n在「好友」里点 ✉️ 就能给朋友递一张":"No notes yet\nTap ✉️ under Friends to send one","你 → {0}":"You → {0}","{0} → 你":"{0} → You","回一张":"Reply","大厅里大家的消息会出现在这里\n（手机打开以后收到的才有）":"Lobby messages show up here\n(only ones that arrive while this page is open)","（你家的）":" (yours)","（{0}家的）":" ({0}'s)","中文":"中文"},de:{"小钳 小螃蟹":"Xiaoqian, die Krabbe","还没连上你的小螃蟹":"Noch nicht mit deiner Krabbe verbunden","在电脑上右键小螃蟹":"Rechtsklick auf die Krabbe am Computer","点":"Klick auf","手机 📱 → 在手机上打开（扫码）":"Handy 📱 → Auf dem Handy öffnen (scannen)","用手机扫出来的二维码（或者打开复制的链接）":"Scanne den QR-Code mit dem Handy (oder öffne den kopierten Link)","连好以后，点浏览器的「分享 → 添加到主屏幕」，就像一个 App 一样了。":"Danach im Browser auf „Teilen → Zum Home-Bildschirm“ tippen, dann ist es wie eine App.","摸摸它":"Streicheln","连接中…":"Verbinde…","重新连接中…":"Verbinde neu…","好友":"Freunde","大厅":"Lobby","小纸条":"Zettel","小钳贴纸":"Xiaoqian-Sticker","说点什么…（点上面的名字可以 @ TA）":"Schreib was… (Namen oben antippen zum Erwähnen)","发送":"Senden","算了":"Lieber nicht","发出去":"Abschicken","我":"Ich","你":"Du","小钳":"Xiaoqian","朋友":"Freund","贴纸：":"Sticker: ","表情：":"Sticker: ","开心":"Fröhlich","哭哭":"Weinen","生气":"Wütend","爱你":"Hab dich lieb","晚安":"Gute Nacht","疑问":"Hä?","好耶":"Juhu!","震惊":"Schock","嘿嘿～":"Hihi~","痒！":"Das kitzelt!","你在外面也想我啦？":"Vermisst du mich unterwegs?","我在家乖乖的":"Ich bin brav zu Hause","咔嚓咔嚓 🦀":"Schnipp schnapp 🦀","再摸一下嘛":"Noch einmal streicheln?","今天过得怎么样？":"Wie läuft dein Tag?","手机里也是我！":"Im Handy bin ich auch!","要早点回来哦":"Komm bald nach Hause, ja?","（开心地横着走）":"(läuft fröhlich seitwärts)","电脑上的{0}蹭了蹭屏幕 ❤️":"{0} am Computer kuschelt sich an den Bildschirm ❤️","它在电脑那边跳了一下！":"Am Computer hüpft sie gerade vor Freude!","嘿嘿，电脑上的我感觉到了":"Hihi, mein Ich am Computer hat das gespürt","隔着手机也摸得到～":"Streicheln geht sogar durchs Handy~","（它在电脑那边被你摸醒了，揉了揉眼睛）":"(Du hast sie am Computer geweckt. Sie reibt sich die Augen)","（它出门玩啦，回来我告诉它你摸过它）":"(Sie ist unterwegs. Wenn sie zurück ist, sag ich ihr, dass du sie gestreichelt hast)","（它在睡觉 💤 等电脑打开，我告诉它你摸过它）":"(Sie schläft 💤 Sobald der Computer an ist, sag ich ihr, dass du sie gestreichelt hast)","（攒了 {0} 下摸摸，电脑打开就补给它）":"({0}× Streicheln gesammelt. Sie bekommt sie, sobald der Computer an ist)","（攒了 {0} 下摸摸，等它回来补给它）":"({0}× Streicheln gesammelt, bis sie zurück ist)","服务器在醒来…（第一次大概要一分钟）":"Server wacht auf… (beim ersten Mal etwa eine Minute)","身份钥匙对不上：请在电脑上点「手机版」重新扫码":"Schlüssel passt nicht: am Computer unter „Handy 📱“ neu scannen","断开了，等会儿再连":"Getrennt, versuche es gleich wieder","在手机上":"Am Handy","在线":"Online","离线":"Offline","{0} 上线啦 👋":"{0} ist online 👋","你（电脑）":"Du (Computer)","{0} 欢迎你的螃蟹去 TA 家玩 🏠\n（电脑上的小螃蟹会过去）":"{0} lädt deine Krabbe ein 🏠\n(Die Krabbe auf deinem Computer geht hin)","{0} 现在不太方便…":"{0} passt es gerade nicht…","✉️ {0}：{1}":"✉️ {0}: {1}","📣 {0} 在大厅 @ 了你":"📣 {0} hat dich in der Lobby erwähnt","{0} 和 {1}":"{0} & {1}","💤 {0} 在睡觉":"💤 {0} schläft","还没连上服务器…好友名单和纸条记录照样能看":"Noch nicht mit dem Server verbunden… Freunde und Zettel kannst du trotzdem ansehen","电脑关着呢。小纸条、大厅照样能用，摸摸它也会记着，电脑打开就告诉它":"Der Computer ist aus. Zettel und Lobby gehen trotzdem, und Streicheln wird gespeichert, bis der Computer an ist","🏖️ {0} 出门赶海啦":"🏖️ {0} ist am Strand","🌳 {0} 出门玩啦":"🌳 {0} ist unterwegs","一会儿就回家":"Bald wieder zu Hause","💤 {0} 在家睡觉":"💤 {0} schläft zu Hause","🏠 {0} 在家":"🏠 {0} ist zu Hause","家里来玩的：":"Zu Besuch: ","（":" (","）":")","、":", ","家里现在没人来玩":"Gerade kein Besuch da","你的螃蟹正在 {0} 家玩":"Deine Krabbe ist bei {0} zu Besuch","闺蜜":"Beste Freundinnen","兄弟":"Brüder","姐妹":"Schwestern","基友":"Kumpels","情侣":"ein Paar","{0} 和你是{1}":"{0} Ihr seid {1}","🦀{0} 螃蟹们是{1}":"🦀{0} Eure Krabben sind {1}","正在从电脑同步好友…":"Freunde werden vom Computer geholt…","好友列表要从电脑同步过来\n打开电脑上的小螃蟹就好":"Die Freundesliste kommt vom Computer\nÖffne einfach die Krabbe am Computer","在线 · {0}":"Online · {0}","不在线 · {0}":"Offline · {0}","好友们现在都不在线":"Gerade ist niemand online","💤 睡着了":"💤 Schläft","🏠 家里有：":"🏠 Zu Besuch: ","（你的螃蟹也在）":" (deine Krabbe auch)","✉️ 小纸条":"✉️ Zettel","等 TA 回应…":"Warte auf Antwort…","🚪 敲门":"🚪 Anklopfen","📱 在手机上":"📱 Am Handy","✉️ 留言（推到 TA 手机）":"✉️ Nachricht (aufs Handy)","✉️ 留言":"✉️ Nachricht","给 {0} 留言（也推到 TA 手机）":"Nachricht an {0} (auch aufs Handy)","给 {0} 留言（TA 上线就能看到）":"Nachricht an {0} (kommt an, sobald sie online sind)","没送出去，等会儿再试":"Nicht gesendet. Versuch es später nochmal","没连上服务器，等会儿再试":"Keine Verbindung zum Server. Versuch es später nochmal","推到 TA 手机上啦 ✉️":"Aufs Handy geschickt ✉️","留好啦，TA 上线就能看到 ✉️":"Hinterlassen. Kommt an, sobald sie online sind ✉️","纸条递过去啦 ✉️":"Zettel übergeben ✉️","没连上，等会儿再试":"Keine Verbindung. Versuch es später nochmal","🔔 想让手机收到提醒：":"🔔 Benachrichtigungen aufs Handy:","这台手机的系统太旧了，要 iOS 16.4 以上":"Das System ist zu alt. Nötig ist iOS 16.4 oder neuer","先点 Safari 的「分享 → 添加到主屏幕」，再从主屏幕的图标打开这里":"Tippe in Safari auf „Teilen → Zum Home-Bildschirm“ und öffne die Seite dann über das Symbol","🔔 手机提醒开着":"🔔 Handy-Benachrichtigungen sind an","有人 @ 你、敲门、递纸条，电脑关着也会推到这里":"Wenn dich jemand erwähnt, anklopft oder einen Zettel schickt, kommt es hier an, auch wenn der Computer aus ist","发条测试":"Test senden","🔕 通知被关掉了。去 iPhone「设置 → 通知 → 小钳」里打开，再回来点一下":"🔕 Mitteilungen sind aus. Schalte sie in den iPhone-Einstellungen → Mitteilungen → 小钳 ein und tippe dann nochmal","再试一次":"Nochmal versuchen","🔔 打开提醒后，有人 @ 你、敲门、递纸条，电脑关着也能推到手机":"🔔 Schalte Benachrichtigungen ein, dann kommen Erwähnungen, Anklopfen und Zettel aufs Handy, auch wenn der Computer aus ist","正在打开…":"Wird eingeschaltet…","打开提醒":"Benachrichtigungen an","没打开通知":"Benachrichtigungen nicht erlaubt","提醒打开啦 🔔":"Benachrichtigungen sind an 🔔","没打开成功：":"Hat nicht geklappt: ","发了，锁屏看看 📱":"Gesendet. Schau auf den Sperrbildschirm 📱","测试成功！以后有朋友找你，我会在这里喊你":"Klappt! Wenn Freunde dich suchen, melde ich mich hier","提醒过期了，再点一次「打开提醒」":"Benachrichtigungen abgelaufen. Tippe nochmal auf „Benachrichtigungen an“","没发出去：":"Nicht gesendet: ","电脑上的小螃蟹不在线，没法出门哦":"Die Krabbe am Computer ist offline und kann nicht raus","敲门啦，等 TA 回应 🚪":"Angeklopft. Warte auf Antwort 🚪","给 {0} 的小纸条":"Zettel an {0}","TA 刚下线了":"Gerade offline gegangen","刚刚":"gerade eben","{0} 分钟前":"vor {0} Min.","{0} 小时前":"vor {0} Std.","还没有小纸条\n在「好友」里点 ✉️ 就能给朋友递一张":"Noch keine Zettel\nTippe unter Freunde auf ✉️, um einen zu schicken","你 → {0}":"Du → {0}","{0} → 你":"{0} → Du","回一张":"Antworten","大厅里大家的消息会出现在这里\n（手机打开以后收到的才有）":"Lobby-Nachrichten erscheinen hier\n(nur die, die ankommen, während die Seite offen ist)","（你家的）":" (deine)","（{0}家的）":" (von {0})","中文":"中文"}};
+const T=(s,...a)=>{let r=I18N[LANG]?.[s]??s;a.forEach((v,i)=>{r=r.split('{'+i+'}').join(v)});return r};
+document.documentElement.lang=LANG;document.title=T(document.title);
+if(LANG!=='zh'){const w=document.createTreeWalker(document.body,NodeFilter.SHOW_TEXT);let n;while(n=w.nextNode()){const t=n.nodeValue.trim();if(t&&I18N[LANG][t]!=null)n.nodeValue=n.nodeValue.replace(t,I18N[LANG][t])}
+  document.querySelectorAll('[title],[placeholder],[aria-label]').forEach(e=>['title','placeholder','aria-label'].forEach(a=>{const v=e.getAttribute(a);if(v&&I18N[LANG][v]!=null)e.setAttribute(a,I18N[LANG][v])}))}
+{const b=$('lng');b.textContent={zh:'中文',en:'EN',de:'DE'}[LANG]+' 🌐';b.onclick=()=>{const nx={zh:'en',en:'de',de:'zh'}[LANG];try{localStorage.setItem('m-lang',nx)}catch(e){}location.reload()}}
+
+/* ---------- 配对：从电脑扫码带过来的信息 ---------- */
+/* 配对信息在网址 ? 后面（新码）或 # 后面（旧码）。
+   iOS 的主屏幕 App 和 Safari 存储是分开的，所以配对信息要一直留在网址里：
+   服务器会把它写进 manifest 的 start_url，「添加到主屏幕」后从图标打开也带着它。 */
+{const h=new URLSearchParams(location.search.slice(1)||location.hash.slice(1));const u=(h.get('u')||'').replace(/[^a-z0-9]/gi,'');
+  /* 已经存过同一个人：以存着的为准（电脑会把最新的名字、颜色、装扮同步过来）。
+     主屏幕图标的网址里还是扫码那一刻的旧名字，点通知打开时网址里只有 u，都不能拿来盖掉 */
+  const old=ls.get('me',null);
+  const k=(h.get('k')||'').replace(/[^a-z0-9]/gi,'').slice(0,64);
+  if(u.length>=8&&!(old&&old.u===u))ls.set('me',{u,k,n:clean(h.get('n'))||T('我'),p:clean(h.get('p'))||T('小钳'),c:okCol(h.get('c')),g:clean(h.get('g'),32),gn:clean(h.get('gn'))||'大厅'});
+  else if(old&&old.u===u&&k&&old.k!==k)ls.set('me',{...old,k}) /* 重新扫码：换上新钥匙 */}
+const ME=ls.get('me',null);if(ME){ME.g='';ME.gn='大厅'} // 现在只有一个大厅，所有人一起聊
+if(ME){const hs=new URLSearchParams({u:ME.u,...(ME.k?{k:ME.k}:{}),n:ME.n,p:ME.p,c:ME.c,g:ME.g||'',gn:ME.gn||''}).toString();
+  if(location.search.slice(1)!==hs){history.replaceState(null,'','/m?'+hs);location.replace('/m?'+hs)}
+  const lk=document.querySelector('link[rel=manifest]');if(lk&&!/\?h=/.test(lk.getAttribute('href')))lk.href='/manifest.webmanifest?h='+encodeURIComponent(hs)}
+
+/* ---------- 像素小螃蟹：和电脑上同一套画法（index.html 的 pixels()），装扮、呆毛都一样 ---------- */
+const BODY=["..XXXXXXXXXX..","..XXXXXXXXXX..","..XXEXXXXEXX..","XXXXEXXXXEXXXX","XXXXXXXXXXXXXX","..XXXXXXXXXX..","..XXXXXXXXXX.."];
+const LA=["..X.X....X.X..","..X.X....X.X.."],LB=["...X.X..X.X...","...X.X..X.X..."],EYE='#2a1d17';
+const PAL={W:'#ffffff',R:'#d63a3a',r:'#a92a2a',K:'#26232b',G:'#f2c14e',g:'#c99a24',P:'#f28ab2',p:'#d9668f',B:'#4f7fd9',b:'#3a5fa8',N:'#8a5a3b',n:'#6b432a',S:'#9fd6ef',Y:'#ffe58a',L:'#7cc47c',l:'#4f9a55'};
+function grid(rows,y0,x0=0){const o=[];rows.forEach((r,j)=>[...r].forEach((ch,i)=>{if(PAL[ch])o.push([i+x0,j+y0,PAL[ch]])}));return o}
+const HATS={santa:()=>grid(["..........WW..","........RRWW..",".......RRR....",".....RRRRR....","...RRRRRRRR...","..WWWWWWWWWW.."],-6),
+  top:()=>grid(["....KKKKKK....","....KKKKKK....","....KKKKKK....","....RRRRRR....","..KKKKKKKKKK.."],-5),
+  crown:()=>grid(["...G..G..G....","...GG.GG.GG...","...GGGRGBGG...","...ggggggggg.."],-4,0.5),
+  bow:()=>grid(["PP.PP","PPpPP","P...P"],-2,8),
+  beanie:()=>grid([".....WW.....","...BBBBBB...","..BBBBBBBB..","..bBbBbBbB.."].map(r=>' '+r+' '),-4),
+  frog:()=>grid(["..LL....LL..",".LWKL..LWKL.","LLLLLLLLLLLL"].map(r=>' '+r+' '),-3)};
+const GLASSES={sun:()=>grid(["...KKKKKKKK...","...KKK..KKK..."],2),round:()=>grid(["...GGG..GGG...","...G.GGGG.G...","...GGG..GGG..."],1.5),star:()=>grid(["..YYYY..YYYY..","...YY....YY..."],2)};
+const SCARF={red:()=>[...grid(["..RRRRRRRRRR.."],5),...grid(["R","r"],6,9)],stripe:()=>[...grid(["..WRWRWRWRWR.."],5),...grid(["W","R"],6,9)],green:()=>[...grid(["..LLLLLLLLLL.."],5),...grid(["L","l"],6,3)]};
+const GLOVES={white:()=>grid(["WW..........WW","WW..........WW"],3),box:()=>[...grid(["RRR","RRR","rrr"],2.5,-1),...grid(["RRR","RRR","rrr"],2.5,12)],mitten:()=>grid(["BB..........BB","bb..........bb"],3)};
+const SHOES={red:'R',boot:'N',white:'W',gold:'G'};
+const CUS='ACDEFHIJ',cxPx=u=>u.split('~')[0],cxPal=u=>{const h=u.split('~')[1]||'',m={};for(let i=0;i<8&&i*6<h.length;i++)m[CUS[i]]='#'+h.slice(i*6,i*6+6);return m},cxCol=u=>{const p=cxPal(u);return ch=>PAL[ch]||p[ch]};
+const UOK=/^(?:[.WRrKGgPpBbNnSYLl]{256}|[.WRrKGgPpBbNnSYLlACDEFHIJ]{480}(?:~(?:[0-9a-f]{6}){1,8})?)$/,cxDim=u=>cxPx(u).length===480?{w:24,x0:-5,y0:-10}:{w:16,x0:-1,y0:-6},CXK=['f','g','s','x','h','u','b'];
+const own=(o,k)=>typeof k==='string'&&Object.prototype.hasOwnProperty.call(o,k);
+function cleanLook(l,c0){const o={c:okCol(c0),h:'none',x:'none',s:'none',g:'none',f:'none'};if(!l||typeof l!=='object')return o;
+  if(typeof l.c==='string'&&/^#[0-9a-f]{6}$/i.test(l.c))o.c=l.c;if(typeof l.e==='string'&&/^#[0-9a-f]{6}$/i.test(l.e))o.e=l.e;if(typeof l.e2==='string'&&/^#[0-9a-f]{6}$/i.test(l.e2))o.e2=l.e2;if(typeof l.c2==='string'&&/^#[0-9a-f]{6}$/i.test(l.c2))o.c2=l.c2;
+  if(own(HATS,l.h))o.h=l.h;if(own(GLASSES,l.x))o.x=l.x;if(own(SCARF,l.s))o.s=l.s;if(own(GLOVES,l.g))o.g=l.g;if(own(SHOES,l.f))o.f=l.f;
+  const cx={};if(l.cx&&typeof l.cx==='object')CXK.forEach(k=>{const v=l.cx[k];if(typeof v==='string'&&UOK.test(v)&&/[^.]/.test(v))cx[k]=v});if(Object.keys(cx).length)o.cx=cx;return o}
+const mixC=(a,b,t)=>'#'+[1,3,5].map(i=>Math.round(parseInt(a.slice(i,i+2),16)*(1-t)+parseInt(b.slice(i,i+2),16)*t).toString(16).padStart(2,'0')).join('');
+const bodyC=(look,y)=>look.c2?mixC(look.c,look.c2,Math.max(0,Math.min(1,y/8))):look.c;
+function pixels(look,sleep,fr){const cb=look.cx?.b;if(cb){const D=cxDim(cb),C=cxCol(cb),b=sleep?.6:(fr%8<4?0:-.25),o=[];[...cxPx(cb)].forEach((ch,i)=>{const c=C(ch);if(c)o.push([(i%D.w)+D.x0,(i/D.w|0)+D.y0+b,c])});return o};const out=[],col=look.c,dy=sleep?1:0;
+  BODY.forEach((r,j)=>[...r].forEach((ch,i)=>{if(ch==='.')return;out.push([i,j+dy,ch==='E'&&!sleep?((i>=7&&look.e2)||look.e||EYE):bodyC(look,j)])}));
+  if(sleep)out.push([4,4.5,look.e||EYE,.4],[9,4.5,look.e2||look.e||EYE,.4]);
+  const legs=sleep||!(fr%2)?LA:LB;legs.forEach((r,j)=>[...r].forEach((ch,i)=>{if(ch==='X')out.push([i,j+7,bodyC(look,j+7)])}));
+  // 呆毛：没戴帽子、头顶也没画东西时才有，走路时尖儿晃一晃
+  if(look.h==='none'&&!(look.cx&&Object.values(look.cx).some(u=>/[^.]/.test(cxPx(u).slice(0,cxDim(u).w*-cxDim(u).y0))))){const s=fr%2?.25:0,y=v=>v+dy;
+    out.push([0,0,col,0,0,'M7 '+y(.3)+' C7 '+y(-1.4)+' '+(7.4+s)+' '+y(-2.6)+' '+(8.5+s)+' '+y(-2.5)+' S'+(9.6+s)+' '+y(-1.5)+' '+(8.9+s)+' '+y(-1.2)])}
+  const sh=SHOES[look.f];if(sh)[...legs[1]].forEach((ch,i)=>{if(ch==='X')out.push([i-.25,8.55,PAL[sh],.55,1.5])});
+  for(const [k,T] of [['x',GLASSES],['s',SCARF],['g',GLOVES],['h',HATS]]){const f=T[look[k]];if(f)f().forEach(([x,y,c])=>out.push([x,y+(k==='h'||k==='x'?dy:0),c]))}
+  if(look.cx)CXK.forEach(k=>{const u=look.cx[k];if(u){const D=cxDim(u),C=cxCol(u);[...cxPx(u)].forEach((ch,i)=>{const c=C(ch);if(c)out.push([(i%D.w)+D.x0,(i/D.w|0)+D.y0+dy,c])})}});
+  return out}
+/* 画布和电脑上的头像一样取景（-1.5,-6.5 起，17×17 格），放大 8 倍画，曲线才平滑 */
+const CS=8;
+function crab(cv,look,sleep,f=0){if(cv.width!==17*CS){cv.width=cv.height=17*CS}const g=cv.getContext('2d');g.setTransform(CS,0,0,CS,1.5*CS,6.5*CS);g.clearRect(-1.5,-6.5,17,17);
+  pixels(look,sleep,f).forEach(([x,y,c,h,w,d])=>{if(d){g.strokeStyle=c;g.lineWidth=.62;g.lineCap='round';g.stroke(new Path2D(d));return}g.fillStyle=c;g.fillRect(x,y,w||1.02,h||1.02)})}
+const myLook=()=>cleanLook(ME.look,ME.c);
+/* ---------- 小钳贴纸（表情包）：用发的人自己的样子画；消息里只传「[贴纸:开心]」，旧版本看到的就是这几个字 ---------- */
+const STK=[['开心','hop'],['哭哭','sob'],['生气','mad'],['爱你','beat'],['晚安','zz'],['疑问','tilt'],['好耶','hop'],['震惊','mad']];
+const STKRE=/^\[贴纸:([^\]]{1,4})\]$/;
+function stkOf(t){const m=STKRE.exec(String(t||'').trim());return m&&STK.some(s=>s[0]===m[1])?m[1]:null}
+function stkGlyph(rows,x0,y0,c){const o=[];rows.forEach((r,j)=>[...r].forEach((ch,i)=>{if(ch==='X')o.push([x0+i,y0+j,c])}));return o}
+function ownFace(l){if(!l?.cx)return false;if(l.cx.b)return true;return Object.entries(l.cx).some(([k,u])=>{const D=cxDim(u),p=cxPx(u);for(let i=0;i<p.length;i++)if(p[i]!=='.'){const x=(i%D.w)+D.x0,y=(i/D.w|0)+D.y0;if(x>=3&&x<=10&&y>=1&&y<=4)return true}return false})}
+function stkPix(id,base,E,look){const own=ownFace(look),eL=look?.e||E,eR=look?.e2||eL;
+  const keep=own||id==='晚安'||id==='疑问'||id==='哭哭';let o=keep?base.slice():base.filter(p=>!((p[2]===eL&&p[0]===4||p[2]===eR&&p[0]===9)&&p[1]>=2&&p[1]<=4));
+  const add=a=>{a=a.filter(p=>!own||!(p[0]>=0&&p[0]<=13&&p[1]>=0&&p[1]<=7));o=o.concat(a.map(p=>p[2]===E?[p[0],p[1],p[1]<4.5&&p[0]>6.5?eR:eL,...p.slice(3)]:p))};
+  const PK='#f28ab2',BL='#7fc8f0',RD='#d63a3a',YL='#f2c14e';
+  if(id==='开心'||id==='好耶')add([[3,3,E],[4,2,E],[5,3,E],[8,3,E],[9,2,E],[10,3,E],[3,4,PK],[10,4,PK],[6,5,E],[7,5,E]]);
+  if(id==='好耶')add([...stkGlyph(['.X.','XXX','.X.'],-1,-3,YL),...stkGlyph(['.X.','XXX','.X.'],12,-5,YL),[0,0.5,YL,.6,.6],[13.5,-1,YL,.6,.6]]);
+  if(own&&id==='哭哭')add(stkGlyph(['.X.','XXX','XXX','.X.'],12,-3,BL));
+  if(own&&id==='开心')add([...stkGlyph(['.X.','XXX','.X.'],12,-4,YL)]);
+  if(id==='哭哭')add([[4,4,BL],[4,5,BL],[4,6,BL],[9,4,BL],[9,5,BL],[9,6,BL],[6,5,E],[7,5,E],[5,6,E],[8,6,E]]);
+  if(id==='生气')add([[3,2,E],[4,3,E],[5,3,E],[10,2,E],[9,3,E],[8,3,E],[6,5,E],[7,5,E],...stkGlyph(['XX.XX','X...X','.....','X...X','XX.XX'],10.5,-6,RD)]);
+  if(id==='爱你')add([[3,2,PK],[5,2,PK],[4,3,PK],[8,2,PK],[10,2,PK],[9,3,PK],[6,5,E],[7,5,E],...stkGlyph(['.X.X.','XXXXX','XXXXX','.XXX.','..X..'],10.5,-6,PK)]);
+  if(id==='晚安')add([...stkGlyph(['XXX','..X','.X.','X..','XXX'],12,-6,'#7f8cc8'),...stkGlyph(['XX','.X','X.','XX'],9.5,-3,'#a9b2e0')]);
+  if(id==='疑问')add([[7,5,E],...stkGlyph(['.XX.','X..X','..X.','.X..','....','.X..'],11.5,-6.5,'#4f7fd9')]);
+  if(id==='震惊')add([[4,1,E],[4,2,E],[4,3,E],[9,1,E],[9,2,E],[9,3,E],[6,4,E],[7,4,E],[6,5,E],[7,5,E],...stkGlyph(['X','X','X','.','X'],12.5,-6,RD),...stkGlyph(['X','X','.','X'],14,-5,RD)]);
+  if(!own&&look){const g=GLASSES[look.x];if(g)o=o.concat(g().map(([x,y,c])=>[x,y+(id==='晚安'?1:0),c]));const u=look.cx?.x;if(u){const D=cxDim(u),C=cxCol(u);[...cxPx(u)].forEach((ch,i)=>{const c=C(ch);if(c)o.push([(i%D.w)+D.x0,(i/D.w|0)+D.y0+(id==='晚安'?1:0),c])})}}
+  return o}
+function stkCv(id,look){const cv=el('canvas','stk');cv.width=cv.height=17*CS;const a=(STK.find(x=>x[0]===id)||[])[1]||'';if(a)cv.classList.add(a);const g=cv.getContext('2d');g.setTransform(CS,0,0,CS,1.5*CS,6.5*CS);
+  stkPix(id,pixels(look,id==='晚安',0),EYE,look).forEach(([x,y,c,h,w,d])=>{if(d){g.strokeStyle=c;g.lineWidth=.62;g.lineCap='round';g.stroke(new Path2D(d));return}g.fillStyle=c;g.fillRect(x,y,w||1.02,h||1.02)});cv.setAttribute('role','img');cv.setAttribute('aria-label',T('贴纸：')+T(id));return cv}
+/* 表情包贴纸：消息里带着作者画的整张图（24×20） */
+const EPU=/^[.WRrKGgPpBbNnSYLlACDEFHIJ]{480}(?:~(?:[0-9a-f]{6}){1,8})?$/;
+const mE=e=>e&&typeof e==='object'&&typeof e.u==='string'&&EPU.test(e.u)&&/[^.]/.test(cxPx(e.u))?{u:e.u,l:String(e.l||'').replace(/[\u0000-\u001f]/g,'').slice(0,4)||'贴纸'}:undefined;
+function pkCv(e){const C=cxCol(e.u),P=[...cxPx(e.u)];let x0=99,y0=99,x1=-1,y1=-1;P.forEach((ch,i)=>{if(C(ch)){const x=i%24,y=i/24|0;x0=Math.min(x0,x);x1=Math.max(x1,x);y0=Math.min(y0,y);y1=Math.max(y1,y)}});const s=Math.max(x1-x0+1,y1-y0+1,12)+1,ox=(x0+x1+1)/2-s/2,oy=(y0+y1+1)/2-s/2;
+  const cv=el('canvas','stk pk');cv.width=cv.height=17*CS;const g=cv.getContext('2d'),k=17*CS/s;g.setTransform(k,0,0,k,-ox*k,-oy*k);P.forEach((ch,i)=>{const c=C(ch);if(c){g.fillStyle=c;g.fillRect(i%24,i/24|0,1.02,1.02)}});cv.setAttribute('role','img');cv.setAttribute('aria-label',T('表情：')+e.l);return cv}
+
+if(!ME){$('pair').hidden=false;$('app').remove();crab($('pc'),cleanLook(null),false);return}
+$('app').hidden=false;
+
+/* ---------- 基本界面 ---------- */
+let toastT;function toast(t,ms=2600){const e=$('toast');e.textContent=t;e.classList.add('on');clearTimeout(toastT);toastT=setTimeout(()=>e.classList.remove('on'),ms)}
+function heartAt(x,y){const h=el('div','heart','❤️');h.style.left=x+'px';h.style.top=y+'px';document.body.appendChild(h);setTimeout(()=>h.remove(),1000)}
+
+let tab='fr';const badge={};
+function setTab(t){tab=t;document.querySelectorAll('nav button').forEach(b=>{b.classList.toggle('on',b.dataset.t===t);if(b.dataset.t===t){badge[t]=0;b.querySelector('i')?.remove()}});
+  document.querySelectorAll('section').forEach(s=>s.classList.toggle('on',s.id==='s-'+t));$('gcBar').hidden=t!=='gc';if(t==='gc')scrollLog();render()}
+function mark(t){if(tab===t&&!document.hidden)return;badge[t]=1;const b=document.querySelector('nav button[data-t="'+t+'"]');if(b&&!b.querySelector('i'))b.appendChild(el('i'))}
+document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>setTab(b.dataset.t));
+
+/* 摸摸 */
+const PET=['嘿嘿～','痒！','你在外面也想我啦？','我在家乖乖的','咔嚓咔嚓 🦀','再摸一下嘛','今天过得怎么样？','手机里也是我！','要早点回来哦','（开心地横着走）'].map(x=>T(x));
+const PET_LIVE=[T('电脑上的{0}蹭了蹭屏幕 ❤️',ME.p),T('它在电脑那边跳了一下！'),T('嘿嘿，电脑上的我感觉到了'),T('隔着手机也摸得到～')];
+let pf=0;const meCv=$('me');
+const deskAway=()=>{const d=deskPeer();return !okConn||!d||!!d.presence?.out};
+function drawMe(){const d=deskPeer();crab(meCv,myLook(),!d||!!d.presence?.zz,pf)}
+setInterval(()=>{pf++;drawMe()},500);
+/* 手机上摸它：电脑在线就让电脑上那只马上有反应；不在线（或出门了）就先攒着，等电脑上线一起补上 */
+const petQ=()=>{const q=ls.get('mpet',null);return q&&typeof q.n==='number'&&q.n>0?q:{n:0,at:0}};
+let lastLive=0;
+meCv.onclick=e=>{meCv.classList.add('hop');setTimeout(()=>meCv.classList.remove('hop'),160);heartAt(e.clientX,e.clientY-10);
+  const d=deskPeer();
+  if(!deskAway()&&emit('poke',{to:d.peer,fr:'mpet',n:1})){
+    const now=Date.now();toast(d.presence?.zz?T('（它在电脑那边被你摸醒了，揉了揉眼睛）'):now-lastLive>8000||Math.random()<.4?PET_LIVE[Math.random()*PET_LIVE.length|0]:PET[Math.random()*PET.length|0],1600);lastLive=now;return}
+  const q=petQ();q.n=Math.min(99,q.n+1);if(!q.at)q.at=Date.now();ls.set('mpet',q);
+  toast(d?.presence?.out?T('（它出门玩啦，回来我告诉它你摸过它）'):q.n===1?T('（它在睡觉 💤 等电脑打开，我告诉它你摸过它）'):T('（攒了 {0} 下摸摸，电脑打开就补给它）',q.n),1800);renderHome()};
+function flushPets(){const q=petQ();if(!q.n||deskAway())return;const d=deskPeer();
+  if(emit('poke',{to:d.peer,fr:'mpet',n:q.n,away:1,at:q.at})){ls.set('mpet',null);renderHome()}}
+let flushT;const flushSoon=(ms=2500)=>{clearTimeout(flushT);flushT=setTimeout(flushPets,ms)};
+
+/* ---------- 联机 ---------- */
+const peers=new Map();let ws=null,myPeer='',okConn=false,backoff=2000,wakeT,retryT=null;
+const WSURL=location.origin.replace(/^http/,'ws')+'/?room=clawd&mob=1&uid='+encodeURIComponent(ME.u)+(ME.k?'&k='+encodeURIComponent(ME.k):'');
+let badKey=false;
+function setConn(t,on){$('conn').textContent=t;$('dot').classList.toggle('on',!!on)}
+function connect(){if(ws&&ws.readyState<=1)return;clearTimeout(retryT);retryT=null;setConn(okConn?T('重新连接中…'):T('连接中…'));clearTimeout(wakeT);wakeT=setTimeout(()=>{if(!okConn)setConn(T('服务器在醒来…（第一次大概要一分钟）'))},5000);
+  let sock;try{sock=new WebSocket(WSURL);ws=sock}catch(e){retry();return}
+  sock.onopen=()=>{if(ws!==sock)return;backoff=2000};
+  sock.onmessage=e=>{if(ws!==sock)return;let m;try{m=JSON.parse(e.data)}catch(x){return}onMsg(m)};
+  sock.onclose=e=>{if(ws!==sock)return;ws=null;okConn=false;peers.clear();if(e.code===4001){badKey=true;setConn(T('身份钥匙对不上：请在电脑上点「手机版」重新扫码'));render();return}setConn(T('断开了，等会儿再连'));render();retry()}}
+function retry(){if(retryT||badKey)return;retryT=setTimeout(()=>{retryT=null;if(!document.hidden||!okConn)connect()},backoff);backoff=Math.min(30000,backoff*1.6)}
+function send(o){if(ws?.readyState===1){ws.send(JSON.stringify(o));return true}return false}
+const pending={};let reqN=0;
+function req(o,ms=10000){return new Promise((res,rej)=>{const id=++reqN;o.id=id;if(!send(o))return rej(new Error('offline'));pending[id]=res;setTimeout(()=>{if(pending[id]){delete pending[id];rej(new Error('timeout'))}},ms)})}
+const emit=(topic,data)=>send({t:'emit',topic,data});
+function presence(){send({t:'presence',data:{mob:1,vis:false,nick:ME.n,pn:ME.p,col:ME.c,gc:false,st:T('在手机上')}})}
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&(!ws||ws.readyState>1)){clearTimeout(retryT);retryT=null;connect()}});
+
+function onMsg(m){
+  if(m.t==='res'){const f=pending[m.id];if(f){delete pending[m.id];f(m)}return}
+  if(m.t==='welcome'){okConn=true;myPeer=m.peer;peers.clear();(m.peers||[]).forEach(p=>peers.set(p.peer,p));syncPeers(m.peers);setConn(T('在线'),1);presence();askSync();render();pushRefresh();flushSoon(1500)}
+  else if(m.t==='peers'){(m.joined||[]).forEach(p=>peers.set(p.peer,p));(m.updated||[]).forEach(p=>peers.set(p.peer,p));(m.left||[]).forEach(id=>peers.delete(id));syncPeers([...(m.joined||[]),...(m.updated||[])]);
+    if((m.joined||[]).some(p=>p.by===ME.u&&!p.presence?.mob))setTimeout(()=>{askSync();giveTok()},1500);
+    if([...(m.joined||[]),...(m.updated||[])].some(p=>p.by===ME.u&&!p.presence?.mob))flushSoon(3000);
+    (m.joined||[]).forEach(p=>{if(p.by!==ME.u&&!p.presence?.mob&&isFriend(p.by)&&Date.now()-(onl[p.by]||0)>3600000){onl[p.by]=Date.now();setTimeout(()=>{const q=peers.get(p.peer);if(q)toast(T('{0} 上线啦 👋',nm(q)))},1500)}});
+    render()}
+  else if(m.t==='msg')onTopic(m)}
+const onl={};
+/* 同步：电脑上改了名字、颜色、装扮，手机跟着变；好友在线时顺手记下 TA 最新的样子，下线后也照这个画 */
+function syncMe(n,p,look){const o=JSON.stringify([ME.n,ME.p,ME.c,ME.look||null]);n=clean(n);p=clean(p);if(n)ME.n=n;if(p)ME.p=p;if(look&&typeof look==='object'){ME.look=cleanLook(look,ME.c);ME.c=ME.look.c}
+  if(JSON.stringify([ME.n,ME.p,ME.c,ME.look||null])!==o){ls.set('me',ME);presence();return true}return false}
+function syncPeers(list){let ch=false;const fl=FL();
+  (list||[]).forEach(p=>{if(!p||p.presence?.mob)return;const pr=p.presence||{};
+    if(p.by===ME.u){if(pr.look||pr.pn||pr.nick)ch=syncMe(pr.nick,pr.pn,pr.look)||ch;return}
+    const f=fl.find(x=>x[0]===p.by);if(!f)return;const o=JSON.stringify(f);
+    if(clean(pr.nick))f[1]=clean(pr.nick);if(clean(pr.pn))f[2]=clean(pr.pn);if(pr.look&&typeof pr.look==='object')f[4]=cleanLook(pr.look,pr.col);
+    if(JSON.stringify(f)!==o)ch=true});
+  if(ch)ls.set('fl',fl);return ch}
+
+/* 谁是谁 */
+const mine=id=>{const p=peers.get(id);return !!p&&p.by===ME.u};
+function deskPeer(){let best=null;for(const p of peers.values())if(p.by===ME.u&&!p.presence?.mob)best=p;return best}
+function nm(p){return clean(p?.presence?.nick)||FL().find(f=>f[0]===p?.by)?.[1]||T('朋友')}
+function pn(p){return clean(p?.presence?.pn)||FL().find(f=>f[0]===p?.by)?.[2]||T('小钳')}
+const FL=()=>{const l=ls.get('fl',[]);return Array.isArray(l)?l.filter(x=>Array.isArray(x)&&typeof x[0]==='string'):[]};
+const isFriend=by=>FL().some(f=>f[0]===by);
+function friendPeer(by){let best=null;for(const p of peers.values())if(p.by===by&&!p.presence?.mob)best=p;return best}
+function friendMob(by){for(const p of peers.values())if(p.by===by&&p.presence?.mob)return p;return null}
+function askSync(){const d=deskPeer();if(d)emit('poke',{to:d.peer,fr:'fsync'})}
+
+/* ---------- 消息 ---------- */
+let glog=ls.get('glog',[]);if(!Array.isArray(glog))glog=[];let notes=ls.get('notes',[]);if(!Array.isArray(notes))notes=[];
+const knocked={};
+function onTopic(m){const d=m.data||{};const from=peers.get(m.peer)||{peer:m.peer,by:m.by,presence:{}};
+  if(m.topic==='poke'){if(!mine(d.to))return;
+    if(d.fr==='flist'&&m.by===ME.u&&Array.isArray(d.l)){ls.set('fl',d.l.filter(x=>Array.isArray(x)&&typeof x[0]==='string').slice(0,200).map(x=>[x[0].slice(0,40),clean(x[1]),clean(x[2]),typeof x[3]==='string'&&x[3].length<1200?x[3]:'',x[4]&&typeof x[4]==='object'?cleanLook(x[4]):null,RELS[x[5]]?x[5]:'',RELS[x[6]]?x[6]:'']));if(d.g!=null){ME.g=clean(d.g,32);ME.gn=clean(d.gn)||'大厅';ls.set('me',ME)}if(d.me&&typeof d.me==='object')syncMe(d.me.n,d.me.p,d.me.look);render();return}
+    if(d.to!==myPeer)return;
+    if(d.fr==='come'&&knocked[m.by]){delete knocked[m.by];toast(T('{0} 欢迎你的螃蟹去 TA 家玩 🏠\n（电脑上的小螃蟹会过去）',nm(from)),3500)}
+    else if(d.fr==='nope'&&knocked[m.by]){delete knocked[m.by];toast(T('{0} 现在不太方便…',nm(from)))}
+    return}
+  if(m.topic==='note'){if(!mine(d.to)||typeof d.t!=='string'||m.by===ME.u)return;notes.unshift({by:m.by,n:nm(from),t:d.t.slice(0,200),at:Date.now(),e:mE(d.e)});notes=notes.slice(0,100);ls.set('notes',notes);mark('nt');toast(T('✉️ {0}：{1}',nm(from),d.t.slice(0,60)),3500);render();return}
+  if(m.topic==='gchat'){if(typeof d.t!=='string')return;
+    if(m.peer===myPeer)return; // 自己发的已经先放进去了
+    const at=Array.isArray(d.at)?d.at.filter(x=>typeof x==='string'):[];const atMe=at.some(mine);
+    glog.push({k:d.k==='a'?'a':d.k==='s'?'s':'u',n:m.by===ME.u?T('你（电脑）'):nm(from),pn:clean(d.pn)||pn(from),t:d.t.slice(0,1200),me:m.by===ME.u,atMe,at:Date.now(),look:stkOf(d.t)?cleanLook(d.look||from?.presence?.look):undefined,e:d.k!=='a'&&d.k!=='s'?mE(d.e):undefined});
+    glog=glog.slice(-150);ls.set('glog',glog);mark('gc');if(atMe)toast(T('📣 {0} 在大厅 @ 了你',nm(from)),3000);if(tab==='gc')renderLog()}}
+
+/* ---------- 画面 ---------- */
+function render(){$('myName').textContent=T('{0} 和 {1}',ME.n,ME.p);renderHome();renderFr();renderChips();renderNotes();if(tab==='gc')renderLog();drawMe()}
+function hereOf(p){const h=p?.presence?.here;return Array.isArray(h)?h.filter(x=>Array.isArray(x)&&typeof x[0]==='string').slice(0,6):[]}
+function renderHome(){const c=$('homeCard');c.innerHTML='';const d=deskPeer();const q=petQ();
+  const saved=q.n?el('span',null,T('（攒了 {0} 下摸摸，等它回来补给它）',q.n)):null;
+  if(!okConn){c.append(el('b',null,T('💤 {0} 在睡觉',ME.p)),el('br'),T('还没连上服务器…好友名单和纸条记录照样能看'));if(saved)c.append(el('br'),saved);return}
+  if(!d){c.append(el('b',null,T('💤 {0} 在睡觉',ME.p)),el('br'),T('电脑关着呢。小纸条、大厅照样能用，摸摸它也会记着，电脑打开就告诉它'));if(saved)c.append(el('br'),saved);return}
+  if(d.presence?.out){c.append(el('b',null,(d.presence.out==='comb'?T('🏖️ {0} 出门赶海啦',ME.p):T('🌳 {0} 出门玩啦',ME.p))),el('br'),T('一会儿就回家'));if(saved)c.append(el('br'),saved);return}
+  const st=clean(d.presence?.st,24).replace(/^🏠\s*/,'');const b=el('b',null,d.presence?.zz?T('💤 {0} 在家睡觉',ME.p):st?'🏠 '+ME.p+' · '+st:T('🏠 {0} 在家',ME.p));c.append(b,el('br'));
+  const h=hereOf(d);c.append(h.length?T('家里来玩的：')+h.map(x=>clean(x[0])+T('（')+clean(x[1])+T('）')).join(T('、')):T('家里现在没人来玩'));
+  const away=[];for(const p of peers.values()){if(p.by===ME.u||p.presence?.mob)continue;if(hereOf(p).some(x=>x[2]===ME.u))away.push(nm(p))}
+  if(away.length){c.append(el('br'),T('你的螃蟹正在 {0} 家玩',away.join(T('、'))))}}
+const RELS={gm:['闺蜜','👭'],xd:['兄弟','🍻'],jm:['姐妹','🌸'],jy:['基友','😎'],ql:['情侣','💞']};
+function relLine(f){const r=f&&RELS[f[5]],c=f&&RELS[f[6]];return [r&&T('{0} 和你是{1}',r[1],T(r[0])),c&&T('🦀{0} 螃蟹们是{1}',c[1],T(c[0]))].filter(Boolean).join(' · ')}
+function renderFr(){const box=$('frList');box.innerHTML='';const fl=FL();
+  if(!fl.length){box.appendChild(el('div','empty',deskPeer()?T('正在从电脑同步好友…'):T('好友列表要从电脑同步过来\n打开电脑上的小螃蟹就好')));return}
+  const on=[],off=[];fl.forEach(f=>{const p=friendPeer(f[0]);(p?on:off).push({f,p,mob:!p&&friendMob(f[0])})});
+  box.appendChild(el('h4',null,T('在线 · {0}',on.length)));
+  if(!on.length)box.appendChild(el('div','empty',T('好友们现在都不在线')));
+  on.forEach(({f,p})=>{const card=el('div','card fr');const cv=el('canvas');crab(cv,cleanLook(p.presence?.look,p.presence?.col),!!p.presence?.zz);
+    const t=el('div','t');t.appendChild(el('div','n',T('{0} 和 {1}',nm(p),pn(p))));{const rl=relLine(fl.find(x=>x[0]===f[0]));if(rl)t.appendChild(el('div','sub rel',rl))}
+    let sub=p.presence?.zz?T('💤 睡着了'):(clean(p.presence?.st,24)||T('在线'));if(typeof p.presence?.dy==='string'&&p.presence.dy)sub+=' · “'+p.presence.dy.slice(0,40)+'”';
+    const h=hereOf(p);if(h.length)sub+='\n'+T('🏠 家里有：')+h.map(x=>clean(x[0])+T('（')+clean(x[1])+T('）')).join(T('、'))+(h.some(x=>x[2]===ME.u)?T('（你的螃蟹也在）'):'');
+    t.appendChild(el('div','sub',sub));const a=el('div','acts');
+    const nb=el('button',null,T('✉️ 小纸条'));nb.onclick=()=>noteTo(p);a.appendChild(nb);
+    if(!h.some(x=>x[2]===ME.u)){const kb=el('button',null,knocked[p.by]?T('等 TA 回应…'):T('🚪 敲门'));kb.disabled=!!knocked[p.by];kb.onclick=()=>knock(p);a.appendChild(kb)}
+    t.appendChild(a);card.append(cv,t);box.appendChild(card)});
+  if(off.length){box.appendChild(el('h4',null,T('不在线 · {0}',off.length)));off.forEach(({f,mob})=>{const card=el('div','card fr off');const cv=el('canvas');crab(cv,cleanLook(f[4],'#b9a89d'),true);const t=el('div','t');t.append(el('div','n',T('{0} 和 {1}',f[1]||T('朋友'),f[2]||T('小钳'))),el('div','sub',mob?T('📱 在手机上'):T('离线')));if(relLine(f))t.appendChild(el('div','sub rel',relLine(f)));
+    card.style.opacity='.8';const a=el('div','acts'),nb=el('button',null,f[3]?T('✉️ 留言（推到 TA 手机）'):T('✉️ 留言'));nb.onclick=()=>noteOff(f);a.appendChild(nb);t.appendChild(a);card.append(cv,t);box.appendChild(card)})}}
+const mkMid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
+/* 给不在线的好友留言：放进服务器信箱（TA 电脑上线会收到，在「💌 好友」里），TA 开了手机提醒的话再推到 TA 手机 */
+function noteOff(f){$('dT').textContent=T(f[3]?'给 {0} 留言（也推到 TA 手机）':'给 {0} 留言（TA 上线就能看到）',f[1]||T('朋友'));$('dI').value='';$('dlg').classList.add('on');setTimeout(()=>$('dI').focus(),50);
+  dlgFn=()=>{const t=$('dI').value.trim().slice(0,200);if(t)sendOff(f,t)}}
+async function sendOff(f,t){
+    const p=friendPeer(f[0]);if(p){sendNote(p,t);return} // 刚好上线了，直接递
+    const mid=mkMid();let ok=false,pushed=false;
+    try{const r=await req({t:'mailPut',to:f[0],text:t,mid},8000);ok=!!r.ok}catch(e){}
+    if(f[3])try{const r=await req({t:'pushTo',to:f[0],tok:f[3],title:'💌 '+ME.n,body:t,tag:'dm-'+ME.u.slice(0,8)},10000);pushed=!!r.ok}catch(e){}
+    if(!ok&&!pushed){toast(okConn?T('没送出去，等会儿再试'):T('没连上服务器，等会儿再试'));return}
+    notes.unshift({to:1,n:f[1]||T('朋友'),t,at:Date.now()});notes=notes.slice(0,100);ls.set('notes',notes);
+    toast(pushed?T('推到 TA 手机上啦 ✉️'):T('留好啦，TA 上线就能看到 ✉️'));renderNotes()}
+function sendNote(p,t){if(emit('note',{to:p.peer,t,mid:mkMid()})){notes.unshift({to:1,n:nm(p),t,at:Date.now()});notes=notes.slice(0,100);ls.set('notes',notes);toast(T('纸条递过去啦 ✉️'));renderNotes()}else toast(T('没连上，等会儿再试'))}
+
+/* ---------- 手机提醒（Web Push）：只有「添加到主屏幕」后从图标打开才能用 ---------- */
+const standalone=navigator.standalone===true||matchMedia('(display-mode: standalone)').matches;
+const canPush='serviceWorker' in navigator&&'PushManager' in window&&'Notification' in window;
+const u8=b=>{const s=atob(b.replace(/-/g,'+').replace(/_/g,'/'));return Uint8Array.from(s,c=>c.charCodeAt(0))};
+const b64=buf=>btoa(String.fromCharCode(...new Uint8Array(buf))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
+let pushBusy=false;
+function renderPush(){const c=$('pushCard');c.innerHTML='';c.hidden=false;
+  if(!canPush){c.append(T('🔔 想让手机收到提醒：'),el('br'),standalone?T('这台手机的系统太旧了，要 iOS 16.4 以上'):T('先点 Safari 的「分享 → 添加到主屏幕」，再从主屏幕的图标打开这里'));return}
+  const tok=ls.get('ptok','');
+  if(Notification.permission==='granted'&&tok){c.append(el('b',null,T('🔔 手机提醒开着')),el('br'),T('有人 @ 你、敲门、递纸条，电脑关着也会推到这里'));const a=el('div','acts'),t=el('button',null,T('发条测试'));t.onclick=testPush;a.appendChild(t);c.appendChild(a);return}
+  if(Notification.permission==='denied'){c.append(T('🔕 通知被关掉了。去 iPhone「设置 → 通知 → 小钳」里打开，再回来点一下'));const a=el('div','acts'),b=el('button',null,T('再试一次'));b.onclick=()=>enablePush(true);a.appendChild(b);c.appendChild(a);return}
+  c.append(T('🔔 打开提醒后，有人 @ 你、敲门、递纸条，电脑关着也能推到手机'));const a=el('div','acts'),b=el('button','btn pri',pushBusy?T('正在打开…'):T('打开提醒'));b.disabled=pushBusy;b.onclick=()=>enablePush(true);a.appendChild(b);c.appendChild(a)}
+async function enablePush(ask){if(!canPush||pushBusy)return;pushBusy=true;renderPush();
+  try{
+    if(Notification.permission!=='granted'){if(!ask)return;const p=await Notification.requestPermission();if(p!=='granted'){toast(T('没打开通知'));return}}
+    const reg=await navigator.serviceWorker.register('/sw.js');await navigator.serviceWorker.ready;
+    const key=(await (await fetch('/push/key',{cache:'no-store'})).text()).trim();
+    let sub=await reg.pushManager.getSubscription();
+    if(sub&&sub.options?.applicationServerKey&&b64(sub.options.applicationServerKey)!==key){await sub.unsubscribe().catch(()=>{});sub=null}
+    if(!sub)sub=await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:u8(key)});
+    const r=await req({t:'pushReg',sub:sub.toJSON()});if(!r.ok)throw new Error(r.err||'reg');
+    ls.set('ptok',r.tok);giveTok();if(ask)toast(T('提醒打开啦 🔔'))
+  }catch(e){if(ask)toast(T('没打开成功：')+String(e?.message||e).slice(0,60))}
+  finally{pushBusy=false;renderPush()}}
+function pushRefresh(){if(canPush&&Notification.permission==='granted')enablePush(false);else renderPush()}
+function giveTok(){const t=ls.get('ptok','');const d=deskPeer();if(t&&d)emit('poke',{to:d.peer,fr:'ptok',tok:t})}
+async function testPush(){const t=ls.get('ptok','');if(!t)return;toast(T('发了，锁屏看看 📱'));try{const r=await req({t:'pushTo',to:ME.u,tok:t,title:T('小钳')+' 🦀',body:T('测试成功！以后有朋友找你，我会在这里喊你'),tag:'test'});if(!r.ok)toast(r.err==='gone'?T('提醒过期了，再点一次「打开提醒」'):T('没发出去：')+r.err)}catch(e){toast(T('没连上，等会儿再试'))}}
+function knock(p){if(!deskPeer()){toast(T('电脑上的小螃蟹不在线，没法出门哦'));return}if(emit('poke',{to:p.peer,fr:'knock'})){knocked[p.by]=1;toast(T('敲门啦，等 TA 回应 🚪'));setTimeout(()=>{if(knocked[p.by]){delete knocked[p.by];renderFr()}},65000);renderFr()}else toast(T('没连上，等会儿再试'))}
+
+/* 小纸条 */
+let dlgFn=null;
+function noteTo(p){$('dT').textContent=T('给 {0} 的小纸条',nm(p));$('dI').value='';$('dlg').classList.add('on');setTimeout(()=>$('dI').focus(),50);
+  dlgFn=()=>{const t=$('dI').value.trim().slice(0,200);if(!t)return;const q=friendPeer(p.by);if(q){sendNote(q,t);return}const f=FL().find(x=>x[0]===p.by);if(f)sendOff(f,t);else toast(T('TA 刚下线了'))}}
+$('dNo').onclick=()=>$('dlg').classList.remove('on');
+$('dOk').onclick=()=>{dlgFn?.();$('dlg').classList.remove('on')};
+$('dlg').onclick=e=>{if(e.target.id==='dlg')$('dlg').classList.remove('on')};
+const ago=t=>{const s=(Date.now()-t)/1000;return s<60?T('刚刚'):s<3600?T('{0} 分钟前',Math.floor(s/60)):s<86400?T('{0} 小时前',Math.floor(s/3600)):new Date(t).toLocaleDateString()};
+function renderNotes(){const box=$('notes');box.innerHTML='';if(!notes.length){box.appendChild(el('div','empty',T('还没有小纸条\n在「好友」里点 ✉️ 就能给朋友递一张')));return}
+  notes.forEach(n=>{const c=el('div','card note');const sk=stkOf(n.t),fl=!n.to&&n.by&&FL().find(x=>x[0]===n.by);c.append(el('div','h',(n.to?T('你 → {0}',n.n):T('{0} → 你',n.n))+' · '+ago(n.at)),n.e?pkCv(n.e):sk?stkCv(sk,n.to?myLook():cleanLook(fl&&fl[4])):el('div','x',n.t));
+    if(!n.to&&n.by){const p=friendPeer(n.by),f=FL().find(x=>x[0]===n.by);if(p||f){const a=el('div','acts'),b=el('button',null,T('回一张'));b.onclick=()=>p&&friendPeer(n.by)?noteTo(p):f?noteOff(f):toast(T('TA 刚下线了'));a.appendChild(b);c.appendChild(a)}}box.appendChild(c)})}
+
+/* 大厅（所有人一起聊） */
+let atSel=new Set();
+function gMembers(){const out=[];const seen=new Set();for(const p of peers.values()){if(!p.by||p.by===ME.u||seen.has(p.by))continue;seen.add(p.by);out.push(p)}return out}
+function renderChips(){const box=$('chips');box.innerHTML='';const ms=gMembers();
+  const lab=el('span',null,'💬 '+T(ME.gn||'大厅')+(ms.length?' · ':''));lab.style.cssText='font-size:12px;color:var(--mute);white-space:nowrap;align-self:center';box.appendChild(lab);
+  ms.forEach(p=>{const b=el('button',atSel.has(p.peer)?'on':'','@'+nm(p));b.onclick=()=>{atSel.has(p.peer)?atSel.delete(p.peer):atSel.add(p.peer);renderChips()};box.appendChild(b)})}
+function scrollLog(){const m=document.querySelector('main');requestAnimationFrame(()=>m.scrollTop=m.scrollHeight)}
+function renderLog(){const box=$('log');const m=document.querySelector('main');const stick=m.scrollHeight-m.scrollTop-m.clientHeight<80;box.innerHTML='';
+  if(!glog.length)box.appendChild(el('div','empty',T('大厅里大家的消息会出现在这里\n（手机打开以后收到的才有）')));
+  glog.forEach(x=>{if(x.k==='s'){box.appendChild(el('div','sys',x.t));return}const d=el('div','m'+(x.me?' mine':'')+(x.k==='a'?' ai':'')+(x.atMe?' atme':''));
+    const sk=stkOf(x.t);d.append(el('div','nm',x.k==='a'?x.pn+(x.me?T('（你家的）'):T('（{0}家的）',T(x.n))):T(x.n)),x.e?pkCv(x.e):sk?stkCv(sk,x.me&&!x.look?myLook():cleanLook(x.look)):el('div','b',x.t));box.appendChild(d)});if(stick)scrollLog()}
+function sendG(over){const t=over||$('inp').value.trim();if(!t)return;const at=[...atSel].filter(id=>peers.has(id));const txt=(at.length?at.map(id=>'@'+nm(peers.get(id))+' ').join(''):'')+t;
+  if(!emit('gchat',{t:txt.slice(0,1200),k:'u',g:ME.g||'',pn:ME.p,look:myLook(),at:at.slice(0,20),ai:[]})){toast(T('没连上，等会儿再试'));return}
+  glog.push({k:'u',n:'你',pn:ME.p,t:txt.slice(0,1200),me:true,at:Date.now(),look:stkOf(txt)?myLook():undefined});glog=glog.slice(-150);ls.set('glog',glog);if(!over)$('inp').value='';atSel.clear();renderChips();renderLog();scrollLog()}
+function openStk(){const box=$('stkp');if(!box.hidden){box.hidden=true;return}box.innerHTML='';STK.forEach(([id])=>{const b=el('button');b.append(stkCv(id,myLook()),el('span',null,T(id)));b.onclick=()=>{box.hidden=true;sendG('[贴纸:'+id+']')};box.appendChild(b)});box.hidden=false}
+$('stb').onclick=openStk;
+$('send').onclick=()=>sendG();
+$('inp').onkeydown=e=>{if(e.isComposing||e.keyCode===229)return;if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();sendG()}};
+
+setInterval(()=>{if(tab==='nt')renderNotes()},60000);
+render();connect();
+if('serviceWorker' in navigator)navigator.serviceWorker.register('/sw.js').catch(()=>{});
+})();
+</script>
+</body>
+</html>

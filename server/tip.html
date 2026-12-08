@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>小钳 · 打赏作者</title>
+<link rel="icon" href="/icon.png">
+<meta name="theme-color" content="#d97757">
+<style>
+:root{color-scheme:light dark;--c:#cf6a45;--c2:#e48a5f;--bg:light-dark(#f8f4ee,#15131a);--paper:light-dark(#fff,#1f1c25);--ink:light-dark(#221a15,#f1ebe3);--mute:light-dark(#7a6c62,#a79d94);--line:light-dark(#ebe2d7,#2e2a35);--soft:light-dark(#f2ebe1,#27232e)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.7 system-ui,-apple-system,"Segoe UI","PingFang SC","Microsoft YaHei UI",sans-serif;-webkit-font-smoothing:antialiased}
+a{color:var(--c)}
+.top{border-bottom:1px solid var(--line)}
+.top .in{max-width:640px;margin:0 auto;padding:12px 24px;display:flex;align-items:center;justify-content:space-between}
+.brand{display:flex;align-items:center;gap:10px;white-space:nowrap;font-weight:700;color:var(--ink);text-decoration:none}
+.brand img{width:26px;height:26px;border-radius:7px}
+.langs{display:flex;gap:2px;padding:3px;background:var(--soft);border:1px solid var(--line);border-radius:999px;font-size:13px}
+.langs a{padding:3px 12px;border-radius:999px;text-decoration:none;color:var(--mute);white-space:nowrap}
+.langs a[aria-current]{background:var(--paper);color:var(--ink);font-weight:600}
+main{max-width:640px;margin:0 auto;padding:56px 24px 72px;text-align:center;position:relative}
+main::before{content:"";position:absolute;inset:0 0 auto;height:320px;z-index:-1;background:radial-gradient(50% 60% at 50% 30%,color-mix(in srgb,var(--c2) 22%,transparent),transparent 70%)}
+.cup{font-size:56px;line-height:1;margin-bottom:12px}
+h1{font-size:clamp(28px,6vw,40px);line-height:1.15;letter-spacing:-.02em;margin:0 0 12px}
+.lead{color:var(--mute);font-size:17px;margin:0 auto 36px;max-width:480px}
+.opts{display:grid;gap:12px;text-align:left}
+.opt{display:flex;align-items:center;gap:16px;background:var(--paper);border:1px solid var(--line);border-radius:18px;padding:18px 20px;text-decoration:none;color:var(--ink);transition:transform .15s,box-shadow .15s}
+.opt:hover{transform:translateY(-1px);box-shadow:0 18px 40px -22px rgba(90,50,20,.35)}
+.opt .ic{font-size:28px;width:44px;height:44px;border-radius:12px;background:var(--soft);display:grid;place-items:center;flex:none}
+.opt b{display:block;font-size:16.5px}
+.opt span{display:block;font-size:14px;color:var(--mute)}
+.opt .go{margin-left:auto;color:var(--c);font-size:20px}
+.soon{background:var(--paper);border:1px solid var(--line);border-radius:18px;padding:22px;color:var(--mute)}
+.free{margin-top:36px;font-size:14.5px;color:var(--mute)}
+.free ul{display:inline-block;text-align:left;margin:8px 0 0;padding-left:20px}
+footer{text-align:center;font-size:13px;color:var(--mute);padding:0 24px 40px}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<header class="top"><div class="in">
+  <a class="brand" href="/download"><img src="/icon.png" alt="" width="26" height="26"><span data-k="name">小钳</span></a>
+  <nav class="langs" aria-label="语言 / Language"><a href="?lang=zh" data-l="zh" lang="zh">中文</a><a href="?lang=en" data-l="en" lang="en">English</a><a href="?lang=de" data-l="de" lang="de">Deutsch</a></nav>
+</div></header>
+<main>
+  <div class="cup" aria-hidden="true">🍫🦀</div>
+  <h1 data-k="h1">请作者喝杯热可可</h1>
+  <p class="lead" data-k="lead">小钳是一个人业余做的，完全免费，以后也会一直免费。如果它让你开心了，可以随意打赏一点，帮忙付服务器的钱。</p>
+  <div class="opts" id="opts"></div>
+  <div class="soon" id="soon" hidden data-k="soon">打赏通道还在准备中，先谢谢你的心意 ❤️</div>
+  <div class="free">
+    <span data-k="free">不打赏也完全没关系，这些同样是很大的支持：</span>
+    <ul>
+      <li data-k="free1">把小钳推荐给朋友，一起串门</li>
+      <li data-k="free2">在 Microsoft Store 给个好评</li>
+      <li data-k="free3">遇到问题或有想法，<a href="/download" id="fb">告诉我</a></li>
+    </ul>
+  </div>
+</main>
+<footer><a href="/privacy" data-k="priv">隐私政策</a></footer>
+<script>
+(()=>{
+const S={
+zh:{},
+en:{title:'Xiaoqian · Support the author',name:'Xiaoqian',h1:'Buy the author a hot cocoa',lead:'Xiaoqian is a free spare-time project by one person, and it will stay free. If it makes you smile, you\'re welcome to leave a tip to help pay for the server.',
+ soon:'Tipping isn\'t set up yet. Thank you for the thought ❤️',free:'No tip needed. These help a lot too:',free1:'Tell your friends about Xiaoqian so your crabs can visit each other',free2:'Leave a good review in the Microsoft Store',free3:'Found a problem or have an idea? <a href="/download?lang=en" id="fb">Let me know</a>',priv:'Privacy',
+ stripe:['Card, Apple Pay, Google Pay','Also WeChat Pay. Any amount'],afdian:['爱发电 (Afdian)','For users in China: WeChat Pay, Alipay'],kofi:['Ko-fi','Card or PayPal, no account needed'],paypal:['PayPal','Send any amount']},
+de:{title:'Xiaoqian · Den Entwickler unterstützen',name:'Xiaoqian',h1:'Spendier dem Entwickler eine heiße Schokolade',lead:'Xiaoqian ist ein kostenloses Freizeitprojekt einer einzelnen Person und bleibt kostenlos. Wenn es dir Freude macht, kannst du gern etwas geben, um die Serverkosten zu decken.',
+ soon:'Trinkgeld ist noch nicht eingerichtet. Danke für die nette Absicht ❤️',free:'Kein Trinkgeld nötig. Das hilft auch sehr:',free1:'Erzähl Freunden von Xiaoqian, damit eure Krabben sich besuchen',free2:'Gib eine gute Bewertung im Microsoft Store',free3:'Ein Problem oder eine Idee? <a href="/download?lang=de" id="fb">Sag Bescheid</a>',priv:'Datenschutz',
+ stripe:['Karte, Apple Pay, Google Pay','Auch WeChat Pay. Beliebiger Betrag'],afdian:['爱发电 (Afdian)','Für Nutzer in China: WeChat Pay, Alipay'],kofi:['Ko-fi','Karte oder PayPal, ohne Konto'],paypal:['PayPal','Beliebiger Betrag']}};
+const ZH={stripe:['微信 / 银行卡','国内国外都能付，金额随意'],afdian:['爱发电','微信、支付宝都能付'],kofi:['Ko-fi','国外常用，支持银行卡和 PayPal'],paypal:['PayPal','金额随意']};
+const ok=v=>v==='zh'||v==='en'||v==='de';let L=new URLSearchParams(location.search).get('lang');
+if(!ok(L)){try{L=localStorage.getItem('dl-lang')}catch(e){}}
+if(!ok(L)){L='en';for(const l of navigator.languages||[navigator.language||'']){const x=String(l).toLowerCase();if(x.startsWith('zh')){L='zh';break}if(x.startsWith('de')){L='de';break}if(x.startsWith('en')){L='en';break}}}
+const D=S[L];document.documentElement.lang=L==='zh'?'zh-CN':L;
+if(L!=='zh'){document.title=D.title;document.querySelectorAll('[data-k]').forEach(e=>{const v=D[e.dataset.k];if(typeof v==='string')e.innerHTML=v})}
+document.querySelectorAll('.langs a').forEach(a=>{if(a.dataset.l===L)a.setAttribute('aria-current','true')});
+// 打赏链接写在服务器的 tip.json 里；没填的不显示。Stripe（微信/银行卡；支付宝待账户验证后开通）永远排第一；其次中文用户爱发电、其他语言 Ko-fi
+const IC={stripe:'💳',afdian:'⚡',kofi:'☕',paypal:'💙'},ORDER=L==='zh'?['stripe','afdian','kofi','paypal']:['stripe','kofi','paypal','afdian'];
+fetch('/tip.json',{cache:'no-store'}).then(r=>r.json()).catch(()=>({})).then(cfg=>{
+  const box=document.getElementById('opts');let n=0;
+  for(const k of ORDER){const u=String(cfg[k]||'');if(!/^https:\/\//.test(u))continue;const [t,s]=(L==='zh'?ZH:D)[k];
+    const a=document.createElement('a');a.className='opt';a.href=u;a.target='_blank';a.rel='noopener';
+    a.innerHTML='<div class="ic"></div><div><b></b><span></span></div><div class="go">→</div>';
+    a.querySelector('.ic').textContent=IC[k];a.querySelector('b').textContent=t;a.querySelector('span').textContent=s;box.appendChild(a);n++}
+  if(!n)document.getElementById('soon').hidden=false})})();
+</script>
+</body>
+</html>

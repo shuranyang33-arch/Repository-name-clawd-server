@@ -1,0 +1,127 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>小钳 上帝视角</title>
+<style>
+:root{--bg:#fbf3ec;--card:#fff;--ink:#3b2a22;--mute:#9a8579;--acc:#d97757;--line:#eedfd4;--bad:#c0392b}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.5 -apple-system,"PingFang SC","Microsoft YaHei",system-ui,sans-serif}
+header{position:sticky;top:0;background:var(--bg);padding:12px 16px;border-bottom:1px solid var(--line);display:flex;gap:10px;align-items:center;flex-wrap:wrap;z-index:2}
+header b{font-size:17px}
+.stat{color:var(--mute);font-size:13px}
+main{padding:8px 16px 40px;max-width:1100px;margin:0 auto}
+h3{margin:18px 0 8px;font-size:15px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}
+.c{background:var(--card);border-radius:14px;padding:10px;box-shadow:0 1px 0 var(--line);display:flex;flex-direction:column;gap:4px}
+.c.rep{outline:2px solid #f0b37e}
+.c.sub{outline:2px solid var(--acc)}
+.hint{background:#fff4ec;border:1px solid #f3d3bf;border-radius:12px;padding:8px 12px;font-size:13px}
+.c canvas{width:100%;aspect-ratio:1;image-rendering:pixelated;background:#f6ece2;border-radius:8px}
+.n{font-weight:600;word-break:break-all}
+.m{font-size:12px;color:var(--mute)}
+.who{cursor:pointer;text-decoration:underline dotted}
+.r{display:flex;gap:6px;flex-wrap:wrap;margin-top:2px}
+button{font:inherit;font-size:12px;border:1px solid var(--line);background:#fff;border-radius:999px;padding:3px 10px;cursor:pointer;color:var(--ink)}
+button.bad{background:var(--bad);border-color:var(--bad);color:#fff}
+button.pri{background:var(--acc);border-color:var(--acc);color:#fff}
+input,select{font:inherit;padding:6px 10px;border:1px solid var(--line);border-radius:10px;background:#fff;color:var(--ink)}
+#login{max-width:340px;margin:18vh auto;text-align:center;padding:0 16px}
+#login input{width:100%;margin:10px 0}
+.empty{color:var(--mute);padding:20px 0}
+#msg{color:var(--bad)}
+.tag{display:inline-block;font-size:11px;border-radius:6px;padding:0 5px;background:#f3e3d8;color:var(--ink)}
+.tag.w{background:#fde2cf;color:#b4541f}
+#gcf{align-items:center}.gc{display:flex;gap:10px;align-items:center;flex-wrap:wrap;background:var(--card);border-radius:12px;padding:8px 12px;margin-bottom:6px;box-shadow:0 1px 0 var(--line)}.gc code{font-size:15px;font-weight:700;letter-spacing:1px}.gc.dead{opacity:.5}
+</style>
+</head>
+<body>
+<div id="login">
+  <h2>🦀 小钳 上帝视角</h2>
+  <p class="m">能审核投稿、看漂流瓶这类公开内容。私信服务器不存，这里也看不到。</p>
+  <input id="pw" type="password" placeholder="后台密码（Render 里的 ADMIN_KEY）" autocomplete="current-password">
+  <button class="pri" id="go">进去看看</button>
+  <p id="msg"></p>
+</div>
+<div id="app" hidden>
+<header>
+  <b>🦀 上帝视角</b>
+  <span class="stat" id="stat"></span>
+  <span style="flex:1"></span>
+  <select id="sort"><option value="t">最新扔的</option><option value="rep">被举报多的</option><option value="who">按人分组</option></select>
+  <input id="q" placeholder="搜名字 / 昵称" size="12">
+  <button id="re">刷新</button>
+  <button id="out">退出</button>
+</header>
+<main>
+  <h3>🎟️ 官方兑换码 <span class="m" id="gcnt"></span></h3>
+  <p class="hint">发给群里的福利码：每人每个码只能用一次，送的贝壳直接到账。码可以自己起（字母数字 4~16 位，比如 XIAOQIAN666），不填就随机生成。</p>
+  <div class="r" id="gcf"><input id="gc_code" placeholder="码（可不填）" maxlength="16" style="width:150px"><input id="gc_c" type="number" min="1" max="999" value="20" style="width:90px" title="送多少贝壳"> 🐚 <input id="gc_max" type="number" min="1" max="10000" value="50" style="width:90px" title="最多几个人能用"> 人 <input id="gc_days" type="number" min="0" max="365" value="7" style="width:80px" title="几天后失效，0 = 不过期"> 天 <input id="gc_note" placeholder="备注（自己看）" maxlength="40" style="width:150px"><button class="pri" id="gc_go">发一个</button></div>
+  <div id="gcl" style="margin-top:8px"></div>
+  <h3>📮 投稿：等你审核 <span class="m" id="scnt"></span></h3>
+  <p class="hint">价格是作者投稿时自己定的（🐚 1~99）。点「✅ 通过」就上架到商店（带作者名字），别人花贝壳买断，贝壳全部给作者；投稿人上线会收到「上架啦」的提醒。作者之后也能自己改价，你在「已上架」里也能改。</p>
+  <div class="grid" id="sub"></div>
+  <h3>🏪 已上架（大家都有） <span class="m" id="pcnt"></span></h3>
+  <div class="grid" id="shop"></div>
+  <h3>🌊 海里的漂流瓶 <span class="m" id="cnt"></span></h3>
+  <div class="grid" id="sea"></div>
+  <h3>🚫 已下架 <span class="m" id="bcnt"></span></h3>
+  <div class="grid" id="ban"></div>
+  <p class="m" style="margin-top:24px">说明：服务器重启（Render 免费版休眠）会清空海和下架名单；玩家上线时会把自己扔过的重新扔回来。被 2 个不同的人举报会自动下架。</p>
+</main>
+</div>
+<script>
+(()=>{
+const $=id=>document.getElementById(id);
+const el=(t,c,x)=>{const e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e};
+const PAL={W:'#ffffff',R:'#d63a3a',r:'#a92a2a',K:'#26232b',G:'#f2c14e',g:'#c99a24',P:'#f28ab2',p:'#d9668f',B:'#4f7fd9',b:'#3a5fa8',N:'#8a5a3b',n:'#6b432a',S:'#9fd6ef',Y:'#ffe58a',L:'#7cc47c',l:'#4f9a55'};
+const PART={h:'帽子',x:'眼镜',s:'围巾',g:'手套',f:'鞋子',u:'其他',b:'整个小人',e:'表情包'};
+const BODY=["..XXXXXXXXXX..","..XXXXXXXXXX..","..XXEXXXXEXX..","XXXXEXXXXEXXXX","XXXXXXXXXXXXXX","..XXXXXXXXXX..","..XXXXXXXXXX..","..X.X....X.X..","..X.X....X.X.."];
+/* 图：16×16 老格式，或 24×20 新格式（后面可能带「~」+ 自选颜色，A C D E F H I J 指它们）；整个小人（b）不画螃蟹底 */
+function draw(cv,u,k){if(k==='e'){const ps=String(u).split('|');u=ps[0].slice(ps[0].indexOf(':')+1);k='b';cv.title=ps.map(p=>p.slice(0,p.indexOf(':'))).join(' · ')+'（共 '+ps.length+' 张，这里是第一张）'}const [px,h='']=String(u).split('~'),big=px.length===480,w=big?24:16,top=big?2:0;cv.width=cv.height=w;const g=cv.getContext('2d');
+  const cus={};'ACDEFHIJ'.split('').forEach((c,i)=>{if(h.length>=i*6+6)cus[c]='#'+h.slice(i*6,i*6+6)});
+  if(k!=='b')BODY.forEach((r,y)=>[...r].forEach((ch,x)=>{if(ch==='.')return;g.fillStyle=ch==='E'?'#7a6a62':'#e7c3b4';g.fillRect(x+(big?5:1),y+(big?10:6)+top,1,1)}));
+  for(let i=0;i<px.length;i++){const c=PAL[px[i]]||cus[px[i]];if(c){g.fillStyle=c;g.fillRect(i%w,(i/w|0)+top,1,1)}}}
+let KEY=sessionStorage.getItem('clawd-admin')||'',data=null,whoF='';
+async function api(o){const r=await fetch('/admin/api',{method:'POST',headers:{'content-type':'application/json','x-admin-key':KEY},body:JSON.stringify(o||{})});const j=await r.json().catch(()=>({err:'服务器没回应'}));if(!r.ok)throw new Error(j.err||('HTTP '+r.status));return j}
+async function load(o){try{data=await api(o);$('login').hidden=true;$('app').hidden=false;render()}catch(e){if(/密码|太多/.test(e.message)||!data){sessionStorage.removeItem('clawd-admin');$('app').hidden=true;$('login').hidden=false;$('msg').textContent=e.message}else alert(e.message)}}
+const ago=t=>{if(!t)return'';const s=(Date.now()-t)/1000;return s<60?'刚刚':s<3600?Math.floor(s/60)+' 分钟前':s<86400?Math.floor(s/3600)+' 小时前':Math.floor(s/86400)+' 天前'};
+function card(v,banned,mode){const c=el('div','c'+(!banned&&v.rep?' rep':'')+(mode==='sub'?' sub':''));const cv=el('canvas');draw(cv,v.u,v.k);c.appendChild(cv);
+  c.appendChild(el('div','n',v.n));
+  const m=el('div','m');m.append(el('span','tag',PART[v.k]||v.k),' ');if(v.rep)m.append(el('span','tag w','🚩 '+v.rep),' ');m.append(ago(banned?v.bt:v.t));c.appendChild(m);
+  const w=el('div','m');const s=el('span','who',(v.nick||'无名')+' #'+v.who);s.title='只看这个人扔的';s.onclick=()=>{whoF=whoF===v.who?'':v.who;render()};w.appendChild(s);c.appendChild(w);
+  if(banned&&v.why)c.appendChild(el('div','m','下架原因：'+v.why));
+  const r=el('div','r');
+  if(mode==='sub'){c.appendChild(el('div','m','作者定价 🐚 '+(v.p||10)));const o=el('button','pri','✅ 通过');o.onclick=()=>load({act:'ok',key:v.key});const x=el('button','bad','不要');x.onclick=()=>{if(confirm('不要「'+v.n+'」？投稿会删掉'))load({act:'no',key:v.key})};r.append(o,x);c.appendChild(r);return c}
+  if(mode==='shop'){c.appendChild(el('div','m','🐚 '+(v.p||10)+' · 卖出 '+(v.s||0)+' 件'));const pb=el('button',null,'改价');pb.onclick=()=>{const x=prompt('「'+v.n+'」卖多少贝壳？（1~99）',v.p||10);if(x!=null&&+x>0)load({act:'price',key:v.key,p:+x})};r.appendChild(pb);const d=el('button','bad','下架');d.onclick=()=>{if(confirm('把「'+v.n+'」从大家的常驻装扮里拿掉？'))load({act:'off',key:v.key})};r.appendChild(d);c.appendChild(r);return c}
+  if(!banned){const d=el('button','bad','下架');d.onclick=()=>{if(confirm('下架「'+v.n+'」？'))load({act:'del',key:v.key})};r.appendChild(d);
+    const p=el('button',null,'清掉这个人的');p.onclick=()=>{if(confirm('把「'+(v.nick||'无名')+' #'+v.who+'」扔的全部下架？'))load({act:'purge',who:v.who})};r.appendChild(p)}
+  else{const b=el('button','pri','恢复');b.onclick=()=>load({act:'restore',key:v.key});r.appendChild(b)}
+  c.appendChild(r);return c}
+function render(){const q=$('q').value.trim().toLowerCase(),sort=$('sort').value;
+  $('stat').textContent='在线 '+data.online+' 人（其中手机 '+data.mob+'）· AI '+(data.ai?'开着':'没开')+(whoF?' · 只看 #'+whoF+'（点名字取消）':'');
+  const f=v=>(!whoF||v.who===whoF)&&(!q||(v.n+' '+v.nick).toLowerCase().includes(q));
+  let sea=data.sea.filter(f);if(sort==='rep')sea.sort((a,b)=>b.rep-a.rep||b.t-a.t);else if(sort==='who')sea.sort((a,b)=>a.who.localeCompare(b.who)||b.t-a.t);
+  const sub=(data.sub||[]).filter(f),shop=(data.shop||[]).filter(f);
+  $('scnt').textContent='（'+sub.length+'）';$('pcnt').textContent='（'+shop.length+'）';document.title=(sub.length?'('+sub.length+') ':'')+'小钳 上帝视角';
+  const U=$('sub');U.innerHTML='';if(!sub.length)U.appendChild(el('div','empty','没有要审核的投稿 🎉'));sub.forEach(v=>U.appendChild(card(v,false,'sub')));
+  const H=$('shop');H.innerHTML='';if(!shop.length)H.appendChild(el('div','empty','还没有上架的'));shop.forEach(v=>H.appendChild(card(v,false,'shop')));
+  {const G=$('gcl');G.innerHTML='';const gl=data.gc||[];$('gcnt').textContent='（'+gl.length+'）';if(!gl.length)G.appendChild(el('div','empty','还没发过'));
+   gl.forEach(v=>{const dead=(v.exp&&Date.now()>v.exp)||v.used>=v.max;const r=el('div','gc'+(dead?' dead':''));r.append(el('code',null,v.k.length===8?v.k.slice(0,4)+'-'+v.k.slice(4):v.k),el('span',null,'🐚 '+v.c),el('span','m','已用 '+v.used+' / '+v.max+' 人'),el('span','m',v.exp?(Date.now()>v.exp?'已过期':'还剩 '+Math.max(1,Math.ceil((v.exp-Date.now())/864e5))+' 天'):'不过期'));if(v.note)r.append(el('span','m',v.note));
+     const cp=el('button',null,'复制');cp.onclick=()=>navigator.clipboard.writeText(v.k.length===8?v.k.slice(0,4)+'-'+v.k.slice(4):v.k).then(()=>{cp.textContent='已复制 ✓'});const x=el('button','bad','删掉');x.onclick=()=>{if(confirm('删掉码 '+v.k+'？还没用的人就用不了了'))load({act:'gcDel',code:v.k})};r.append(cp,x);G.appendChild(r)})}
+  const ban=data.ban.filter(f);
+  $('cnt').textContent='（'+sea.length+(sea.length!==data.sea.length?' / '+data.sea.length:'')+'）';$('bcnt').textContent='（'+ban.length+'）';
+  const S=$('sea');S.innerHTML='';if(!sea.length)S.appendChild(el('div','empty','海里现在空空的'));sea.forEach(v=>S.appendChild(card(v,false)));
+  const B=$('ban');B.innerHTML='';if(!ban.length)B.appendChild(el('div','empty','还没有下架过的'));ban.forEach(v=>B.appendChild(card(v,true)))}
+$('go').onclick=()=>{KEY=$('pw').value.trim();if(!KEY)return;sessionStorage.setItem('clawd-admin',KEY);load()};
+$('pw').onkeydown=e=>{if(e.isComposing||e.keyCode===229)return;if(e.key==='Enter')$('go').click()};
+$('re').onclick=()=>load();
+$('gc_go').onclick=()=>load({act:'gcAdd',code:$('gc_code').value.trim(),c:+$('gc_c').value,max:+$('gc_max').value,days:+$('gc_days').value,note:$('gc_note').value.trim()}).then(()=>{$('gc_code').value='';$('gc_note').value=''});$('out').onclick=()=>{sessionStorage.removeItem('clawd-admin');KEY='';location.reload()};
+$('sort').onchange=render;$('q').oninput=render;
+if(KEY)load();
+})();
+</script>
+</body>
+</html>
