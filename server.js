@@ -58,7 +58,7 @@ async function loadDB() {
 }
 // 只有能长期保存（挂了硬盘 DATA_DIR 或者连了数据库）才发短兑换码
 const PERSIST = !!process.env.DATA_DIR || USE_DB;
-const TOPICS = new Set(['gchat', 'note', 'poke', 'rps']);
+const TOPICS = new Set(['gchat', 'note', 'poke', 'rps', 'dmr', 'dmt']);
 const gRate = new Map(); setInterval(() => gRate.clear(), 10 * 60000);
 const MAX_CODES = 20000;
 // AI 聊天（可选）：在 Render 的 Environment 里填 AI_KEY 就会打开
