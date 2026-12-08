@@ -830,7 +830,9 @@ async function updChoose(text,opts){if(mode!=='chat')wake();sfx('upd');hop();spa
 let appAsked=false;async function liteAskApp(){updPend='app';if(quietNow()){applyPend();return}if(appAsked)return;if(OUT||$('ask').classList.contains('on')){setTimeout(liteAskApp,60000);return}appAsked=true;
   const ok=await updChoose(T('安装包有新版本啦 📦 已经下载好了\n现在重启更新吗？几秒钟，东西都不会丢'),[{label:T('等会儿'),value:false},{label:T('现在重启'),value:true,go:true}]);
   if(ok){updPend=null;say(T('马上回来～'),1500);setTimeout(()=>window.lite.invoke('applyApp').catch(()=>{}),700)}else say(T('好，等你走开了我自己换上'),2200)}
-async function liteCheck(){say(T('正在看看有没有新版本…'),3000);let r=null;try{r=await window.lite.invoke('checkUpdate')}catch(e){}
+async function liteCheck(){say(T('正在看看有没有新版本…'),3000);let r=null;
+  /* 免费服务器没人用会睡着，叫醒要半分钟到一分钟：连不上就再试两次 */
+  for(let i=0;i<3;i++){try{r=await window.lite.invoke('checkUpdate')}catch(e){r=null}if(r&&r.st!=='err'&&r.st!=='none')break;if(i<2)say(L3('更新服务器在睡觉，正在叫醒它，等我一下…','The update server is asleep, waking it up, one moment…','Der Update-Server schläft, ich wecke ihn, einen Moment…'),8000)}
   const st=r?.st;if(st==='ready')liteAskUpdate();else if(st==='latest')say(T('已经是最新版啦 🦀'),2200);else if(st==='shell')say(T('有新的安装包啦，找给你安装包的朋友要一个新的吧 📦'),6000);else if(st==='busy')say(T('正在下载新版本，等一下下'),2200);else say(T('现在连不上更新服务器，等会儿再试试'),2600)}
 /* 开机自启默认打开：只在第一次做一次，之后用户自己关掉就不再动 */
 async function autoDefault(){if(store.get('clawd-autodef',0))return;try{
