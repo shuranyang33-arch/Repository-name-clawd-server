@@ -11,6 +11,9 @@
 :root{color-scheme:light dark;--c:#d97757;--paper:light-dark(#fffaf2,#26222d);--ink:light-dark(#3a2e26,#efe6da);--soft:light-dark(#f2e6d6,#35303d);--line:light-dark(#e6d6c2,#463f50);--pw:76px;--ph:calc(var(--pw)*.6875)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
+button:not(:disabled){transition:transform .12s ease,filter .12s ease}
+button:not(:disabled):active{transform:scale(.96);filter:brightness(.9)}
+@media(prefers-reduced-motion:reduce){button:not(:disabled){transition:none}}
 html,body{height:100%;margin:0}
 body{background:transparent;color:var(--ink);font:15px/1.55 system-ui,"Segoe UI","Microsoft YaHei UI","PingFang SC",sans-serif;overflow:hidden;user-select:none}
 body.web{background:light-dark(#f3ead9,#1d1a24);display:flex;justify-content:center;align-items:flex-start;overflow:auto}
@@ -352,6 +355,7 @@ if(LANG!=='zh'){const w=document.createTreeWalker(document.body,NodeFilter.SHOW_
   document.querySelectorAll('[title],[aria-label],[placeholder]').forEach(e=>['title','aria-label','placeholder'].forEach(a=>{const v=e.getAttribute(a);if(v&&I18N[LANG][v])e.setAttribute(a,I18N[LANG][v])}))}
 
 const $=id=>document.getElementById(id);
+document.addEventListener('pointerdown',e=>{if(e.pointerType==='touch'&&e.target.closest?.('button:not(:disabled)'))navigator.vibrate?.(10)},{passive:true});
 /* 无 AI 独立版（Electron）会提供 window.lite；在 Claude 里没有 */
 const LITE=!!window.lite;if(LITE)document.documentElement.classList.add('lite');
 /* 无 AI 版：服务器打开了 AI 才能聊天 */
@@ -1488,7 +1492,8 @@ function openWS(){const d=$('dress'),PK=!!wsPack,fw=PK?24:48,fh=PK?20:40;d.inner
   const screenToWorld=(sx,sy)=>{const r=viewport.getBoundingClientRect();return{x:viewX+(sx-r.left-r.width/2)/scale,y:viewY+(sy-r.top-r.height/2)/scale}};
   const updateZoom=()=>{zoomLabel.textContent=Math.round(scale/baseScale*100)+'%'};
   const drawMap=(m,alpha=1)=>{if(!m||!m.size)return;const r=viewport.getBoundingClientRect(),x0=Math.floor(viewX-r.width/(2*scale))-1,x1=Math.ceil(viewX+r.width/(2*scale))+1,y0=Math.floor(viewY-r.height/(2*scale))-1,y1=Math.ceil(viewY+r.height/(2*scale))+1,area=(x1-x0+1)*(y1-y0+1),drawCell=(x,y,c)=>{if(!c)return;ctx.fillStyle=wsC(c);ctx.fillRect(r.width/2+(x-viewX)*scale,r.height/2+(y-viewY)*scale,Math.max(scale,.65),Math.max(scale,.65))};ctx.globalAlpha=alpha;if(area>m.size*3)m.forEach((c,k)=>{const [x,y]=k.split(',').map(Number);if(x>=x0&&x<=x1&&y>=y0&&y<=y1)drawCell(x,y,c)});else for(let y=y0;y<=y1;y++)for(let x=x0;x<=x1;x++)drawCell(x,y,m.get(wsKey(x,y)));ctx.globalAlpha=1};
-  const drawReference=look=>{const r=viewport.getBoundingClientRect();ctx.save();ctx.globalAlpha=.3;pixels(false,false,look,0).forEach(([x,y,c,h,w,path])=>{if(path){ctx.save();ctx.translate(r.width/2+(wsCrop.x+10-viewX)*scale,r.height/2+(wsCrop.y+20-viewY)*scale);ctx.scale(scale*2,scale*2);ctx.strokeStyle=c;ctx.lineWidth=.62;ctx.lineCap='round';ctx.stroke(new Path2D(path));ctx.restore();return}const px=wsCrop.x+Math.round((x+5)*2),py=wsCrop.y+Math.round((y+10)*2);ctx.fillStyle=c;ctx.fillRect(r.width/2+(px-viewX)*scale,r.height/2+(py-viewY)*scale,Math.max(scale*2,.65),Math.max(scale*2,.65))});ctx.restore()};
+  const refX=0,refY=0;
+  const drawReference=look=>{const r=viewport.getBoundingClientRect();ctx.save();ctx.globalAlpha=.3;pixels(false,false,look,0).forEach(([x,y,c,h,w,path])=>{if(path){ctx.save();ctx.translate(r.width/2+(refX+10-viewX)*scale,r.height/2+(refY+20-viewY)*scale);ctx.scale(scale*2,scale*2);ctx.strokeStyle=c;ctx.lineWidth=.62;ctx.lineCap='round';ctx.stroke(new Path2D(path));ctx.restore();return}const px=refX+Math.round((x+5)*2),py=refY+Math.round((y+10)*2);ctx.fillStyle=c;ctx.fillRect(r.width/2+(px-viewX)*scale,r.height/2+(py-viewY)*scale,Math.max(scale*2,.65),Math.max(scale*2,.65))});ctx.restore()};
   const drawCanvas=()=>{raf=0;const r=viewport.getBoundingClientRect();if(!r.width||!r.height)return;const dpr=Math.min(window.devicePixelRatio||1,2),cw=Math.round(r.width*dpr),ch=Math.round(r.height*dpr);if(canvas.width!==cw||canvas.height!==ch){canvas.width=cw;canvas.height=ch}ctx.imageSmoothingEnabled=false;ctx.setTransform(dpr,0,0,dpr,0,0);ctx.clearRect(0,0,r.width,r.height);const left=Math.floor(viewX-r.width/(2*scale)),right=Math.ceil(viewX+r.width/(2*scale)),topY=Math.floor(viewY-r.height/(2*scale)),bottom=Math.ceil(viewY+r.height/(2*scale));
     if(!PK&&wsRefOn){const ref=wsSlot==='b'?TPL_LOOK():{c:LOOK.c,h:'none',x:'none',s:'none',g:'none',f:'none'};drawReference(ref)}
     if(wsMF()&&wsFi>0)drawMap(wsFr[wsFi-1],.28);drawMap(wsPix,1);
