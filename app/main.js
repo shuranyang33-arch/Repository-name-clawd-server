@@ -35,7 +35,7 @@ function runSwap(dst, pid) {
 /* ---------- 自动更新：只换页面（index.html + shim.js），外壳不动 ----------
    服务器 /lite/manifest.json 里有版本号、每个文件的 sha256，和用私钥做的签名；这里用公钥验，验不过就不用。
    下载到 userData/page-update，下次加载（或用户点「现在更新」）就用新的。新页面 30 秒内没报平安就退回安装包自带的。 */
-const SHELL = 2; // 外壳版本：改了 main.js / preload.js 里页面要用的东西就 +1，并在 build-page.js 里同步 minShell
+const SHELL = 3; // 外壳版本：改了 main.js / preload.js 里页面要用的东西就 +1，并在 build-page.js 里同步 minShell
 const PUB = crypto.createPublicKey({ key: Buffer.from('MCowBQYDK2VwAyEABsWMz97E2WzCfNYPo88v1Qx3xjwORvaOlo/vsxUgS/A=', 'base64'), format: 'der', type: 'spki' });
 const BUNDLED = path.join(__dirname, 'page');
 const UPD = () => path.join(app.getPath('userData'), 'page-update');
@@ -106,7 +106,7 @@ async function checkUpdate() {
    服务器 /lite/app.json：{ appv, url, sha256, size, sig }，签名和页面更新用同一把钥匙。
    发现比自己新的：后台下载压缩包 → 核对大小和 sha256 → 解压到 userData/app-update/<appv> → 告诉页面「重启更新吗？」。
    用户点了就退出，由新版 Clawd.exe（带 --clawd-swap）等我们退出后把自己盖到安装文件夹、再打开；没点的话，下次打开时先自动换好再启动。 */
-const APPV = 132; // 安装包版本号：v1.3.2 → 132。发新安装包时调大，再用 release-app.js 签名
+const APPV = 133; // 安装包版本号：v1.3.3 → 133。发新安装包时调大，再用 release-app.js 签名
 const SRV = () => { const s = String(bundledVer().server || '').replace(/\/+$/, ''); return /^https:\/\//.test(s) || /^http:\/\/localhost(:\d+)?$/.test(s) ? s : ''; };
 const APPUPD = () => path.join(app.getPath('userData'), 'app-update');
 const q = s => String(s).replace(/'/g, "''"); // PowerShell 单引号字符串转义
@@ -245,6 +245,50 @@ app.whenReady().then(() => {
 app.on('window-all-closed', () => app.quit());
 
 const h = (ch, fn) => ipcMain.handle(ch, (_e, ...a) => fn(...a));
+const SCREEN_PS = [
+  "$src = @'",
+  "using System;",
+  "using System.Text;",
+  "using System.Runtime.InteropServices;",
+  "public static class ClawdForegroundWindow {",
+  "  [DllImport(\"user32.dll\")] public static extern IntPtr GetForegroundWindow();",
+  "  [DllImport(\"user32.dll\", CharSet=CharSet.Unicode)] public static extern int GetWindowText(IntPtr hWnd, StringBuilder text, int count);",
+  "  [DllImport(\"user32.dll\")] public static extern uint GetWindowThreadProcessId(IntPtr hWnd, out uint processId);",
+  "}",
+  "'@",
+  "Add-Type -TypeDefinition $src",
+  "$hwnd = [ClawdForegroundWindow]::GetForegroundWindow()",
+  "$processId = [uint32]0",
+  "[void][ClawdForegroundWindow]::GetWindowThreadProcessId($hwnd, [ref]$processId)",
+  "$process = Get-Process -Id $processId -ErrorAction Stop",
+  "$title = New-Object System.Text.StringBuilder 512",
+  "[void][ClawdForegroundWindow]::GetWindowText($hwnd, $title, $title.Capacity)",
+  "$name = $process.ProcessName.ToLowerInvariant()",
+  "$caption = $title.ToString().ToLowerInvariant()",
+  "$category = 'other'",
+  "if ($name -match '^(clawd|electron)$') { $category = 'desktop' }",
+  "elseif ($name -match '^(code|cursor|devenv|idea64|webstorm|pycharm|rider|notepad\\+\\+)$') { $category = 'coding' }",
+  "elseif ($name -match '^(winword|wordpad|notepad|write|soffice)$') { $category = 'writing' }",
+  "elseif ($name -match '^(photoshop|illustrator|figma|mspaint|blender)$') { $category = 'design' }",
+  "elseif ($name -match '^(zoom|teams|webex|meet)$' -or $caption -match '(meeting|正在会议|视频通话)') { $category = 'meeting' }",
+  "elseif ($name -match '^(chrome|msedge|firefox|brave|opera)$') { $category = 'browser' }",
+  "elseif ($name -match '^(vlc|spotify|obs64|wmplayer)$') { $category = 'media' }",
+  "[Console]::Write($category)"
+].join('\n');
+h('screenContext', () => {
+  if (process.platform !== 'win32') throw new Error('屏幕感知目前只支持 Windows');
+  return new Promise((resolve, reject) => {
+    execFile('powershell.exe', ['-NoProfile', '-NonInteractive', '-ExecutionPolicy', 'Bypass', '-Command', SCREEN_PS],
+      { windowsHide: true, timeout: 5000, maxBuffer: 1024 }, (error, stdout) => {
+        if (error) return reject(new Error('无法读取当前前台软件，请稍后重试'));
+        const category = String(stdout).trim();
+        if (!['desktop', 'coding', 'writing', 'design', 'meeting', 'browser', 'media', 'other'].includes(category)) {
+          return reject(new Error('无法识别当前前台软件'));
+        }
+        resolve({ category });
+      });
+  });
+});
 h('getBounds', () => win.getBounds());
 // Windows 上不可调大小的窗口，程序改尺寸会被挡住：改之前临时放开
 h('setBounds', b => {

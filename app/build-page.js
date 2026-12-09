@@ -13,5 +13,5 @@ let shim = fs.readFileSync(path.join(__dirname, 'shim.js'), 'utf8');
 if (server) shim = shim.replace('__CLAWD_SERVER__', server);
 fs.writeFileSync(path.join(__dirname, 'page', 'shim.js'), shim);
 // 自动更新用的版本号：v 越大越新；minShell 是这版页面需要的安装包外壳版本（main.js 里的 SHELL）
-fs.writeFileSync(path.join(__dirname, 'page', 'version.json'), JSON.stringify({ v: Date.now(), minShell: 1, server }));
+fs.writeFileSync(path.join(__dirname, 'page', 'version.json'), JSON.stringify({ v: Date.now(), minShell: 3, server }));
 console.log('页面已生成', server ? '（服务器：' + server + '）' : '（还没设置服务器）');
