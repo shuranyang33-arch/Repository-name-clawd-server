@@ -1762,7 +1762,7 @@ async function shopSync(){if(!btlOK())return;try{const r=await room._request({t:
   SHOP=r.l.filter(okShop).map(x=>({id:String(x.id||'').slice(0,40),n:cleanName(x.n)||T('无名装扮'),k:x.k,u:x.u,a:cleanName(x.a)||'',p:Math.max(1,Math.min(9999,x.p|0||10)),m:!!x.m})).slice(0,500);store.set('clawd-shop',SHOP);
   if(typeof r.king==='string')setKing(r.king);
   if(Array.isArray(r.o)){OWN=new Set(r.o.filter(x=>typeof x==='string').slice(0,500));store.set('clawd-own',[...OWN])}
-  const e=r.e,ec=Math.max(0,Math.min(99999,e?.c|0));if(ec){HM.coins+=ec;saveHome();homeRefresh?.();const l=Array.isArray(e.l)?e.l:[];const who=[...new Set(l.map(x=>cleanName(x?.b)||'').filter(Boolean))].slice(0,3).join('、');const what=cleanName(l[l.length-1]?.n)||'';
+  const e=r.e,ec=Number.isSafeInteger(e?.c)&&e.c>0?e.c:0;if(ec){HM.coins+=ec;saveHome();homeRefresh?.();const l=Array.isArray(e.l)?e.l:[];const who=[...new Set(l.map(x=>cleanName(x?.b)||'').filter(Boolean))].slice(0,3).join('、');const what=cleanName(l[l.length-1]?.n)||'';
     setTimeout(()=>{wake();hop();heart(3);sfx('msg');say('💰 '+(who||T('有人'))+T(' 买了你的「')+what+'」'+(l.length>1?T(' 等 ')+l.length+T(' 件'):'')+T('，你赚了 🐚')+ec,6000);moment(T('卖出投稿装扮，赚了 🐚')+ec)},1500)}
   if(tab==='dress'&&mode==='chat'&&!wsLook)buildDress();
   (Array.isArray(r.n)?r.n:[]).slice(0,5).forEach((x,i)=>setTimeout(()=>{const n=cleanName(x?.n)||'';wake();hop();heart(3);sfx('msg');say('🎉 '+T('你投稿的「')+n+T('」上架商店啦！别人买一次，贝壳就归你'),6000);moment(T('投稿的「')+n+T('」上架啦 🏪'))},i*6500))}catch(e){}}
@@ -1858,7 +1858,7 @@ async function giftGet(){if(!btlOK())return;try{const r=await room._request({t:'
 /* 商店卡片上的 🎁：买下送朋友 / 打赏作者 */
 async function shopGiftMenu(x){if(!btlOK()){say(T('要连着联机服务器才行'),2400);return}
   const v=await choose('「'+x.n+'」 · '+(x.a||T('大家的')),[{label:T('🎁 买下送朋友')+' · 🐚'+x.p,value:'g'},{label:T('💝 打赏作者'),value:'t'},{label:T('算了'),value:null}]);
-  if(v==='t'){if(x.m){say(T('这是你自己画的呀'),2000);return}const c=await askPrice(T('打赏作者 ')+(x.a||T('大家的'))+T(' 多少贝壳？你有 🐚')+HM.coins+T('（1~99，全给作者）'),Math.min(5,Math.max(1,HM.coins)),T('💝 打赏'));if(!c)return;
+  if(v==='t'){if(x.m){say(T('这是你自己画的呀'),2000);return}const c=await askPrice(T('打赏作者 ')+(x.a||T('大家的'))+T(' 多少贝壳？你有 🐚')+HM.coins+T('（金额随意，全给作者）'),Math.min(5,Math.max(1,HM.coins)),T('💝 打赏'),HM.coins);if(!c)return;
     if(HM.coins<c){say(T('贝壳不够啦'),2000);return}
     try{const r=await room._request({t:'shopTip',id2:x.id,c},8000);if(!r?.ok){say(r?.err==='much'?T('今天送得太多啦（每天最多送出 300 个）'):r?.err==='gone'?T('这件已经下架了'):T('没送出去，等会儿再试'),2600);return}
       HM.coins-=c;saveHome();homeRefresh();hop();heart(2);sfx('pop');say(T('打赏了 ')+(x.a||T('作者'))+' 🐚'+c+' 💝',2600);moment(T('打赏了「')+x.n+T('」的作者 🐚')+c)}catch(e){say(T('连不上服务器…等会儿再试'),2400)}}
@@ -1881,7 +1881,7 @@ async function shopBuy(x){if(shopHave(x))return x.k==='e'?say(T('这套表情包
     const p=Math.max(0,Math.min(x.p,r.p|0));if(p){HM.coins-=p;saveHome();homeRefresh?.()}OWN.add(x.id);store.set('clawd-own',[...OWN]);
     sfx('pop');heart(2);moment(T('在商店买了「')+x.n+'」🛍️');if(x.k==='e'){say(T('买到啦 ✨ 表情包「')+x.n+T('」在聊天里点贴纸按钮就能发'),3200);buildDress()}else{say(T('买到啦 ✨「')+x.n+T('」现在是你的了'),2600);wear(x)}}catch(e){say(T('连不上服务器…等会儿再试'),2400)}}
 async function askPrice(text,def,go,max=99){const pr=choose(text,[{label:T('算了'),value:false},{label:go,value:true,go:true}],true);const inp=$('askin');inp.value=String(def);inp.inputMode='numeric';setTimeout(()=>inp.select(),130);
-  const v=await pr;inp.inputMode='';if(typeof v!=='string')return 0;const p=parseInt(v.replace(/[^0-9]/g,''),10);if(!(p>=1&&p<=max)){say(max===99?T('价格要填 1~99 之间的数字'):T('价格要填 1~9999 之间的数字'),2400);return 0}return p}
+  const v=await pr;inp.inputMode='';if(typeof v!=='string')return 0;const p=parseInt(v.replace(/[^0-9]/g,''),10);if(!(p>=1&&p<=max)){say(max===99?T('价格要填 1~99 之间的数字'):max===9999?T('价格要填 1~9999 之间的数字'):T('贝壳数量要填 1~')+max+T('之间的数字'),2400);return 0}return p}
 async function shopReprice(x){if(!btlOK()){say(T('要连着联机服务器才能改价'),2400);return}
   const p=await askPrice(T('「')+x.n+T('」现在卖 🐚')+x.p+T('，改成多少？（1~9999）'),x.p,T('改价'),9999);if(!p||p===x.p)return;
   try{const r=await room._request({t:'shopPrice',id2:x.id,p},8000);if(!r?.ok){say(T('没改成，等会儿再试'),2400);return}
@@ -2561,7 +2561,7 @@ async function startRoom(){
   if(room._request){const getPt=()=>room._request({t:'pushMine'},8000).then(r=>{if(r?.ok&&r.tok)setMyPt(r.tok)}).catch(()=>{});setTimeout(getPt,4000);setInterval(getPt,30*60000);
     const getMail=()=>room._request({t:'mailGet'},8000).then(r=>{if(r?.ok&&Array.isArray(r.mail)&&r.mail.length)gotMail(r.mail)}).catch(()=>{});setTimeout(getMail,5000);setInterval(getMail,90000)}
   room.onPeers(ch=>{[...(ch.joined||[]),...(ch.updated||[])].forEach(p=>{notePt(p);dmFlush(p)});
-    const mine=ch.peers.find(p=>p.sameTab);if(mine)myPeer=mine.peer;
+    const mine=ch.peers.find(p=>p.sameTab);if(mine)myPeer=mine.peer;crownMe();
     const before=new Set(friends.map(p=>p.peer));
     allFriends=ch.peers.filter(p=>!p.sameTab&&p.kind==='viewer'&&!p.presence?.mob&&!BLOCK[p.by]);allPeers=ch.peers.filter(p=>!p.sameTab&&p.kind==='viewer'&&!BLOCK[p.by]);pickFriends();
     loadNames(allFriends).then(renderFriends);renderFriends();renderFriendTitles();showGTalk();

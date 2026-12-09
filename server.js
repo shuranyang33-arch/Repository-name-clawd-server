@@ -517,12 +517,12 @@ wss.on('connection', (ws, req) => {
       // 打赏作者 / 给朋友送贝壳：贝壳在送的人电脑上扣，服务器记给对方，对方上线领
       const no = err => send(ws, { t: 'res', id: m.id, ok: false, err });
       if (c.mob || !by) return no('bad');
-      const cc = m.c | 0; if (cc < 1 || cc > 99) return no('bad');
+      const cc = Number(m.c); if (!Number.isSafeInteger(cc) || cc < 1) return no('bad');
       const nick = String((c.presence && c.presence.nick) || '').replace(/[\u0000-\u001f]/g, '').trim().slice(0, 20);
       if (m.t === 'shopTip') {
         const v = SHOP.get(String(m.id2 || '')); if (!v) return no('gone'); if (v.by === by) return no('mine');
         if (!giftSpend(by, cc)) return no('much');
-        const e = SHOP_E.get(v.by) || { c: 0, l: [] }; e.c = Math.min(99999, e.c + cc); e.l.push({ n: v.n, b: nick, p: cc, tip: 1 }); while (e.l.length > 20) e.l.shift(); SHOP_E.set(v.by, e); addEarn(v.by, v.nick, cc);
+        const e = SHOP_E.get(v.by) || { c: 0, l: [] }; e.c = (Number.isSafeInteger(e.c) ? e.c : 0) + cc; e.l.push({ n: v.n, b: nick, p: cc, tip: 1 }); while (e.l.length > 20) e.l.shift(); SHOP_E.set(v.by, e); addEarn(v.by, v.nick, cc);
         console.log('打赏作者：', v.n, cc);
       } else {
         const to = String(m.to || ''); if (!okBy(to) || to === by) return no('bad');
