@@ -165,8 +165,13 @@ textarea:focus{outline:2px solid var(--c);outline-offset:0}
 .rd button,.wsb button{min-height:34px;padding:0 12px;border-radius:999px;border:0;background:var(--c);color:#fff;font:inherit;font-size:13.5px;cursor:pointer;white-space:nowrap}
 .wsb button.ghost{background:transparent;color:var(--ink);border:1px solid var(--line)}
 .itm{display:inline-flex;align-items:center;gap:2px}.itm .cp{min-width:30px;padding:0 6px!important;border:0!important;background:transparent!important;opacity:.7}
-.ws{display:grid;grid-template-columns:repeat(24,1fr);width:min(100%,360px);aspect-ratio:24/20;margin:6px auto;border:1px solid var(--line);border-radius:6px;overflow:hidden;touch-action:none;cursor:crosshair;background:repeating-conic-gradient(#0000000a 0 25%,transparent 0 50%) 0 0/8.3333% 10%}
-.ws{position:relative}.ws svg{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.ws-viewport{width:100%;height:min(55vh,520px);min-height:280px;position:relative;margin:6px auto;overflow:hidden;border:1px solid var(--line);border-radius:8px;background-color:#fff;background-image:repeating-conic-gradient(#0000000a 0 25%,transparent 0 50%);background-size:16px 16px;touch-action:none}
+.ws{display:block;width:100%;height:100%;margin:0;touch-action:none;cursor:crosshair;image-rendering:pixelated}
+.ws-viewport.pan .ws{cursor:grab}.ws-viewport.pan.drag .ws{cursor:grabbing}
+.ws-viewport.crop-mode .ws{cursor:move}
+.ws-tools{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:6px 0}
+.ws-tools .pal{flex:1 1 190px;justify-content:flex-start;margin:0}
+.ws-tools .tool-buttons{display:flex;flex-wrap:wrap;gap:5px;align-items:center}
 .ws i{display:block;border-right:1px solid #0000000d;border-bottom:1px solid #0000000d}
 .pal{display:flex;flex-wrap:wrap;gap:5px;justify-content:center;margin:6px 0}.pal button{width:26px;height:26px;border-radius:7px;border:2px solid var(--paper);box-shadow:0 0 0 1px var(--line);cursor:pointer;padding:0}
 .pal button.on{box-shadow:0 0 0 3px var(--ink)}.pal.rec{margin-top:-2px;align-items:center}.pal.rec button{width:22px;height:22px;border-radius:50%}.pal.rec .rl{font-size:11.5px;opacity:.6;margin-right:2px}.pal .er{background:repeating-linear-gradient(45deg,#ddd 0 4px,#fff 0 8px)}
@@ -379,14 +384,15 @@ const EYES=[[T('墨黑'),'#2a1d17'],[T('宝石蓝'),'#2f6fd6'],[T('翡翠绿'),'
 const COLORS=[[T('原味橘'),'#d97757'],[T('草莓粉'),'#e8a3b5'],[T('天空蓝'),'#7fb8e6'],[T('薄荷绿'),'#8fcf8f'],[T('香芋紫'),'#b49be0'],[T('柠檬黄'),'#f2c14e'],[T('煤球黑'),'#5c5c66'],[T('奶白'),'#efe6d8']];
 const SLOTS=[['h',T('帽子'),HATS],['x',T('眼镜'),GLASSES],['s',T('围巾'),SCARF],['g',T('手套'),GLOVES],['f',T('鞋子'),SHOES]];
 const CUS='ACDEFHIJ',cxPx=u=>u.split(/[~^]/)[0],cxFr=u=>u.split('~')[0].split('^'),cxPal=u=>{const h=u.split('~')[1]||'',m={};for(let i=0;i<8&&i*6<h.length;i++)m[CUS[i]]='#'+h.slice(i*6,i*6+6);return m},cxCol=u=>{const p=cxPal(u);return ch=>PAL[ch]||p[ch]}; // 自选颜色：图后面带「~」+ 最多 8 个颜色，图里用 A C D E F H I J 指它们
-const UOK=/^(?:[.WRrKGgPpBbNnSYLl]{256}|[.WRrKGgPpBbNnSYLlACDEFHIJ]{480}(?:\^[.WRrKGgPpBbNnSYLlACDEFHIJ]{480}){0,3}(?:~(?:[0-9a-f]{6}){1,8})?)$/,CXK=['f','g','s','x','h','u','b'],CXN={h:T('帽子'),x:T('眼镜'),s:T('围巾'),g:T('手套'),f:T('鞋子'),u:T('其他'),b:T('整个小人')};
+const UOK=/^(?:[.WRrKGgPpBbNnSYLl]{256}|[.WRrKGgPpBbNnSYLlACDEFHIJ]{480}(?:\^[.WRrKGgPpBbNnSYLlACDEFHIJ]{480}){0,3}(?:~(?:[0-9a-f]{6}){1,8})?|[.WRrKGgPpBbNnSYLlACDEFHIJ]{1920}(?:\^[.WRrKGgPpBbNnSYLlACDEFHIJ]{1920}){0,3}(?:~(?:[0-9a-f]{6}){1,8})?)$/,CXK=['f','g','s','x','h','u','b'],CXN={h:T('帽子'),x:T('眼镜'),s:T('围巾'),g:T('手套'),f:T('鞋子'),u:T('其他'),b:T('整个小人')};
 const ANIM=300,cxN=u=>typeof u==='string'?cxFr(u).length:1,animIx=n=>n>1?Math.floor(Date.now()/ANIM)%n:0; // 自己创作的小人可以画好几帧，每帧 0.3 秒轮流播放
-/* 自己画的装扮：旧格式 16×16，新格式 24×20（左右各多 4 格、头顶多 4 格） */
-const cxDim=u=>cxPx(u).length===480?{w:24,x0:-5,y0:-10}:{w:16,x0:-1,y0:-6};
-const cxTop=u=>cxPx(u).slice(0,cxDim(u).w*-cxDim(u).y0); // 头顶以上那几行
-function cxHigh(l){let m=0;if(l?.cx)Object.values(l.cx).forEach(u=>{const D=cxDim(u);cxFr(u).forEach(p=>{const i=p.search(/[^.]/);if(i>=0)m=Math.max(m,-(Math.floor(i/D.w)+D.y0))})});return m} // 画到头顶上几格
-function cxWide(l){let m=0;if(l?.cx)Object.values(l.cx).forEach(u=>{const D=cxDim(u);cxFr(u).forEach(p=>{for(let i=0;i<p.length;i++)if(p[i]!=='.'){const x=i%D.w+D.x0;if(-x>m)m=-x;if(x-13>m)m=x-13}})});return m} // 左右伸出身体几格
+/* 自己画的装扮：旧格式 16×16、新格式 24×20、高清格式 48×40 */
+const cxDim=u=>cxPx(u).length===1920?{w:48,x0:-5,y0:-10,s:.5}:cxPx(u).length===480?{w:24,x0:-5,y0:-10,s:1}:{w:16,x0:-1,y0:-6,s:1};
+const cxTop=u=>{const D=cxDim(u);return cxPx(u).slice(0,D.w*Math.ceil(-D.y0/D.s))}; // 头顶以上那几行
+function cxHigh(l){let m=0;if(l?.cx)Object.values(l.cx).forEach(u=>{const D=cxDim(u);cxFr(u).forEach(p=>{const i=p.search(/[^.]/);if(i>=0)m=Math.max(m,-((Math.floor(i/D.w)*D.s)+D.y0))})});return m} // 画到头顶上几格
+function cxWide(l){let m=0;if(l?.cx)Object.values(l.cx).forEach(u=>{const D=cxDim(u);cxFr(u).forEach(p=>{for(let i=0;i<p.length;i++)if(p[i]!=='.'){const x=(i%D.w)*D.s+D.x0;if(-x>m)m=-x;if(x-13>m)m=x-13}})});return m} // 左右伸出身体几格
 function cxBig(a){if(!a)return null;a=[...a];if(a.length===480)return a;if(a.length!==256)return null;const o=Array(480).fill('.');a.forEach((ch,i)=>{o[((i/16|0)+4)*24+(i%16)+4]=ch});return o}
+function cxBig48(a){if(!a)return null;a=[...a];if(a.length===1920)return a;const p=cxBig(a);if(!p)return null;const o=Array(1920).fill('.');p.forEach((ch,i)=>{const x=i%24,y=i/24|0,j=y*2*48+x*2;o[j]=o[j+1]=o[j+48]=o[j+49]=ch});return o}
 function cxSmall(a){const u=a.join('');if(u.length!==480)return u;for(let i=0;i<480;i++)if(u[i]!=='.'){const x=i%24-5,y=(i/24|0)-10;if(x<-1||x>14||y<-6)return u} // 只画在老范围里：存成老格式，老版本也认得
   const o=Array(256).fill('.');for(let i=0;i<480;i++)if(u[i]!=='.'){const x=i%24-5,y=(i/24|0)-10;o[(y+6)*16+x+1]=u[i]}return o.join('')}
 function cleanLook(l){const o={c:'#d97757',h:'none',x:'none',s:'none',g:'none',f:'none'};if(l&&typeof l==='object'){if(typeof l.c==='string'&&/^#[0-9a-f]{6}$/i.test(l.c))o.c=l.c;if(typeof l.e==='string'&&/^#[0-9a-f]{6}$/i.test(l.e)&&l.e.toLowerCase()!==E)o.e=l.e;if(typeof l.e2==='string'&&/^#[0-9a-f]{6}$/i.test(l.e2)&&l.e2.toLowerCase()!==(o.e||E).toLowerCase())o.e2=l.e2;if(typeof l.c2==='string'&&/^#[0-9a-f]{6}$/i.test(l.c2)&&l.c2.toLowerCase()!==o.c.toLowerCase())o.c2=l.c2;const cx={};if(l.cx&&typeof l.cx==='object')CXK.forEach(k=>{const v=l.cx[k];if(typeof v==='string'&&UOK.test(v)&&/[^.]/.test(v))cx[k]=v});if(typeof l.u==='string'&&UOK.test(l.u)&&/[^.]/.test(l.u)&&!cx.u)cx.u=l.u;if(Object.keys(cx).length)o.cx=cx;SLOTS.forEach(([k,,T])=>{if(typeof l[k]==='string'&&Object.hasOwn(T,l[k]))o[k]=l[k]})}return o}
@@ -396,7 +402,7 @@ const mixC=(a,b,t)=>'#'+[1,3,5].map(i=>Math.round(parseInt(a.slice(i,i+2),16)*(1
 const bodyC=(look,y)=>look.c2?mixC(look.c,look.c2,Math.max(0,Math.min(1,y/8))):look.c;
 function pixels(sleep,mo,look=LOOK,fr=frame,an=false){
   const cb=look.cx?.b,cbF=cb?cxFr(cb):null,col=look.c,dy=cb?(sleep?.6:cbF.length>1?0:(fr%8<4?0:-.25)):(sleep?1:0),out=[];
-  if(cb){const D=cxDim(cb),C=cxCol(cb);[...cbF[an&&!sleep?animIx(cbF.length):0]].forEach((ch,i)=>{const c=C(ch);if(c)out.push([(i%D.w)+D.x0,(i/D.w|0)+D.y0+dy,c])})}
+  if(cb){const D=cxDim(cb),C=cxCol(cb);[...cbF[an&&!sleep?animIx(cbF.length):0]].forEach((ch,i)=>{const c=C(ch);if(c)out.push([(i%D.w)*D.s+D.x0,(i/D.w|0)*D.s+D.y0+dy,c,D.s,D.s])})}
   else{
     const hp=happy>Date.now()&&!sleep&&look===LOOK;
     BODY.forEach((r,j)=>[...r].forEach((ch,i)=>{if(ch==='.')return;const eye=ch==='E'&&!sleep&&!(blink&&look===LOOK)&&!(hp&&j===3);out.push([i,j+dy,eye?((i>=7&&look.e2)||look.e||E):bodyC(look,j)])}));
@@ -411,7 +417,7 @@ function pixels(sleep,mo,look=LOOK,fr=frame,an=false){
     out.push([NaN,NaN,col,0,0,`M7 ${y(.3)} C7 ${y(-1.4)} ${7.4+s} ${y(-2.6)} ${8.5+s} ${y(-2.5)} S${9.6+s} ${y(-1.5)} ${8.9+s} ${y(-1.2)}`])}
   const sh=SHOES[look.f][1];if(sh)[...legs[1]].forEach((ch,i)=>{if(ch==='X')out.push([i-.25,8.55+(cb?dy:0),PAL[sh],.55,1.5])});
   for(const [k,T] of [['x',GLASSES],['s',SCARF],['g',GLOVES],['h',HATS]]){const f=T[look[k]][1],offset=cb?dy:(k==='h'||k==='x'?dy:0);if(f)f().forEach(([x,y,c])=>out.push([x,y+offset,c]))}
-  if(look.cx)CXK.filter(k=>k!=='b').forEach(k=>{const u=look.cx[k];if(u){const D=cxDim(u),C=cxCol(u),F=cxFr(u);[...F[an&&!sleep?animIx(F.length):0]].forEach((ch,i)=>{const c=C(ch);if(c)out.push([(i%D.w)+D.x0,(i/D.w|0)+D.y0+dy,c])})}});
+  if(look.cx)CXK.filter(k=>k!=='b').forEach(k=>{const u=look.cx[k];if(u){const D=cxDim(u),C=cxCol(u),F=cxFr(u);[...F[an&&!sleep?animIx(F.length):0]].forEach((ch,i)=>{const c=C(ch);if(c)out.push([(i%D.w)*D.s+D.x0,(i/D.w|0)*D.s+D.y0+dy,c,D.s,D.s])})}});
   return out;
 }
 const rect=([x,y,f,h,w,d])=>d?`<path d="${d}" fill="none" stroke="${f}" stroke-width=".62" stroke-linecap="round" shape-rendering="geometricPrecision"/>`:`<rect x="${x}" y="${y}" width="${w||1.02}" height="${h||1.02}" fill="${f}"/>`;
@@ -421,7 +427,7 @@ const STKRE=/^\[贴纸:([^\]]{1,4})\]$/;
 function stkOf(t){const m=STKRE.exec(String(t||'').trim());return m&&STK.some(s=>s[0]===m[1])?m[1]:null}
 function stkGlyph(rows,x0,y0,c){const o=[];rows.forEach((r,j)=>[...r].forEach((ch,i)=>{if(ch==='X')o.push([x0+i,y0+j,c])}));return o}
 /* 自己画了脸的（整个小人，或者自己画的东西盖住眼睛那块）：贴纸不画表情五官，只加旁边的符号 */
-function ownFace(l){if(!l?.cx)return false;if(l.cx.b)return true;return Object.entries(l.cx).some(([k,u])=>{const D=cxDim(u),p=cxPx(u);for(let i=0;i<p.length;i++)if(p[i]!=='.'){const x=(i%D.w)+D.x0,y=(i/D.w|0)+D.y0;if(x>=3&&x<=10&&y>=1&&y<=4)return true}return false})}
+function ownFace(l){if(!l?.cx)return false;if(l.cx.b)return true;return Object.entries(l.cx).some(([k,u])=>{const D=cxDim(u),p=cxPx(u);for(let i=0;i<p.length;i++)if(p[i]!=='.'){const x=(i%D.w)*D.s+D.x0,y=(i/D.w|0)*D.s+D.y0;if(x>=3&&x<=10&&y>=1&&y<=4)return true}return false})}
 function stkPix(id,base,E,look){const own=ownFace(look),eL=look?.e||E,eR=look?.e2||eL;
   const keep=own||id==='晚安'||id==='疑问'||id==='哭哭';let o=keep?base.slice():base.filter(p=>!((p[2]===eL&&p[0]===4||p[2]===eR&&p[0]===9)&&p[1]>=2&&p[1]<=4));
   /* 五官用它自己的眼睛颜色（左眼 e，右眼 e2）；自己画了脸的不画五官，只要符号（不在身体那块里的） */
@@ -437,7 +443,7 @@ function stkPix(id,base,E,look){const own=ownFace(look),eL=look?.e||E,eR=look?.e
   if(id==='晚安')add([...stkGlyph(['XXX','..X','.X.','X..','XXX'],12,-6,'#7f8cc8'),...stkGlyph(['XX','.X','X.','XX'],9.5,-3,'#a9b2e0')]);
   if(id==='疑问')add([[7,5,E],...stkGlyph(['.XX.','X..X','..X.','.X..','....','.X..'],11.5,-6.5,'#4f7fd9')]);
   if(id==='震惊')add([[4,1,E],[4,2,E],[4,3,E],[9,1,E],[9,2,E],[9,3,E],[6,4,E],[7,4,E],[6,5,E],[7,5,E],...stkGlyph(['X','X','X','.','X'],12.5,-6,RD),...stkGlyph(['X','X','.','X'],14,-5,RD)]);
-  if(!own&&look){const g=GLASSES[look.x]?.[1];if(g)o=o.concat(g().map(([x,y,c])=>[x,y+(id==='晚安'?1:0),c]));const u=look.cx?.x;if(u){const D=cxDim(u),C=cxCol(u);[...cxPx(u)].forEach((ch,i)=>{const c=C(ch);if(c)o.push([(i%D.w)+D.x0,(i/D.w|0)+D.y0+(id==='晚安'?1:0),c])})}}
+  if(!own&&look){const g=GLASSES[look.x]?.[1];if(g)o=o.concat(g().map(([x,y,c])=>[x,y+(id==='晚安'?1:0),c]));const u=look.cx?.x;if(u){const D=cxDim(u),C=cxCol(u);[...cxPx(u)].forEach((ch,i)=>{const c=C(ch);if(c)o.push([(i%D.w)*D.s+D.x0,(i/D.w|0)*D.s+D.y0+(id==='晚安'?1:0),c,D.s,D.s])})}}
   return o}
 function draw(){g.innerHTML=pixels(sleeping,mouth||(busy&&frame%2),LOOK,frame,true).map(rect).join('');if(tab==='dress')drawPreview()}
 
@@ -1288,24 +1294,39 @@ async function friendMenu(p){
 /* ---------- 特别装扮：兑换码 + 像素工作台 ---------- */
 const BUILTIN_CODES=['MIAO-0001','HALO-0002','IMP-0003'];
 let ITEMS=store.get('clawd-items',[]);if(!Array.isArray(ITEMS))ITEMS=[];ITEMS=ITEMS.filter(x=>x&&typeof x.u==='string'&&UOK.test(x.u)).map(x=>({...x,k:CXK.includes(x.k)?x.k:'u',mine:x.mine??(!x.got&&!BUILTIN_CODES.includes(x.code))}));
-let wsLook=null,wsPix=null,wsColor='R',wsName='',wsSlot='h',wsPal=[],wsFr=[],wsFi=0;
+let wsLook=null,wsPix=null,wsColor='R',wsName='',wsSlot='h',wsPal=[],wsFr=[],wsFi=0,wsCrop={x:0,y:0},wsTool='brush',wsSym=false,wsRefOn=store.get('clawd-wsref',true)!==false;
 const wsMF=()=>!wsPack; // 小人和螃蟹的每个部位都能画多帧（表情包不行）
 const wsC=ch=>PAL[ch]||wsPal[CUS.indexOf(ch)];
+const wsKey=(x,y)=>x+','+y,wsGet=(m,x,y)=>m.get(wsKey(x,y))||'.';
 /* 最近用过的自选颜色（所有画的东西共用，最多 16 个）；预设色只摆常用的 10 个，图里用到的别的预设色也会摆出来 */
 let WSREC=(store.get('clawd-wsrec',[])||[]).filter(c=>typeof c==='string'&&/^#[0-9a-f]{6}$/.test(c)).slice(0,16);
 function wsRec(c){c=String(c||'').toLowerCase();if(!/^#[0-9a-f]{6}$/.test(c)||Object.values(PAL).some(p=>p.toLowerCase()===c))return;WSREC=[c,...WSREC.filter(x=>x!==c)].slice(0,16);store.set('clawd-wsrec',WSREC)}
 const WSBASE='WKRGPBNSYL';
-function wsLoad(u){wsFr=cxFr(u).map(p=>cxBig([...p])||Array(480).fill('.'));wsFi=0;wsPix=wsFr[0];wsPal=Object.values(cxPal(u));wsHist=[]}
+function wsLoad(u){wsCrop={x:0,y:0};wsFr=cxFr(u).map(p=>{const a=wsPack?cxBig([...p]):cxBig48([...p]),w=wsPack?24:48,m=new Map();if(a)for(let i=0;i<a.length;i++)if(a[i]!=='.')m.set(wsKey(i%w,i/w|0),a[i]);return m});wsFi=0;wsPix=wsFr[0]||new Map();wsPal=Object.values(cxPal(u));wsHist=[];wsRedoHist=[];wsTxn=null}
 Object.assign(I18N.en,{"装扮会按 1→2→… 的顺序轮流播放（每帧 0.3 秒），和身体一起动。淡淡的影子是上一帧，方便对齐；睡觉时停在第 1 帧":"The outfit plays its frames in order 1→2→… (0.3 s each), in step with the body. The faint shadow is the previous frame, to help you line things up. While sleeping it stays on frame 1","想让装扮动起来？点「＋ 复制这帧」，在新的一帧里改一点点（比如闪一下、晃一下、飘一下），最多 4 帧":"Want the outfit to move? Tap “+ Copy this frame” and change a little in the new frame (a sparkle, a wiggle, a flutter). Up to 4 frames"});
 Object.assign(I18N.de,{"装扮会按 1→2→… 的顺序轮流播放（每帧 0.3 秒），和身体一起动。淡淡的影子是上一帧，方便对齐；睡觉时停在第 1 帧":"Das Outfit spielt seine Bilder der Reihe nach ab 1→2→… (je 0,3 s), im Takt mit dem Körper. Der blasse Schatten ist das vorige Bild, zum Ausrichten. Beim Schlafen bleibt es auf Bild 1","想让装扮动起来？点「＋ 复制这帧」，在新的一帧里改一点点（比如闪一下、晃一下、飘一下），最多 4 帧":"Soll sich das Outfit bewegen? Tippe auf „+ Bild kopieren“ und ändere im neuen Bild ein bisschen (glitzern, wackeln, flattern). Bis zu 4 Bilder"});
 Object.assign(I18N.en,{"今天买下送人的太多啦（每天最多 🐚9999）":"You have bought a lot of gifts today (max 🐚9999 a day)"});Object.assign(I18N.de,{"今天买下送人的太多啦（每天最多 🐚9999）":"Heute schon viele Geschenke gekauft (max. 🐚9999 am Tag)"});
 Object.assign(I18N.en,{"帧：":"Frames:","第 ":"Frame "," 帧":"","＋ 复制这帧":"+ Copy this frame","在后面加一帧，内容和这帧一样，再改一点点就会动":"Add a frame after this one with the same drawing; change a little and it moves","删掉这帧":"Delete this frame","小人会按 1→2→… 的顺序轮流播放（每帧 0.3 秒）。淡淡的影子是上一帧，方便对齐；睡觉时停在第 1 帧":"Your character plays the frames in order 1→2→… (0.3 s each). The faint shadow is the previous frame, to help you line things up. While sleeping it stays on frame 1","想让小人动起来？点「＋ 复制这帧」，在新的一帧里改一点点（比如眨眼、挥手），最多 4 帧":"Want your character to move? Tap “+ Copy this frame” and change a little in the new frame (a blink, a wave). Up to 4 frames"});
 Object.assign(I18N.de,{"帧：":"Bilder:","第 ":"Bild "," 帧":"","＋ 复制这帧":"+ Bild kopieren","在后面加一帧，内容和这帧一样，再改一点点就会动":"Fügt danach ein gleiches Bild ein; ändere ein bisschen, dann bewegt es sich","删掉这帧":"Bild löschen","小人会按 1→2→… 的顺序轮流播放（每帧 0.3 秒）。淡淡的影子是上一帧，方便对齐；睡觉时停在第 1 帧":"Deine Figur spielt die Bilder der Reihe nach ab 1→2→… (je 0,3 s). Der blasse Schatten ist das vorige Bild, zum Ausrichten. Beim Schlafen bleibt sie auf Bild 1","想让小人动起来？点「＋ 复制这帧」，在新的一帧里改一点点（比如眨眼、挥手），最多 4 帧":"Soll sich deine Figur bewegen? Tippe auf „+ Bild kopieren“ und ändere im neuen Bild ein bisschen (blinzeln, winken). Bis zu 4 Bilder"});
-/* 撤销：每一笔（按下到松开）、清空、换底稿、改自选色之前都记一份，最多 60 步 */
-let wsHist=[];const wsSnap=()=>{wsHist.push({p:wsPix.slice(),c:wsPal.slice(),f:wsFr.map(a=>a.slice()),fi:wsFi});if(wsHist.length>60)wsHist.shift()};
-function wsUndo(){const h=wsHist.pop();if(!h){say(T('没有可以撤销的了'),1500);return}if(h.f&&h.f.length){wsFr=h.f;wsFi=Math.min(h.fi|0,wsFr.length-1);wsPix=wsFr[wsFi]}else wsPix=h.p;wsPal=h.c;openWS()}
-addEventListener('keydown',e=>{if(!wsLook||!(e.ctrlKey||e.metaKey)||e.key.toLowerCase()!=='z'||e.shiftKey||/^(INPUT|TEXTAREA)$/.test(document.activeElement?.tagName))return;if(!$('dress')?.querySelector('.ws'))return;e.preventDefault();wsUndo()});
-function wsU(small){const F=wsMF()&&wsFr.length>1?wsFr.filter((f,i)=>i===0||f.some(c=>c!=='.')):[wsPix];let n=0;F.forEach(f=>f.forEach(ch=>{const j=CUS.indexOf(ch);if(j>=0&&j+1>n)n=j+1}));const px=F.map(f=>f.join('')).join('^');if(!n)return small&&F.length===1?cxSmall(F[0]):px;return px+'~'+wsPal.slice(0,n).map(c=>c.slice(1).toLowerCase()).join('')}
+Object.assign(I18N.en,{"✋ 拖动画布":"✋ Pan canvas","✂️ 移动裁切框":"✂️ Move crop frame","↘ 缩小内容":"↘ Shrink drawing","把所有帧中的绘画整体等比缩小 10%，可连续操作，也可以撤销":"Scale the drawing in all frames down by 10%; repeat or undo","画布上还没有内容":"There is nothing to shrink yet","缩小画布":"Zoom out","放大画布":"Zoom in","⌖ 居中复位":"⌖ Reset view","保存范围":"Save area","像素画布 96×80":"96×80 pixel workspace","像素画布 24×20":"24×20 pixel canvas","工作区 96×80 格；亮框 48×40 格会保存，框外内容不导出。点「移动裁切框」后拖动亮框选择范围。":"The workspace is 96×80 cells; only the highlighted 48×40 area is saved. Content outside it is not exported. Choose “Move crop frame” and drag the frame to select an area."});
+Object.assign(I18N.de,{"✋ 拖动画布":"✋ Leinwand verschieben","✂️ 移动裁切框":"✂️ Zuschneiderahmen verschieben","↘ 缩小内容":"↘ Zeichnung verkleinern","把所有帧中的绘画整体等比缩小 10%，可连续操作，也可以撤销":"Die Zeichnung in allen Bildern um 10 % verkleinern; wiederholen oder rückgängig machen","画布上还没有内容":"Es gibt noch nichts zu verkleinern","缩小画布":"Verkleinern","放大画布":"Vergrößern","⌖ 居中复位":"⌖ Ansicht zurücksetzen","保存范围":"Speicherbereich","像素画布 96×80":"96×80 Pixel-Arbeitsfläche","像素画布 24×20":"24×20 Pixel-Leinwand","工作区 96×80 格；亮框 48×40 格会保存，框外内容不导出。点「移动裁切框」后拖动亮框选择范围。":"Die Arbeitsfläche hat 96×80 Zellen; gespeichert wird nur der markierte Bereich mit 48×40 Zellen. Wähle „Zuschneiderahmen verschieben“ und ziehe den Rahmen."});
+Object.assign(I18N.en,{"⌖ 居中回到画面":"⌖ Center view","虚拟大画布可自由平移缩放；亮框 48×40 格是最终保存范围。可以缩小画面，再移动裁切框。":"Pan and zoom the virtual canvas; only the highlighted 48×40 area is saved. Shrink the drawing and move the crop frame as needed.","油漆桶填充（裁切框内）":"Fill (inside crop)","吸管取色":"Eyedropper","左右对称画笔":"Mirror brush left to right","↔️ 对称":"↔️ Symmetry","👤 参考底图":"👤 Reference","显示或隐藏半透明小人参考底图":"Show or hide the translucent character guide"});
+Object.assign(I18N.de,{"⌖ 居中回到画面":"⌖ Ansicht zentrieren","虚拟大画布可自由平移缩放；亮框 48×40 格是最终保存范围。可以缩小画面，再移动裁切框。":"Die virtuelle Leinwand lässt sich verschieben und zoomen; gespeichert wird nur der markierte Bereich (48×40). Zeichnung verkleinern und Rahmen verschieben.","油漆桶填充（裁切框内）":"Füllen (im Rahmen)","吸管取色":"Pipette","左右对称画笔":"Pinsel links/rechts spiegeln","↔️ 对称":"↔️ Symmetrie","👤 参考底图":"👤 Vorlage","显示或隐藏半透明小人参考底图":"Halbtransparente Figuren-Vorlage ein-/ausblenden"});
+/* 撤销与重做按像素差异记历史，避免复制整张大画布 */
+let wsHist=[],wsRedoHist=[],wsTxn=null;
+function wsState(){return{fr:wsFr.slice(),fi:wsFi,crop:{...wsCrop},pal:wsPal.slice(),color:wsColor}}
+function wsSnap(){if(wsTxn)return;wsTxn={before:wsState(),changes:new Map()}}
+function wsSetPixel(map,x,y,c){const k=wsKey(x,y),old=map.get(k)||'.',next=c&&c!=='.'?c:'.';if(old===next)return;if(!wsTxn)wsSnap();let changes=wsTxn.changes.get(map);if(!changes){changes=new Map();wsTxn.changes.set(map,changes)}if(!changes.has(k))changes.set(k,map.has(k)?map.get(k):null);if(next==='.')map.delete(k);else map.set(k,next)}
+function wsSameState(a,b){return a.fi===b.fi&&a.crop.x===b.crop.x&&a.crop.y===b.crop.y&&a.color===b.color&&a.pal.join('|')===b.pal.join('|')&&a.fr.length===b.fr.length&&a.fr.every((m,i)=>m===b.fr[i])}
+function wsCommit(){if(!wsTxn)return;const tx=wsTxn;wsTxn=null;tx.after=wsState();tx.pixels=[];tx.changes.forEach((changes,map)=>changes.forEach((before,k)=>{const after=map.has(k)?map.get(k):null;if(before!==after)tx.pixels.push({map,k,before,after})}));if(!tx.pixels.length&&wsSameState(tx.before,tx.after))return;wsHist.push(tx);if(wsHist.length>60)wsHist.shift();wsRedoHist=[]}
+function wsApply(tx,side){tx.pixels.forEach(c=>{const v=c[side];if(v==null)c.map.delete(c.k);else c.map.set(c.k,v)})}
+function wsRestore(s){wsFr=s.fr.slice();wsFi=Math.max(0,Math.min(s.fi,wsFr.length-1));wsPix=wsFr[wsFi]||new Map();wsCrop={...s.crop};wsPal=s.pal.slice();wsColor=s.color}
+function wsUndo(){wsCommit();const h=wsHist.pop();if(!h){say(T('没有可以撤销的了'),1500);return}wsApply(h,'before');wsRestore(h.before);wsRedoHist.push(h);openWS()}
+function wsRedo(){wsCommit();const h=wsRedoHist.pop();if(!h){say(T('没有可以重做的了'),1500);return}wsApply(h,'after');wsRestore(h.after);wsHist.push(h);openWS()}
+addEventListener('keydown',e=>{if(!wsLook||!(e.ctrlKey||e.metaKey)||/^(INPUT|TEXTAREA)$/.test(document.activeElement?.tagName)||!$('dress')?.querySelector('.ws'))return;const k=e.key.toLowerCase();if(k!=='z'&&k!=='y')return;e.preventDefault();if(k==='y'||e.shiftKey)wsRedo();else wsUndo()});
+function wsFrameOut(f){const w=wsPack?24:48,h=wsPack?20:40,out=Array(w*h).fill('.');for(let y=0;y<h;y++)for(let x=0;x<w;x++)out[y*w+x]=wsGet(f,wsCrop.x+x,wsCrop.y+y);return out.join('')}
+function wsU(){const F=wsMF()&&wsFr.length>1?wsFr.filter((f,i)=>i===0||/[^.]/.test(wsFrameOut(f))):[wsPix];let n=0;F.forEach(f=>wsFrameOut(f).split('').forEach(ch=>{const j=CUS.indexOf(ch);if(j>=0&&j+1>n)n=j+1}));const px=F.map(wsFrameOut).join('^');return n?px+'~'+wsPal.slice(0,n).map(c=>c.slice(1).toLowerCase()).join(''):px}
+function wsShrinkContent(){const frames=wsMF()?wsFr:[wsPix];let x0=Infinity,y0=Infinity,x1=-Infinity,y1=-Infinity;frames.forEach(m=>m.forEach((c,k)=>{const [x,y]=k.split(',').map(Number);x0=Math.min(x0,x);y0=Math.min(y0,y);x1=Math.max(x1,x);y1=Math.max(y1,y)}));if(x1<0&&x0===Infinity)return false;wsSnap();const cx=(x0+x1+1)/2,cy=(y0+y1+1)/2,scaled=frames.map(m=>{const out=new Map();m.forEach((c,k)=>{const [x,y]=k.split(',').map(Number),nx=Math.floor(cx+(x+.5-cx)*.9),ny=Math.floor(cy+(y+.5-cy)*.9);out.set(wsKey(nx,ny),c)});return out});wsFr=wsMF()?scaled:wsFr.slice();if(!wsMF())wsFr[wsFi]=scaled[0];wsPix=wsFr[wsFi];wsCommit();return true}
 const withT=(pr,ms)=>Promise.race([pr,new Promise((_,j)=>setTimeout(()=>j(new Error('timeout')),ms))]);
 function mkU(rows,y0,x0=1){const a=Array(256).fill('.');rows.forEach((row,j)=>[...row].forEach((ch,i)=>{const x=i+x0,y=j+y0+6;if(PAL[ch]&&x>=0&&x<16&&y>=0&&y<16)a[y*16+x]=ch}));return a.join('')}
 const BUILTIN={'MIAO-0001':[T('猫猫耳朵'),'h',()=>mkU(["..K........K..","..KK......KK..","..KPK....KPK.."],-3)],
@@ -1327,7 +1348,7 @@ const BUILTIN={'MIAO-0001':[T('猫猫耳朵'),'h',()=>mkU(["..K........K..","..K
 const CODECH='ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 const newCode=()=>{let c='';const a=crypto.getRandomValues(new Uint8Array(8));a.forEach((v,i)=>{c+=CODECH[v%32];if(i===3)c+='-'});return c};
 function rle(u){const sp=u.split('~');u=sp[0];let o='',i=0;while(i<u.length){let j=i;while(j<u.length&&u[j]===u[i]&&j-i<99)j++;o+=u[i]+(j-i>1?(j-i):'');i=j}return o+(sp[1]?'~'+sp[1]:'')}
-function unrle(t){const sp=String(t).split('~');t=sp[0];let o='';const re=/([.WRrKGgPpBbNnSYLlACDEFHIJ^])(\d*)/g;let m;while((m=re.exec(t))&&o.length<=1923)o+=m[1].repeat(m[2]?Math.min(99,+m[2]):1);return o+(sp[1]?'~'+sp[1].toLowerCase().replace(/[^0-9a-f]/g,''):'')}
+function unrle(t){const sp=String(t).split('~');t=sp[0];let o='';const re=/([.WRrKGgPpBbNnSYLlACDEFHIJ^])(\d*)/g;let m;while((m=re.exec(t))&&o.length<=7683)o+=m[1].repeat(m[2]?Math.min(99,+m[2]):1);return o+(sp[1]?'~'+sp[1].toLowerCase().replace(/[^0-9a-f]/g,''):'')}
 function longCode(n,u,k){return 'CLAWD-'+btoa(unescape(encodeURIComponent(JSON.stringify({n:n.slice(0,12),k,u:rle(u)})))).replace(/=+$/,'')}
 function addItem(n,u,k,code){n=cleanName(n)||T('我的装扮');k=CXK.includes(k)?k:'u';let it=ITEMS.find(x=>x.u===u&&x.k===k);
   if(!it){it={id:Date.now().toString(36)+Math.random().toString(36).slice(2,5),n,u,k,code:code||''};ITEMS.unshift(it);ITEMS=ITEMS.slice(0,60)}else{it.n=n;if(code)it.code=code}
@@ -1376,35 +1397,57 @@ function buildSpecial(d,part){
     d.appendChild(el('div','note',T('自己做的装扮会出现在对应部位那一行，带 ✨，旁边 📋 可以复制兑换码')));buildPacks(d);return}
   if(part==='acc'){d.appendChild(el('h4',null,T('其他装扮')));const r=el('div','opts');
   const none=el('button',LOOK.cx?.u?'':'on',T('无'));none.type='button';none.onclick=()=>unwear('u');r.appendChild(none);itemBtns(r,'u');d.appendChild(r);return}
-  d.appendChild(el('h4',null,T('兑换码')));const rd=el('div','rd');const inp=el('input');inp.placeholder=T('输入兑换码');inp.setAttribute('aria-label',T('兑换码'));inp.maxLength=4000;
+  d.appendChild(el('h4',null,T('兑换码')));const rd=el('div','rd');const inp=el('input');inp.placeholder=T('输入兑换码');inp.setAttribute('aria-label',T('兑换码'));inp.maxLength=16000;
   const go=el('button',null,T('兑换'));go.type='button';go.onclick=()=>{redeem(inp.value);inp.value=''};inp.onkeydown=e=>{if(e.isComposing||e.keyCode===229)return;if(e.key==='Enter')go.onclick()};
   const ps=el('button','ghost',T('📋 粘贴'));ps.type='button';ps.title=T('把复制好的兑换码贴进来并兑换');ps.onclick=async()=>{let t='';try{t=String(await navigator.clipboard.readText()||'').trim()}catch(e){}
-    if(!t){inp.focus();say(T('读不到剪贴板，点一下输入框按 Ctrl+V 粘贴试试'),2800);return}inp.value=t.slice(0,4000);go.onclick()};
+    if(!t){inp.focus();say(T('读不到剪贴板，点一下输入框按 Ctrl+V 粘贴试试'),2800);return}inp.value=t.slice(0,16000);go.onclick()};
   rd.append(inp,ps,go);d.appendChild(rd);
   d.appendChild(el('div','note',T('朋友发来的兑换码、群里发的福利码都贴在这里；还有一些藏起来的装扮码，留意群里 👀 自己画的装扮在「我画的」里复制兑换码')))}
 function wsPreviewLook(){if(wsPack)return{c:LOOK.c,h:'none',x:'none',s:'none',g:'none',f:'none',cx:{b:wsU()}};const cx={...(LOOK.cx||{})};cx[wsSlot]=wsU();const l={...LOOK,cx};if(wsSlot!=='u')l[wsSlot]='none';return l}
-function openWS(){const d=$('dress');d.innerHTML='';if(!wsPix){wsPal=[];wsHist=[];wsFr=[];wsFi=0}wsPix=cxBig(wsPix)||Array(480).fill('.');if(!wsFr.length)wsFr=[wsPix];wsFi=Math.min(wsFi,wsFr.length-1);wsFr[wsFi]=wsPix;wsLook=wsPreviewLook();
+function openWSOld(){const d=$('dress');d.innerHTML='';if(!wsPix){wsPal=[];wsHist=[];wsFr=[];wsFi=0;if(!wsPack)wsCrop={x:24,y:20}}wsPix=wsExpand(wsPix)||Array(wsCount()).fill('.');if(!wsFr.length)wsFr=[wsPix];wsFi=Math.min(wsFi,wsFr.length-1);wsFr[wsFi]=wsPix;wsLook=wsPreviewLook();
   const top=el('div','wsb');const back=el('button','ghost',wsPack?T('← 返回表情包'):T('← 返回换装'));back.type='button';back.onclick=()=>{wsLook=null;if(wsPack){const p=wsPack.pk;wsPack=null;openPack(p)}else buildDress()};top.appendChild(back);d.appendChild(top);
   const PK=!!wsPack;if(PK)d.appendChild(el('div','note',T('画一张表情（整张图就是表情，不管螃蟹）。可以先点「用我的样子当底稿」，再改表情、加字')));else{
   d.appendChild(el('h4',null,T('做什么部位？')));const sr=el('div','opts');['b','h','x','s','g','f','u'].forEach(k=>{const b=el('button',k===wsSlot?'on':'',k==='b'?'🧑‍🎨 '+CXN[k]:CXN[k]);b.type='button';b.onclick=()=>{wsSlot=k;openWS()};sr.appendChild(b)});d.appendChild(sr);
   d.appendChild(el('div','note',wsSlot==='b'?T('自己创作：穿上以后螃蟹整个不见了，画什么就是什么 🧑‍🎨 最下面一行是地面。淡淡的光头小人是模板，可以照着描，或者点「照模板起稿」'):T('淡色的是螃蟹的身体。画在头顶就是帽子 🎨')))}
-  const body=new Set();if(wsSlot!=='b'&&!PK)pixels(false,false,{c:'#000',h:'none',x:'none',s:'none',g:'none',f:'none'},0).forEach(([x,y])=>{const X=Math.round(x)+5,Y=Math.round(y)+10;if(X>=0&&X<24&&Y>=0&&Y<20)body.add(Y*24+X)});
+  const W=wsWidth(),H=wsHeight(),N=W*H,S=PK?1:2,OX=PK?0:wsCrop.x,OY=PK?0:wsCrop.y;
+  if(!PK)d.appendChild(el('div','note',T('工作区 96×80 格；亮框 48×40 格会保存，框外内容不导出。点「移动裁切框」后拖动亮框选择范围。')));
+  const body=new Set();if(wsSlot!=='b'&&!PK)pixels(false,false,{c:'#000',h:'none',x:'none',s:'none',g:'none',f:'none'},0).forEach(([x,y])=>{const X=OX+Math.round((x+5)*S),Y=OY+Math.round((y+10)*S);for(let dy=0;dy<S;dy++)for(let dx=0;dx<S;dx++)if(X+dx>=0&&X+dx<W&&Y+dy>=0&&Y+dy<H)body.add((Y+dy)*W+X+dx)});
   if(wsMF()){const fr=el('div','opts frs');fr.appendChild(el('span','rl',T('帧：')));wsFr.forEach((f,i)=>{const b=el('button',i===wsFi?'on':'',String(i+1));b.type='button';b.title=T('第 ')+(i+1)+T(' 帧');b.onclick=()=>{wsFi=i;wsPix=wsFr[i];openWS()};fr.appendChild(b)});
     if(wsFr.length<4){const a=el('button','ghost',T('＋ 复制这帧'));a.type='button';a.title=T('在后面加一帧，内容和这帧一样，再改一点点就会动');a.onclick=()=>{wsSnap();wsFr.splice(wsFi+1,0,wsPix.slice());wsFi++;wsPix=wsFr[wsFi];openWS()};fr.appendChild(a)}
     if(wsFr.length>1){const x=el('button','ghost',T('删掉这帧'));x.type='button';x.onclick=()=>{wsSnap();wsFr.splice(wsFi,1);wsFi=Math.max(0,wsFi-1);wsPix=wsFr[wsFi];openWS()};fr.appendChild(x)}
     d.appendChild(fr);d.appendChild(el('div','note',wsSlot==='b'?(wsFr.length>1?T('小人会按 1→2→… 的顺序轮流播放（每帧 0.3 秒）。淡淡的影子是上一帧，方便对齐；睡觉时停在第 1 帧'):T('想让小人动起来？点「＋ 复制这帧」，在新的一帧里改一点点（比如眨眼、挥手），最多 4 帧')):(wsFr.length>1?T('装扮会按 1→2→… 的顺序轮流播放（每帧 0.3 秒），和身体一起动。淡淡的影子是上一帧，方便对齐；睡觉时停在第 1 帧'):T('想让装扮动起来？点「＋ 复制这帧」，在新的一帧里改一点点（比如闪一下、晃一下、飘一下），最多 4 帧'))))}
-  const g=el('div','ws');g.setAttribute('role','img');g.setAttribute('aria-label',T('像素画布 24×20'));const cells=[];
+  const g=el('div','ws');g.style.gridTemplateColumns=`repeat(${W},1fr)`;g.style.backgroundSize=`${200/W}% ${200/H}%`;g.setAttribute('role','img');g.setAttribute('aria-label',T(`像素画布 ${W}×${H}`));const cells=[];
   const guide=wsSlot==='b'&&!PK&&WSTPL?tplGuide():null;
-  const onion=wsMF()&&wsFi>0?wsFr[wsFi-1]:null;const bg=i=>wsC(wsPix[i])||(onion&&wsC(onion[i])?'color-mix(in srgb,'+wsC(onion[i])+' 30%,transparent)':body.has(i)?'color-mix(in srgb,'+LOOK.c+' 35%,transparent)':guide?.has(i)?'color-mix(in srgb,'+guide.get(i)+' 30%,transparent)':'');
+  let onion=wsMF()&&wsFi>0?wsFr[wsFi-1]:null;const bg=i=>wsC(wsPix[i])||(onion&&wsC(onion[i])?'color-mix(in srgb,'+wsC(onion[i])+' 30%,transparent)':body.has(i)?'color-mix(in srgb,'+LOOK.c+' 35%,transparent)':guide?.has(i)?'color-mix(in srgb,'+guide.get(i)+' 30%,transparent)':'');
   /* 呆毛也画成淡色描边（和桌面上一样，头顶画了东西就不显示） */
   const ahoge=document.createElementNS('http://www.w3.org/2000/svg','svg');ahoge.setAttribute('viewBox','-5 -10 24 20');ahoge.setAttribute('aria-hidden','true');
   const showAhoge=()=>{if(wsSlot==='b'||PK){ahoge.innerHTML='';return}ahoge.innerHTML=pixels(false,false,{...wsLook,c:'color-mix(in srgb,'+LOOK.c+' 45%,transparent)'},0).filter(p=>p[5]).map(rect).join('')};
   const paint=i=>{wsPix[i]=wsColor;cells[i].style.background=bg(i);wsLook=wsPreviewLook();showAhoge();drawPreview()};
-  for(let i=0;i<480;i++){const c=el('i');c.style.background=bg(i);cells.push(c);g.appendChild(c)}
+  for(let i=0;i<N;i++){const c=el('i');c.style.background=bg(i);cells.push(c);g.appendChild(c)}
+  const refreshGrid=()=>{onion=wsMF()&&wsFi>0?wsFr[wsFi-1]:null;cells.forEach((c,i)=>c.style.background=bg(i))};
   g.appendChild(ahoge);showAhoge();
-  let down=false;const at=e=>{const b=g.getBoundingClientRect(),x=Math.floor((e.clientX-b.left)/b.width*24),y=Math.floor((e.clientY-b.top)/b.height*20);return x>=0&&x<24&&y>=0&&y<20?y*24+x:-1};
-  g.onpointerdown=e=>{down=true;g.setPointerCapture(e.pointerId);const i=at(e);wsSnap();ub.disabled=false;if(i>=0)paint(i)};g.onpointermove=e=>{if(!down)return;const i=at(e);if(i>=0&&wsPix[i]!==wsColor)paint(i)};g.onpointerup=g.onpointercancel=()=>{if(!down)return;down=false;const h=wsHist[wsHist.length-1];if(h&&h.p.join('')===wsPix.join('')){wsHist.pop();ub.disabled=!wsHist.length}};
-  d.appendChild(g);const ub=el('button','ghost',T('↶ 撤销'));ub.type='button';ub.title=T('撤销上一步（Ctrl+Z）');ub.disabled=!wsHist.length;ub.onclick=wsUndo;
+  const viewport=el('div','ws-viewport'),stage=el('div','ws-stage');stage.style.width=PK?'100%':'150%';stage.appendChild(g);
+  const crop=el('div','ws-crop');crop.appendChild(el('span',null,T('保存范围')));stage.appendChild(crop);viewport.appendChild(stage);
+  const updateCrop=()=>{crop.style.left=`${wsCrop.x/W*100}%`;crop.style.top=`${wsCrop.y/H*100}%`;crop.style.width=`${(PK?W:48)/W*100}%`;crop.style.height=`${(PK?H:40)/H*100}%`;crop.hidden=PK};
+  updateCrop();
+  let zoom=1,panX=0,panY=0,panMode=false,cropMode=false,down=false,drag=null,cropDrag=null,dragX=0,dragY=0,startX=0,startY=0,cropStartX=0,cropStartY=0,cropBaseX=0,cropBaseY=0;
+  const updateStage=()=>{stage.style.transform=`translate(calc(-50% + ${panX}px),calc(-50% + ${panY}px)) scale(${zoom})`};
+  const zoomAt=(next,x,y)=>{const r=viewport.getBoundingClientRect(),px=x-r.left-r.width/2,py=y-r.top-r.height/2,z=Math.max(.5,Math.min(8,next));panX=px-(px-panX)*z/zoom;panY=py-(py-panY)*z/zoom;zoom=z;updateStage();zoomLabel.textContent=Math.round(zoom*100)+'%'};
+  const nav=el('div','wsb'),pan=el('button','ghost',T('✋ 拖动画布'));pan.type='button';pan.onclick=()=>{panMode=!panMode;cropMode=false;viewport.classList.toggle('pan',panMode);pan.classList.toggle('on',panMode);cropBtn.classList.remove('on')};
+  const cropBtn=el('button','ghost',T('✂️ 移动裁切框'));cropBtn.type='button';cropBtn.onclick=()=>{cropMode=!cropMode;panMode=false;viewport.classList.toggle('pan',false);pan.classList.remove('on');cropBtn.classList.toggle('on',cropMode)};
+  const shrink=el('button','ghost',T('↘ 缩小内容'));shrink.type='button';shrink.title=T('把所有帧中的绘画整体等比缩小 10%，可连续操作，也可以撤销');shrink.onclick=()=>{if(!wsShrinkContent()){say(T('画布上还没有内容'),1800);return}refreshGrid();wsLook=wsPreviewLook();showAhoge();drawPreview();ub.disabled=false};
+  const minus=el('button','ghost','−');minus.type='button';minus.title=T('缩小画布');minus.onclick=()=>{const r=viewport.getBoundingClientRect();zoomAt(zoom/1.25,r.left+r.width/2,r.top+r.height/2)};
+  const zoomLabel=el('span','rl','100%');
+  const plus=el('button','ghost','＋');plus.type='button';plus.title=T('放大画布');plus.onclick=()=>{const r=viewport.getBoundingClientRect();zoomAt(zoom*1.25,r.left+r.width/2,r.top+r.height/2)};
+  const reset=el('button','ghost',T('⌖ 居中复位'));reset.type='button';reset.onclick=()=>{zoom=1;panX=panY=0;updateStage();zoomLabel.textContent='100%'};
+  nav.append(pan,cropBtn,shrink,minus,zoomLabel,plus,reset);d.appendChild(nav);
+  const at=e=>{const b=g.getBoundingClientRect(),x=Math.floor((e.clientX-b.left)/b.width*W),y=Math.floor((e.clientY-b.top)/b.height*H);return x>=0&&x<W&&y>=0&&y<H?y*W+x:-1};
+  viewport.onpointerdown=e=>{if(cropMode&&!PK){e.preventDefault();cropDrag=e.pointerId;cropStartX=e.clientX;cropStartY=e.clientY;cropBaseX=wsCrop.x;cropBaseY=wsCrop.y;viewport.setPointerCapture(e.pointerId);return}if(panMode||e.button===1){e.preventDefault();drag=e.pointerId;dragX=e.clientX;dragY=e.clientY;startX=panX;startY=panY;viewport.setPointerCapture(e.pointerId);viewport.classList.add('drag');return}if(!g.contains(e.target))return;down=true;viewport.setPointerCapture(e.pointerId);const i=at(e);wsSnap();ub.disabled=false;if(i>=0)paint(i)};
+  viewport.onpointermove=e=>{if(cropDrag===e.pointerId){const b=g.getBoundingClientRect(),dx=Math.round((e.clientX-cropStartX)/b.width*W),dy=Math.round((e.clientY-cropStartY)/b.height*H);wsCrop={x:Math.max(0,Math.min(W-48,cropBaseX+dx)),y:Math.max(0,Math.min(H-40,cropBaseY+dy))};updateCrop();wsLook=wsPreviewLook();drawPreview();return}if(drag===e.pointerId){panX=startX+e.clientX-dragX;panY=startY+e.clientY-dragY;updateStage();return}if(!down)return;const i=at(e);if(i>=0&&wsPix[i]!==wsColor)paint(i)};
+  const finish=e=>{if(cropDrag===e.pointerId){cropDrag=null;return}if(drag===e.pointerId){drag=null;viewport.classList.remove('drag');return}if(!down)return;down=false;const h=wsHist[wsHist.length-1];if(h&&h.p.join('')===wsPix.join('')){wsHist.pop();ub.disabled=!wsHist.length}};
+  viewport.onpointerup=viewport.onpointercancel=finish;
+  viewport.addEventListener('wheel',e=>{e.preventDefault();zoomAt(zoom*Math.exp(-e.deltaY*.001),e.clientX,e.clientY)},{passive:false});
+  d.appendChild(viewport);const ub=el('button','ghost',T('↶ 撤销'));ub.type='button';ub.title=T('撤销上一步（Ctrl+Z）');ub.disabled=!wsHist.length;ub.onclick=wsUndo;
   const pre=[...WSBASE,...Object.keys(PAL).filter(k=>!WSBASE.includes(k)&&(wsPix.includes(k)||k===wsColor))];
   const pal=el('div','pal');[...pre,...CUS.slice(0,wsPal.length),'.'].forEach(k=>{const b=el('button',(k===wsColor?'on ':'')+(k==='.'?'er':'')+(CUS.includes(k)?' cus':''));b.type='button';if(k!=='.')b.style.background=wsC(k);b.title=k==='.'?T('橡皮擦'):T('颜色');b.setAttribute('aria-label',k==='.'?T('橡皮擦'):T('颜色 ')+wsC(k));
     b.onclick=()=>{wsColor=k;pal.querySelectorAll('button').forEach(x=>x.classList.remove('on'));b.classList.add('on');ci.value=CUS.includes(k)?wsC(k):'#ff8800'};pal.appendChild(b)});
@@ -1416,13 +1459,92 @@ function openWS(){const d=$('dress');d.innerHTML='';if(!wsPix){wsPal=[];wsHist=[
       b.onclick=()=>{if(wsPal.length<8){wsPal.push(c);wsColor=CUS[wsPal.length-1]}else if(CUS.includes(wsColor)&&CUS.indexOf(wsColor)<wsPal.length){wsSnap();wsPal[CUS.indexOf(wsColor)]=c}else{say(T('这张图的自选色满 8 个了：先点一个自选色，再点用过的颜色，就是把它换掉'),3200);return}wsRec(c);openWS()};rr.appendChild(b)});d.appendChild(rr)}}
   const pv=el('div','pv');pv.innerHTML='<svg viewBox="-5.5 -10.5 25 21"><g id="pvs"></g></svg>';d.appendChild(pv);
   const nm=el('input','nm');if(PK){nm.maxLength=4;nm.placeholder=T('这张叫什么（最多 4 个字，比如：开心）');nm.value=wsLbl;nm.setAttribute('aria-label',T('表情名字'));nm.oninput=()=>wsLbl=nm.value}else{nm.maxLength=12;nm.placeholder=T('给装扮起个名字');nm.value=wsName;nm.setAttribute('aria-label',T('装扮名字'));nm.oninput=()=>wsName=nm.value}d.appendChild(nm);
-  const bar=el('div','wsb');bar.appendChild(ub);const clr=el('button','ghost',T('清空'));clr.type='button';clr.onclick=()=>{wsSnap();wsPix=Array(480).fill('.');openWS()};
+  const bar=el('div','wsb');bar.appendChild(ub);const clr=el('button','ghost',T('清空'));clr.type='button';clr.onclick=()=>{wsSnap();wsPix=Array(wsCount()).fill('.');openWS()};
   const cur=el('button','ghost',T('改现在穿的'));cur.type='button';cur.onclick=()=>{const u=LOOK.cx?.[wsSlot];if(!u){say(T('这个部位现在没穿自己做的装扮'),2000);return}wsLoad(u);openWS()};
   if(PK){const me=el('button','ghost',T('用我的样子当底稿'));me.type='button';me.title=T('把现在的小螃蟹（或自己画的小人）连装扮铺到画布上');me.onclick=()=>fromMyLook();const tp=el('button','ghost',T('👤 照模板起稿'));tp.type='button';tp.title=T('铺一个光头小人当底稿，再加头发、表情');tp.onclick=()=>fromMyLook(TPL_LOOK());bar.append(tp);const sv=el('button',null,T('存进表情包'));sv.type='button';sv.onclick=savePk;bar.append(clr,me);if(wsPack.i<wsPack.pk.s.length){const dl=el('button','ghost',T('删掉这张'));dl.type='button';dl.onclick=()=>{if(!dl.dataset.ok){dl.dataset.ok=1;dl.textContent=T('确定？');return}delPkSticker()};bar.appendChild(dl)}bar.appendChild(sv)}else{
   const sv=el('button',null,T('保存并生成兑换码'));sv.type='button';sv.onclick=()=>saveWS(sv);bar.append(clr,cur);
   if(wsSlot==='b'){const tp=el('button','ghost',T('👤 照模板起稿'));tp.type='button';tp.title=T('把光头小人模板铺到画布上，再加头发、衣服、表情');tp.onclick=()=>fromMyLook(TPL_LOOK());const tg=el('button','ghost',WSTPL?T('隐藏模板'):T('显示模板'));tg.type='button';tg.title=T('画布上淡淡的光头小人，照着描');tg.onclick=()=>{WSTPL=!WSTPL;store.set('clawd-wstpl',WSTPL);openWS()};bar.append(tp,tg)}
   bar.append(sv)}d.appendChild(bar);
   const out=el('div');out.id='wsout';d.appendChild(out);drawPreview()}
+function openWS(){const d=$('dress'),PK=!!wsPack,fw=PK?24:48,fh=PK?20:40;d.innerHTML='';
+  if(!wsPix){wsPal=[];wsHist=[];wsRedoHist=[];wsTxn=null;wsFr=[];wsFi=0;wsCrop={x:0,y:0};wsTool='brush'}
+  if(!(wsPix instanceof Map))wsPix=new Map();if(!wsFr.length)wsFr=[wsPix];wsFi=Math.min(wsFi,wsFr.length-1);wsFr[wsFi]=wsPix;wsLook=wsPreviewLook();
+  const top=el('div','wsb'),back=el('button','ghost',wsPack?T('← 返回表情包'):T('← 返回换装'));back.type='button';back.onclick=()=>{wsLook=null;if(wsPack){const p=wsPack.pk;wsPack=null;openPack(p)}else buildDress()};top.appendChild(back);d.appendChild(top);
+  if(PK)d.appendChild(el('div','note',T('画一张表情（整张图就是表情，不管螃蟹）。可以先点「用我的样子当底稿」，再改表情、加字')));
+  else{d.appendChild(el('h4',null,T('做什么部位？')));const sr=el('div','opts');['b','h','x','s','g','f','u'].forEach(k=>{const b=el('button',k===wsSlot?'on':'',k==='b'?'🧑‍🎨 '+CXN[k]:CXN[k]);b.type='button';b.onclick=()=>{wsSlot=k;openWS()};sr.appendChild(b)});d.appendChild(sr);
+    d.appendChild(el('div','note',wsSlot==='b'?T('自己创作：穿上以后螃蟹整个不见了，画什么就是什么 🧑‍🎨 最下面一行是地面。淡淡的光头小人是模板，可以照着描'):T('淡色的是螃蟹的身体。画在头顶就是帽子 🎨')))}
+  if(!PK)d.appendChild(el('div','note',T('虚拟大画布可自由平移缩放；亮框 48×40 格是最终保存范围。可以缩小画面，再移动裁切框。')));
+  if(wsMF()){const fr=el('div','opts frs');fr.appendChild(el('span','rl',T('帧：')));wsFr.forEach((f,i)=>{const b=el('button',i===wsFi?'on':'',String(i+1));b.type='button';b.title=T('第 ')+(i+1)+T(' 帧');b.onclick=()=>{wsFi=i;wsPix=wsFr[i];openWS()};fr.appendChild(b)});
+    if(wsFr.length<4){const a=el('button','ghost',T('＋ 复制这帧'));a.type='button';a.title=T('在后面加一帧，内容和这帧一样，再改一点点就会动');a.onclick=()=>{wsSnap();wsFr.splice(wsFi+1,0,new Map(wsPix));wsFi++;wsPix=wsFr[wsFi];wsCommit();openWS()};fr.appendChild(a)}
+    if(wsFr.length>1){const x=el('button','ghost',T('删掉这帧'));x.type='button';x.onclick=()=>{wsSnap();wsFr.splice(wsFi,1);wsFi=Math.max(0,wsFi-1);wsPix=wsFr[wsFi];wsCommit();openWS()};fr.appendChild(x)}
+    d.appendChild(fr);d.appendChild(el('div','note',wsSlot==='b'?(wsFr.length>1?T('小人会按 1→2→… 的顺序轮流播放（每帧 0.3 秒）。淡淡的影子是上一帧，方便对齐；睡觉时停在第 1 帧'):T('想让小人动起来？点「＋ 复制这帧」，在新的一帧里改一点点（比如眨眼、挥手），最多 4 帧')):(wsFr.length>1?T('装扮会按 1→2→… 的顺序轮流播放（每帧 0.3 秒），和身体一起动。淡淡的影子是上一帧，方便对齐；睡觉时停在第 1 帧'):T('想让装扮动起来？点「＋ 复制这帧」，在新的一帧里改一点点（比如闪一下、晃一下、飘一下），最多 4 帧'))))}
+  const viewport=el('div','ws-viewport'),canvas=document.createElement('canvas');canvas.className='ws';canvas.setAttribute('role','img');canvas.setAttribute('aria-label',T('近乎无限画布'));viewport.appendChild(canvas);d.appendChild(viewport);
+  const ctx=canvas.getContext('2d',{alpha:true});ctx.imageSmoothingEnabled=false;
+  let scale=1,baseScale=1,viewX=wsCrop.x+fw/2,viewY=wsCrop.y+fh/2,panMode=false,cropMode=false,action='',actionId=null,last=null,pointers=new Map(),pinch=null,raf=0;
+  const screenToWorld=(sx,sy)=>{const r=viewport.getBoundingClientRect();return{x:viewX+(sx-r.left-r.width/2)/scale,y:viewY+(sy-r.top-r.height/2)/scale}};
+  const updateZoom=()=>{zoomLabel.textContent=Math.round(scale/baseScale*100)+'%'};
+  const drawMap=(m,alpha=1)=>{if(!m||!m.size)return;const r=viewport.getBoundingClientRect(),x0=Math.floor(viewX-r.width/(2*scale))-1,x1=Math.ceil(viewX+r.width/(2*scale))+1,y0=Math.floor(viewY-r.height/(2*scale))-1,y1=Math.ceil(viewY+r.height/(2*scale))+1,area=(x1-x0+1)*(y1-y0+1),drawCell=(x,y,c)=>{if(!c)return;ctx.fillStyle=wsC(c);ctx.fillRect(r.width/2+(x-viewX)*scale,r.height/2+(y-viewY)*scale,Math.max(scale,.65),Math.max(scale,.65))};ctx.globalAlpha=alpha;if(area>m.size*3)m.forEach((c,k)=>{const [x,y]=k.split(',').map(Number);if(x>=x0&&x<=x1&&y>=y0&&y<=y1)drawCell(x,y,c)});else for(let y=y0;y<=y1;y++)for(let x=x0;x<=x1;x++)drawCell(x,y,m.get(wsKey(x,y)));ctx.globalAlpha=1};
+  const drawReference=look=>{const r=viewport.getBoundingClientRect();ctx.save();ctx.globalAlpha=.3;pixels(false,false,look,0).forEach(([x,y,c,h,w,path])=>{if(path){ctx.save();ctx.translate(r.width/2+(wsCrop.x+10-viewX)*scale,r.height/2+(wsCrop.y+20-viewY)*scale);ctx.scale(scale*2,scale*2);ctx.strokeStyle=c;ctx.lineWidth=.62;ctx.lineCap='round';ctx.stroke(new Path2D(path));ctx.restore();return}const px=wsCrop.x+Math.round((x+5)*2),py=wsCrop.y+Math.round((y+10)*2);ctx.fillStyle=c;ctx.fillRect(r.width/2+(px-viewX)*scale,r.height/2+(py-viewY)*scale,Math.max(scale*2,.65),Math.max(scale*2,.65))});ctx.restore()};
+  const drawCanvas=()=>{raf=0;const r=viewport.getBoundingClientRect();if(!r.width||!r.height)return;const dpr=Math.min(window.devicePixelRatio||1,2),cw=Math.round(r.width*dpr),ch=Math.round(r.height*dpr);if(canvas.width!==cw||canvas.height!==ch){canvas.width=cw;canvas.height=ch}ctx.imageSmoothingEnabled=false;ctx.setTransform(dpr,0,0,dpr,0,0);ctx.clearRect(0,0,r.width,r.height);const left=Math.floor(viewX-r.width/(2*scale)),right=Math.ceil(viewX+r.width/(2*scale)),topY=Math.floor(viewY-r.height/(2*scale)),bottom=Math.ceil(viewY+r.height/(2*scale));
+    if(!PK&&wsRefOn){const ref=wsSlot==='b'?TPL_LOOK():{c:LOOK.c,h:'none',x:'none',s:'none',g:'none',f:'none'};drawReference(ref)}
+    if(wsMF()&&wsFi>0)drawMap(wsFr[wsFi-1],.28);drawMap(wsPix,1);
+    if(scale>=4){ctx.beginPath();ctx.strokeStyle='#00000015';ctx.lineWidth=1;for(let x=left;x<=right;x++){const px=Math.round(r.width/2+(x-viewX)*scale)+.5;ctx.moveTo(px,0);ctx.lineTo(px,r.height)}for(let y=topY;y<=bottom;y++){const py=Math.round(r.height/2+(y-viewY)*scale)+.5;ctx.moveTo(0,py);ctx.lineTo(r.width,py)}ctx.stroke()}
+    const fx=r.width/2+(wsCrop.x-viewX)*scale,fy=r.height/2+(wsCrop.y-viewY)*scale;ctx.save();ctx.setLineDash([6,3]);ctx.lineWidth=2;ctx.strokeStyle='#fff';ctx.shadowColor='#33251f';ctx.shadowBlur=4;ctx.strokeRect(fx+1,fy+1,fw*scale-2,fh*scale-2);ctx.restore();ctx.fillStyle='#42342e';ctx.font='12px sans-serif';ctx.fillText(T('保存范围'),fx+5,fy+14)};
+  const render=()=>{if(!raf)raf=requestAnimationFrame(drawCanvas)};
+  const centerView=()=>{const r=viewport.getBoundingClientRect();baseScale=Math.max(.15,Math.min(r.width/fw,r.height/fh)*.82);scale=baseScale;viewX=wsCrop.x+fw/2;viewY=wsCrop.y+fh/2;updateZoom();render()};
+  const setZoom=(next,sx,sy)=>{const r=viewport.getBoundingClientRect(),anchor=screenToWorld(sx,sy);scale=Math.max(.08,Math.min(96,next));viewX=anchor.x-(sx-r.left-r.width/2)/scale;viewY=anchor.y-(sy-r.top-r.height/2)/scale;updateZoom();render()};
+  const updatePreview=()=>{wsLook=wsPreviewLook();drawPreview()};
+  const toolButtons=[];
+  const updateButtons=()=>{toolButtons.forEach(([key,b])=>b.classList.toggle('on',wsTool===key));symBtn.classList.toggle('on',wsSym);refBtn.classList.toggle('on',wsRefOn);undoBtn.disabled=!wsHist.length;redoBtn.disabled=!wsRedoHist.length};
+  const nav=el('div','wsb'),panBtn=el('button','ghost',T('✋ 拖动画布'));panBtn.type='button';panBtn.onclick=()=>{panMode=!panMode;cropMode=false;viewport.classList.toggle('pan',panMode);viewport.classList.remove('crop-mode');panBtn.classList.toggle('on',panMode);cropBtn.classList.remove('on')};
+  const cropBtn=el('button','ghost',T('✂️ 移动裁切框'));cropBtn.type='button';cropBtn.onclick=()=>{cropMode=!cropMode;panMode=false;viewport.classList.remove('pan');viewport.classList.toggle('crop-mode',cropMode);panBtn.classList.remove('on');cropBtn.classList.toggle('on',cropMode)};
+  const shrink=el('button','ghost',T('↘ 缩小内容'));shrink.type='button';shrink.title=T('把所有帧中的绘画整体等比缩小 10%，可连续操作，也可以撤销');shrink.onclick=()=>{if(!wsShrinkContent()){say(T('画布上还没有内容'),1800);return}render();updatePreview();updateButtons()};
+  const zoomMinus=el('button','ghost','−');zoomMinus.type='button';zoomMinus.title=T('缩小画布');zoomMinus.onclick=()=>setZoom(scale/1.25,viewport.getBoundingClientRect().left+viewport.clientWidth/2,viewport.getBoundingClientRect().top+viewport.clientHeight/2);
+  const zoomLabel=el('span','rl','100%');
+  const zoomPlus=el('button','ghost','＋');zoomPlus.type='button';zoomPlus.title=T('放大画布');zoomPlus.onclick=()=>setZoom(scale*1.25,viewport.getBoundingClientRect().left+viewport.clientWidth/2,viewport.getBoundingClientRect().top+viewport.clientHeight/2);
+  const reset=el('button','ghost',T('⌖ 居中回到画面'));reset.type='button';reset.onclick=centerView;
+  nav.append(panBtn,cropBtn,shrink,zoomMinus,zoomLabel,zoomPlus,reset);d.appendChild(nav);
+  const tools=el('div','wsb ws-tools'),toolRow=el('div','tool-buttons');
+  const makeTool=(key,label,title)=>{const b=el('button','ghost',label);b.type='button';b.title=T(title);b.setAttribute('aria-label',T(title));b.onclick=()=>{wsTool=key;updateButtons()};toolButtons.push([key,b]);toolRow.appendChild(b);return b};
+  makeTool('brush','🖌️','画笔');makeTool('eraser','⌫','橡皮擦');makeTool('fill','🪣','油漆桶填充（裁切框内）');makeTool('picker','💧','吸管取色');
+  const symBtn=el('button','ghost',T('↔️ 对称'));symBtn.type='button';symBtn.title=T('左右对称画笔');symBtn.onclick=()=>{wsSym=!wsSym;updateButtons()};
+  const refBtn=el('button','ghost',T('👤 参考底图'));refBtn.type='button';refBtn.title=T('显示或隐藏半透明小人参考底图');refBtn.onclick=()=>{wsRefOn=!wsRefOn;WSTPL=wsRefOn;store.set('clawd-wsref',wsRefOn);store.set('clawd-wstpl',WSTPL);updateButtons();render()};
+  const undoBtn=el('button','ghost',T('↶ 撤销'));undoBtn.type='button';undoBtn.title=T('撤销上一步（Ctrl+Z）');undoBtn.onclick=wsUndo;
+  const redoBtn=el('button','ghost',T('↷ 重做'));redoBtn.type='button';redoBtn.title=T('重做（Ctrl+Y）');redoBtn.onclick=wsRedo;
+  toolRow.append(symBtn,refBtn,undoBtn,redoBtn);tools.appendChild(toolRow);
+  const pre=[...WSBASE,...Object.keys(PAL).filter(k=>!WSBASE.includes(k)&&[...wsPix.values()].includes(k))],pal=el('div','pal');
+  const chooseColor=k=>{if(k==='.')wsTool='eraser';else{wsColor=k;wsTool=wsTool==='eraser'?'brush':wsTool}pal.querySelectorAll('button').forEach(b=>b.classList.toggle('on',b.dataset.color===k));updateButtons();render();updatePreview()};
+  [...pre,...CUS.slice(0,wsPal.length),'.'].forEach(k=>{const b=el('button',(k===wsColor?'on ':'')+(k==='.'?'er':'')+(CUS.includes(k)?' cus':''));b.type='button';b.dataset.color=k;if(k!=='.')b.style.background=wsC(k);b.title=k==='.'?T('橡皮擦'):T('颜色');b.setAttribute('aria-label',k==='.'?T('橡皮擦'):T('颜色 ')+wsC(k));b.onclick=()=>chooseColor(k);pal.appendChild(b)});
+  const ci=colorBtn(CUS.includes(wsColor)?wsC(wsColor):'#ff8800',v=>{wsSnap();if(CUS.includes(wsColor)&&CUS.indexOf(wsColor)<wsPal.length)wsPal[CUS.indexOf(wsColor)]=v;else if(wsPal.length<8){wsPal.push(v);wsColor=CUS[wsPal.length-1]}else{wsCommit();say(T('最多 8 个自选颜色，先点选一个自选色再调，就是改它'),2600);return}wsCommit();wsRec(v);openWS()},T('🎨 自选颜色（选中一个自选色再调就是改它）'),'cpick');
+  pal.appendChild(ci);tools.appendChild(pal);d.appendChild(tools);
+  const have=new Set(wsPal.map(c=>c.toLowerCase())),recent=WSREC.filter(c=>!have.has(c));if(recent.length){const rr=el('div','pal rec');rr.appendChild(el('span','rl',T('用过的')));recent.forEach(c=>{const b=el('button');b.type='button';b.style.background=c;b.title=T('用过的颜色 ')+c;b.setAttribute('aria-label',T('用过的颜色 ')+c);b.onclick=()=>{if(wsPal.length<8){wsSnap();wsPal.push(c);wsColor=CUS[wsPal.length-1];wsCommit()}else if(CUS.includes(wsColor)&&CUS.indexOf(wsColor)<wsPal.length){wsSnap();wsPal[CUS.indexOf(wsColor)]=c;wsCommit()}else{say(T('这张图的自选色满 8 个了：先点一个自选色，再点用过的颜色，就是把它换掉'),3200);return}wsRec(c);openWS()};rr.appendChild(b)});d.appendChild(rr)}
+  const point=e=>{const p=screenToWorld(e.clientX,e.clientY);return{x:Math.floor(p.x),y:Math.floor(p.y)}},insideCrop=(x,y)=>x>=wsCrop.x&&x<wsCrop.x+fw&&y>=wsCrop.y&&y<wsCrop.y+fh;
+  const pixel=(x,y)=>{const v=wsTool==='eraser'?'.':wsColor;wsSetPixel(wsPix,x,y,v);if(wsSym){const mx=wsCrop.x+fw-1-(x-wsCrop.x);if(mx!==x)wsSetPixel(wsPix,mx,y,v)}};
+  const line=(a,b)=>{let x=a.x,y=a.y,dx=Math.abs(b.x-x),sx=x<b.x?1:-1,dy=-Math.abs(b.y-y),sy=y<b.y?1:-1,err=dx+dy;for(;;){pixel(x,y);if(x===b.x&&y===b.y)break;const e2=2*err;if(e2>=dy){err+=dy;x+=sx}if(e2<=dx){err+=dx;y+=sy}}};
+  const fillAt=(x,y)=>{if(!insideCrop(x,y))return;const old=wsGet(wsPix,x,y),next=wsColor;if(old===next)return;wsSnap();const q=[[x,y]],seen=new Set();for(let i=0;i<q.length;i++){const [px,py]=q[i],k=wsKey(px,py);if(seen.has(k)||!insideCrop(px,py)||wsGet(wsPix,px,py)!==old)continue;seen.add(k);wsSetPixel(wsPix,px,py,next);q.push([px+1,py],[px-1,py],[px,py+1],[px,py-1])}wsCommit();render();updatePreview();updateButtons()};
+  let cropStart=null,cropBase=null,panStart=null;
+  const updatePinch=()=>{if(!pinch||pointers.size<2)return;const a=[...pointers.values()],mx=(a[0].x+a[1].x)/2,my=(a[0].y+a[1].y)/2,dist=Math.hypot(a[1].x-a[0].x,a[1].y-a[0].y),r=viewport.getBoundingClientRect();scale=Math.max(.08,Math.min(96,pinch.scale*dist/pinch.dist));viewX=pinch.world.x-(mx-r.left-r.width/2)/scale;viewY=pinch.world.y-(my-r.top-r.height/2)/scale;updateZoom();render()};
+  viewport.onpointerdown=e=>{viewport.setPointerCapture(e.pointerId);if(e.pointerType==='touch'){pointers.set(e.pointerId,{x:e.clientX,y:e.clientY});if(pointers.size===2){if(action==='draw'||action==='crop')wsCommit();action='pinch';const a=[...pointers.values()],mx=(a[0].x+a[1].x)/2,my=(a[0].y+a[1].y)/2;pinch={dist:Math.hypot(a[1].x-a[0].x,a[1].y-a[0].y),scale,world:screenToWorld(mx,my)};return}}
+    if(cropMode&&!PK){wsSnap();action='crop';actionId=e.pointerId;cropStart=point(e);cropBase={...wsCrop};return}
+    if(panMode||e.button===1){action='pan';actionId=e.pointerId;panStart={x:e.clientX,y:e.clientY,cx:viewX,cy:viewY};viewport.classList.add('drag');return}
+    const p=point(e);if(wsTool==='picker'){const c=wsGet(wsPix,p.x,p.y);if(c!=='.')wsColor=c;wsTool='brush';updateButtons();updatePreview();return}
+    if(wsTool==='fill'){fillAt(p.x,p.y);return}
+    wsSnap();action='draw';actionId=e.pointerId;last=p;line(p,p);render();updatePreview()};
+  viewport.onpointermove=e=>{if(e.pointerType==='touch'&&pointers.has(e.pointerId)){pointers.set(e.pointerId,{x:e.clientX,y:e.clientY});if(action==='pinch'){updatePinch();return}}
+    if(actionId!==e.pointerId)return;if(action==='pan'){viewX=panStart.cx-(e.clientX-panStart.x)/scale;viewY=panStart.cy-(e.clientY-panStart.y)/scale;render();return}
+    if(action==='crop'){const p=point(e);wsCrop={x:cropBase.x+Math.round(p.x-cropStart.x),y:cropBase.y+Math.round(p.y-cropStart.y)};render();updatePreview();return}
+    if(action==='draw'){const p=point(e);if(p.x!==last.x||p.y!==last.y){line(last,p);last=p;render();updatePreview()}}};
+  const finish=e=>{if(e.pointerType==='touch')pointers.delete(e.pointerId);if(action==='pinch'){if(pointers.size<2){action='';pinch=null}return}if(actionId!==e.pointerId)return;if(action==='draw'||action==='crop'){wsCommit();updateButtons();if(action==='crop')updatePreview()}if(action==='pan')viewport.classList.remove('drag');action='';actionId=null;last=null};
+  viewport.onpointerup=viewport.onpointercancel=finish;
+  viewport.addEventListener('wheel',e=>{e.preventDefault();setZoom(scale*Math.exp(-e.deltaY*.001),e.clientX,e.clientY)},{passive:false});
+  const pv=el('div','pv');pv.innerHTML='<svg viewBox="-5.5 -10.5 25 21"><g id="pvs"></g></svg>';d.appendChild(pv);
+  const nm=el('input','nm');if(PK){nm.maxLength=4;nm.placeholder=T('这张叫什么（最多 4 个字，比如：开心）');nm.value=wsLbl;nm.setAttribute('aria-label',T('表情名字'));nm.oninput=()=>wsLbl=nm.value}else{nm.maxLength=12;nm.placeholder=T('给装扮起个名字');nm.value=wsName;nm.setAttribute('aria-label',T('装扮名字'));nm.oninput=()=>wsName=nm.value}d.appendChild(nm);
+  const bar=el('div','wsb'),clear=el('button','ghost',T('清空'));clear.type='button';clear.onclick=()=>{wsSnap();wsPix=new Map();wsFr[wsFi]=wsPix;wsCommit();render();updatePreview();updateButtons()};
+  const current=el('button','ghost',T('改现在穿的'));current.type='button';current.onclick=()=>{const u=LOOK.cx?.[wsSlot];if(!u){say(T('这个部位现在没穿自己做的装扮'),2000);return}wsLoad(u);openWS()};
+  bar.append(clear,current);
+  if(PK){const me=el('button','ghost',T('用我的样子当底稿'));me.type='button';me.title=T('把现在的小螃蟹（或自己画的小人）连装扮铺到画布上');me.onclick=()=>fromMyLook();const tp=el('button','ghost',T('👤 照模板起稿'));tp.type='button';tp.title=T('铺一个光头小人当底稿，再加头发、表情');tp.onclick=()=>fromMyLook(TPL_LOOK());bar.append(me,tp);if(wsPack.i<wsPack.pk.s.length){const dl=el('button','ghost',T('删掉这张'));dl.type='button';dl.onclick=()=>{if(!dl.dataset.ok){dl.dataset.ok=1;dl.textContent=T('确定？');return}delPkSticker()};bar.appendChild(dl)}const save=el('button',null,T('存进表情包'));save.type='button';save.onclick=savePk;bar.appendChild(save)}
+  else{const save=el('button',null,T('保存并生成兑换码'));save.type='button';save.onclick=()=>saveWS(save);bar.appendChild(save);if(wsSlot==='b'){const tp=el('button','ghost',T('👤 照模板起稿'));tp.type='button';tp.title=T('把光头小人模板铺到画布上，再加头发、衣服、表情');tp.onclick=()=>fromMyLook(TPL_LOOK());bar.appendChild(tp)}}
+  d.appendChild(bar);const out=el('div');out.id='wsout';d.appendChild(out);updateButtons();requestAnimationFrame(centerView);if(typeof ResizeObserver!=='undefined')new ResizeObserver(render).observe(viewport);window.addEventListener('resize',render,{once:true});drawPreview()}
 function showCode(it,note){const out=$('wsout');if(!out)return;out.className='codebox';out.innerHTML='';
   out.append(el('div',null,CXN[it.k]+T('「')+it.n+T('」已经存进「我做的」、穿上啦！想送朋友就把兑换码发给 TA：')),el('b',null,it.code));
   const cp=el('button',null,T('复制兑换码'));cp.type='button';cp.onclick=()=>copyText(it.code,T('兑换码已复制，发给朋友吧'),cp);const w=el('div','wsb');w.appendChild(cp);
@@ -1501,13 +1623,13 @@ function delPkSticker(){const {pk,i}=wsPack;if(i>=pk.s.length)return;pk.s.splice
 /* 画小人的模板：朋友画的那个（螃蟹样的脑袋 + 黑衣服），不要头发，光头。肤色是自选色，选中它再调就能整片换色 */
 const TPL_SKIN='#f5d3b3',TPL_LOOK=()=>({tpl:1,c:TPL_SKIN,h:'none',x:'none',s:'none',g:'none',f:'none',cx:{f:'.'.repeat(176)+('...'+'K'.repeat(10)+'...').repeat(5)}});
 let WSTPL=store.get('clawd-wstpl',true)!==false;
-function tplGuide(){const m=new Map();pixels(false,false,TPL_LOOK(),0).forEach(([x,y,c,h,w,d])=>{if(d||(h&&h<.5))return;const X=Math.round(x)+5,Y=Math.round(y)+10;if(X>=0&&X<24&&Y>=0&&Y<20)m.set(Y*24+X,c)});return m}
-function fromMyLook(look){look=look||LOOK;const a=Array(480).fill('.'),pal=[];const hx=c=>/^#[0-9a-f]{6}$/i.test(c)?c.toLowerCase():null;
+function tplGuide(){const m=new Map();pixels(false,false,TPL_LOOK(),0).forEach(([x,y,c,h,w,d])=>{if(d||(h&&h<.5))return;const X=wsCrop.x+Math.round((x+5)*2),Y=wsCrop.y+Math.round((y+10)*2);for(let dy=0;dy<2;dy++)for(let dx=0;dx<2;dx++)m.set(wsKey(X+dx,Y+dy),c)});return m}
+function fromMyLook(look){look=look||LOOK;const S=wsPack?1:2,OX=wsPack?0:wsCrop.x,OY=wsPack?0:wsCrop.y,a=new Map(),pal=[];const hx=c=>/^#[0-9a-f]{6}$/i.test(c)?c.toLowerCase():null;
   const near=c=>{const v=[1,3,5].map(i=>parseInt(c.slice(i,i+2),16));let best='.',bd=1e9;[...Object.entries(PAL),...pal.map((p,i)=>[CUS[i],p])].forEach(([k,p])=>{const w=[1,3,5].map(i=>parseInt(p.slice(i,i+2),16));const dd=w.reduce((s,x,j)=>s+(x-v[j])**2,0);if(dd<bd){bd=dd;best=k}});return best};
   const key=c=>{const k=Object.keys(PAL).find(k=>PAL[k].toLowerCase()===c);if(k)return k;const j=pal.indexOf(c);if(j>=0)return CUS[j];if(pal.length<8){pal.push(c);return CUS[pal.length-1]}return near(c)};
-  const put=(x,y,c)=>{c=hx(c);if(!c)return;const X=Math.round(x)+5,Y=Math.round(y)+10;if(X>=0&&X<24&&Y>=0&&Y<20)a[Y*24+X]=key(c)};
-  pixels(false,false,look,0).forEach(([x,y,c,h,w,d])=>{if(d){if(look.tpl)return;[[7,-1],[7,-2],[8,-3],[9,-2]].forEach(([X,Y])=>put(X,Y,c));return}if(h&&h<.5)return;put(x,y,c)});
-  wsSnap();wsPix=a;wsPal=pal;openWS()}
+  const put=(x,y,c,w=1,h=1)=>{c=hx(c);if(!c)return;const X=OX+Math.round((x+5)*S),Y=OY+Math.round((y+10)*S),sw=Math.max(1,Math.round(w*S)),sh=Math.max(1,Math.round(h*S));for(let dy=0;dy<sh;dy++)for(let dx=0;dx<sw;dx++)a.set(wsKey(X+dx,Y+dy),key(c))};
+  pixels(false,false,look,0).forEach(([x,y,c,h,w,d])=>{if(d){if(look.tpl)return;[[7,-1],[7,-2],[8,-3],[9,-2]].forEach(([X,Y])=>put(X,Y,c));return}if(h&&h<.5)return;put(x,y,c,w||1,h||1)});
+  wsSnap();wsPix=a;wsFr[wsFi]=wsPix;wsPal=pal;wsCommit();openWS()}
 async function toSeaPk(pk){if(SEA_BAD.test(String(pk.n).replace(/\s/g,''))||pk.s.some(x=>SEA_BAD.test(x.l))){say(T('名字里有不太好的词，换个名字再扔吧'),2600);return}
   try{const u=pkStr(pk);const r=await seaReq({t:'seaPut',n:pk.n||'我的表情包',k:'e',u});if(!r?.ok){say(r?.err==='banned'?T('这套表情包被举报下架了，扔不进去'):r?.err==='name'?T('名字里有不太好的词，换个名字再扔吧'):T('没扔进去，等会儿再试'),2600);return}
     pk.sea=true;pk.su=u;pkSave();say(T('扔进大海啦 🍾 说不定哪天会被谁捡到'),2600);openPack(pk)}catch(e){say(T('连不上大海…要连着联机服务器才行'),2800)}}
