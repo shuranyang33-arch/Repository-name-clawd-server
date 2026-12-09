@@ -408,8 +408,8 @@ function pixels(sleep,mo,look=LOOK,fr=frame,an=false){
   // 呆毛：没戴帽子时头顶一根弯弯的毛，走路时尖儿跟着晃
   if(!cb&&look.h==='none'&&!(look.cx&&Object.values(look.cx).some(u=>/[^.]/.test(cxTop(u))))){const s=fr%8<4?0:.25,y=v=>(v+dy).toFixed(2);  // 平滑曲线（不是像素块）；x,y 用 NaN 让只认像素的地方跳过
     out.push([NaN,NaN,col,0,0,`M7 ${y(.3)} C7 ${y(-1.4)} ${7.4+s} ${y(-2.6)} ${8.5+s} ${y(-2.5)} S${9.6+s} ${y(-1.5)} ${8.9+s} ${y(-1.2)}`])}
-  const sh=SHOES[look.f][1];if(sh)[...legs[1]].forEach((ch,i)=>{if(ch==='X')out.push([i-.25,8.55,PAL[sh],.55,1.5])});
-  for(const [k,T] of [['x',GLASSES],['s',SCARF],['g',GLOVES],['h',HATS]]){const f=T[look[k]][1];if(f)f().forEach(([x,y,c])=>out.push([x,y+(k==='h'?dy:0)+(k==='x'?dy:0),c]))}
+  const sh=SHOES[look.f][1];if(sh)[...legs[1]].forEach((ch,i)=>{if(ch==='X')out.push([i-.25,8.55+(cb?dy:0),PAL[sh],.55,1.5])});
+  for(const [k,T] of [['x',GLASSES],['s',SCARF],['g',GLOVES],['h',HATS]]){const f=T[look[k]][1],offset=cb?dy:(k==='h'||k==='x'?dy:0);if(f)f().forEach(([x,y,c])=>out.push([x,y+offset,c]))}
   if(look.cx)CXK.filter(k=>k!=='b').forEach(k=>{const u=look.cx[k];if(u){const D=cxDim(u),C=cxCol(u),F=cxFr(u);[...F[an&&!sleep?animIx(F.length):0]].forEach((ch,i)=>{const c=C(ch);if(c)out.push([(i%D.w)+D.x0,(i/D.w|0)+D.y0+dy,c])})}});
   return out;
 }
