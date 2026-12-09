@@ -100,23 +100,21 @@ const SHOP = new PMap('shop'); const SUBQ = new PMap('subq'); const SHOP_N = new
 // 商店买断：SHOP_O 每个人买过的（id 列表，永久）；SHOP_E 作者还没领的收入（贝壳 + 谁买了什么），作者上线 shopList 时一次领走
 const SHOP_O = new PMap('shopo'); const SHOP_E = new PMap('shope'); const buyRate = new Map();
 const shopP = v => Math.max(1, Math.min(9999, (v && v.p) | 0 || 10)); // 作者定价 1~9999
-// 贝壳往来：GIFT 别人送我的（贝壳 / 装扮），我上线 giftGet 一次领走；giftRate 每人每天最多送出 300 贝壳（送贝壳 + 打赏 + 买装扮送人都算）
+// 贝壳往来：GIFT 别人送我的（贝壳 / 装扮），我上线 giftGet 一次领走
 // 官方兑换码：后台发的，送贝壳；可以限人数、限天数，每个人每个码只能用一次
 const GC = new PMap('gcode'), GCU = new PMap('gcused'); const gcRate = new Map();
 const gcKey = s => String(s || '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 16);
 // 推荐码：每人一个 6 位码。新人（第一次连上 7 天内）填朋友的码，两边各得 REF_C 贝壳；推荐人每周最多拿 10 次
 const REF_C = 50, REF_WEEK = 10;
 const FIRST = new PMap('first'), REFK = new PMap('refk'), REFM = new PMap('refm'), REFU = new PMap('refu'), REFN = new PMap('refn');
-const GIFT = new PMap('gift'); const giftRate = new Map(); const objRate = new Map(); // 每人每天最多送 30 件东西
+const GIFT = new PMap('gift');
 // 作者收入榜：SHOP_W 每周一份（周一开始，北京时间），{ by: { c, nick } }，卖出 + 打赏都算
 const SHOP_W = new PMap('shopw');
 const weekId = (t = Date.now()) => String(Math.floor((t + 8 * 3600e3 - 4 * 86400e3) / (7 * 86400e3)));
 const okBy = v => typeof v === 'string' && /^[a-z0-9]{8,40}$/i.test(v);
 function addEarn(author, nick, c) { const w = weekId(), o = SHOP_W.get(w) || {}; const e = o[author] || { c: 0, nick: '' }; e.c += c; if (nick) e.nick = nick; o[author] = e; SHOP_W.set(w, o); }
 function shopKing() { const top = o => Object.entries(o || {}).sort((a, b) => b[1].c - a[1].c)[0]; const last = top(SHOP_W.get(String(+weekId() - 1))); const now = top(SHOP_W.get(weekId())); return (last || now || [''])[0]; }
-// 每天送出的贝壳：送贝壳、打赏最多 300；买下装扮送朋友最多 9999（作者定价最高 9999）
-function giftSpend(by, c, cap = 300) { const day = new Date().toDateString(), r0 = giftRate.get(by), rr = r0 && r0.d === day ? r0 : { d: day, c: 0 }; if (rr.c + c > cap) return false; rr.c += c; giftRate.set(by, rr); return true; }
-function giftPush(to, x) { const l = GIFT.get(to) || []; l.push({ ...x, t: Date.now() }); while (l.length > 30) l.shift(); GIFT.set(to, l); while (GIFT.size > 20000) GIFT.delete(GIFT.keys().next().value); }
+function giftPush(to, x) { const l = GIFT.get(to) || []; l.push({ ...x, t: Date.now() }); GIFT.set(to, l); while (GIFT.size > 20000) GIFT.delete(GIFT.keys().next().value); }
 const BTL = new PMap('btl'); const BTL_P = new PMap('btlp'); const BTL_R = new PMap('btlr'); const BTL_REP = new PMap('btlrep');
 const btlRate = new Map();
 const btlTxt = v => String(v || '').replace(/[\u0000-\u0008\u000b-\u001f]/g, '').trim().slice(0, 120);
@@ -521,12 +519,10 @@ wss.on('connection', (ws, req) => {
       const nick = String((c.presence && c.presence.nick) || '').replace(/[\u0000-\u001f]/g, '').trim().slice(0, 20);
       if (m.t === 'shopTip') {
         const v = SHOP.get(String(m.id2 || '')); if (!v) return no('gone'); if (v.by === by) return no('mine');
-        if (!giftSpend(by, cc)) return no('much');
         const e = SHOP_E.get(v.by) || { c: 0, l: [] }; e.c = (Number.isSafeInteger(e.c) ? e.c : 0) + cc; e.l.push({ n: v.n, b: nick, p: cc, tip: 1 }); while (e.l.length > 20) e.l.shift(); SHOP_E.set(v.by, e); addEarn(v.by, v.nick, cc);
         console.log('打赏作者：', v.n, cc);
       } else {
         const to = String(m.to || ''); if (!okBy(to) || to === by) return no('bad');
-        if (!giftSpend(by, cc)) return no('much');
         giftPush(to, { f: nick, c: cc }); console.log('送贝壳：', cc);
       }
       send(ws, { t: 'res', id: m.id, ok: true });
@@ -535,8 +531,6 @@ wss.on('connection', (ws, req) => {
       const no = err => send(ws, { t: 'res', id: m.id, ok: false, err });
       if (c.mob || !by) return no('bad');
       const to = String(m.to || ''); if (!okBy(to) || to === by) return no('bad');
-      const day = new Date().toDateString(), r0 = objRate.get(by), r = r0 && r0.d === day ? r0 : { d: day, n: 0 };
-      if (r.n >= 30) return no('much');
       const nick = String((c.presence && c.presence.nick) || '').replace(/[\u0000-\u001f]/g, '').trim().slice(0, 20);
       let o;
       if (m.fi != null) {
@@ -548,7 +542,6 @@ wss.on('connection', (ws, req) => {
         for (const v of SHOP.values()) if (v.k === k && v.u === u && v.by !== by) return no('shop');
         o = { k, u, n };
       }
-      r.n++; objRate.set(by, r);
       giftPush(to, { f: nick, o }); console.log('送朋友东西：', o.fi || o.k);
       send(ws, { t: 'res', id: m.id, ok: true });
     } else if (m.t === 'giftGet') {
@@ -573,11 +566,11 @@ wss.on('connection', (ws, req) => {
       if (v.by === tgt) return no(tgt === by ? 'mine' : 'theirs');
       const o = SHOP_O.get(tgt) || []; if (o.includes(id)) return tgt === by ? send(ws, { t: 'res', id: m.id, ok: true, p: 0 }) : no('has');
       const day = new Date().toDateString(), r0 = buyRate.get(by), rr = r0 && r0.d === day ? r0 : { d: day, n: 0 }; buyRate.set(by, rr);
-      if (rr.n >= 30) return no('limit'); rr.n++;
-      const p = shopP(v); if (tgt !== by && !giftSpend(by, p, 9999)) { rr.n--; return no('much'); } o.push(id); while (o.length > 500) o.shift(); SHOP_O.set(tgt, o);
+      if (tgt === by) { if (rr.n >= 30) return no('limit'); rr.n++; }
+      const p = shopP(v); o.push(id); while (o.length > 500) o.shift(); SHOP_O.set(tgt, o);
       SHOP.set(id, { ...v, s: (v.s || 0) + 1 });
       const nick = String((c.presence && c.presence.nick) || '').replace(/[\u0000-\u001f]/g, '').trim().slice(0, 20);
-      const e = SHOP_E.get(v.by) || { c: 0, l: [] }; e.c = Math.min(99999, e.c + p); e.l.push({ n: v.n, b: nick, p, g: tgt !== by ? 1 : undefined }); while (e.l.length > 20) e.l.shift(); SHOP_E.set(v.by, e); addEarn(v.by, v.nick, p);
+      const e = SHOP_E.get(v.by) || { c: 0, l: [] }; e.c = (Number.isSafeInteger(e.c) ? e.c : 0) + p; e.l.push({ n: v.n, b: nick, p, g: tgt !== by ? 1 : undefined }); while (e.l.length > 20) e.l.shift(); SHOP_E.set(v.by, e); addEarn(v.by, v.nick, p);
       if (tgt !== by) giftPush(tgt, { f: nick, n: v.n, k: v.k });
       console.log('商店卖出：', v.n, p);
       send(ws, { t: 'res', id: m.id, ok: true, p });
