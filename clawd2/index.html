@@ -623,7 +623,7 @@ function setThrough(v){if(v&&isPicking())v=false;if(!overlayOK||!desktop?.window
 function hitAt(x,y){const el=document.elementFromPoint(x,y);if(!el)return false;return pet.contains(el)||!!el.closest('#ask,.fr,.more,.castle,#bub.invite,#ground,.pgrip')||(mode==='chat'&&$('panel').contains(el))}
 document.addEventListener('mousemove',e=>{if(!d&&!dragOS)setThrough(!hitAt(e.clientX,e.clientY))});
 async function poll(){
-  if(!desktop?.window||!overlayOK||polling||d||dragOS||hdrag)return;polling=true;
+  if(!desktop?.window||!overlayOK||polling||d||dragOS||hdrag||document.hidden)return;polling=true;
   try{const b=want||await desktop.window.getBounds();let c=null;
     if(desktop.screen)c=await desktop.screen.getCursorScreenPoint().catch(()=>null);
     if(!c){polling=false;return}
