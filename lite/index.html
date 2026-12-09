@@ -2344,7 +2344,7 @@ function buildShop(d){d.appendChild(el('h4',null,T('🏪 商店')+' · 🐚'+HM.
   d.appendChild(el('div','note',T('价格是作者自己定的。点一下买断，贝壳全给作者；左上角 🎁 可以买下送朋友，或者打赏作者')));
   d.appendChild(el('h4',null,T('🎟️ 兑换码')))}
 let DSUB=store.get('clawd-dsub','base');if(!['base','acc','mine','code'].includes(DSUB))DSUB='base';
-function buildDress(){wsPack=null;
+function buildDress(){wsPack=null;wsLook=null;
   const d=$('dress');d.innerHTML='';
   const hd=el('div','dhead');const pv=document.createElement('div');pv.className='pv';pv.innerHTML='<svg viewBox="'+(cxWide(wsLook||LOOK)>1||cxHigh(wsLook||LOOK)>6?'-5.5 -10.5 25 21':'-1.5 -6.5 17 17')+'"><g id="pvs"></g></svg>';hd.appendChild(pv);
   const sb=el('div','dsub');sb.setAttribute('role','tablist');[['base',T('基本')],['acc',T('配饰')],['mine',T('我画的')],['code',T('商店和兑换码')]].forEach(([k,n])=>{const b=el('button',DSUB===k?'on':'',n);b.type='button';b.setAttribute('role','tab');b.setAttribute('aria-selected',DSUB===k);b.onclick=()=>{DSUB=k;store.set('clawd-dsub',k);buildDress();d.scrollTop=0};sb.appendChild(b)});hd.appendChild(sb);d.appendChild(hd);
