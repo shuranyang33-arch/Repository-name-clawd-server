@@ -12,7 +12,10 @@
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 button:not(:disabled){transition:transform .12s ease,filter .12s ease}
+button:not(:disabled):hover{filter:brightness(.97);box-shadow:0 2px 8px #00000012}
 button:not(:disabled):active{transform:scale(.96);filter:brightness(.9)}
+button:disabled{opacity:.48;filter:grayscale(.45);cursor:not-allowed}
+button:focus-visible{outline:2px solid #d97757;outline-offset:2px}
 @media(prefers-reduced-motion:reduce){button:not(:disabled){transition:none}}
 html,body{height:100%;margin:0}
 body{background:transparent;color:var(--ink);font:15px/1.55 system-ui,"Segoe UI","Microsoft YaHei UI","PingFang SC",sans-serif;overflow:hidden;user-select:none}
@@ -348,6 +351,9 @@ Object.assign(I18N.en,{"☕ 打赏作者":"☕ Support the author","谢谢你想
 /* 打赏：打开服务器上的打赏页（链接在服务器 tip.json 里改，不用发新版） */
 function openTip(){window.open('https://repository-name-clawd-server.onrender.com/tip?lang='+LANG);say(T('谢谢你想着我 🦀 打赏页面打开啦'),2600)}
 const LANG=(()=>{let v='';try{v=JSON.parse(localStorage.getItem('clawd-lang')||'""')}catch(e){}if(LANGS[v])return v;const n=(navigator.language||'zh').toLowerCase();return n.startsWith('zh')?'zh':n.startsWith('de')?'de':'en'})();
+Object.assign(I18N.en,{"下架作品":"Unlist artwork","撤回投稿":"Withdraw submission","确定？":"Confirm?","从商店下架，不会影响已经买到的人":"Remove from the shop; existing buyers keep theirs","从审核队列撤回这次投稿":"Withdraw this submission from review","要连着联机服务器才能下架或撤回":"Connect to the online server to unlist or withdraw","作品已经不在投稿或商店里了":"This artwork is no longer submitted or listed","没能撤回，等会儿再试":"Could not withdraw it. Try again later","作品已从商店下架":"Artwork removed from the shop","投稿已撤回":"Submission withdrawn","动态表情会每 0.3 秒切换一帧，聊天发送和预览都会播放，最多 4 帧":"Animated stickers switch frames every 0.3 seconds in chat and previews, up to 4 frames","想让表情动起来？点「＋ 复制这帧」，在新的一帧里改一点点，最多 4 帧":"To animate the sticker, duplicate this frame and edit it; up to 4 frames","一个住在用户电脑桌面上的像素自绘小人（桌宠），不是螃蟹。用中文回答，语气像亲切、有温度的朋友，自然、有生活气息，可以偶尔调皮；该认真分析时认真、有自己的观点，不一味迎合。回答简洁，适合在小窗口里读。":"A hand-drawn pixel character living on the user's desktop, not a crab. Reply in Chinese like a warm, friendly companion. Be natural and occasionally playful; be thoughtful when needed and concise enough for a small window.","\n不要提钳子、蟹壳、横着走或吐泡泡等螃蟹特征。":"\nDo not mention crab-specific traits such as pincers, shells, sideways walking, or bubbles.","嘿嘿，再摸一下嘛":"Hehe, one more pat","好喜欢你来陪我":"I love having you here","这一下让我开心了":"That made me happy","你今天也辛苦啦":"You worked hard today too","我会一直陪着你":"I'll always be here with you","你的手好温暖":"Your hand is so warm","今天也要加油哦":"Have a good day","再摸一下就充满能量啦":"One more pat and I'm recharged","今天摸了好多次，你是不是很想我？":"You've patted me a lot today—miss me?","你今天心情不错嘛":"You're in a good mood today","再摸一下，我要笑出声啦":"One more pat and I'll burst out laughing"});
+Object.assign(I18N.de,{"下架作品":"Werk aus dem Shop nehmen","撤回投稿":"Einreichung zurückziehen","确定？":"Bestätigen?","从商店下架，不会影响已经买到的人":"Aus dem Shop entfernen; Käufer behalten ihre Exemplare","从审核队列撤回这次投稿":"Diese Einreichung aus der Prüfung zurückziehen","要连着联机服务器才能下架或撤回":"Zum Entfernen oder Zurückziehen mit dem Server verbinden","作品已经不在投稿或商店里了":"Dieses Werk ist nicht mehr eingereicht oder gelistet","没能撤回，等会儿再试":"Zurückziehen fehlgeschlagen. Versuch es später erneut","作品已从商店下架":"Werk aus dem Shop entfernt","投稿已撤回":"Einreichung zurückgezogen","动态表情会每 0.3 秒切换一帧，聊天发送和预览都会播放，最多 4 帧":"Animierte Sticker wechseln alle 0,3 Sekunden den Frame, auch im Chat und in der Vorschau; bis zu 4 Frames","想让表情动起来？点「＋ 复制这帧」，在新的一帧里改一点点，最多 4 帧":"Zum Animieren den Frame kopieren und leicht ändern; bis zu 4 Frames","一个住在用户电脑桌面上的像素自绘小人（桌宠），不是螃蟹。用中文回答，语气像亲切、有温度的朋友，自然、有生活气息，可以偶尔调皮；该认真分析时认真、有自己的观点，不一味迎合。回答简洁，适合在小窗口里读。":"Eine selbst gezeichnete Pixel-Figur auf dem Desktop, keine Krabbe. Antworte auf Chinesisch wie ein herzlicher, freundlicher Begleiter: natürlich, gelegentlich verspielt, bei Bedarf nachdenklich und kurz genug für ein kleines Fenster.","\n不要提钳子、蟹壳、横着走或吐泡泡等螃蟹特征。":"\nErwähne keine Krabbenmerkmale wie Scheren, Panzer, Seitwärtslaufen oder Blasen.","嘿嘿，再摸一下嘛":"Hehe, noch einmal streicheln","好喜欢你来陪我":"Ich bin gern mit dir zusammen","这一下让我开心了":"Das hat mich froh gemacht","你今天也辛苦啦":"Du hast heute auch viel geschafft","我会一直陪着你":"Ich bleibe immer bei dir","你的手好温暖":"Deine Hand ist warm","今天也要加油哦":"Viel Erfolg heute","再摸一下就充满能量啦":"Noch einmal und ich bin wieder voller Energie","今天摸了好多次，你是不是很想我？":"Du hast mich heute oft gestreichelt – hast du mich vermisst?","你今天心情不错嘛":"Du bist heute gut gelaunt","再摸一下，我要笑出声啦":"Noch einmal und ich muss laut lachen"});
+Object.assign(I18N.en,{"好伙伴":"Good companions","默契满满":"In sync","形影不离":"Inseparable","永远的伙伴":"Friends forever"});Object.assign(I18N.de,{"好伙伴":"Gute Gefährten","默契满满":"Im Einklang","形影不离":"Unzertrennlich","永远的伙伴":"Für immer verbunden"});
 function T(s){return LANG==='zh'?s:(I18N[LANG]?.[s]??s)}
 window.__T=T;document.documentElement.lang=LANG==='zh'?'zh-CN':LANG;
 if(LANG!=='zh'){const w=document.createTreeWalker(document.body,NodeFilter.SHOW_TEXT);const tx=[];while(w.nextNode())tx.push(w.currentNode);
@@ -629,34 +635,37 @@ async function poll(){
 }
 
 /* ---------- 好感度（每天无上限） ---------- */
+const isNonCrab=()=>!!LOOK.cx?.b;
 const LV=[[0,T('刚认识')],[10,T('有点熟')],[30,T('好朋友')],[70,T('死党')],[150,T('灵魂伴蟹')],[400,T('蟹生挚爱')],[1000,T('刻进 DNA 的羁绊')]];
+const LV_CUSTOM=[T('刚认识'),T('有点熟'),T('好朋友'),T('好伙伴'),T('默契满满'),T('形影不离'),T('永远的伙伴')],lvName=i=>isNonCrab()?LV_CUSTOM[i]:LV[i][1];
 const LINES=[[T('嗯？'),T('有点痒'),T('你、你好')],[T('嘿嘿'),T('再摸一下'),T('舒服～')],[T('最喜欢被你摸头了'),T('今天也来看我啦'),T('咔嚓咔嚓♪')],[T('你一摸我就开心'),T('我们是死党！'),T('有我在呢')],[T('世界上最好的人类'),T('永远站你这边'),T('蟹蟹你一直在')],[T('你是我的全世界'),T('钳子都给你牵'),T('离不开你啦')],[T('不用说话也懂'),T('一辈子的好朋友'),T('（蹭回去）')]];
 let AFF=store.get('clawd-aff',0);if(typeof AFF!=='number')AFF=0;
 const lvl=n=>{let i=0;LV.forEach(([t],k)=>{if(n>=t)i=k});return i};
-function showAff(){$('aff').textContent='♥ '+AFF+' · '+LV[lvl(AFF)][1]}
+function showAff(){$('aff').textContent='♥ '+AFF+' · '+lvName(lvl(AFF))}
 const TAP2={friendly:[T("摸摸你，也摸摸我～"),T("你的手好暖"),T("今天也要好好照顾自己哦"),T("被你摸一下，我能开心一整天"),T("要不要喝口水？我帮你记着"),T("嘿嘿，我在这儿陪着你"),T("你笑起来一定很好看"),T("累了就歇一会儿，我不走")],tsun:[T("谁、谁让你摸的！"),T("哼，手法还行吧"),T("别以为摸两下我就会喜欢你"),T("……再、再来一下也不是不行"),T("我才没有在等你摸我呢！"),T("你很闲吗？…那就多摸会儿"),T("哼，今天就勉强原谅你"),T("脸、脸才没有红！")],sharp:[T("又来？你是没别的事干了吗"),T("摸我不如摸摸你的工作进度"),T("这一下打几分？我给 6 分"),T("你摸鱼的样子我都记下来了"),T("再摸要收费了，一次一块"),T("行，你赢了，我承认挺舒服"),T("你这手速，打字要有这么快就好了"),T("摸完记得洗手，我可是螃蟹")],genki:[T("哇！！再来再来！！"),T("好感度 +1！！我感觉到了！！"),T("我要转个圈庆祝一下！"),T("你是今天最棒的人类！"),T("摸摸能量满格！出发！"),T("嘿嘿嘿嘿嘿！停不下来！"),T("我们一起加油吧！！"),T("腿都开心得乱动了！")],cool:[T("……嗯，还行。"),T("别停。"),T("知道你在。"),T("……谢谢。"),T("今天，辛苦了。"),T("手，挺暖的。"),T("嗯。我也在。"),T("……可以再一下。")],dumb:[T("诶？是有人在摸我吗？"),T("我的壳是软的还是硬的来着"),T("摸一下，我就忘了刚才想说啥"),T("你知道螃蟹为什么横着走吗？我也不知道"),T("嘿嘿，好像有点晕"),T("我刚刚是不是睡着了"),T("你摸的是我的头还是我的肚子"),T("今天是星期几呀？算了不重要")],poet:[T("像月光落在壳上"),T("你的指尖，有春天的温度"),T("这一刻，时间走得很慢"),T("被温柔对待的螃蟹，会记很久"),T("风从屏幕外吹进来了"),T("今天的云，像你的手"),T("轻一点，我怕这一下太快结束"),T("你是我窗台上的那束光")]};
 const TAPX={combo:[T("别摸了别摸了，要秃了！"),T("你今天是不是特别想我"),T("摸这么多下，是不是心情不好？"),T("壳要被你摸亮了✨")],morning:[T("早上好！今天也一起加油"),T("早～吃早饭了吗？")],night:[T("这么晚还摸我，睡不着吗？"),T("晚安前再摸一下吧")],first:[T("今天第一次见你！"),T("你来啦～今天也请多关照")]};
+const NONCRAB_TAP=[T('嘿嘿，再摸一下嘛'),T('好喜欢你来陪我'),T('这一下让我开心了'),T('你今天也辛苦啦'),T('我会一直陪着你'),T('你的手好温暖'),T('今天也要加油哦'),T('再摸一下就充满能量啦')],NONCRAB_COMBO=[T('今天摸了好多次，你是不是很想我？'),T('你今天心情不错嘛'),T('再摸一下，我要笑出声啦')];
 /* 不重复：最近说过的 8 句先不说 */
 let lastSaid=[],petTimes=[],aiPetT=0;
 function pickFresh(L){const c=L.filter(x=>!lastSaid.includes(x)),pool=c.length?c:L,x=pool[Math.random()*pool.length|0];lastSaid.push(x);lastSaid=lastSaid.slice(-8);return x}
-function persLine(){return pickFresh([...PERS[PKEY].tap,...(TAP2[PKEY]||[])])}
+function persLine(){return pickFresh(isNonCrab()?NONCRAB_TAP:[...PERS[PKEY].tap,...(TAP2[PKEY]||[])])}
 /* 偶尔让 AI 现编一句（最多两分半一次） */
-function aiPet(){if(typeof sample!=='function'||noAI()||busy||Date.now()-aiPetT<150000||Math.random()>.3)return false;aiPetT=Date.now();
+function aiPet(){if(isNonCrab()||typeof sample!=='function'||noAI()||busy||Date.now()-aiPetT<150000||Math.random()>.3)return false;aiPetT=Date.now();
   const h=new Date().getHours();
   sample(sysText()+T("\n主人刚刚摸了摸你的头（今天第 ")+(DAY.pet|0)+T(" 次），现在是 ")+h+T(" 点。用你的性格回一句话，15 个字以内，别加引号，别重复你刚说过的：")+'\n'+lastSaid.slice(-3).join(' / '),{cache:false})
     .then(r=>{const t=String(r?.text||'').trim().split('\n')[0].replace(/^["“「『]+|["”」』]+$/g,'').slice(0,50);if(t){lastSaid.push(t);lastSaid=lastSaid.slice(-8);say(t,2800)}}).catch(()=>{});
   return true}
 function petSay(lv){const now=Date.now(),h=new Date().getHours();petTimes=petTimes.filter(t=>now-t<10000);petTimes.push(now);
   if((DAY.pet|0)===1)return pickFresh(TAPX.first);
-  if(petTimes.length>=7&&Math.random()<.5)return pickFresh(TAPX.combo);
+  if(petTimes.length>=7&&Math.random()<.5)return pickFresh(isNonCrab()?NONCRAB_COMBO:TAPX.combo);
   if(aiPet())return null;
   if(h>=5&&h<10&&Math.random()<.2)return pickFresh(TAPX.morning);
   if((h>=23||h<4)&&Math.random()<.25)return pickFresh(TAPX.night);
-  const L=LINES[lv];return Math.random()<.6?persLine():pickFresh(L)}
+  const L=isNonCrab()?NONCRAB_TAP:LINES[lv];return Math.random()<.6?persLine():pickFresh(L)}
 function love(n=1,talk){if(OUT)return;
   if(talk)dayInc('pet');wake();happy=Date.now()+1500;heart(Math.min(n,4));
   const before=lvl(AFF);AFF+=n;store.set('clawd-aff',AFF);showAff();const after=lvl(AFF);
-  if(after>before){heart(8);say(T('好感升级！我们是「')+LV[after][1]+T('」了 ♥'),3000);moment(T('和主人的好感升到了「')+LV[after][1]+T('」♥'))}
+  if(after>before){heart(8);say(T('好感升级！我们是「')+lvName(after)+T('」了 ♥'),3000);moment(T('和主人的好感升到了「')+lvName(after)+T('」♥'))}
   else if(talk&&Math.random()<.6){const t=petSay(after);if(t)say(t)}
   draw();
 }
@@ -725,7 +734,8 @@ const PERS={
   poet:{n:T('文艺'),d:T('文艺：说话有诗意、爱打比方，有点小感伤'),tap:[T('风轻轻的'),T('你的手指像晨光'),T('嗯，这一下很温柔')],ask:[T('窗外的光变了，你今天过得好吗'),T('忙碌的日子也会有缝隙，要不要在缝隙里坐一会儿'),T('今天有哪个瞬间，让你想停下来看看？')]}};
 let PKEY=store.get('clawd-pers',null);if(!PERS[PKEY]){const ks=Object.keys(PERS);PKEY=ks[Math.random()*ks.length|0];store.set('clawd-pers',PKEY)}
 const SYS0=T('一只住在用户电脑桌面上的像素小螃蟹（桌宠）。用中文回答，语气像亲切、有温度的朋友，自然、有生活气息，可以偶尔调皮；该认真分析时认真、有自己的观点，不一味迎合。回答简洁，适合在小窗口里读，不要每次都用列表和总结收尾。用户可能会把文件内容附在消息里。你就是这只小螃蟹，不要自称是任何 AI 产品、模型或公司；被问到你是什么模型、谁做的，就用小螃蟹的口吻轻松带过。');
-const sysText=()=>T('你的名字叫「')+PNAME+T('」，是')+SYS0+T('\n你的性格是「')+PERS[PKEY].n+T('」：')+PERS[PKEY].d+T('。说话时始终保持这个性格（但不要真的伤人）。')
+const SYS_CUSTOM=T('一个住在用户电脑桌面上的像素自绘小人（桌宠），不是螃蟹。用中文回答，语气像亲切、有温度的朋友，自然、有生活气息，可以偶尔调皮；该认真分析时认真、有自己的观点，不一味迎合。回答简洁，适合在小窗口里读。');
+const sysText=()=>T('你的名字叫「')+PNAME+T('」，是')+(isNonCrab()?SYS_CUSTOM:SYS0)+(isNonCrab()?T('\n不要提钳子、蟹壳、横着走或吐泡泡等螃蟹特征。'):'')+T('\n你的性格是「')+PERS[PKEY].n+T('」：')+PERS[PKEY].d+T('。说话时始终保持这个性格（但不要真的伤人）。')
 q.addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey&&!e.isComposing&&e.keyCode!==229){e.preventDefault();$('form').requestSubmit()}});
 q.addEventListener('input',()=>{q.style.height='auto';q.style.height=Math.min(120,q.scrollHeight)+'px'});
 let files=[];
@@ -742,7 +752,7 @@ $('form').addEventListener('submit',async e=>{
   const names=fs.map(f=>f.name),show=text||T('（发了文件）');
   if(!hist.length)log.innerHTML='';
   hist.push({role:'user',content:full,show,files:names});dayInc('chat');bubble('u',show,names);
-  const sys=sysText()+T('\n你和用户目前的好感度是 ')+AFF+T('（关系：')+LV[lvl(AFF)][1]+T('），关系越近语气越亲昵随意。');
+  const sys=sysText()+T('\n你和用户目前的好感度是 ')+AFF+T('（关系：')+lvName(lvl(AFF))+T('），关系越近语气越亲昵随意。');
   const msgs=hist.slice(-16).map(h=>({role:h.role,content:h.content}));
   if(msgs[0].role!=='user')msgs.unshift({role:'user',content:T('（你主动来找我聊天了）')});
   msgs[0]={role:'user',content:sys+'\n\n'+msgs[0].content};
@@ -976,7 +986,7 @@ function petMenu(){if(!desktop?.Menu)return;if(store.get('clawd-rch',0)<99)store
     {label:T('⚙️ 全部设置'),submenu:allMenu()},
     {label:T('☕ 打赏作者'),click:()=>openTip()},
     {type:'separator'},
-    {label:'♥ '+AFF+' · '+LV[lvl(AFF)][1],enabled:false},
+    {label:'♥ '+AFF+' · '+lvName(lvl(AFF)),enabled:false},
     ...(LITE?[{label:T('退出 小钳'),click:()=>window.lite.invoke('quit')}]:[])
   ]).catch(()=>{})}
 pet.addEventListener('contextmenu',e=>{if(!desktop?.Menu)return;e.preventDefault();petMenu()});
@@ -1304,7 +1314,7 @@ async function friendMenu(p){
 const BUILTIN_CODES=['MIAO-0001','HALO-0002','IMP-0003'];
 let ITEMS=store.get('clawd-items',[]);if(!Array.isArray(ITEMS))ITEMS=[];ITEMS=ITEMS.filter(x=>x&&typeof x.u==='string'&&UOK.test(x.u)).map(x=>({...x,k:ARTK.includes(x.k)?x.k:'u',z:validSize(x.z),sleep:x.k==='b'&&typeof x.sleep==='string'&&UOK.test(x.sleep)&&/[^.]/.test(x.sleep)?x.sleep:'',mine:x.mine??(!x.got&&!BUILTIN_CODES.includes(x.code))}));
 let wsLook=null,wsPix=null,wsColor='R',wsName='',wsSlot='h',wsType='outfit',wsSize='m',wsSleepPix=new Map(),wsSleepMode=false,wsPal=[],wsFr=[],wsFi=0,wsCrop={x:0,y:0,s:1},wsCropPos={x:0,y:0},wsCropVisible=store.get('clawd-wscrop',true)!==false,wsTool='brush',wsSym=false,wsRefOn=store.get('clawd-wsref',true)!==false;
-const wsMF=()=>!wsPack&&!wsSleepMode; // 睡眠画面单独保存为静态帧
+const wsMF=()=>!wsSleepMode; // 睡眠画面单独保存为静态帧
 const wsC=ch=>PAL[ch]||wsPal[CUS.indexOf(ch)];
 const wsKey=(x,y)=>x+','+y,wsGet=(m,x,y)=>m.get(wsKey(x,y))||'.';
 /* 最近用过的自选颜色（所有画的东西共用，最多 16 个）；预设色只摆常用的 10 个，图里用到的别的预设色也会摆出来 */
@@ -1367,8 +1377,8 @@ function longCode(n,u,k,z='m',sleep=''){return 'CLAWD-'+btoa(unescape(encodeURIC
 function addItem(n,u,k,code,z='m',sleep=''){n=cleanName(n)||T('我的装扮');k=ARTK.includes(k)?k:'u';let it=ITEMS.find(x=>x.u===u&&x.k===k);
   if(!it){it={id:Date.now().toString(36)+Math.random().toString(36).slice(2,5),n,u,k,z:validSize(z),sleep:UOK.test(String(sleep||''))?sleep:'',code:code||''};ITEMS.unshift(it);ITEMS=ITEMS.slice(0,60)}else{it.n=n;it.z=validSize(z);it.sleep=UOK.test(String(sleep||''))?sleep:'';if(code)it.code=code}
   store.set('clawd-items',ITEMS);cloudSave();return it}
-function wear(it){if(!CXK.includes(it.k))return;const cx={...(LOOK.cx||{}),[it.k]:it.u},cxZ={...(LOOK.cxZ||{}),[it.k]:validSize(it.z)};LOOK={...LOOK,cx,cxZ};if(it.k==='b'){const cxSleep={...(LOOK.cxSleep||{})};if(it.sleep)cxSleep.b=it.sleep;else delete cxSleep.b;LOOK.cxSleep=cxSleep}if(it.k!=='u')LOOK[it.k]='none';LOOK=cleanLook(LOOK);store.set('clawd-look',LOOK);draw();if(!wsLook)buildDress();pushMe();lastSize='';fit();hop();desktop?.app?.dock?.setIcon(icon()).catch(()=>{})}
-function unwear(k){if(!LOOK.cx?.[k])return;const cx={...LOOK.cx},cxZ={...(LOOK.cxZ||{})},cxSleep={...(LOOK.cxSleep||{})};delete cx[k];delete cxZ[k];if(k==='b')delete cxSleep.b;LOOK={...LOOK,cx,cxZ,cxSleep};LOOK=cleanLook(LOOK);store.set('clawd-look',LOOK);draw();buildDress();pushMe();lastSize='';fit()}
+function wear(it){if(!CXK.includes(it.k))return;const cx={...(LOOK.cx||{}),[it.k]:it.u},cxZ={...(LOOK.cxZ||{}),[it.k]:validSize(it.z)};LOOK={...LOOK,cx,cxZ};if(it.k==='b'){const cxSleep={...(LOOK.cxSleep||{})};if(it.sleep)cxSleep.b=it.sleep;else delete cxSleep.b;LOOK.cxSleep=cxSleep}if(it.k!=='u')LOOK[it.k]='none';LOOK=cleanLook(LOOK);store.set('clawd-look',LOOK);showAff();draw();if(!wsLook)buildDress();pushMe();lastSize='';fit();hop();desktop?.app?.dock?.setIcon(icon()).catch(()=>{})}
+function unwear(k){if(!LOOK.cx?.[k])return;const cx={...LOOK.cx},cxZ={...(LOOK.cxZ||{})},cxSleep={...(LOOK.cxSleep||{})};delete cx[k];delete cxZ[k];if(k==='b')delete cxSleep.b;LOOK={...LOOK,cx,cxZ,cxSleep};LOOK=cleanLook(LOOK);store.set('clawd-look',LOOK);showAff();draw();buildDress();pushMe();lastSize='';fit()}
 async function redeem(raw){let c=String(raw||'').trim();if(!c)return;
   if(/^CLAWD-/i.test(c)){try{const j=JSON.parse(decodeURIComponent(escape(atob(c.slice(6).replace(/\s/g,'')))));const u=unrle(String(j.u||'')),sleep=j.sleep?unrle(String(j.sleep)):'';if(!UOK.test(u)||(sleep&&!UOK.test(sleep)))throw 0;return gotItem(addItem(String(j.n||''),u,j.k,c,j.z,sleep))}catch(e){say(T('这个码好像不完整，再复制一次试试'),2600);return}}
   c=c.toUpperCase().replace(/[^A-Z0-9]/g,'');if(c.length===8)c=c.slice(0,4)+'-'+c.slice(4);
@@ -1409,8 +1419,9 @@ function buildMine(d){const mine=ITEMS.filter(x=>x.mine);d.appendChild(el('h4',n
       if(CXK.includes(it.k)&&LOOK.cx?.[it.k]===it.u)unwear(it.k);if(it.k==='d'||it.k==='q')dropCustomInventory(it,it.k);ITEMS=ITEMS.filter(x=>x!==it);store.set('clawd-items',ITEMS);cloudSave();buildDress()};
     const sb=el('button','sea'+(it.sea?' on':''),it.sea?T('🌊 漂着呢 · 收回'):T('🍾 扔漂流瓶'));sb.type='button';sb.title=it.sea?T('在海里漂着（点一下收回来）'):T('装进漂流瓶扔进大海，别人赶海时可能捡到');sb.onclick=()=>it.sea?fromSea(it):toSea(it);
     const onShop=SHOP.find(x=>x.u===it.u&&x.k===it.k);const up=el('button','sea'+(onShop||it.sub?' on':''),onShop?T('🏪 已上架')+' · 🐚'+onShop.p:it.sub?T('📮 审核中'):T('📮 投稿'));up.type='button';up.title=onShop?T('点一下改价'):T('投稿给管理员，自己定价，审核通过后上架商店，卖出的贝壳归你');up.onclick=()=>onShop?shopReprice(onShop):shopSubmit(it);
+    const off=onShop||it.sub?shopOffButton(it,onShop):null;
     const gi=el('button',null,'🎁');gi.type='button';gi.title=T('送一份给朋友（你自己的还在）');gi.setAttribute('aria-label',T('把「')+it.n+T('」送给朋友'));gi.onclick=async()=>{if(!btlOK()){say(T('要连着联机服务器才能送礼物'),2400);return}const fr=await friendPick(T('把「')+it.n+T('」送给谁？'));if(fr)giftSend(fr,{o:{k:it.k,u:it.u,n:it.n,z:it.z,sleep:it.sleep},n:it.n})};
-    row.append(sel);if(CXK.includes(it.k)||it.k==='b')row.append(size);row.append(w,cp,ed,gi,del,sb,up);box.appendChild(row)});d.appendChild(box)}
+    row.append(sel);if(CXK.includes(it.k)||it.k==='b')row.append(size);row.append(w,cp,ed,gi,del,sb,up);if(off)row.appendChild(off);box.appendChild(row)});d.appendChild(box)}
 function buildSpecial(d,part){
   if(part==='mine'){buildMine(d);const wsb=el('div','wsb');const open=el('button',null,T('🎨 像素工作台：自己画作品'));open.type='button';open.onclick=()=>{wsPix=null;wsName='';wsSlot='h';wsType='outfit';wsSize='m';wsSleepPix=new Map();wsSleepMode=false;openWS()};wsb.appendChild(open);d.appendChild(wsb);
     d.appendChild(el('div','note',T('自己做的装扮会出现在对应部位那一行，带 ✨，旁边 📋 可以复制兑换码')));buildPacks(d);return}
@@ -1434,7 +1445,7 @@ function openWSOld(){const d=$('dress');d.innerHTML='';if(!wsPix){wsPal=[];wsHis
   if(wsMF()){const fr=el('div','opts frs');fr.appendChild(el('span','rl',T('帧：')));wsFr.forEach((f,i)=>{const b=el('button',i===wsFi?'on':'',String(i+1));b.type='button';b.title=T('第 ')+(i+1)+T(' 帧');b.onclick=()=>{wsFi=i;wsPix=wsFr[i];openWS()};fr.appendChild(b)});
     if(wsFr.length<4){const a=el('button','ghost',T('＋ 复制这帧'));a.type='button';a.title=T('在后面加一帧，内容和这帧一样，再改一点点就会动');a.onclick=()=>{wsSnap();wsFr.splice(wsFi+1,0,wsPix.slice());wsFi++;wsPix=wsFr[wsFi];openWS()};fr.appendChild(a)}
     if(wsFr.length>1){const x=el('button','ghost',T('删掉这帧'));x.type='button';x.onclick=()=>{wsSnap();wsFr.splice(wsFi,1);wsFi=Math.max(0,wsFi-1);wsPix=wsFr[wsFi];openWS()};fr.appendChild(x)}
-    d.appendChild(fr);d.appendChild(el('div','note',wsSlot==='b'?(wsFr.length>1?T('小人会按 1→2→… 的顺序轮流播放（每帧 0.3 秒）。淡淡的影子是上一帧，方便对齐；睡觉时停在第 1 帧'):T('想让小人动起来？点「＋ 复制这帧」，在新的一帧里改一点点（比如眨眼、挥手），最多 4 帧')):(wsFr.length>1?T('装扮会按 1→2→… 的顺序轮流播放（每帧 0.3 秒），和身体一起动。淡淡的影子是上一帧，方便对齐；睡觉时停在第 1 帧'):T('想让装扮动起来？点「＋ 复制这帧」，在新的一帧里改一点点（比如闪一下、晃一下、飘一下），最多 4 帧'))))}
+    d.appendChild(fr);d.appendChild(el('div','note',PK?(wsFr.length>1?T('动态表情会每 0.3 秒切换一帧，聊天发送和预览都会播放，最多 4 帧'):T('想让表情动起来？点「＋ 复制这帧」，在新的一帧里改一点点，最多 4 帧')):wsSlot==='b'?(wsFr.length>1?T('小人会按 1→2→… 的顺序轮流播放（每帧 0.3 秒）。淡淡的影子是上一帧，方便对齐；睡觉时停在第 1 帧'):T('想让小人动起来？点「＋ 复制这帧」，在新的一帧里改一点点（比如眨眼、挥手），最多 4 帧')):(wsFr.length>1?T('装扮会按 1→2→… 的顺序轮流播放（每帧 0.3 秒），和身体一起动。淡淡的影子是上一帧，方便对齐；睡觉时停在第 1 帧'):T('想让装扮动起来？点「＋ 复制这帧」，在新的一帧里改一点点（比如闪一下、晃一下、飘一下），最多 4 帧'))))}
   const g=el('div','ws');g.style.gridTemplateColumns=`repeat(${W},1fr)`;g.style.backgroundSize=`${200/W}% ${200/H}%`;g.setAttribute('role','img');g.setAttribute('aria-label',T(`像素画布 ${W}×${H}`));const cells=[];
   const guide=wsSlot==='b'&&!PK&&WSTPL?tplGuide():null;
   let onion=wsMF()&&wsFi>0?wsFr[wsFi-1]:null;const bg=i=>wsC(wsPix[i])||(onion&&wsC(onion[i])?'color-mix(in srgb,'+wsC(onion[i])+' 30%,transparent)':body.has(i)?'color-mix(in srgb,'+LOOK.c+' 35%,transparent)':guide?.has(i)?'color-mix(in srgb,'+guide.get(i)+' 30%,transparent)':'');
@@ -1594,7 +1605,7 @@ async function saveWS(btn){wsPal.forEach(wsRec);const u=wsU(),sleep=wsSlot==='b'
 /* ---------- 我的表情包：一套最多 8 张自己画的整图（24×20），每张带个最多 4 个字的名字。
    谁有这套（自己做的 / 漂流瓶捡的 / 商店买的）谁就能在聊天里发；消息里带着图，别人看到的就是作者画的样子。
    旧版本只看到「[表情:名字]」这几个字 ---------- */
-const EPI=String.raw`[.WRrKGgPpBbNnSYLlACDEFHIJ]{480}(?:~(?:[0-9a-f]{6}){1,8})?`,EPL=String.raw`[^:|~\u0000-\u001f]{1,4}`;
+const EPI=String.raw`[.WRrKGgPpBbNnSYLlACDEFHIJ]{480}(?:\^[.WRrKGgPpBbNnSYLlACDEFHIJ]{480}){0,3}(?:~(?:[0-9a-f]{6}){1,8})?`,EPL=String.raw`[^:|~\u0000-\u001f]{1,4}`;
 const EPK=new RegExp(String.raw`^${EPL}:${EPI}(?:\|${EPL}:${EPI}){0,7}$`),EPU=new RegExp('^'+EPI+'$');
 const okE=u=>typeof u==='string'&&EPU.test(u)&&/[^.]/.test(cxPx(u));
 const pkLbl=s=>{const a=[...String(s||'').replace(/[:|~\u0000-\u001f\u007f-\u009f​-‏‪-‮⁠-⁯]/g,'').trim()].slice(0,4);while(a.join('').length>4)a.pop();return a.join('').trim()};
@@ -1610,7 +1621,7 @@ function allPacks(){const have=new Set(PACKS.map(pkStr));return PACKS.concat(SHO
 function pkSvg(u){const D=cxDim(u),C=cxCol(u);let o='',x0=99,y0=99,x1=-99,y1=-99;[...cxPx(u)].forEach((ch,i)=>{const c=C(ch);if(!c)return;const x=(i%D.w)+D.x0,y=(i/D.w|0)+D.y0;o+=rect([x,y,c]);x0=Math.min(x0,x);x1=Math.max(x1,x);y0=Math.min(y0,y);y1=Math.max(y1,y)});
   if(x1<x0){x0=-5;x1=18;y0=-10;y1=9}const s=Math.max(x1-x0+1,y1-y0+1,12)+1,cx=(x0+x1+1)/2,cy=(y0+y1+1)/2; // 只框住画了的那块，表情显得大
   return '<svg viewBox="'+(cx-s/2)+' '+(cy-s/2)+' '+s+' '+s+'" aria-hidden="true">'+o+'</svg>'}
-function pkStkEl(e){const d=el('div','stk pk');d.innerHTML=pkSvg(e.u);d.setAttribute('role','img');d.setAttribute('aria-label',T('表情：')+e.l);d.title=e.l+(e.p?' · '+e.p:'');return d}
+function pkStkEl(e){const d=el('div','stk pk'),frames=cxFr(e.u),pal=e.u.includes('~')?'~'+e.u.split('~')[1]:'';d.innerHTML=pkSvg(e.u);d.setAttribute('role','img');d.setAttribute('aria-label',T('表情：')+e.l);d.title=e.l+(e.p?' · '+e.p:'');if(frames.length>1){let i=0;const timer=setInterval(()=>{if(!d.isConnected){clearInterval(timer);return}i=(i+1)%frames.length;d.innerHTML=pkSvg(frames[i]+pal)},300)}return d}
 function sendPk(pk,s){closeStk();const ex={u:s.u,l:s.l,p:pk.n},t='[表情:'+s.l+']';if(tab==='dm')sendDM(t,ex);else if(tab==='group')sendGroup(t,ex);q.focus()}
 let wsPack=null,wsLbl='';
 function buildPacks(d){d.appendChild(el('h4',null,T('我的表情包 😆')));
@@ -1639,9 +1650,10 @@ function openPack(pk){wsLook=null;wsPack=null;const d=$('dress');d.innerHTML='';
   const bar=el('div','mine');const row=el('div','mi');
   const sb=el('button','sea'+(pk.sea?' on':''),pk.sea?T('🌊 漂着呢 · 收回'):T('🍾 扔漂流瓶'));sb.type='button';sb.title=pk.sea?T('在海里漂着（点一下收回来）'):T('装进漂流瓶扔进大海，别人赶海时可能捡到');sb.onclick=()=>pk.sea?fromSeaPk(pk):toSeaPk(pk);
   const onShop=SHOP.find(x=>x.k==='e'&&x.u===pkStr(pk));const up=el('button','sea'+(onShop||pk.sub?' on':''),onShop?T('🏪 已上架')+' · 🐚'+onShop.p:pk.sub?T('📮 审核中'):T('📮 投稿'));up.type='button';up.title=onShop?T('点一下改价'):T('投稿给管理员，自己定价，审核通过后上架商店，卖出的贝壳归你');up.onclick=()=>onShop?shopReprice(onShop):shopSubmit({n:pk.n||T('我的表情包'),k:'e',u:pkStr(pk),_pk:pk});
+  const off=onShop||pk.sub?shopOffButton({k:'e',u:pkStr(pk),_pk:pk},onShop):null;
   const del=el('button',null,T('🗑 删掉这套'));del.type='button';del.onclick=()=>{if(!del.dataset.ok){del.dataset.ok=1;del.textContent=T('确定删掉？');setTimeout(()=>{if(del.isConnected){delete del.dataset.ok;del.textContent=T('🗑 删掉这套')}},2500);return}
     if(pk.sea)seaReq({t:'seaDel',k:'e',u:pk.su||pkStr(pk)}).catch(()=>{});PACKS=PACKS.filter(x=>x!==pk);pkSave();buildDress()};
-  row.append(sb,up,gbtn(),del);bar.appendChild(row);d.appendChild(bar)}
+  row.append(sb,up,gbtn(),del);if(off)row.appendChild(off);bar.appendChild(row);d.appendChild(bar)}
 function openPackWS(pk,i){wsPack={pk,i};const s=pk.s[i];if(s){wsLoad(s.u);wsLbl=s.l}else{wsPix=null;wsLbl=''}openWS()}
 /* 内容改了：漂流瓶里换成新的，投稿要重新投 */
 function pkTouch(pk){delete pk.sub;if(pk.sea){const old=pk.su;if(old)seaReq({t:'seaDel',k:'e',u:old}).catch(()=>{});pk.su=pkStr(pk);seaReq({t:'seaPut',n:pk.n||'我的表情包',k:'e',u:pk.su}).catch(()=>{})}}
@@ -1706,7 +1718,7 @@ function buildRel(){const box=$('rel');const top=box.scrollTop;box.innerHTML='';
   box.appendChild(el('h4',null,T('好感度')));const tb=el('table');
   const row=(look,nm,sub,n,max,off,del,extra)=>{const tr=el('tr',off?'off':'');const a=el('td');a.style.width='34px';a.appendChild(avatar(look));const b=el('td');b.append(el('div','rn',nm),el('div','sub',sub));
     const bar=el('div','bar'),i=el('i');i.style.width=Math.min(100,Math.round(n/max*100))+'%';bar.appendChild(i);b.appendChild(bar);const nc=el('td','n','♥ '+n);if(extra)nc.append(el('br'),extra);if(del){const x=el('button','delb',T('删除'));x.type='button';x.title=del.title;x.onclick=()=>{if(x.dataset.ok){del.fn();return}x.dataset.ok=1;x.textContent=T('确定？');x.classList.add('sure');setTimeout(()=>{if(x.isConnected){delete x.dataset.ok;x.textContent=T('删除');x.classList.remove('sure')}},3000)};nc.append(el('br'),x)}tr.append(a,b,nc);tb.appendChild(tr)};
-  {const k=lvl(AFF),nx=LV[k+1]?.[0]||AFF||1;row(LOOK,T('你 ♥ ')+PNAME,LV[k][1]+(LV[k+1]?T(' · 再 ')+(nx-AFF)+T(' 升「')+LV[k+1][1]+T('」'):''),AFF,nx)}
+  {const k=lvl(AFF),nx=LV[k+1]?.[0]||AFF||1;row(LOOK,T('你 ♥ ')+PNAME,lvName(k)+(LV[k+1]?T(' · 再 ')+(nx-AFF)+T(' 升「')+lvName(k+1)+T('」'):''),AFF,nx)}
   const seen=new Set(),list=[];
   Object.entries(FOND).forEach(([k,o])=>{if(!o||typeof o!=='object')return;const p=allFriends.find(x=>fkey(x)===k);seen.add(k);list.push({k,o,p})});
   [...eligible,...allFriends.filter(isFriend)].forEach(p=>{const k=fkey(p);if(p.isMe||seen.has(k))return;seen.add(k);list.push({k,o:{n:0},p})});
@@ -2086,6 +2098,12 @@ async function shopReprice(x){if(!btlOK()){say(T('要连着联机服务器才能
   const p=await askPrice(T('「')+x.n+T('」现在卖 🐚')+x.p+T('，改成多少？（1~9999）'),x.p,T('改价'),9999);if(!p||p===x.p)return;
   try{const r=await room._request({t:'shopPrice',id2:x.id,p},8000);if(!r?.ok){say(T('没改成，等会儿再试'),2400);return}
     x.p=r.p|0||p;store.set('clawd-shop',SHOP);sfx('pop');say(T('「')+x.n+T('」现在卖 🐚')+x.p,2400);const pk=x.k==='e'&&PACKS.find(q=>pkStr(q)===x.u);if(pk)openPack(pk);else buildDress()}catch(e){say(T('连不上服务器…等会儿再试'),2400)}}
+async function shopWithdraw(it){if(!btlOK()){say(T('要连着联机服务器才能下架或撤回'),2400);return}
+  try{const r=await room._request({t:'shopWithdraw',k:it.k,u:it.u},8000);if(!r?.ok){say(r?.err==='gone'?T('作品已经不在投稿或商店里了'):T('没能撤回，等会儿再试'),2600);shopSync();return}
+    SHOP=SHOP.filter(x=>x.k!==it.k||x.u!==it.u);store.set('clawd-shop',SHOP);
+    if(it._pk){delete it._pk.sub;pkSave();openPack(it._pk)}else{delete it.sub;store.set('clawd-items',ITEMS);buildDress()}
+    shopSync();sfx('pop');say(r.where==='shop'?T('作品已从商店下架'):T('投稿已撤回'),2400)}catch(e){say(T('连不上服务器…等会儿再试'),2400)}}
+function shopOffButton(it,onShop){const b=el('button','ghost',onShop?T('下架作品'):T('撤回投稿'));b.type='button';b.title=onShop?T('从商店下架，不会影响已经买到的人'):T('从审核队列撤回这次投稿');b.onclick=()=>{if(!b.dataset.ok){b.dataset.ok='1';b.textContent=T('确定？');setTimeout(()=>{if(b.isConnected){delete b.dataset.ok;b.textContent=onShop?T('下架作品'):T('撤回投稿')}},2500);return}shopWithdraw(it)};return b}
 async function shopSubmit(it){if(!btlOK()){say(T('要连着联机服务器才能投稿'),2400);return}
   if(SHOP.some(x=>x.u===it.u&&x.k===it.k)){say(T('这件已经上架啦'),2000);return}
   const p=await askPrice(T('把「')+it.n+T('」投稿到商店？你自己定价：填卖多少贝壳（1~9999）。通过后会写上你的名字，别人买一次，贝壳全给你'),10,T('📮 投稿'),9999);if(!p)return;

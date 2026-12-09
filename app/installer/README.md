@@ -1,7 +1,7 @@
 # Windows 一键安装程序 xiaoqian-setup.exe
 
 把已经发布的 Windows 版文件（和 xiaoqian-win.zip 里一模一样）包成一个双击就装好的安装程序：
-不用选位置，装到 %LOCALAPPDATA%\Programs\Clawd，桌面和开始菜单加「小钳」图标，装好自动打开。
+不用选位置，首次安装到 %LOCALAPPDATA%\Programs\小钳，桌面和开始菜单加「小钳」图标，装好自动打开；已安装用户沿用原安装位置。
 数据还在 %APPDATA%\Clawd，卸载不删数据。自动更新照常（安装文件夹是用户自己的，能被新版覆盖）。
 
 出一个新的（PowerShell，在本文件夹里）：

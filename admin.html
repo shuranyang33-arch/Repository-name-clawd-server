@@ -25,6 +25,12 @@ h3{margin:18px 0 8px;font-size:15px}
 .who{cursor:pointer;text-decoration:underline dotted}
 .r{display:flex;gap:6px;flex-wrap:wrap;margin-top:2px}
 button{font:inherit;font-size:12px;border:1px solid var(--line);background:#fff;border-radius:999px;padding:3px 10px;cursor:pointer;color:var(--ink)}
+button{transition:transform .12s ease,filter .12s ease,box-shadow .12s ease}
+button:not(:disabled):hover{filter:brightness(.97);box-shadow:0 2px 8px #3b2a2214}
+button:not(:disabled):active{transform:scale(.97);filter:brightness(.92)}
+button:disabled{opacity:.48;filter:grayscale(.45);cursor:not-allowed}
+button:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+@media(prefers-reduced-motion:reduce){button{transition:none}}
 button.bad{background:var(--bad);border-color:var(--bad);color:#fff}
 button.pri{background:var(--acc);border-color:var(--acc);color:#fff}
 input,select{font:inherit;padding:6px 10px;border:1px solid var(--line);border-radius:10px;background:#fff;color:var(--ink)}
@@ -79,14 +85,16 @@ input,select{font:inherit;padding:6px 10px;border:1px solid var(--line);border-r
 (()=>{
 const $=id=>document.getElementById(id);
 const el=(t,c,x)=>{const e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e};
+document.addEventListener('pointerdown',e=>{if(e.pointerType!=='mouse'&&e.target.closest?.('button:not(:disabled)'))navigator.vibrate?.(10)},{passive:true});
 const PAL={W:'#ffffff',R:'#d63a3a',r:'#a92a2a',K:'#26232b',G:'#f2c14e',g:'#c99a24',P:'#f28ab2',p:'#d9668f',B:'#4f7fd9',b:'#3a5fa8',N:'#8a5a3b',n:'#6b432a',S:'#9fd6ef',Y:'#ffe58a',L:'#7cc47c',l:'#4f9a55'};
 const PART={h:'帽子',x:'眼镜',s:'围巾',g:'手套',f:'鞋子',u:'其他',v:'特效',b:'整个小人',d:'沙堡家具',q:'食物',e:'表情包'};
 const BODY=["..XXXXXXXXXX..","..XXXXXXXXXX..","..XXEXXXXEXX..","XXXXEXXXXEXXXX","XXXXXXXXXXXXXX","..XXXXXXXXXX..","..XXXXXXXXXX..","..X.X....X.X..","..X.X....X.X.."];
 /* 图：16×16 老格式、24×20 或 48×40 高清格式；整个小人（b）不画螃蟹底 */
-function draw(cv,u,k){if(k==='e'){const ps=String(u).split('|');u=ps[0].slice(ps[0].indexOf(':')+1);k='b';cv.title=ps.map(p=>p.slice(0,p.indexOf(':'))).join(' · ')+'（共 '+ps.length+' 张，这里是第一张）'}const [frames,h='']=String(u).split('~'),px=frames.split('^')[0],hd=px.length===1920,big=px.length===480,w=hd?48:big?24:16,height=hd?40:w,top=big?2:0,scale=hd?2:1;cv.width=w;cv.height=height+(big?4:0);cv.style.aspectRatio=`${cv.width}/${cv.height}`;const g=cv.getContext('2d');
+function draw(cv,u,k){let pack=[];if(k==='e'){pack=String(u).split('|');const first=pack[0],sep=first.indexOf(':');u=first.slice(sep+1);k='b';cv.title=pack.map(p=>p.slice(0,p.indexOf(':'))).join(' · ')+'（共 '+pack.length+' 张，动态预览第一张）'}const [encoded,h='']=String(u).split('~'),frames=encoded.split('^'),px=frames[0],hd=px.length===1920,big=px.length===480,w=hd?48:big?24:16,height=hd?40:w,top=big?2:0,scale=hd?2:1;cv.width=w;cv.height=height+(big?4:0);cv.style.aspectRatio=`${cv.width}/${cv.height}`;const g=cv.getContext('2d');
   const cus={};'ACDEFHIJ'.split('').forEach((c,i)=>{if(h.length>=i*6+6)cus[c]='#'+h.slice(i*6,i*6+6)});
-  if(!['b','d','q'].includes(k))BODY.forEach((r,y)=>[...r].forEach((ch,x)=>{if(ch==='.')return;g.fillStyle=ch==='E'?'#7a6a62':'#e7c3b4';g.fillRect((x+(big?5:1))*scale,(y+(big?10:6))*scale+top*scale,scale,scale)}));
-  for(let i=0;i<px.length;i++){const c=PAL[px[i]]||cus[px[i]];if(c){g.fillStyle=c;g.fillRect(i%w,(i/w|0)+top*scale,1,1)}}}
+  const render=frame=>{g.clearRect(0,0,cv.width,cv.height);if(!['b','d','q'].includes(k))BODY.forEach((r,y)=>[...r].forEach((ch,x)=>{if(ch==='.')return;g.fillStyle=ch==='E'?'#7a6a62':'#e7c3b4';g.fillRect((x+(big?5:1))*scale,(y+(big?10:6))*scale+top*scale,scale,scale)}));
+    for(let i=0;i<frame.length;i++){const c=PAL[frame[i]]||cus[frame[i]];if(c){g.fillStyle=c;g.fillRect(i%w,(i/w|0)+top*scale,1,1)}}};
+  render(px);if(frames.length>1){let i=0;const timer=setInterval(()=>{if(!cv.isConnected){clearInterval(timer);return}i=(i+1)%frames.length;render(frames[i])},300)}}
 let KEY=sessionStorage.getItem('clawd-admin')||'',data=null,whoF='';
 async function api(o){const r=await fetch('/admin/api',{method:'POST',headers:{'content-type':'application/json','x-admin-key':KEY},body:JSON.stringify(o||{})});const j=await r.json().catch(()=>({err:'服务器没回应'}));if(!r.ok)throw new Error(j.err||('HTTP '+r.status));return j}
 async function load(o){try{data=await api(o);$('login').hidden=true;$('app').hidden=false;render()}catch(e){if(/密码|太多/.test(e.message)||!data){sessionStorage.removeItem('clawd-admin');$('app').hidden=true;$('login').hidden=false;$('msg').textContent=e.message}else alert(e.message)}}

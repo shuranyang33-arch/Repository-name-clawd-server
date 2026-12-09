@@ -10,6 +10,7 @@ const MAC = process.platform === 'darwin'; // Mac 版：自己换外壳、换图
 
 // 测试用：CLAWD_PROFILE 指定一个单独的数据文件夹（不碰正在用的那份）
 if (process.env.CLAWD_PROFILE) app.setPath('userData', process.env.CLAWD_PROFILE);
+else app.setPath('userData', path.join(app.getPath('appData'), 'Clawd')); // 保持旧版数据目录，不因显示名称改变而丢失本地数据
 // 换新安装包时，新版 Clawd.exe 会带着 --clawd-swap <安装文件夹> <旧进程号> 被打开：只负责把自己盖过去，不开窗口
 const SWAPI = MAC ? -1 : process.argv.indexOf('--clawd-swap');
 if (SWAPI > 0) runSwap(process.argv[SWAPI + 1], Number(process.argv[SWAPI + 2]));
@@ -207,7 +208,7 @@ function create() {
     x: wa.x, y: wa.y, width: wa.width, height: wa.height, frame: false, transparent: true, alwaysOnTop: true,
     hasShadow: false, resizable: false, thickFrame: false, minWidth: 40, minHeight: 40, maximizable: false, fullscreenable: false,
     skipTaskbar: false, backgroundColor: '#00000000', title: '小钳',
-    icon: path.join(__dirname, 'icon.png'),
+    icon: path.join(__dirname, process.platform === 'win32' ? 'icon.ico' : 'icon.png'),
     webPreferences: { preload: path.join(__dirname, 'preload.js'), contextIsolation: true, sandbox: false, spellcheck: false, backgroundThrottling: false }
   });
   // 「总在最上层」：Windows 上别的窗口（比如浏览器打开网页）抢到前面时会把我们压下去。

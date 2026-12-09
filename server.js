@@ -88,7 +88,7 @@ const seaEnc = v => ({ ...v, rep: [...(v.rep || [])] }), seaDec = v => ({ ...v, 
 const SEA = new PMap('sea', seaEnc, seaDec); const SEA_BAN = new PMap('seaban', seaEnc, seaDec); // key -> 下架时的记录（后台能看到、能恢复）
 const SEA_U = /^(?:[.WRrKGgPpBbNnSYLl]{256}|[.WRrKGgPpBbNnSYLlACDEFHIJ]{480}(?:\^[.WRrKGgPpBbNnSYLlACDEFHIJ]{480}){0,3}(?:~(?:[0-9a-f]{6}){1,8})?|[.WRrKGgPpBbNnSYLlACDEFHIJ]{1920}(?:\^[.WRrKGgPpBbNnSYLlACDEFHIJ]{1920}){0,3}(?:~(?:[0-9a-f]{6}){1,8})?)$/; const SEA_K = new Set(['f', 'g', 's', 'x', 'h', 'u', 'v', 'b', 'd', 'q']);
 // 表情包（k = 'e'）：最多 8 张 24×20 的图，每张前面一个 1~4 字的名字：「名字:图|名字:图…」
-const EPK = /^[^:|~\u0000-\u001f]{1,4}:[.WRrKGgPpBbNnSYLlACDEFHIJ]{480}(?:~(?:[0-9a-f]{6}){1,8})?(?:\|[^:|~\u0000-\u001f]{1,4}:[.WRrKGgPpBbNnSYLlACDEFHIJ]{480}(?:~(?:[0-9a-f]{6}){1,8})?){0,7}$/;
+const EPK = /^[^:|~\u0000-\u001f]{1,4}:[.WRrKGgPpBbNnSYLlACDEFHIJ]{480}(?:\^[.WRrKGgPpBbNnSYLlACDEFHIJ]{480}){0,3}(?:~(?:[0-9a-f]{6}){1,8})?(?:\|[^:|~\u0000-\u001f]{1,4}:[.WRrKGgPpBbNnSYLlACDEFHIJ]{480}(?:\^[.WRrKGgPpBbNnSYLlACDEFHIJ]{480}){0,3}(?:~(?:[0-9a-f]{6}){1,8})?){0,7}$/;
 const itemOK = (k, u) => k === 'e' ? EPK.test(u) && u.split('|').every(p => /[^.]/.test(p.slice(p.indexOf(':') + 1).split('~')[0])) : SEA_K.has(k) && SEA_U.test(u) && /[^.]/.test(u.split('~')[0]);
 const sizeOK = z => z == null || ['s', 'm', 'l'].includes(z);
 const sleepOK = (k, u) => u == null || u === '' || (k === 'b' && typeof u === 'string' && SEA_U.test(u) && /[^.]/.test(u.split('~')[0]));
@@ -99,7 +99,7 @@ const BAD = /(傻逼|傻b|煞笔|sb|操你|草你|日你|cnm|nmsl|妈的|鸡巴|
 // 身份钥匙：id（by）会发给同房间所有人，光知道 id 不能冒充。新版客户端连上时带一把只有自己知道的钥匙（k），
 // 第一次带钥匙连上就把它记下（只存哈希）；之后这个 id 必须带对钥匙才能连。没记过钥匙的老客户端暂时照旧能连
 const AUTH = new PMap('auth');
-const SHOP = new PMap('shop'); const SUBQ = new PMap('subq'); const SHOP_N = new PMap('shopn'); const subRate = new Map();
+const SHOP = new PMap('shop'); const SUBQ = new PMap('subq'); const SHOP_N = new PMap('shopn');
 // 商店买断：SHOP_O 每个人买过的（id 列表，永久）；SHOP_E 作者还没领的收入（贝壳 + 谁买了什么），作者上线 shopList 时一次领走
 const SHOP_O = new PMap('shopo'); const SHOP_E = new PMap('shope'); const buyRate = new Map();
 const shopP = v => Math.max(1, Math.min(9999, (v && v.p) | 0 || 10)); // 作者定价 1~9999
@@ -560,6 +560,18 @@ wss.on('connection', (ws, req) => {
       const v = SHOP.get(String(m.id2 || ''));
       if (c.mob || !by || !v || v.by !== by) return send(ws, { t: 'res', id: m.id, ok: false, err: 'bad' });
       const p = shopP({ p: m.p }); SHOP.set(String(m.id2), { ...v, p }); send(ws, { t: 'res', id: m.id, ok: true, p });
+    } else if (m.t === 'shopWithdraw') {
+      const no = err => send(ws, { t: 'res', id: m.id, ok: false, err });
+      if (c.mob || !by) return no('bad');
+      const k = String(m.k || ''), u = String(m.u || '');
+      if (!itemOK(k, u) || !itemMetaOK(k, m)) return no('bad');
+      const key = seaKey(k, u), listed = SHOP.get(key), pending = SUBQ.get(key);
+      if ((listed && listed.by !== by) || (pending && pending.by !== by)) return no('bad');
+      if (!listed && !pending) return no('gone');
+      if (listed) SHOP.delete(key);
+      if (pending) SUBQ.delete(key);
+      console.log(listed ? '作者下架：' : '作者撤回：', (listed || pending).n);
+      send(ws, { t: 'res', id: m.id, ok: true, where: listed ? 'shop' : 'pending' });
     } else if (m.t === 'shopBuy') {
       // 买断：记到买家名下（永久），贝壳记给作者，作者上线就领到。贝壳本身在各自电脑上，买家那边扣
       const no = err => send(ws, { t: 'res', id: m.id, ok: false, err });
@@ -584,8 +596,7 @@ wss.on('connection', (ws, req) => {
       if (!itemOK(k, u) || !itemMetaOK(k, m)) return no('bad');
       if (!n || BAD.test(n.replace(/\s/g, ''))) return no('word');
       const key = seaKey(k, u); if (SHOP.has(key)) return no('dup'); if (SUBQ.has(key)) return no('wait');
-      const day = new Date().toDateString(), r0 = subRate.get(by), rr = r0 && r0.d === day ? r0 : { d: day, n: 0 }; subRate.set(by, rr);
-      if (SUBQ.size >= 300) return no('full'); rr.n++;
+      if (SUBQ.size >= 300) return no('full');
       const nick = String((c.presence && c.presence.nick) || '').replace(/[\u0000-\u001f]/g, '').trim().slice(0, 20);
       SUBQ.set(key, { n, k, u, z: m.z || 'm', sleep: m.sleep, by, nick, p: shopP({ p: m.p }), t: Date.now() }); console.log('新投稿：', n);
       send(ws, { t: 'res', id: m.id, ok: true });
