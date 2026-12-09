@@ -80,12 +80,12 @@ input,select{font:inherit;padding:6px 10px;border:1px solid var(--line);border-r
 const $=id=>document.getElementById(id);
 const el=(t,c,x)=>{const e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e};
 const PAL={W:'#ffffff',R:'#d63a3a',r:'#a92a2a',K:'#26232b',G:'#f2c14e',g:'#c99a24',P:'#f28ab2',p:'#d9668f',B:'#4f7fd9',b:'#3a5fa8',N:'#8a5a3b',n:'#6b432a',S:'#9fd6ef',Y:'#ffe58a',L:'#7cc47c',l:'#4f9a55'};
-const PART={h:'帽子',x:'眼镜',s:'围巾',g:'手套',f:'鞋子',u:'其他',b:'整个小人',e:'表情包'};
+const PART={h:'帽子',x:'眼镜',s:'围巾',g:'手套',f:'鞋子',u:'其他',v:'特效',b:'整个小人',d:'沙堡家具',q:'食物',e:'表情包'};
 const BODY=["..XXXXXXXXXX..","..XXXXXXXXXX..","..XXEXXXXEXX..","XXXXEXXXXEXXXX","XXXXXXXXXXXXXX","..XXXXXXXXXX..","..XXXXXXXXXX..","..X.X....X.X..","..X.X....X.X.."];
 /* 图：16×16 老格式、24×20 或 48×40 高清格式；整个小人（b）不画螃蟹底 */
 function draw(cv,u,k){if(k==='e'){const ps=String(u).split('|');u=ps[0].slice(ps[0].indexOf(':')+1);k='b';cv.title=ps.map(p=>p.slice(0,p.indexOf(':'))).join(' · ')+'（共 '+ps.length+' 张，这里是第一张）'}const [frames,h='']=String(u).split('~'),px=frames.split('^')[0],hd=px.length===1920,big=px.length===480,w=hd?48:big?24:16,height=hd?40:w,top=big?2:0,scale=hd?2:1;cv.width=w;cv.height=height+(big?4:0);cv.style.aspectRatio=`${cv.width}/${cv.height}`;const g=cv.getContext('2d');
   const cus={};'ACDEFHIJ'.split('').forEach((c,i)=>{if(h.length>=i*6+6)cus[c]='#'+h.slice(i*6,i*6+6)});
-  if(k!=='b')BODY.forEach((r,y)=>[...r].forEach((ch,x)=>{if(ch==='.')return;g.fillStyle=ch==='E'?'#7a6a62':'#e7c3b4';g.fillRect((x+(big?5:1))*scale,(y+(big?10:6))*scale+top*scale,scale,scale)}));
+  if(!['b','d','q'].includes(k))BODY.forEach((r,y)=>[...r].forEach((ch,x)=>{if(ch==='.')return;g.fillStyle=ch==='E'?'#7a6a62':'#e7c3b4';g.fillRect((x+(big?5:1))*scale,(y+(big?10:6))*scale+top*scale,scale,scale)}));
   for(let i=0;i<px.length;i++){const c=PAL[px[i]]||cus[px[i]];if(c){g.fillStyle=c;g.fillRect(i%w,(i/w|0)+top*scale,1,1)}}}
 let KEY=sessionStorage.getItem('clawd-admin')||'',data=null,whoF='';
 async function api(o){const r=await fetch('/admin/api',{method:'POST',headers:{'content-type':'application/json','x-admin-key':KEY},body:JSON.stringify(o||{})});const j=await r.json().catch(()=>({err:'服务器没回应'}));if(!r.ok)throw new Error(j.err||('HTTP '+r.status));return j}

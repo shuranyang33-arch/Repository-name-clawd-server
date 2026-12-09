@@ -86,10 +86,13 @@ async function askAI(msgs) {
 // 所以每个人的软件一上线会把自己扔过的再扔回来。被 2 个不同的人举报就下架。
 const seaEnc = v => ({ ...v, rep: [...(v.rep || [])] }), seaDec = v => ({ ...v, rep: new Set(Array.isArray(v.rep) ? v.rep : []) });
 const SEA = new PMap('sea', seaEnc, seaDec); const SEA_BAN = new PMap('seaban', seaEnc, seaDec); // key -> 下架时的记录（后台能看到、能恢复）
-const SEA_U = /^(?:[.WRrKGgPpBbNnSYLl]{256}|[.WRrKGgPpBbNnSYLlACDEFHIJ]{480}(?:\^[.WRrKGgPpBbNnSYLlACDEFHIJ]{480}){0,3}(?:~(?:[0-9a-f]{6}){1,8})?|[.WRrKGgPpBbNnSYLlACDEFHIJ]{1920}(?:\^[.WRrKGgPpBbNnSYLlACDEFHIJ]{1920}){0,3}(?:~(?:[0-9a-f]{6}){1,8})?)$/; const SEA_K = new Set(['f', 'g', 's', 'x', 'h', 'u', 'b']);
+const SEA_U = /^(?:[.WRrKGgPpBbNnSYLl]{256}|[.WRrKGgPpBbNnSYLlACDEFHIJ]{480}(?:\^[.WRrKGgPpBbNnSYLlACDEFHIJ]{480}){0,3}(?:~(?:[0-9a-f]{6}){1,8})?|[.WRrKGgPpBbNnSYLlACDEFHIJ]{1920}(?:\^[.WRrKGgPpBbNnSYLlACDEFHIJ]{1920}){0,3}(?:~(?:[0-9a-f]{6}){1,8})?)$/; const SEA_K = new Set(['f', 'g', 's', 'x', 'h', 'u', 'v', 'b', 'd', 'q']);
 // 表情包（k = 'e'）：最多 8 张 24×20 的图，每张前面一个 1~4 字的名字：「名字:图|名字:图…」
 const EPK = /^[^:|~\u0000-\u001f]{1,4}:[.WRrKGgPpBbNnSYLlACDEFHIJ]{480}(?:~(?:[0-9a-f]{6}){1,8})?(?:\|[^:|~\u0000-\u001f]{1,4}:[.WRrKGgPpBbNnSYLlACDEFHIJ]{480}(?:~(?:[0-9a-f]{6}){1,8})?){0,7}$/;
 const itemOK = (k, u) => k === 'e' ? EPK.test(u) && u.split('|').every(p => /[^.]/.test(p.slice(p.indexOf(':') + 1).split('~')[0])) : SEA_K.has(k) && SEA_U.test(u) && /[^.]/.test(u.split('~')[0]);
+const sizeOK = z => z == null || ['s', 'm', 'l'].includes(z);
+const sleepOK = (k, u) => u == null || u === '' || (k === 'b' && typeof u === 'string' && SEA_U.test(u) && /[^.]/.test(u.split('~')[0]));
+const itemMetaOK = (k, m) => sizeOK(m.z) && sleepOK(k, m.sleep);
 const BAD = /(傻逼|傻b|煞笔|sb|操你|草你|日你|cnm|nmsl|妈的|鸡巴|屌|逼|婊|贱人|去死|色情|黄图|约炮|裸|fuck|shit|bitch|cunt|dick|porn|sex|nigg|nazi|hitler)/i;
 // 带话的漂流瓶：写一句话 + 必须放一样东西（贝壳 或 自己画的装扮）。一个瓶子只会被一个人捞到；捞到的人可以回一句，回信等扔瓶子的人上线来取
 // 投稿上架：玩家把自己画的装扮投上来，后台审核通过就进 SHOP，所有人上线都会拿到（常驻）。SHOP_N：给投稿人的「上架啦」提醒
@@ -251,7 +254,7 @@ function onlineList() {
   }
   return [...m.values()].sort((a, b) => a.since - b.since);
 }
-const seaRow = (key, v) => ({ key, n: v.n, k: v.k, u: v.u, nick: v.nick || '', who: shortId(v.by), t: v.t, p: v.p, s: v.s || 0, rep: v.rep ? v.rep.size : 0, why: v.why, bt: v.bt });
+const seaRow = (key, v) => ({ key, n: v.n, k: v.k, u: v.u, z: v.z || 'm', sleep: v.sleep || undefined, nick: v.nick || '', who: shortId(v.by), t: v.t, p: v.p, s: v.s || 0, rep: v.rep ? v.rep.size : 0, why: v.why, bt: v.bt });
 function adminApi(req, res) {
   const json = (code, o) => { res.writeHead(code, { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store' }); res.end(JSON.stringify(o)); };
   if (!ADMIN_KEY) return json(503, { err: '服务器还没设置 ADMIN_KEY' });
@@ -369,7 +372,7 @@ wss.on('connection', (ws, req) => {
     let m; try { m = JSON.parse(raw); } catch { return; }
     if (!m || typeof m !== 'object') return;
     if (m.t === 'presence') {
-      if (!m.data || typeof m.data !== 'object' || JSON.stringify(m.data).length > 12000) return;
+      if (!m.data || typeof m.data !== 'object' || JSON.stringify(m.data).length > 80000) return;
       c.presence = c.mob ? { ...m.data, mob: 1, vis: false } : m.data;
       toRoom(room, { t: 'peers', updated: [info(c)] });
     } else if (m.t === 'emit') {
@@ -402,7 +405,7 @@ wss.on('connection', (ws, req) => {
         .finally(() => { c.aiBusy = false; });
     } else if (m.t === 'seaPut') {
       const k = String(m.k || ''), u = String(m.u || ''), n = String(m.n || '').replace(/[\u0000-\u001f]/g, '').trim().slice(0, 12);
-      if (!itemOK(k, u)) return send(ws, { t: 'res', id: m.id, ok: false, err: 'bad' });
+      if (!itemOK(k, u) || !itemMetaOK(k, m)) return send(ws, { t: 'res', id: m.id, ok: false, err: 'bad' });
       if (BAD.test(n.replace(/\s/g, ''))) return send(ws, { t: 'res', id: m.id, ok: false, err: 'name' });
       const key = seaKey(k, u);
       if (SEA_BAN.has(key)) return send(ws, { t: 'res', id: m.id, ok: false, err: 'banned' });
@@ -411,14 +414,14 @@ wss.on('connection', (ws, req) => {
         if (mine.length >= 5) SEA.delete(mine.sort((a, b) => a[1].t - b[1].t)[0][0]);
         if (SEA.size >= 3000) SEA.delete(SEA.keys().next().value);
         const nick = String((c.presence && c.presence.nick) || '').replace(/[\u0000-\u001f]/g, '').trim().slice(0, 20);
-        SEA.set(key, { n: n || (k === 'e' ? '无名表情包' : '无名装扮'), k, u, by, nick, rep: new Set(), t: Date.now() });
+        SEA.set(key, { n: n || (k === 'e' ? '无名表情包' : '无名装扮'), k, u, z: m.z || 'm', sleep: m.sleep, by, nick, rep: new Set(), t: Date.now() });
       }
       send(ws, { t: 'res', id: m.id, ok: true, key });
     } else if (m.t === 'seaGet') {
       const list = [...SEA.entries()].filter(([, v]) => v.by !== by && (v.k !== 'e' || m.e)); // 老版本认不得表情包，不给它
       if (!list.length) return send(ws, { t: 'res', id: m.id, ok: true, it: null });
       const [key, v] = list[Math.floor(Math.random() * list.length)];
-      send(ws, { t: 'res', id: m.id, ok: true, it: { key, n: v.n, k: v.k, u: v.u } });
+      send(ws, { t: 'res', id: m.id, ok: true, it: { key, n: v.n, k: v.k, u: v.u, z: v.z || 'm', sleep: v.sleep } });
     } else if (m.t === 'seaRep') {
       const key = String(m.key || ''); const v = SEA.get(key);
       if (v && v.by !== by) { v.rep.add(by); dirty('sea', key); if (v.rep.size >= 2) { SEA.delete(key); SEA_BAN.set(key, { ...v, why: '被举报', bt: Date.now() }); console.log('漂流瓶下架：', v.n); } }
@@ -435,7 +438,7 @@ wss.on('connection', (ws, req) => {
       if (m.t === 'btlPut') {
         const text = btlTxt(m.text), g = m.gift || {}; let gift = null;
         if (Number.isInteger(g.sh) && g.sh >= 1 && g.sh <= 50) gift = { sh: g.sh };
-        else if (SEA_K.has(String(g.k)) && SEA_U.test(String(g.u)) && /[^.]/.test(g.u)) { const n = btlName(g.n); if (BAD.test(n.replace(/\s/g, ''))) return no('word'); gift = { k: g.k, u: g.u, n: n || '无名装扮' }; }
+        else if (itemOK(String(g.k), String(g.u)) && itemMetaOK(String(g.k), g) && /[^.]/.test(g.u)) { const n = btlName(g.n); if (BAD.test(n.replace(/\s/g, ''))) return no('word'); gift = { k: g.k, u: g.u, z: g.z || 'm', sleep: g.sleep, n: n || '无名装扮' }; }
         if (!text || !gift) return no('bad');
         if (BAD.test(text.replace(/\s/g, ''))) return no('word');
         if (((BTL_REP.get(by) || {}).r || []).length >= 2) return no('banned');
@@ -479,7 +482,7 @@ wss.on('connection', (ws, req) => {
       const n = (by && SHOP_N.get(by)) || []; if (n.length) SHOP_N.delete(by);
       const e = (by && SHOP_E.get(by)) || null; if (e) SHOP_E.delete(by);
       const o = (by && SHOP_O.get(by)) || [];
-      send(ws, { t: 'res', id: m.id, ok: true, l: [...SHOP].map(([id, v]) => ({ id, n: v.n, k: v.k, u: v.u, a: v.nick || '', p: shopP(v), m: !!by && v.by === by })), n, o, e, king: shopKing() });
+      send(ws, { t: 'res', id: m.id, ok: true, l: [...SHOP].map(([id, v]) => ({ id, n: v.n, k: v.k, u: v.u, z: v.z || 'm', sleep: v.sleep, a: v.nick || '', p: shopP(v), m: !!by && v.by === by })), n, o, e, king: shopKing() });
     } else if (m.t === 'refMy') {
       if (!by || c.mob) return send(ws, { t: 'res', id: m.id, ok: false, err: 'bad' });
       let k = REFM.get(by);
@@ -538,9 +541,9 @@ wss.on('connection', (ws, req) => {
         o = { fi, c: Math.max(1, Math.min(9, m.c | 0 || 1)) };
       } else {
         const k = String(m.k || ''), u = String(m.u || ''), n = String(m.n || '').replace(/[\u0000-\u001f]/g, '').trim().slice(0, 12);
-        if (!itemOK(k, u)) return no('bad');
+        if (!itemOK(k, u) || !itemMetaOK(k, m)) return no('bad');
         for (const v of SHOP.values()) if (v.k === k && v.u === u && v.by !== by) return no('shop');
-        o = { k, u, n };
+        o = { k, u, z: m.z || 'm', sleep: m.sleep, n };
       }
       giftPush(to, { f: nick, o }); console.log('送朋友东西：', o.fi || o.k);
       send(ws, { t: 'res', id: m.id, ok: true });
@@ -571,20 +574,20 @@ wss.on('connection', (ws, req) => {
       SHOP.set(id, { ...v, s: (v.s || 0) + 1 });
       const nick = String((c.presence && c.presence.nick) || '').replace(/[\u0000-\u001f]/g, '').trim().slice(0, 20);
       const e = SHOP_E.get(v.by) || { c: 0, l: [] }; e.c = (Number.isSafeInteger(e.c) ? e.c : 0) + p; e.l.push({ n: v.n, b: nick, p, g: tgt !== by ? 1 : undefined }); while (e.l.length > 20) e.l.shift(); SHOP_E.set(v.by, e); addEarn(v.by, v.nick, p);
-      if (tgt !== by) giftPush(tgt, { f: nick, n: v.n, k: v.k });
+      if (tgt !== by) giftPush(tgt, { f: nick, n: v.n, k: v.k, z: v.z || 'm', sleep: v.sleep });
       console.log('商店卖出：', v.n, p);
       send(ws, { t: 'res', id: m.id, ok: true, p });
     } else if (m.t === 'shopSub') {
       const no = err => send(ws, { t: 'res', id: m.id, ok: false, err });
       if (c.mob || !by) return no('bad');
       const k = String(m.k || ''), u = String(m.u || ''), n = btlName(m.n);
-      if (!itemOK(k, u)) return no('bad');
+      if (!itemOK(k, u) || !itemMetaOK(k, m)) return no('bad');
       if (!n || BAD.test(n.replace(/\s/g, ''))) return no('word');
       const key = seaKey(k, u); if (SHOP.has(key)) return no('dup'); if (SUBQ.has(key)) return no('wait');
       const day = new Date().toDateString(), r0 = subRate.get(by), rr = r0 && r0.d === day ? r0 : { d: day, n: 0 }; subRate.set(by, rr);
       if (SUBQ.size >= 300) return no('full'); rr.n++;
       const nick = String((c.presence && c.presence.nick) || '').replace(/[\u0000-\u001f]/g, '').trim().slice(0, 20);
-      SUBQ.set(key, { n, k, u, by, nick, p: shopP({ p: m.p }), t: Date.now() }); console.log('新投稿：', n);
+      SUBQ.set(key, { n, k, u, z: m.z || 'm', sleep: m.sleep, by, nick, p: shopP({ p: m.p }), t: Date.now() }); console.log('新投稿：', n);
       send(ws, { t: 'res', id: m.id, ok: true });
     } else if (m.t === 'pushReg') {
       // 手机登记推送：返回加密后的推送地址，同时记在内存里方便电脑来取
@@ -633,10 +636,10 @@ wss.on('connection', (ws, req) => {
       if (!PERSIST) return send(ws, { t: 'res', id: m.id, ok: false, err: 'nopersist' });
       const k = String(m.code || '').toUpperCase();
       const v = m.val;
-      if (!/^[A-Z0-9]{4}-[A-Z0-9]{4}$/.test(k) || !v || typeof v.u !== 'string' || !SEA_U.test(v.u)) return send(ws, { t: 'res', id: m.id, ok: false, err: 'bad' });
+      if (!/^[A-Z0-9]{4}-[A-Z0-9]{4}$/.test(k) || !v || typeof v.u !== 'string' || !itemOK(String(v.k || 'u'), v.u) || !itemMetaOK(String(v.k || 'u'), v)) return send(ws, { t: 'res', id: m.id, ok: false, err: 'bad' });
       if (codes[k]) return send(ws, { t: 'res', id: m.id, ok: false, err: 'exists' });
       if (Object.keys(codes).length >= MAX_CODES) return send(ws, { t: 'res', id: m.id, ok: false, err: 'full' });
-      codes[k] = { n: String(v.n || '').slice(0, 24), u: v.u, k: String(v.k || 'u').slice(0, 2), by: String(v.by || '').slice(0, 24), t: Date.now() };
+      codes[k] = { n: String(v.n || '').slice(0, 24), u: v.u, k: String(v.k || 'u').slice(0, 2), z: v.z || 'm', sleep: v.sleep, by: String(v.by || '').slice(0, 24), t: Date.now() };
       saveCodes(); dirty('codes', k);
       send(ws, { t: 'res', id: m.id, ok: true });
     }
