@@ -201,6 +201,7 @@ function expand(p) {
 }
 
 let wantTop = true;
+let fullscreenMode = false;
 function reTop() { if (!win || win.isDestroyed() || !wantTop) return; try { win.setAlwaysOnTop(true, 'screen-saver'); win.moveTop(); } catch {} }
 function create() {
   const wa = screen.getPrimaryDisplay().workArea;
@@ -228,7 +229,7 @@ function create() {
   win.setIgnoreMouseEvents(true, { forward: true });
   // Mac：每个桌面（空间）都显示，别的程序全屏时也浮在上面
   if (MAC) { try { win.setVisibleOnAllWorkspaces(true, { visibleOnFullScreen: true }); } catch {} }
-  screen.on('display-metrics-changed', () => { const a = screen.getPrimaryDisplay().workArea; win.setResizable(true); win.setBounds(a); win.setResizable(false); });
+  screen.on('display-metrics-changed', () => { const d = screen.getPrimaryDisplay(); const a = fullscreenMode ? d.bounds : d.workArea; win.setResizable(true); win.setBounds(a); win.setResizable(false); });
   loadPage();
   setTimeout(checkUpdate, 15000); setInterval(checkUpdate, 6 * 3600e3);
   win.webContents.setWindowOpenHandler(({ url }) => { if (/^https:\/\//.test(url)) shell.openExternal(url); return { action: 'deny' }; });
@@ -304,6 +305,7 @@ h('ignore', (v, o) => { win.setIgnoreMouseEvents(!!v, v ? { forward: true } : un
 h('cursor', () => screen.getCursorScreenPoint());
 h('isTop', () => win.isAlwaysOnTop());
 h('setTop', v => { wantTop = !!v; win.setAlwaysOnTop(wantTop, 'screen-saver'); if (wantTop) win.moveTop(); });
+h('setFullscreen', v => { fullscreenMode = !!v; const d = screen.getPrimaryDisplay(); const a = fullscreenMode ? d.bounds : d.workArea; win.setResizable(true); win.setMinimumSize(40, 40); win.setBounds(a); win.setResizable(false); win.setAlwaysOnTop(wantTop, 'screen-saver'); if (wantTop) win.moveTop(); return { ok: true }; });
 h('platform', () => process.platform);
 h('quit', () => app.quit());
 h('pageOK', () => { clearTimeout(okTimer); });

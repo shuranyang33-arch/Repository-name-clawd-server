@@ -373,6 +373,7 @@ wss.on('connection', (ws, req) => {
     if (!m || typeof m !== 'object') return;
     if (m.t === 'presence') {
       if (!m.data || typeof m.data !== 'object' || JSON.stringify(m.data).length > 80000) return;
+      if (m.data.offline) { rooms.get(room)?.delete(c); toRoom(room, { t: 'peers', left: [c.peer] }); try { c.ws.close(1000, 'offline'); } catch {} return; }
       c.presence = c.mob ? { ...m.data, mob: 1, vis: false } : m.data;
       toRoom(room, { t: 'peers', updated: [info(c)] });
     } else if (m.t === 'emit') {
@@ -667,7 +668,7 @@ setInterval(() => {
     if (!c.alive) { c.ws.terminate(); continue; }
     c.alive = false; try { c.ws.ping(); } catch {}
   }
-}, 30000);
+}, 15000);
 
 // 每小时清一次按来源地址（IP）的限额记录：过期的删掉，隐私政策里写了 IP 最多留一天
 setInterval(() => {
