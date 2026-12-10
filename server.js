@@ -86,13 +86,24 @@ async function askAI(msgs) {
 // 所以每个人的软件一上线会把自己扔过的再扔回来。被 2 个不同的人举报就下架。
 const seaEnc = v => ({ ...v, rep: [...(v.rep || [])] }), seaDec = v => ({ ...v, rep: new Set(Array.isArray(v.rep) ? v.rep : []) });
 const SEA = new PMap('sea', seaEnc, seaDec); const SEA_BAN = new PMap('seaban', seaEnc, seaDec); // key -> 下架时的记录（后台能看到、能恢复）
-const SEA_U = /^(?:[.WRrKGgPpBbNnSYLl]{256}|[.WRrKGgPpBbNnSYLlACDEFHIJ]{480}(?:\^[.WRrKGgPpBbNnSYLlACDEFHIJ]{480}){0,3}(?:~(?:[0-9a-f]{6}){1,8})?|[.WRrKGgPpBbNnSYLlACDEFHIJ]{1920}(?:\^[.WRrKGgPpBbNnSYLlACDEFHIJ]{1920}){0,3}(?:~(?:[0-9a-f]{6}){1,8})?)$/; const SEA_K = new Set(['f', 'g', 's', 'x', 'h', 'u', 'v', 'b', 'd', 'q']);
+const SEA_U = /^(?:[.WRrKGgPpBbNnSYLl]{256}|[.WRrKGgPpBbNnSYLlACDEFHIJ]{480}(?:\^[.WRrKGgPpBbNnSYLlACDEFHIJ]{480}){0,7}(?:~(?:[0-9a-f]{6}){1,8})?|[.WRrKGgPpBbNnSYLlACDEFHIJ]{1920}(?:\^[.WRrKGgPpBbNnSYLlACDEFHIJ]{1920}){0,7}(?:~(?:[0-9a-f]{6}){1,8})?)$/; const SEA_K = new Set(['f', 'g', 's', 'x', 'h', 'u', 'v', 'b', 'd', 'q']);
 // 表情包（k = 'e'）：最多 8 张 24×20 的图，每张前面一个 1~4 字的名字：「名字:图|名字:图…」
-const EPK = /^[^:|~\u0000-\u001f]{1,4}:[.WRrKGgPpBbNnSYLlACDEFHIJ]{480}(?:\^[.WRrKGgPpBbNnSYLlACDEFHIJ]{480}){0,3}(?:~(?:[0-9a-f]{6}){1,8})?(?:\|[^:|~\u0000-\u001f]{1,4}:[.WRrKGgPpBbNnSYLlACDEFHIJ]{480}(?:\^[.WRrKGgPpBbNnSYLlACDEFHIJ]{480}){0,3}(?:~(?:[0-9a-f]{6}){1,8})?){0,7}$/;
+const EPK = /^[^:|~\u0000-\u001f]{1,4}:[.WRrKGgPpBbNnSYLlACDEFHIJ]{480}(?:\^[.WRrKGgPpBbNnSYLlACDEFHIJ]{480}){0,7}(?:~(?:[0-9a-f]{6}){1,8})?(?:\|[^:|~\u0000-\u001f]{1,4}:[.WRrKGgPpBbNnSYLlACDEFHIJ]{480}(?:\^[.WRrKGgPpBbNnSYLlACDEFHIJ]{480}){0,7}(?:~(?:[0-9a-f]{6}){1,8})?){0,7}$/;
 const itemOK = (k, u) => k === 'e' ? EPK.test(u) && u.split('|').every(p => /[^.]/.test(p.slice(p.indexOf(':') + 1).split('~')[0])) : SEA_K.has(k) && SEA_U.test(u) && /[^.]/.test(u.split('~')[0]);
 const sizeOK = z => z == null || ['s', 'm', 'l'].includes(z);
 const sleepOK = (k, u) => u == null || u === '' || (k === 'b' && typeof u === 'string' && SEA_U.test(u) && /[^.]/.test(u.split('~')[0]));
 const itemMetaOK = (k, m) => sizeOK(m.z) && sleepOK(k, m.sleep);
+const FIT_K = new Set(['f', 'g', 's', 'x', 'h', 'u', 'v']);
+function cleanFit(v) {
+  if (!v || typeof v !== 'object') return null;
+  const part = x => {
+    if (!x || typeof x !== 'object' || !Number.isFinite(x.scale) || !Number.isFinite(x.dx) || !Number.isFinite(x.dy) ||
+      x.scale < .5 || x.scale > 2 || x.dx < -8 || x.dx > 8 || x.dy < -8 || x.dy > 8) return null;
+    return { scale: Math.round(x.scale * 10) / 10, dx: Math.round(x.dx * 2) / 2, dy: Math.round(x.dy * 2) / 2 };
+  };
+  const crab = part(v.crab), person = part(v.person);
+  return crab && person ? { crab, person } : null;
+}
 const BAD = /(傻逼|傻b|煞笔|sb|操你|草你|日你|cnm|nmsl|妈的|鸡巴|屌|逼|婊|贱人|去死|色情|黄图|约炮|裸|fuck|shit|bitch|cunt|dick|porn|sex|nigg|nazi|hitler)/i;
 // 带话的漂流瓶：写一句话 + 必须放一样东西（贝壳 或 自己画的装扮）。一个瓶子只会被一个人捞到；捞到的人可以回一句，回信等扔瓶子的人上线来取
 // 投稿上架：玩家把自己画的装扮投上来，后台审核通过就进 SHOP，所有人上线都会拿到（常驻）。SHOP_N：给投稿人的「上架啦」提醒
@@ -100,6 +111,7 @@ const BAD = /(傻逼|傻b|煞笔|sb|操你|草你|日你|cnm|nmsl|妈的|鸡巴|
 // 第一次带钥匙连上就把它记下（只存哈希）；之后这个 id 必须带对钥匙才能连。没记过钥匙的老客户端暂时照旧能连
 const AUTH = new PMap('auth');
 const SHOP = new PMap('shop'); const SUBQ = new PMap('subq'); const SHOP_N = new PMap('shopn');
+const ITEM_FIT = new PMap('itemfit');
 // 商店买断：SHOP_O 每个人买过的（id 列表，永久）；SHOP_E 作者还没领的收入（贝壳 + 谁买了什么），作者上线 shopList 时一次领走
 const SHOP_O = new PMap('shopo'); const SHOP_E = new PMap('shope'); const buyRate = new Map();
 const shopP = v => Math.max(1, Math.min(9999, (v && v.p) | 0 || 10)); // 作者定价 1~9999
@@ -431,6 +443,23 @@ wss.on('connection', (ws, req) => {
       const k = String(m.k || ''), u = String(m.u || ''); const key = seaKey(k, u); const v = SEA.get(key);
       if (v && v.by === by) SEA.delete(key);
       send(ws, { t: 'res', id: m.id, ok: true });
+    } else if (m.t === 'itemFitGet') {
+      const k = String(m.k || ''), u = String(m.u || '');
+      if (!FIT_K.has(k) || !itemOK(k, u)) return send(ws, { t: 'res', id: m.id, ok: false, err: 'bad' });
+      const v = ITEM_FIT.get(seaKey(k, u)), published = [...SHOP.values(), ...SUBQ.values(), ...SEA.values()].find(x => x.k === k && x.u === u);
+      send(ws, { t: 'res', id: m.id, ok: true, fit: v?.fit || null, editable: v ? v.by === by : !published || published.by === by });
+    } else if (m.t === 'itemFitSet') {
+      const no = err => send(ws, { t: 'res', id: m.id, ok: false, err });
+      const k = String(m.k || ''), u = String(m.u || ''), fit = cleanFit(m.fit);
+      if (!by || !FIT_K.has(k) || !itemOK(k, u) || !fit) return no('bad');
+      const key = seaKey(k, u), current = ITEM_FIT.get(key);
+      const published = [...SHOP.values(), ...SUBQ.values(), ...SEA.values()].find(v => v.k === k && v.u === u);
+      if ((current && current.by !== by) || (published && published.by !== by)) return no('owner');
+      if (!current && ITEM_FIT.size >= 20000) return no('full');
+      const t = Date.now(); ITEM_FIT.set(key, { by, fit, t });
+      const data = { k, u, fit, t };
+      for (const client of wss.clients) send(client, { t: 'msg', topic: 'itemFit', data });
+      send(ws, { t: 'res', id: m.id, ok: true, fit });
     } else if (m.t === 'btlPut' || m.t === 'btlGet' || m.t === 'btlRe' || m.t === 'btlMine' || m.t === 'btlRep') {
       const no = err => send(ws, { t: 'res', id: m.id, ok: false, err });
       if (c.mob) return no('bad');
