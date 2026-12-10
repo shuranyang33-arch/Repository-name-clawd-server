@@ -504,7 +504,7 @@ async function sizePick(){if(mode==='chat')setChat(false);const old=PWW,full=max
 let P=store.get('clawd-pos',null),vflip=false,hflip=false,want=null;
 let fullscreenMode=!!store.get('clawd-fullscreen',false);
 let ySide=1,yGap=8,yardMoveUntil=0,meeting=false;const frState={};let yardOrder=[];
-function WA(){const sc=window.screen;return {x:sc.availLeft??0,y:sc.availTop??0,w:sc.availWidth||1280,h:sc.availHeight||800}}
+function WA(){const sc=window.screen;if(fullscreenMode)return{x:0,y:0,w:sc.width||sc.availWidth||1280,h:sc.height||sc.availHeight||800};return{x:sc.availLeft??0,y:sc.availTop??0,w:sc.availWidth||1280,h:sc.availHeight||800}}
 const topped=l=>l.h!=='none'||(!!l.cx&&Object.values(l.cx).some(u=>/[^.]/.test(cxTop(u))));
 function hatPx(){return Math.round(PW/14*(topped(LOOK)?Math.max(6,cxHigh(LOOK)):3))}
 function clampP(){const a=WA(),ph=Math.round(PW*.6875),hp=hatPx();P.x=Math.min(Math.max(P.x,a.x+4),a.x+a.w-PW-4);P.y=Math.min(Math.max(P.y,a.y+hp+8),a.y+a.h-ph-8)}
@@ -555,6 +555,8 @@ function fit(){pwClamp();
     document.documentElement.style.setProperty('--fspt',panelTop+'px');
     document.body.classList.add('fullscreen');
     want={x:Math.round(a0.x),y:Math.round(a0.y),width:Math.round(a0.w),height:Math.round(a0.h)};
+    want.x=Math.max(a0.x,Math.min(a0.x+a0.w-want.width,want.x));
+    want.y=Math.max(a0.y,Math.min(a0.y+a0.h-want.height,want.y));
     hflip=false;
     const k=JSON.stringify(want);if(k===lastSize)return;
     if(fitBusy&&Date.now()-fitBusy<600){fitAgain=true;return}lastSize=k;fitBusy=Date.now();
@@ -591,6 +593,8 @@ function fit(){pwClamp();
   wrap.classList.toggle('vflip',vflip);wrap.classList.toggle('hflip',hflip);
   document.documentElement.style.setProperty('--top',anyHat+'px');document.documentElement.style.setProperty('--pl',L+'px');panL=L;
   want={x:Math.round(x),y:Math.round(y),width:Math.round(w),height:Math.round(h)};
+  want.x=Math.max(a.x,Math.min(a.x+a.w-want.width,want.x));
+  want.y=Math.max(a.y,Math.min(a.y+a.h-want.height,want.y));
   const k=JSON.stringify(want);if(k===lastSize)return;
   if(fitBusy&&Date.now()-fitBusy<600){fitAgain=true;return}lastSize=k;fitBusy=Date.now();
   desktop.window.setBounds(want).catch(()=>{lastSize=''}).finally(()=>{fitBusy=0;if(fitAgain){fitAgain=false;fit()}});

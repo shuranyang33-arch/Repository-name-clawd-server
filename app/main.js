@@ -329,6 +329,7 @@ h('setFullscreen', v => {
     win.setPosition(b.x, b.y, false);
     win.setSize(b.width, b.height, false);
     win.setBounds({ x: b.x, y: b.y, width: b.width, height: b.height });
+    win.setIgnoreMouseEvents(true, { forward: true });
   } else {
     const wa = screen.getPrimaryDisplay().workArea;
     const b = fullscreenRestore && fullscreenRestore.width < wa.width && fullscreenRestore.height < wa.height
