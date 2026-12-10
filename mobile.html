@@ -94,10 +94,12 @@ canvas.stk.hop{animation:skhop 1.2s ease-in-out infinite}canvas.stk.sob{animatio
 .cr-head{justify-content:space-between;margin-bottom:12px}
 .cr-types button,.cr-parts button{border:1px solid var(--line);background:#fff;border-radius:999px;padding:7px 10px;font:inherit;font-size:13px;color:var(--ink)}
 .cr-types button.on,.cr-parts button.on{background:var(--acc2);border-color:var(--acc);font-weight:600}
+.cr-sizes{display:flex;gap:7px;align-items:center;flex-wrap:wrap;margin:8px 0}.cr-sizes button{border:1px solid var(--line);background:#fff;border-radius:999px;padding:7px 10px;font:inherit;font-size:13px;color:var(--ink)}.cr-sizes button.on{background:var(--acc2);border-color:var(--acc);font-weight:600}
 .cr-field{display:flex;gap:8px;align-items:center;margin:10px 0;color:var(--mute);font-size:13px}
 .cr-field input[type=text]{min-width:0;flex:1;border:1px solid var(--line);border-radius:12px;padding:8px 10px;font:inherit;background:#fff;color:var(--ink)}
 .cr-canvas-wrap{display:flex;justify-content:center;margin:12px auto;width:100%;overflow:auto}
-#crCanvas{width:min(88vw,432px);height:auto;aspect-ratio:6/5;background:#fff;border:1px solid var(--line);border-radius:8px;image-rendering:pixelated;touch-action:none;box-shadow:0 4px 16px #241a1614}
+#crCanvas{width:min(88vw,432px);height:auto;background:#fff;border:1px solid var(--line);border-radius:8px;image-rendering:pixelated;touch-action:none;box-shadow:0 4px 16px #241a1614}
+.cr-sizes{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0}.cr-sizes button{border:1px solid var(--line);background:#fff;border-radius:999px;padding:7px 9px;font:inherit;font-size:12px;color:var(--ink)}.cr-sizes button.on{background:var(--acc2);border-color:var(--acc);font-weight:600}
 .cr-tools{justify-content:center}
 .cr-tools .btn{white-space:nowrap}
 .cr-tools label{display:flex;align-items:center;gap:5px;font-size:13px}
@@ -146,6 +148,7 @@ canvas.stk.hop{animation:skhop 1.2s ease-in-out infinite}canvas.stk.sob{animatio
     <div class="cr-head"><b id="crTitle">🎨 手机创作</b><button class="btn" id="crClose">关闭</button></div>
     <div class="cr-types" id="crTypes"></div>
     <div class="cr-parts" id="crParts" hidden></div>
+    <div class="cr-sizes" id="crSizes"></div>
     <label class="cr-field">作品名字 <input type="text" id="crName" maxlength="12" placeholder="我的小作品"></label>
     <div class="cr-canvas-wrap"><canvas id="crCanvas" width="24" height="20" aria-label="24×20 像素画布"></canvas></div>
     <div class="cr-tools">
@@ -379,28 +382,33 @@ function renderHome(){const c=$('homeCard');c.innerHTML='';const create=el('butt
   const h=hereOf(d);c.append(h.length?T('家里来玩的：')+h.map(x=>clean(x[0])+T('（')+clean(x[1])+T('）')).join(T('、')):T('家里现在没人来玩'));
   const away=[];for(const p of peers.values()){if(p.by===ME.u||p.presence?.mob)continue;if(hereOf(p).some(x=>x[2]===ME.u))away.push(nm(p))}
   if(away.length){c.append(el('br'),T('你的螃蟹正在 {0} 家玩',away.join(T('、'))))}}
-let crType='b',crPart='h',crErase=false,crPainting=false,crGrid=Array(24*20).fill(null),crUndoStack=[];
+let crType='b',crPart='h',crSize='m',crErase=false,crPainting=false,crGrid=Array(24*20).fill(null),crUndoStack=[];
 let MOBILE_ARTS=ls.get('arts',[]);if(!Array.isArray(MOBILE_ARTS))MOBILE_ARTS=[];
-MOBILE_ARTS=MOBILE_ARTS.filter(x=>x&&typeof x.n==='string'&&['b','h','x','s','g','f','u','v','d','q'].includes(x.k)&&typeof x.u==='string'&&EPU.test(x.u)).slice(0,100);
+MOBILE_ARTS=MOBILE_ARTS.filter(x=>x&&typeof x.n==='string'&&['b','h','x','s','g','f','u','v','d','q'].includes(x.k)&&typeof x.u==='string'&&UOK.test(x.u)).slice(0,100);
 const CR_PARTS=[['h','帽子'],['x','眼镜'],['s','围巾'],['g','手套'],['f','鞋子'],['u','其他']];
 const crCurrentKind=()=>crType==='outfit'?crPart:crType;
-function crDraw(){const cv=$('crCanvas'),g=cv.getContext('2d');g.imageSmoothingEnabled=false;g.clearRect(0,0,24,20);g.fillStyle='#fff';g.fillRect(0,0,24,20);crGrid.forEach((c,i)=>{if(c){g.fillStyle=c;g.fillRect(i%24,i/24|0,1,1)}})}
-function crPaint(e){const cv=$('crCanvas'),r=cv.getBoundingClientRect(),x=Math.floor((e.clientX-r.left)*24/r.width),y=Math.floor((e.clientY-r.top)*20/r.height);if(x<0||x>=24||y<0||y>=20)return;
+const crDims=()=>crSize==='s'?{w:16,h:16}:crSize==='l'?{w:48,h:40}:{w:24,h:20};
+function crResizeGrid(oldSize,newSize){const a=oldSize==='s'?{w:16,h:16}:oldSize==='l'?{w:48,h:40}:{w:24,h:20},b=newSize==='s'?{w:16,h:16}:newSize==='l'?{w:48,h:40}:{w:24,h:20};const factor=Math.min(b.w/a.w,b.h/a.h),cw=a.w*factor,ch=a.h*factor,ox=(b.w-cw)/2,oy=(b.h-ch)/2,out=Array(b.w*b.h).fill(null);crGrid.forEach((c,i)=>{if(!c)return;const x=i%a.w,y=i/a.w|0,nx=Math.floor(ox+(x+.5)*factor),ny=Math.floor(oy+(y+.5)*factor);if(nx>=0&&nx<b.w&&ny>=0&&ny<b.h)out[ny*b.w+nx]=c});crGrid=out}
+function crDraw(){const cv=$('crCanvas'),d=crDims(),g=cv.getContext('2d');if(cv.width!==d.w||cv.height!==d.h){cv.width=d.w;cv.height=d.h;cv.setAttribute('aria-label',d.w+'×'+d.h+' 像素画布')}g.imageSmoothingEnabled=false;g.clearRect(0,0,d.w,d.h);g.fillStyle='#fff';g.fillRect(0,0,d.w,d.h);crGrid.forEach((c,i)=>{if(c){g.fillStyle=c;g.fillRect(i%d.w,i/d.w|0,1,1)}})}
+function crPaint(e){const cv=$('crCanvas'),r=cv.getBoundingClientRect(),d=crDims(),x=Math.floor((e.clientX-r.left)*d.w/r.width),y=Math.floor((e.clientY-r.top)*d.h/r.height);if(x<0||x>=d.w||y<0||y>=d.h)return;
   const color=crErase?null:$('crColor').value.toLowerCase();if(color&&!crGrid.includes(color)&&new Set(crGrid.filter(Boolean)).size>=8){toast(T('最多使用 8 种颜色'));return}
-  const i=y*24+x;if(crGrid[i]===color)return;crGrid[i]=color;crDraw()}
+  const i=y*d.w+x;if(crGrid[i]===color)return;crGrid[i]=color;crDraw()}
 function crSnapshot(){crUndoStack.push(crGrid.slice());if(crUndoStack.length>30)crUndoStack.shift()}
 function crArtwork(u){const colors=[...new Set(crGrid.filter(Boolean))];if(!colors.length)return null;if(colors.length>8)return null;
-  const chars=crGrid.map(c=>c?CUS[colors.indexOf(c)]:'.').join(''),palette=colors.map(c=>c.slice(1)).join('');return chars+'~'+palette}
+  const d=crDims(),chars=crGrid.map(c=>c?CUS[colors.indexOf(c)]||'.':'.').join('');
+  if(d.w===16&&d.h===16)return chars.replace(/[A-Z]/g,ch=>{const basic={A:'.',C:'R',D:'G',E:'B',F:'Y',H:'W',I:'K',J:'P'};return basic[ch]||'.'});
+  const palette=colors.map(c=>c.slice(1)).join('');return chars+(palette?'~'+palette:'')}
 function crRenderArts(){const box=$('crArts');box.innerHTML='';if(!MOBILE_ARTS.length){box.appendChild(el('div','cr-hint',T('还没有作品，画完后就会出现在这里')));return}
   MOBILE_ARTS.forEach(art=>{const row=el('div','cr-art'),cv=pkCv({u:art.u,l:art.n});row.appendChild(cv);row.appendChild(el('span',null,art.n+' · '+T(art.k==='b'?'整个小人':art.k==='d'?'沙堡家具':art.k==='q'?'食物':art.k==='v'?'特效':CR_PARTS.find(p=>p[0]===art.k)?.[1]||'装扮')));
     const use=el('button','btn',art.k==='d'||art.k==='q'?T('预览'):T('穿戴'));use.type='button';use.onclick=()=>{if(art.k==='d'||art.k==='q'){crLoadArt(art);return}crApplyArt(art);toast(T('已应用到手机角色'))};row.appendChild(use);
     const del=el('button','btn','🗑');del.type='button';del.title=T('删除');del.onclick=()=>{if(!del.dataset.ok){del.dataset.ok='1';del.textContent=T('确定？');setTimeout(()=>{if(del.isConnected){delete del.dataset.ok;del.textContent='🗑'}},2200);return}MOBILE_ARTS=MOBILE_ARTS.filter(x=>x!==art);ls.set('arts',MOBILE_ARTS);crRenderArts()};row.appendChild(del);box.appendChild(row)})}
 function crRenderTypes(){const box=$('crTypes');box.innerHTML='';[['b','整个小人'],['outfit','装扮'],['v','特效'],['d','沙堡家具'],['q','食物']].forEach(([k,n])=>{const b=el('button',crType===k?'on':'',T(n));b.type='button';b.onclick=()=>{crType=k;if(k==='outfit'&&!CR_PARTS.some(p=>p[0]===crPart))crPart='h';crRenderTypes()};box.appendChild(b)});
   const parts=$('crParts');parts.innerHTML='';parts.hidden=crType!=='outfit';if(crType==='outfit')CR_PARTS.forEach(([k,n])=>{const b=el('button',crPart===k?'on':'',T(n));b.type='button';b.onclick=()=>{crPart=k;crRenderTypes()};parts.appendChild(b)});
+  const sizes=$('crSizes');if(sizes){sizes.innerHTML='';[['s','小模板 16×16'],['m','中模板 24×20'],['l','大模板 48×40']].forEach(([k,n])=>{const b=el('button',crSize===k?'on':'',T(n));b.type='button';b.onclick=()=>{if(crSize===k)return;const old=crSize;crResizeGrid(old,k);crSize=k;crDraw();crRenderTypes()};sizes.appendChild(b)})}
   $('crSave').textContent=['d','q'].includes(crCurrentKind())?T('保存作品'):T('保存并使用');$('crHint').textContent=T('作品目前保存在这台手机；小人、装扮和特效可立即应用到手机角色。')}
-function crApplyArt(art){const l=myLook(),cx={...(l.cx||{})},cxZ={...(l.cxZ||{})};cx[art.k]=art.u;cxZ[art.k]='m';if(art.k!=='b'&&art.k!=='v')l[art.k]='none';if(art.k==='b'){const sleep={...(l.cxSleep||{})};delete sleep.b;if(Object.keys(sleep).length)l.cxSleep=sleep;else delete l.cxSleep}l.cx=cx;l.cxZ=cxZ;MOBILE_LOOK=cleanLook(l,ME.c);ls.set('lookOverride',MOBILE_LOOK);$('crReset').hidden=false;drawMe();renderHome()}
-function crLoadArt(art){crType=art.k==='b'||art.k==='v'||art.k==='d'||art.k==='q'?art.k:'outfit';if(crType==='outfit')crPart=art.k;const C=cxCol(art.u),P=[...cxFr(art.u)[0]];crGrid=P.map(ch=>C(ch)||null);$('crName').value=art.n;crUndoStack=[];crDraw();crRenderTypes()}
-function openCreator(){crGrid=Array(24*20).fill(null);crUndoStack=[];crErase=false;$('crErase').classList.remove('on');$('crReset').hidden=!MOBILE_LOOK;$('crName').value='';crDraw();crRenderTypes();crRenderArts();$('creator').hidden=false;$('creator').classList.add('on')}
+function crApplyArt(art){const l=myLook(),cx={...(l.cx||{})},cxZ={...(l.cxZ||{})};cx[art.k]=art.u;cxZ[art.k]=validSize(art.z||'m');if(art.k!=='b'&&art.k!=='v')l[art.k]='none';if(art.k==='b'){const sleep={...(l.cxSleep||{})};delete sleep.b;if(Object.keys(sleep).length)l.cxSleep=sleep;else delete l.cxSleep}l.cx=cx;l.cxZ=cxZ;MOBILE_LOOK=cleanLook(l,ME.c);ls.set('lookOverride',MOBILE_LOOK);$('crReset').hidden=false;drawMe();renderHome()}
+function crLoadArt(art){crType=art.k==='b'||art.k==='v'||art.k==='d'||art.k==='q'?art.k:'outfit';if(crType==='outfit')crPart=art.k;const C=cxCol(art.u),P=[...cxFr(art.u)[0]],n=P.length,src=n===256?{w:16,h:16}:n===480?{w:24,h:20}:{w:48,h:40};crSize=n===256?'s':n===480?'m':'l';const d=crDims(),old=Array(src.w*src.h).fill(null);P.forEach((ch,i)=>{old[i]=C(ch)||null});const factor=Math.min(d.w/src.w,d.h/src.h),cw=src.w*factor,ch=src.h*factor,ox=(d.w-cw)/2,oy=(d.h-ch)/2;crGrid=Array(d.w*d.h).fill(null);old.forEach((c,i)=>{if(!c)return;const x=i%src.w,y=i/src.w|0,nx=Math.floor(ox+(x+.5)*factor),ny=Math.floor(oy+(y+.5)*factor);if(nx>=0&&nx<d.w&&ny>=0&&ny<d.h)crGrid[ny*d.w+nx]=c});$('crName').value=art.n;crUndoStack=[];crDraw();crRenderTypes()}
+function openCreator(){crSize='m';const d=crDims();crGrid=Array(d.w*d.h).fill(null);crUndoStack=[];crErase=false;$('crErase').classList.remove('on');$('crReset').hidden=!MOBILE_LOOK;$('crName').value='';crDraw();crRenderTypes();crRenderArts();$('creator').hidden=false;$('creator').classList.add('on')}
 function closeCreator(){$('creator').classList.remove('on');$('creator').hidden=true}
 $('crClose').onclick=closeCreator;$('creator').addEventListener('click',e=>{if(e.target===$('creator'))closeCreator()});
 $('crReset').onclick=()=>{MOBILE_LOOK=null;ls.set('lookOverride',null);$('crReset').hidden=true;drawMe();renderHome();toast(T('已恢复电脑外观'))};
@@ -410,8 +418,8 @@ $('crCanvas').addEventListener('pointermove',e=>{if(crPainting)crPaint(e)});
 const crStop=()=>{crPainting=false};$('crCanvas').addEventListener('pointerup',crStop);$('crCanvas').addEventListener('pointercancel',crStop);
 $('crErase').onclick=()=>{crErase=!crErase;$('crErase').classList.toggle('on',crErase)};
 $('crUndo').onclick=()=>{const last=crUndoStack.pop();if(last){crGrid=last;crDraw()}};
-$('crClear').onclick=()=>{crSnapshot();crGrid=Array(24*20).fill(null);crDraw()};
-$('crSave').onclick=()=>{const u=crArtwork();if(!u){toast(T('先画点内容再保存'));return}const k=crCurrentKind(),art={id:Date.now().toString(36)+Math.random().toString(36).slice(2,6),n:clean($('crName').value,12)||T('我的小作品'),k,u};MOBILE_ARTS.unshift(art);MOBILE_ARTS=MOBILE_ARTS.slice(0,100);ls.set('arts',MOBILE_ARTS);if(['b','h','x','s','g','f','u','v'].includes(k)){crApplyArt(art);toast(T('已应用到手机角色'))}else toast(T('已保存到手机作品'));crRenderArts()};
+$('crClear').onclick=()=>{crSnapshot();const d=crDims();crGrid=Array(d.w*d.h).fill(null);crDraw()};
+$('crSave').onclick=()=>{const u=crArtwork();if(!u){toast(T('先画点内容再保存'));return}const k=crCurrentKind(),art={id:Date.now().toString(36)+Math.random().toString(36).slice(2,6),n:clean($('crName').value,12)||T('我的小作品'),k,u,z:crSize};MOBILE_ARTS.unshift(art);MOBILE_ARTS=MOBILE_ARTS.slice(0,100);ls.set('arts',MOBILE_ARTS);if(['b','h','x','s','g','f','u','v'].includes(k)){crApplyArt(art);toast(T('已应用到手机角色'))}else toast(T('已保存到手机作品'));crRenderArts()};
 document.addEventListener('pointerdown',e=>{if(e.pointerType!=='mouse'&&e.target.closest?.('button:not(:disabled)'))navigator.vibrate?.(10)},{passive:true});
 const RELS={gm:['闺蜜','👭'],xd:['兄弟','🍻'],jm:['姐妹','🌸'],jy:['基友','😎'],ql:['情侣','💞']};
 function relLine(f){const r=f&&RELS[f[5]],c=f&&RELS[f[6]];return [r&&T('{0} 和你是{1}',r[1],T(r[0])),c&&T('🦀{0} 螃蟹们是{1}',c[1],T(c[0]))].filter(Boolean).join(' · ')}

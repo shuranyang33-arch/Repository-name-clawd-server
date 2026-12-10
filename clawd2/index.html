@@ -135,30 +135,10 @@ textarea:focus{outline:2px solid var(--c);outline-offset:0}
 .home .gm .av.tap{cursor:pointer}.gm .av.tap:hover{transform:scale(1.08)}
 .hhd{display:flex;gap:6px;align-items:baseline;margin-bottom:6px;flex-wrap:wrap}.home .hhd .big{font-size:20px}.home .hrow{display:flex;align-items:center;flex-wrap:wrap;gap:4px;margin-bottom:6px}.hit.lock{opacity:.8}.castle .cbadge{position:absolute;right:-4px;top:calc(var(--pw)*-.3);background:var(--paper);color:var(--ink);border:1px solid var(--line);border-radius:999px;padding:0 6px;font-size:11px;font-weight:600;white-space:nowrap;box-shadow:0 1px 3px rgba(0,0,0,.18);pointer-events:none}.home .hcv{border-radius:10px;overflow:hidden;background:#fbf3ec;margin:0 -4px}.home .hpick{margin:6px 0;padding:6px 8px;border-radius:10px;background:var(--soft);line-height:2}
 .home-tabs{display:flex;position:sticky;top:-8px;z-index:3;gap:6px;margin:-8px -14px 8px;padding:8px 14px 6px;background:var(--paper);border-bottom:1px solid var(--line)}.home-tabs button{flex:1;min-width:0;min-height:34px;padding:4px 10px;border:1px solid var(--line);border-radius:10px;background:transparent;color:var(--ink);font:inherit;font-size:13px;font-weight:600;cursor:pointer}.home-tabs button.on{background:var(--c);border-color:var(--c);color:#fff}.home-view.off{display:none!important}
-.home-tabs button[data-view=market]{border-color:color-mix(in srgb,var(--c) 45%,var(--line));color:var(--c);background:color-mix(in srgb,var(--c) 7%,var(--paper))}
-.home-tabs button[data-view=market].on{background:var(--c);border-color:var(--c);color:#fff}
 .shop-tabs{display:flex;flex-wrap:wrap;gap:4px;margin:0 0 8px}.shop-tabs button{flex:1 1 calc(20% - 4px);min-width:0;min-height:36px;padding:4px 3px;border:1px solid var(--line);border-radius:9px;background:transparent;color:var(--ink);font:inherit;font-size:12px;font-weight:600;line-height:1.2;white-space:normal;overflow-wrap:anywhere;cursor:pointer}.shop-tabs button.on{background:var(--c);border-color:var(--c);color:#fff}.shop-redeem{margin-top:8px;padding-top:6px;border-top:1px solid var(--line)}
 @media(max-width:360px){.shop-tabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}}
 @media(max-width:180px){.shop-tabs{display:flex;flex-wrap:nowrap;overflow-x:auto}.shop-tabs button{flex:0 0 4.5em}}
 .plaza-entry{display:flex;align-items:center;gap:8px;padding:8px 10px;margin-bottom:8px;border:1px solid color-mix(in srgb,var(--c) 32%,transparent);border-radius:12px;background:color-mix(in srgb,var(--c) 8%,var(--paper))}.plaza-copy{display:flex;flex-direction:column;flex:1;min-width:0}.plaza-entry .hb{max-width:100%;white-space:normal;overflow-wrap:anywhere}
-.market-board{display:flex;flex-direction:column;gap:8px;padding-bottom:8px}
-.market-hero{padding:12px;border:1px solid color-mix(in srgb,var(--c) 28%,var(--line));border-radius:14px;background:linear-gradient(135deg,color-mix(in srgb,var(--c) 11%,var(--paper)),var(--paper));box-shadow:0 2px 8px rgba(0,0,0,.06)}
-.market-hero-top,.market-stock-top,.market-price-row,.market-axis{display:flex;align-items:center;justify-content:space-between;gap:8px}
-.market-hero h4{margin:0;font-size:16px}.market-hero .sub{font-size:12px;opacity:.72}
-.market-balance{font-size:13px;font-weight:600;white-space:nowrap;color:var(--c)}
-.market-stock{padding:10px;border:1px solid var(--line);border-radius:14px;background:var(--paper);box-shadow:0 2px 7px rgba(0,0,0,.06)}
-.market-stock-top{justify-content:flex-start}.market-symbol{min-width:44px;padding:3px 6px;border-radius:7px;background:var(--soft);font-size:10px;font-weight:700;letter-spacing:.04em;text-align:center}
-.market-name{font-size:13.5px;font-weight:650}.market-price-row{margin-top:4px}
-.market-price{font-size:20px;font-weight:700;font-variant-numeric:tabular-nums}
-.market-change{padding:3px 7px;border-radius:8px;font-size:12px;font-weight:700;font-variant-numeric:tabular-nums}
-.market-change.up{background:#d94f5d1a;color:#c43f4d}.market-change.down{background:#248a681a;color:#21805f}.market-change.flat{background:var(--soft);color:var(--ink)}
-.market-chart{display:block;width:100%;height:62px;margin:5px 0 0;border-radius:8px;background:color-mix(in srgb,var(--soft) 55%,var(--paper))}
-.market-axis{font-size:10.5px;opacity:.58}
-.market-metrics{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;margin-top:8px}
-.market-metric{min-width:0;padding:5px 6px;border-radius:8px;background:var(--soft)}
-.market-metric small{display:block;font-size:10.5px;opacity:.66}.market-metric b{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:12px;font-variant-numeric:tabular-nums}
-.market-actions{display:flex;gap:6px;margin-top:8px}.market-actions .hb{flex:1;min-height:34px;font-size:12.5px}.market-actions .hb.go{font-weight:650}
-.market-paused{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:8px;padding:8px 10px;border-radius:10px;background:var(--soft);font-size:12px}
 .hgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(118px,1fr));gap:6px}.hit{background:var(--soft);border-radius:10px;padding:5px 6px;display:flex;flex-wrap:wrap;align-items:center;gap:2px 4px;font-size:12.5px}.hit.fur{outline:1px solid var(--c)}.hit .he{font-size:16px}.hit .hn{flex:1;min-width:0;overflow-wrap:anywhere;line-height:1.25}.hit .hc{opacity:.7;white-space:nowrap;margin-left:auto}.hit .ha{display:flex;gap:4px;width:100%}
 .hb{font:inherit;font-size:12px;padding:2px 8px;white-space:nowrap;border-radius:999px;border:1px solid var(--line);background:var(--paper);color:var(--ink);cursor:pointer}.hb.go{background:var(--c);border-color:var(--c);color:#fff}.hb:disabled{opacity:.5;cursor:default}
 .castle{width:calc(var(--pw)*1.1);height:calc(var(--pw)*.55);cursor:pointer;position:relative;flex:none}.castle svg{width:100%;height:100%;display:block;shape-rendering:crispEdges;overflow:visible;filter:drop-shadow(0 2px 2px rgba(0,0,0,.2))}
@@ -1322,10 +1302,10 @@ function lifeMarketEnsure(){if(!LIFE.market||typeof LIFE.market!=='object')LIFE.
   const m=LIFE.market;if(!m.p||typeof m.p!=='object')m.p={};if(!m.h||typeof m.h!=='object')m.h={};if(!m.pos||typeof m.pos!=='object')m.pos={};
   LIFE_STOCKS.forEach(([id,,base])=>{if(!Number.isSafeInteger(m.p[id])||m.p[id]<1||m.p[id]>1000000)m.p[id]=base;if(!Array.isArray(m.h[id]))m.h[id]=[];m.h[id]=m.h[id].filter(v=>Number.isSafeInteger(v)&&v>0&&v<=1000000).slice(-12);if(!m.h[id].length)m.h[id]=[m.p[id]];if(!m.pos[id]||typeof m.pos[id]!=='object')m.pos[id]={n:0,c:0};m.pos[id].n=Math.max(0,m.pos[id].n|0);m.pos[id].c=Number.isFinite(m.pos[id].c)?Math.max(0,m.pos[id].c):0});
   if(!Number.isFinite(m.at))m.at=Date.now()}
-function lifeMarketTick(refresh=true){if(!LIFE.on)return;lifeMarketEnsure();const m=LIFE.market,now=Date.now();if(now-m.at<120000)return;
+function lifeMarketTick(){if(!LIFE.on)return;lifeMarketEnsure();const m=LIFE.market,now=Date.now();if(now-m.at<120000)return;
   LIFE_STOCKS.forEach(([id,,base,vol])=>{const old=m.p[id],next=Math.max(1,Math.round(old*(1+(Math.random()-.5)*vol)));m.p[id]=next;m.h[id].push(next);m.h[id]=m.h[id].slice(-12);if(!old)m.p[id]=base});
-  m.at=now;saveLife();if(refresh)lifeRefreshMarketUI()}
-function lifeMarketTrade(id,side){if(!LIFE.on){say(L3('先开启小钳自己的生活，交易所才会继续运作。','Turn on Xiaoqian’s life first to resume trading.','Aktiviere zuerst Xiaoqians eigenes Leben, um den Handel fortzusetzen.'),2400);return}lifeMarketEnsure();const spec=LIFE_STOCKS.find(x=>x[0]===id);if(!spec)return;const m=LIFE.market,p=m.p[id],pos=m.pos[id];let profit=0;
+  m.at=now;saveLife();lifeRefreshMarketUI()}
+function lifeMarketTrade(id,side){lifeMarketEnsure();const spec=LIFE_STOCKS.find(x=>x[0]===id);if(!spec)return;const m=LIFE.market,p=m.p[id],pos=m.pos[id];let profit=0;
   if(side==='buy'){if(HM.coins-p<5){say(L3('买完还要至少留 5 个贝壳当生活费哦。','Keep at least 5 shells for daily life after buying.','Nach dem Kauf müssen mindestens 5 Muscheln übrig bleiben.'),2600);return}
     HM.coins-=p;pos.c+=p;pos.n++}else{if(pos.n<1){say(T('你还没有这只股票哦'),1800);return}
     const avg=pos.c/pos.n;profit=p-avg;pos.n--;pos.c=Math.max(0,pos.c-avg);HM.coins+=p}
@@ -1333,28 +1313,13 @@ function lifeMarketTrade(id,side){if(!LIFE.on){say(L3('先开启小钳自己的�
   const action=side==='buy'?L3('买入了','bought','gekauft'):L3('卖出了一股','sold one share of','eine Aktie verkauft:');
   const mood=side==='buy'?(hasTr('curious')?L3('我想观察看看它会怎么走。','I’m curious to see where it goes.','Ich bin gespannt, wie es weitergeht.'):L3('先拿着看看吧。','Let’s hold it for a while.','Mal sehen, wie es läuft.')):(profit>=0?L3('这次赚到一点贝壳啦！','A few shells earned this time!','Diesmal ein paar Muscheln verdient!'):L3('这次亏了一点，我下次会更谨慎。','I lost a little this time; I’ll be more careful.','Diesmal etwas verloren, nächstes Mal bin ich vorsichtiger.'));
   const report=L3('我'+action+' '+L3(...spec[1])+'，'+mood,'I '+action+' '+L3(...spec[1])+'. '+mood,'Ich habe '+action+' '+L3(...spec[1])+'. '+mood);lifeRemember('market',report);moment('📈 '+report);say(report,3800);lifeRefreshMarketUI()}
-function lifeMarketSetEnabled(on){LIFE.on=!!on;saveLife();if(LIFE.on){plazaNext=Math.min(plazaNext,Date.now()+60000);say(L3('好！我会自己打工交朋友，每天也给你报几件小事；有空还想去交易所看看 🦀','Okay! I’ll work, make friends, share a few little daily updates, and check the exchange when I can 🦀','Okay! Ich arbeite, finde Freunde, erzähle dir täglich Kleinigkeiten und schaue an der Börse vorbei 🦀'),3600)}else{if(OUT&&OUT.job)plazaBack(true);say(T('好，我就在家陪你'),2000)}
-  if(mode==='chat'&&tab==='dress')buildDress();else if(mode==='chat'&&tab==='home')buildHome()}
-function lifeOpenMarket(){HMVIEW='market';store.set('clawd-home-view',HMVIEW);setChat(true);setTab('home')}
-function lifeMarketChart(hist,color,label){const ns='http://www.w3.org/2000/svg',svg=document.createElementNS(ns,'svg');svg.setAttribute('viewBox','0 0 160 48');svg.setAttribute('class','market-chart');svg.setAttribute('role','img');svg.setAttribute('aria-label',label);
-  [10,24,38].forEach(y=>{const line=document.createElementNS(ns,'line');line.setAttribute('x1','4');line.setAttribute('x2','156');line.setAttribute('y1',String(y));line.setAttribute('y2',String(y));line.setAttribute('stroke','var(--line)');line.setAttribute('stroke-width','.7');svg.appendChild(line)});
-  const values=hist.slice(-12),min=Math.min(...values),max=Math.max(...values),range=Math.max(1,max-min),points=values.map((v,i)=>[values.length===1?80:6+i*148/(values.length-1),38-(v-min)/range*28]);
-  if(points.length>1){const poly=document.createElementNS(ns,'polygon');poly.setAttribute('points',points.map(p=>p.join(',')).join(' ')+' 154,43 6,43');poly.setAttribute('fill',color);poly.setAttribute('fill-opacity','.12');svg.appendChild(poly);
-    const line=document.createElementNS(ns,'polyline');line.setAttribute('points',points.map(p=>p.join(',')).join(' '));line.setAttribute('fill','none');line.setAttribute('stroke',color);line.setAttribute('stroke-width','2.3');line.setAttribute('stroke-linecap','round');line.setAttribute('stroke-linejoin','round');svg.appendChild(line)}
-  const last=points[points.length-1],dot=document.createElementNS(ns,'circle');dot.setAttribute('cx',String(last[0]));dot.setAttribute('cy',String(last[1]));dot.setAttribute('r','3');dot.setAttribute('fill',color);dot.setAttribute('stroke','var(--paper)');dot.setAttribute('stroke-width','1.5');svg.appendChild(dot);return svg}
-function lifeMarketView(d){lifeMarketEnsure();lifeMarketTick(false);const m=LIFE.market,panel=el('div','market-board');panel.id='lifeMarket';
-  const hero=el('div','market-hero'),ht=el('div','market-hero-top');ht.append(el('h4',null,L3('📈 海产交易所','📈 Undersea Exchange','📈 Unterwasser-Börse')),el('span','market-balance','🐚 '+HM.coins));hero.append(ht,el('div','sub',L3('虚拟贝壳玩法 · 近 12 次报价（约 24 分钟）','Virtual shells · latest 12 quotes (about 24 min)','Virtuelle Muscheln · letzte 12 Kurse (ca. 24 Min.)')));panel.appendChild(hero);
-  if(!LIFE.on){const paused=el('div','market-paused'),enable=el('button','hb go',L3('开启小钳的生活','Turn on Xiaoqian’s life','Xiaoqians eigenes Leben starten'));enable.type='button';enable.onclick=()=>lifeMarketSetEnabled(true);paused.append(el('span',null,L3('生活玩法暂停中，行情暂不更新。','Life mode is paused; prices are not updating.','Der Lebensmodus ist pausiert; Kurse werden nicht aktualisiert.')),enable);panel.appendChild(paused)}
-  const symbols={kelp:'KELP',pearl:'PEARL',coral:'CORAL',mail:'DEEP'};
-  LIFE_STOCKS.forEach(([id,n])=>{const price=m.p[id],hist=m.h[id],start=hist[0]||price,change=price-start,pct=start?(change/start*100):0,pos=m.pos[id],profit=Math.round((pos.n*price-pos.c)*100)/100,trend=change>0?'up':change<0?'down':'flat',color=trend==='up'?'#c74350':trend==='down'?'#238361':'#9a8f84',stock=el('section','market-stock '+trend);
-    const top=el('div','market-stock-top');top.append(el('span','market-symbol',symbols[id]),el('span','market-name',L3(...n)));stock.appendChild(top);
-    const priceRow=el('div','market-price-row'),delta=(change>0?'+':'')+change,percent=(pct>0?'+':'')+pct.toFixed(1)+'%';priceRow.append(el('strong','market-price','🐚 '+price),el('span','market-change '+trend,(change>0?'▲ ':change<0?'▼ ':'• ')+delta+' · '+percent));stock.appendChild(priceRow);
-    stock.appendChild(lifeMarketChart(hist,color,L3(...n)+' · '+L3('最近 12 次报价','latest 12 quotes','letzte 12 Kurse')));
-    const axis=el('div','market-axis');if(hist.length<2)axis.textContent=L3('走势图将在首次更新后出现','Chart starts after the first update','Der Chart erscheint nach der ersten Aktualisierung');else axis.append(el('span',null,L3('较早','Earlier','Früher')),el('span',null,L3('现在','Now','Jetzt')));stock.appendChild(axis);
-    const metrics=el('div','market-metrics');[[L3('持有','Shares','Bestand'),String(pos.n)], [L3('成本','Cost','Kosten'),(Math.round(pos.c*100)/100)+' 🐚'], [L3('浮盈亏','P/L','G/V'),(profit>0?'+':'')+profit+' 🐚']].forEach(([label,value])=>{const cell=el('div','market-metric');cell.append(el('small',null,label),el('b',null,value));metrics.appendChild(cell)});stock.appendChild(metrics);
-    const actions=el('div','market-actions'),buy=el('button','hb go',L3('买入 1 股','Buy 1 share','1 Aktie kaufen')),sell=el('button','hb',L3('卖出 1 股','Sell 1 share','1 Aktie verkaufen'));buy.type=sell.type='button';buy.disabled=!LIFE.on||HM.coins-price<5;sell.disabled=!LIFE.on||pos.n<1;buy.onclick=()=>lifeMarketTrade(id,'buy');sell.onclick=()=>lifeMarketTrade(id,'sell');actions.append(buy,sell);stock.appendChild(actions);panel.appendChild(stock)});
-  d.appendChild(panel)}
-function lifeRefreshMarketUI(){const old=$('lifeMarket');if(!old)return;const holder=document.createElement('div');lifeMarketView(holder);const fresh=holder.firstElementChild;if(fresh)old.replaceWith(fresh)}
+function lifeMarketView(d){lifeMarketEnsure();lifeMarketTick();const m=LIFE.market,panel=el('div');panel.id='lifeMarket';panel.appendChild(el('h4',null,L3('📈 海产交易所','📈 Undersea Exchange','📈 Unterwasser-Börse')));
+  panel.appendChild(el('div','sub',L3('虚拟贝壳玩法，每 2 分钟刷新价格；买入后至少保留 5 🐚。','Virtual shells only; prices update every 2 minutes. Keep at least 5 🐚 when buying.','Nur virtuelle Muscheln; Preise ändern sich alle 2 Minuten. Mindestens 5 🐚 behalten.')));
+  const glyph='▁▂▃▄▅▆▇█';LIFE_STOCKS.forEach(([id,n])=>{const price=m.p[id],hist=m.h[id],start=hist[0]||price,change=price-start,pct=start?Math.round(change/start*100):0,pos=m.pos[id],profit=Math.round((pos.n*price-pos.c)*100)/100;
+    const row=el('div','note');row.appendChild(el('b',null,L3(...n)+' · 🐚'+price+' '+(change>0?'▲':change<0?'▼':'•')+' '+(pct>0?'+':'')+pct+'%'));
+    row.appendChild(el('div','sub',hist.map(v=>glyph[Math.min(glyph.length-1,Math.max(0,Math.round(v/Math.max(1,Math.max(...hist))*(glyph.length-1))))]).join('')+' · '+L3('持有 ','Holding ','Bestand ')+pos.n+' · '+L3('成本 ','cost ','Kosten ')+Math.round(pos.c*100)/100+' · '+L3('浮盈亏 ','P/L ','Gewinn/Verlust ')+(profit>0?'+':'')+profit+' 🐚'));
+    const actions=el('div','opts'),buy=el('button',null,L3('买 1 股','Buy 1','1 kaufen')),sell=el('button',null,L3('卖 1 股','Sell 1','1 verkaufen'));buy.type=sell.type='button';buy.disabled=HM.coins-price<5;sell.disabled=pos.n<1;buy.onclick=()=>lifeMarketTrade(id,'buy');sell.onclick=()=>lifeMarketTrade(id,'sell');actions.append(buy,sell);row.appendChild(actions);panel.appendChild(row)});d.appendChild(panel)}
+function lifeRefreshMarketUI(){const old=$('lifeMarket');if(!old||mode!=='chat'||tab!=='dress'||DSUB!=='base')return;const holder=document.createElement('div');lifeMarketView(holder);const fresh=holder.firstElementChild;if(fresh)old.replaceWith(fresh)}
 setInterval(lifeMarketTick,15000);
 function lifeDay(){const d=new Date().toDateString();if(LIFE.d!==d){LIFE.d=d;LIFE.n=0}}
 function moodNow(){const m=LIFE.m;return m&&m.k&&Date.now()<(m.u||0)?m.k:''}
@@ -1395,7 +1360,7 @@ function lifeAdvice(t){let p=.6;if(hasTr('sharp'))p-=.25;if(hasTr('timid'))p+=.1
 function buildLife(d){d.appendChild(el('h4',null,L3('🦀 螃蟹自己的生活','🦀 A life of its own','🦀 Ein eigenes Leben')));
   lifeEnsureReports();
   const r=el('div','opts');const b=el('button',LIFE.on?'on':'',LIFE.on?L3('✓ 开着','✓ On','✓ An'):L3('打开','Turn on','Einschalten'));b.type='button';
-  b.onclick=()=>lifeMarketSetEnabled(!LIFE.on);r.appendChild(b);
+  b.onclick=()=>{LIFE.on=!LIFE.on;saveLife();if(LIFE.on){plazaNext=Math.min(plazaNext,Date.now()+60000);say(L3('好！我会自己打工交朋友，每天也给你报几件小事；有空还想去交易所看看 🦀','Okay! I’ll work, make friends, share a few little daily updates, and check the exchange when I can 🦀','Okay! Ich arbeite, finde Freunde, erzähle dir täglich Kleinigkeiten und schaue an der Börse vorbei 🦀'),3600)}else{if(OUT&&OUT.job)plazaBack(true);say(T('好，我就在家陪你'),2000)}buildDress()};r.appendChild(b);
   if(LIFE.on){const a=el('button',null,L3('💬 提个建议','💬 Give advice','💬 Rat geben'));a.type='button';a.onclick=async()=>{const t=await ask(L3('想给 '+PNAME+' 提什么建议？听不听它自己决定。','What would you suggest to '+PNAME+'? It decides whether to listen.','Was rätst du '+PNAME+'? Ob es hört, entscheidet es selbst.'),true,[T('算了'),L3('说给它听','Tell it','Sag es')]);if(t)say(lifeAdvice(t),3600)};
     if(!noAI()){const c=el('button',null,L3('💬 在聊天里提建议','💬 Give advice in chat','💬 Im Chat einen Rat geben'));c.type='button';c.onclick=()=>{LIFE_ADVICE_MODE=true;setChat(true);setTab('solo');say(L3('好呀，直接在聊天框里告诉我吧，我会自己决定要不要听。','Sure—tell me in the chat. I’ll decide whether to take the advice.','Gern—schreib mir im Chat. Ich entscheide selbst, ob ich den Rat annehme.'),3200)};r.appendChild(c)}
     const w=el('button',null,L3('❓ 问它怎么了','❓ Ask how it is','❓ Fragen, wie’s geht'));w.type='button';w.onclick=()=>lifeAsk();r.append(a,w)}
@@ -1406,7 +1371,7 @@ function buildLife(d){d.appendChild(el('h4',null,L3('🦀 螃蟹自己的生活'
   if(LIFE.on&&LIFE.mem.length)d.appendChild(el('div','note',L3('最近的小圈子记忆：','Recent little-circle memories: ','Letzte Erinnerungen aus dem Freundeskreis: ')+LIFE.mem.slice(0,3).map(x=>x.t).filter(Boolean).join(' · ')));
   if(LIFE.on){const reports=LIFE.reports.filter(x=>x.sent);if(!reports.length)d.appendChild(el('div','note',L3('今天的小汇报还在路上～','Today’s little updates are on their way~','Die kleinen Updates für heute kommen noch~')));
     reports.forEach(x=>{const box=el('div','note',x.text);const quick=el('div','opts');for(const reply of [L3('真棒！','That’s great!','Wie schön!'),L3('再讲讲～','Tell me more~','Erzähl mehr~'),L3('记得休息','Remember to rest','Denk ans Ausruhen')]){const rb=el('button',null,reply);rb.type='button';rb.disabled=x.replied;rb.onclick=()=>{lifeReplyReport(x.id,reply);quick.querySelectorAll('button').forEach(b=>b.disabled=true)};quick.appendChild(rb)}box.appendChild(quick);d.appendChild(box)})}
-  const marketLink=el('button','hb market-link',L3('📈 去广场海产交易所','📈 Open the Plaza exchange','📈 Zur Börse auf dem Platz'));marketLink.type='button';marketLink.onclick=lifeOpenMarket;d.appendChild(marketLink)}
+  if(LIFE.on)lifeMarketView(d);}
 setInterval(()=>{lifeEnsureReports();if(!LIFE.on||OUT||mode!=='pet'||asking||sleeping||busy||idle>60000)return;lifeDeliverReports();const m=moodNow();
   if(m==='sad'&&Math.random()<.5)say(pickOne([L3('（躲在壳里啃海苔）','(nibbling seaweed inside its shell)','(knabbert Seetang in der Schale)'),L3('……','…','…')]),2400);
   else if(m==='sulky'&&Math.random()<.4)say(L3('哼。','Hmph.','Pff.'),1600);
@@ -1432,12 +1397,15 @@ let wsLook=null,wsPix=null,wsColor='R',wsName='',wsSlot='h',wsType='outfit',wsSi
 const wsMF=()=>!wsSleepMode; // 睡眠画面单独保存为静态帧
 const wsC=ch=>PAL[ch]||wsPal[CUS.indexOf(ch)];
 const wsKey=(x,y)=>x+','+y,wsGet=(m,x,y)=>m.get(wsKey(x,y))||'.';
+function wsTemplateDims(size=wsSize){if(wsPack)return{fw:24,fh:20};if(validSize(size)==='s')return{fw:16,fh:16};if(validSize(size)==='l')return{fw:48,fh:40};return{fw:24,fh:20}}
+function wsResizeMap(map,oldW,oldH,newW,newH){const out=new Map();if(!map||!map.size)return out;const factor=Math.min(newW/oldW,newH/oldH),cw=oldW*factor,ch=oldH*factor,ox=(newW-cw)/2,oy=(newH-ch)/2;map.forEach((c,k)=>{const [x,y]=k.split(',').map(Number);if(c==='.')return;const nx=Math.floor(ox+(x+.5)*factor),ny=Math.floor(oy+(y+.5)*factor);if(nx>=0&&nx<newW&&ny>=0&&ny<newH)out.set(wsKey(nx,ny),c)});return out}
+function wsConvertSizeMap(map,oldSize,newSize){if(oldSize===newSize)return new Map(map);const a=wsTemplateDims(oldSize),b=wsTemplateDims(newSize);return wsResizeMap(map,a.fw,a.fh,b.fw,b.fh)}
 /* 最近用过的自选颜色（所有画的东西共用，最多 16 个）；预设色只摆常用的 10 个，图里用到的别的预设色也会摆出来 */
 let WSREC=(store.get('clawd-wsrec',[])||[]).filter(c=>typeof c==='string'&&/^#[0-9a-f]{6}$/.test(c)).slice(0,16);
 function wsRec(c){c=String(c||'').toLowerCase();if(!/^#[0-9a-f]{6}$/.test(c)||Object.values(PAL).some(p=>p.toLowerCase()===c))return;WSREC=[c,...WSREC.filter(x=>x!==c)].slice(0,16);store.set('clawd-wsrec',WSREC)}
 const WSBASE='WKRGPBNSYL';
 function wsMap(u){const p=cxFr(u)[0],a=wsPack?cxBig([...p]):cxBig48([...p]),w=wsPack?24:48,m=new Map();if(a)for(let i=0;i<a.length;i++)if(a[i]!=='.')m.set(wsKey(i%w,i/w|0),a[i]);return m}
-function wsLoad(u,sleep='',size='m'){wsCrop={x:0,y:0,s:1};wsCropPos={x:0,y:0};wsSize=validSize(size);wsFr=cxFr(u).map(p=>{const a=wsPack?cxBig([...p]):cxBig48([...p]),w=wsPack?24:48,m=new Map();if(a)for(let i=0;i<a.length;i++)if(a[i]!=='.')m.set(wsKey(i%w,i/w|0),a[i]);return m});wsFi=0;wsPix=wsFr[0]||new Map();wsSleepPix=sleep&&UOK.test(sleep)?wsMap(sleep):new Map();wsSleepMode=false;wsPal=Object.values(cxPal(u));wsHist=[];wsRedoHist=[];wsTxn=null}
+function wsLoad(u,sleep='',size='m'){wsCrop={x:0,y:0,s:1};wsCropPos={x:0,y:0};wsSize=validSize(size);const target=wsTemplateDims(wsSize);wsFr=cxFr(u).map(p=>{const n=p.length,source=n===256?{fw:16,fh:16}:n===480?{fw:24,fh:20}:{fw:48,fh:40},m=new Map();for(let i=0;i<n;i++){const c=p[i];if(c!=='.')m.set(wsKey(i%source.fw,i/source.fw|0),c)}return wsResizeMap(m,source.fw,source.fh,target.fw,target.fh)});wsFi=0;wsPix=wsFr[0]||new Map();if(sleep&&UOK.test(sleep)){const p=cxFr(sleep)[0]||'',n=p.length,source=n===256?{fw:16,fh:16}:n===480?{fw:24,fh:20}:{fw:48,fh:40},m=new Map();for(let i=0;i<n;i++){const c=p[i];if(c!=='.')m.set(wsKey(i%source.fw,i/source.fw|0),c)}wsSleepPix=wsResizeMap(m,source.fw,source.fh,target.fw,target.fh)}else wsSleepPix=new Map();wsSleepMode=false;wsPal=Object.values(cxPal(u));wsHist=[];wsRedoHist=[];wsTxn=null}
 Object.assign(I18N.en,{"装扮会按 1→2→… 的顺序轮流播放（每帧 0.3 秒），和身体一起动。淡淡的影子是上一帧，方便对齐；睡觉时停在第 1 帧":"The outfit plays its frames in order 1→2→… (0.3 s each), in step with the body. The faint shadow is the previous frame, to help you line things up. While sleeping it stays on frame 1","想让装扮动起来？点「＋ 复制这帧」，在新的一帧里改一点点（比如闪一下、晃一下、飘一下），最多 4 帧":"Want the outfit to move? Tap “+ Copy this frame” and change a little in the new frame (a sparkle, a wiggle, a flutter). Up to 4 frames"});
 Object.assign(I18N.de,{"装扮会按 1→2→… 的顺序轮流播放（每帧 0.3 秒），和身体一起动。淡淡的影子是上一帧，方便对齐；睡觉时停在第 1 帧":"Das Outfit spielt seine Bilder der Reihe nach ab 1→2→… (je 0,3 s), im Takt mit dem Körper. Der blasse Schatten ist das vorige Bild, zum Ausrichten. Beim Schlafen bleibt es auf Bild 1","想让装扮动起来？点「＋ 复制这帧」，在新的一帧里改一点点（比如闪一下、晃一下、飘一下），最多 4 帧":"Soll sich das Outfit bewegen? Tippe auf „+ Bild kopieren“ und ändere im neuen Bild ein bisschen (glitzern, wackeln, flattern). Bis zu 4 Bilder"});
 Object.assign(I18N.en,{"今天买下送人的太多啦（每天最多 🐚9999）":"You have bought a lot of gifts today (max 🐚9999 a day)"});Object.assign(I18N.de,{"今天买下送人的太多啦（每天最多 🐚9999）":"Heute schon viele Geschenke gekauft (max. 🐚9999 am Tag)"});
@@ -1461,7 +1429,7 @@ function wsRestore(s){wsFr=s.fr.slice();wsFi=Math.max(0,Math.min(s.fi,wsFr.lengt
 function wsUndo(){wsCommit();const h=wsHist.pop();if(!h){say(T('没有可以撤销的了'),1500);return}wsApply(h,'before');wsRestore(h.before);wsRedoHist.push(h);openWS()}
 function wsRedo(){wsCommit();const h=wsRedoHist.pop();if(!h){say(T('没有可以重做的了'),1500);return}wsApply(h,'after');wsRestore(h.after);wsHist.push(h);openWS()}
 addEventListener('keydown',e=>{if(!wsLook||!(e.ctrlKey||e.metaKey)||/^(INPUT|TEXTAREA)$/.test(document.activeElement?.tagName)||!$('dress')?.querySelector('.ws'))return;const k=e.key.toLowerCase();if(k!=='z'&&k!=='y')return;e.preventDefault();if(k==='y'||e.shiftKey)wsRedo();else wsUndo()});
-function wsFrameOut(f){const w=wsPack?24:48,h=wsPack?20:40,step=wsCrop.s||1,out=Array(w*h).fill('.');for(let y=0;y<h;y++)for(let x=0;x<w;x++)out[y*w+x]=wsGet(f,Math.floor(wsCrop.x+(x+.5)*step),Math.floor(wsCrop.y+(y+.5)*step));return out.join('')}
+function wsFrameOut(f){const d=wsTemplateDims(),w=d.fw,h=d.fh,out=Array(w*h).fill('.');for(let y=0;y<h;y++)for(let x=0;x<w;x++)out[y*w+x]=wsGet(f,x,y);return out.join('')}
 function wsEncode(frames,current){const F=frames.length>1?frames.filter((f,i)=>i===0||/[^.]/.test(wsFrameOut(f))):[current];let n=0;F.forEach(f=>wsFrameOut(f).split('').forEach(ch=>{const j=CUS.indexOf(ch);if(j>=0&&j+1>n)n=j+1}));const px=F.map(wsFrameOut).join('^');return n?px+'~'+wsPal.slice(0,n).map(c=>c.slice(1).toLowerCase()).join(''):px}
 function wsU(){return wsEncode(wsFr,wsFr[wsFi]||new Map())}
 function wsSleepU(){return wsEncode([wsSleepPix],wsSleepPix)}
@@ -1561,7 +1529,7 @@ function openWSOld(){const d=$('dress');d.innerHTML='';if(!wsPix){wsPal=[];wsHis
     if(wsFr.length<4){const a=el('button','ghost',T('＋ 复制这帧'));a.type='button';a.title=T('在后面加一帧，内容和这帧一样，再改一点点就会动');a.onclick=()=>{wsSnap();wsFr.splice(wsFi+1,0,wsPix.slice());wsFi++;wsPix=wsFr[wsFi];openWS()};fr.appendChild(a)}
     if(wsFr.length>1){const x=el('button','ghost',T('删掉这帧'));x.type='button';x.onclick=()=>{wsSnap();wsFr.splice(wsFi,1);wsFi=Math.max(0,wsFi-1);wsPix=wsFr[wsFi];openWS()};fr.appendChild(x)}
     d.appendChild(fr);d.appendChild(el('div','note',PK?(wsFr.length>1?T('动态表情会每 0.3 秒切换一帧，聊天发送和预览都会播放，最多 4 帧'):T('想让表情动起来？点「＋ 复制这帧」，在新的一帧里改一点点，最多 4 帧')):wsSlot==='b'?(wsFr.length>1?T('小人会按 1→2→… 的顺序轮流播放（每帧 0.3 秒）。淡淡的影子是上一帧，方便对齐；睡觉时停在第 1 帧'):T('想让小人动起来？点「＋ 复制这帧」，在新的一帧里改一点点（比如眨眼、挥手），最多 4 帧')):(wsFr.length>1?T('装扮会按 1→2→… 的顺序轮流播放（每帧 0.3 秒），和身体一起动。淡淡的影子是上一帧，方便对齐；睡觉时停在第 1 帧'):T('想让装扮动起来？点「＋ 复制这帧」，在新的一帧里改一点点（比如闪一下、晃一下、飘一下），最多 4 帧'))))}
-  const g=el('div','ws');g.style.gridTemplateColumns=`repeat(${W},1fr)`;g.style.backgroundSize=`${200/W}% ${200/H}%`;g.setAttribute('role','img');g.setAttribute('aria-label',T(`像素画布 ${W}×${H}`));const cells=[];
+  const g=el('div','ws');g.style.gridTemplateColumns=`repeat(${W},1fr)`;g.style.background='transparent';g.setAttribute('role','img');g.setAttribute('aria-label',T(`像素画布 ${W}×${H}`));const cells=[];
   const guide=wsSlot==='b'&&!PK&&WSTPL?tplGuide():null;
   let onion=wsMF()&&wsFi>0?wsFr[wsFi-1]:null;const bg=i=>wsC(wsPix[i])||(onion&&wsC(onion[i])?'color-mix(in srgb,'+wsC(onion[i])+' 30%,transparent)':body.has(i)?'color-mix(in srgb,'+LOOK.c+' 35%,transparent)':guide?.has(i)?'color-mix(in srgb,'+guide.get(i)+' 30%,transparent)':'');
   /* 呆毛也画成淡色描边（和桌面上一样，头顶画了东西就不显示） */
@@ -1611,7 +1579,7 @@ function openWSOld(){const d=$('dress');d.innerHTML='';if(!wsPix){wsPal=[];wsHis
   if(wsSlot==='b'){const tp=el('button','ghost',T('👤 照模板起稿'));tp.type='button';tp.title=T('把光头小人模板铺到画布上，再加头发、衣服、表情');tp.onclick=()=>fromMyLook(TPL_LOOK());const tg=el('button','ghost',WSTPL?T('隐藏模板'):T('显示模板'));tg.type='button';tg.title=T('画布上淡淡的光头小人，照着描');tg.onclick=()=>{WSTPL=!WSTPL;store.set('clawd-wstpl',WSTPL);openWS()};bar.append(tp,tg)}
   bar.append(sv)}d.appendChild(bar);
   const out=el('div');out.id='wsout';d.appendChild(out);drawPreview()}
-function openWS(){const d=$('dress'),PK=!!wsPack,fw=PK?24:48,fh=PK?20:40;d.innerHTML='';
+function openWS(){const d=$('dress'),PK=!!wsPack,dim=wsTemplateDims(wsSize),fw=PK?24:dim.fw,fh=PK?20:dim.fh;d.innerHTML='';
   if(!wsPix){wsPal=[];wsHist=[];wsRedoHist=[];wsTxn=null;wsFr=[];wsFi=0;wsSleepPix=new Map();wsSleepMode=false;wsSize='m';wsCrop={x:0,y:0,s:1};wsCropPos={x:0,y:0};wsTool='brush'}
   if(!(wsPix instanceof Map))wsPix=new Map();if(!wsFr.length)wsFr=[wsPix];wsFi=Math.min(wsFi,wsFr.length-1);if(wsSleepMode)wsSleepPix=wsPix;else wsFr[wsFi]=wsPix;wsLook=wsPreviewLook();
   const top=el('div','wsb'),back=el('button','ghost',wsPack?T('← 返回表情包'):T('← 返回换装'));back.type='button';back.onclick=()=>{wsLook=null;if(wsPack){const p=wsPack.pk;wsPack=null;openPack(p)}else{wsEditItem=null;buildDress()}};top.appendChild(back);d.appendChild(top);
@@ -1621,7 +1589,11 @@ function openWS(){const d=$('dress'),PK=!!wsPack,fw=PK?24:48,fh=PK?20:40;d.inner
     if(wsType==='outfit'){const sr=el('div','opts');['h','x','s','g','f','u'].forEach(k=>{const b=el('button',k===wsSlot?'on':'',CXN[k]);b.type='button';b.onclick=()=>{wsSlot=k;openWS()};sr.appendChild(b)});d.appendChild(sr)}
     if(wsType==='body'||wsType==='outfit')d.appendChild(templateSizeButtons(wsSize,next=>{
       if(next===wsSize)return;
-      wsSize=validSize(next);
+      const old=wsSize,newSize=validSize(next),oldD=wsTemplateDims(old),newD=wsTemplateDims(newSize);
+      wsFr=wsFr.map(m=>wsResizeMap(m,oldD.fw,oldD.fh,newD.fw,newD.fh));
+      wsFi=Math.min(wsFi,wsFr.length-1);wsPix=wsFr[wsFi]||new Map();
+      wsSleepPix=wsResizeMap(wsSleepPix,oldD.fw,oldD.fh,newD.fw,newD.fh);
+      wsSize=newSize;
       wsCrop={x:0,y:0,s:1};wsCropPos={x:0,y:0};wsCropVisible=true;
       openWS();
     }));
@@ -1641,18 +1613,11 @@ function openWS(){const d=$('dress'),PK=!!wsPack,fw=PK?24:48,fh=PK?20:40;d.inner
   const refX=0,refY=0;
   const drawReference=look=>{const r=viewport.getBoundingClientRect(),factor=SIZE_FACTOR[wsSize];ctx.save();ctx.globalAlpha=.3;pixels(false,false,look,0).forEach(([x,y,c,h,w,path])=>{x=6.5+(x-6.5)*factor;y=8+(y-8)*factor;w=(w||1)*factor;h=(h||1)*factor;if(path){ctx.save();ctx.translate(r.width/2+(refX+10-viewX)*scale,r.height/2+(refY+20-viewY)*scale);ctx.scale(scale*2*factor,scale*2*factor);ctx.strokeStyle=c;ctx.lineWidth=.62;ctx.lineCap='round';ctx.stroke(new Path2D(path));ctx.restore();return}const px=refX+Math.round((x+5)*2),py=refY+Math.round((y+10)*2);ctx.fillStyle=c;ctx.fillRect(r.width/2+(px-viewX)*scale,r.height/2+(py-viewY)*scale,Math.max(scale*2*w,.65),Math.max(scale*2*h,.65))});ctx.restore()};
   const drawCanvas=()=>{raf=0;const r=viewport.getBoundingClientRect();if(!r.width||!r.height)return;const dpr=Math.min(window.devicePixelRatio||1,2),cw=Math.round(r.width*dpr),ch=Math.round(r.height*dpr);if(canvas.width!==cw||canvas.height!==ch){canvas.width=cw;canvas.height=ch}ctx.imageSmoothingEnabled=false;ctx.setTransform(dpr,0,0,dpr,0,0);ctx.clearRect(0,0,r.width,r.height);const left=Math.floor(viewX-r.width/(2*scale)),right=Math.ceil(viewX+r.width/(2*scale)),topY=Math.floor(viewY-r.height/(2*scale)),bottom=Math.ceil(viewY+r.height/(2*scale));
-    if(!PK&&wsRefOn&&['body','outfit','effects'].includes(wsType)){const ref=TPL_LOOK();drawReference(ref)}
+    if(!PK&&wsRefOn&&['body','outfit','effects'].includes(wsType)){const ref=(wsSlot==='f'&&isNonCrab())?LOOK:TPL_LOOK();drawReference(ref)}
     if(wsSleepMode)drawMap(wsFr[0],.2);
     if(wsMF()&&wsFi>0)drawMap(wsFr[wsFi-1],.28);drawMap(wsPix,1);
-    if(scale>=4){
-      ctx.beginPath();ctx.strokeStyle='#00000022';ctx.lineWidth=1;
-      const step=wsCrop.s||1;
-      const gx0=wsCrop.x,gx1=wsCrop.x+fw*step,gy0=wsCrop.y,gy1=wsCrop.y+fh*step;
-      for(let x=gx0;x<=gx1;x+=step){const px=Math.round(r.width/2+(x-viewX)*scale)+.5;ctx.moveTo(px,Math.max(0,r.height/2+(gy0-viewY)*scale));ctx.lineTo(px,Math.min(r.height,r.height/2+(gy1-viewY)*scale))}
-      for(let y=gy0;y<=gy1;y+=step){const py=Math.round(r.height/2+(y-viewY)*scale)+.5;ctx.moveTo(Math.max(0,r.width/2+(gx0-viewX)*scale),py);ctx.lineTo(Math.min(r.width,r.width/2+(gx1-viewX)*scale),py)}
-      ctx.stroke()
     }};
-  const fitScale=()=>{const r=viewport.getBoundingClientRect();return Math.max(4,Math.min(r.width/fw,r.height/fh)*.96)};
+  const fitScale=()=>{const r=viewport.getBoundingClientRect();return Math.max(.15,Math.min(r.width/fw,r.height/fh)*.96)};
   const updateCropFrame=()=>{const r=viewport.getBoundingClientRect();cropFrame.style.left=((r.width-fw*baseScale)/2+wsCropPos.x)+'px';cropFrame.style.top=((r.height-fh*baseScale)/2+wsCropPos.y)+'px';cropFrame.style.width=(fw*baseScale)+'px';cropFrame.style.height=(fh*baseScale)+'px';cropFrame.hidden=!wsCropVisible};
   const wsRender=()=>{updateCropFrame();if(!raf)raf=requestAnimationFrame(drawCanvas)};
   const clampCropPos=()=>{const r=viewport.getBoundingClientRect(),mx=Math.max(0,(r.width-fw*baseScale)/2),my=Math.max(0,(r.height-fh*baseScale)/2);wsCropPos.x=Math.max(-mx,Math.min(mx,wsCropPos.x));wsCropPos.y=Math.max(-my,Math.min(my,wsCropPos.y))};
@@ -2485,18 +2450,18 @@ function buildHomeLegacy(){const box=$('home');const top=box.scrollTop;box.inner
   Object.entries(SWEAR).forEach(([k,w])=>{const own=ownW(k);const av=avatar({c:own?LOOK.c:'#cdbfb6',h:'none',x:'none',s:'none',g:'none',f:'none',cx:{[w.k]:own?w.f():w.f().replace(/[^.]/g,'K')}});if(!own)av.style.opacity='.35';
     const u=w.f(),worn=LOOK.cx?.[w.k]===u;cg.appendChild(card(av,own?T(w.n):'？？？',null,own?(worn?T('穿着'):T('穿上')):T('赶海可能捡到'),own&&!worn,()=>{const it=ITEMS.find(x=>x.u===u&&x.k===w.k);if(it)wear(it);buildHome()},own?'':'lock'))});box.appendChild(cg);
   box.scrollTop=top}
-let HMVIEW=store.get('clawd-home-view','castle');if(!['castle','market','shop'].includes(HMVIEW))HMVIEW='castle';let SHOPCAT='body';
+let HMVIEW=store.get('clawd-home-view','castle');if(!['castle','shop'].includes(HMVIEW))HMVIEW='castle';let SHOPCAT='body';
 Object.assign(I18N.en,{'🏖️ 广场':'🏖️ Plaza','🏰 沙堡':'🏰 Castle','🏪 商店':'🏪 Shop','开启广场交友':'Enable plaza visits','暂停广场交友':'Pause plaza visits','广场交友已开启':'Plaza visits are on','打开后，小钳会时不时去广场交朋友':'Xiaoqian will occasionally visit the plaza to meet other crabs.','打开「广场 🏖️」，点「现在去赶海 🌊」，我就去海边了。出门时桌上只剩沙堡，回来会带贝壳 🐚。':'Open \"Plaza 🏖️\" and tap \"Go beachcombing 🌊\"; only the castle remains on your desk while I am away, and I bring back shells 🐚.','带我去广场':'Take me to the plaza','点标题展开。带 🏪 的是在商店买的，永久是你的。想买大家画的装扮，去「广场 → 商店」':'Items marked 🏪 were bought in the shop and are yours forever. Shop for player-made outfits in Plaza → Shop.'});
 Object.assign(I18N.en,{'运气好还能捡到装扮，一共 14 件，广场的沙堡页有收集墙。体力 3 格，每 10 分钟回 1 格。':'With luck I find outfits too: 14 in all, shown on the castle collection wall in Plaza. I have 3 energy, 1 comes back every 10 minutes.','贝壳能在广场的商店买东西、布置沙堡。也可以约好友一起去。':'Spend shells in the Plaza shop and decorate the castle. You can also go with a friend.'});
 Object.assign(I18N.en,{'🧑‍🎨 整个小人':'🧑‍🎨 Whole person','👒 装扮':'👒 Outfits','✨ 特效':'✨ Effects','🪑 沙堡家具':'🪑 Castle furniture','🍤 食物 / 喂食':'🍤 Food / feeding','这个分类目前还没有上架内容':'Nothing is listed in this category yet'});
 function buildHome(){const box=$('home'),top=box.scrollTop;buildHomeLegacy();const content=[...box.children],shopKey=title=>{const h=title.trimStart();if(h.startsWith('🏪')||h.startsWith('🏆')||h.startsWith('👒'))return'outfits';if(h.startsWith('🍤'))return'food';if(h.startsWith('✨'))return'effects';if(h.startsWith('🏰')||h.startsWith('🪑'))return'furniture';return null},start=content.findIndex(x=>x.tagName==='H4'&&shopKey(x.textContent));
   const categories={body:[],outfits:[],effects:[],furniture:[],food:[]};let current=null;
   content.slice(start<0?content.length:start).forEach(x=>{if(x.tagName==='H4')current=shopKey(x.textContent)||current;if(current)categories[current].push(x)});
-  const nav=el('div','home-tabs'),castle=el('div','home-view'),market=el('div','home-view'),shop=el('div','home-view');
-  [['castle',T('🏰 沙堡')],['market',L3('📈 海产交易','📈 Exchange','📈 Börse')],['shop',T('🏪 商店')]].forEach(([k,label])=>{const b=el('button',HMVIEW===k?'on':'',label);b.type='button';b.dataset.view=k;b.setAttribute('aria-pressed',HMVIEW===k);b.onclick=()=>{HMVIEW=k;store.set('clawd-home-view',k);if(k==='shop')showShopCategory('body');nav.querySelectorAll('button').forEach(x=>{const on=x===b;x.classList.toggle('on',on);x.setAttribute('aria-pressed',on)});castle.classList.toggle('off',k!=='castle');market.classList.toggle('off',k!=='market');shop.classList.toggle('off',k!=='shop');box.scrollTop=0};nav.appendChild(b)});
-  castle.classList.toggle('off',HMVIEW!=='castle');market.classList.toggle('off',HMVIEW!=='market');shop.classList.toggle('off',HMVIEW!=='shop');
+  const nav=el('div','home-tabs'),castle=el('div','home-view'),shop=el('div','home-view');
+  [['castle',T('🏰 沙堡')],['shop',T('🏪 商店')]].forEach(([k,label])=>{const b=el('button',HMVIEW===k?'on':'',label);b.type='button';b.setAttribute('aria-pressed',HMVIEW===k);b.onclick=()=>{HMVIEW=k;store.set('clawd-home-view',k);if(k==='shop')showShopCategory('body');nav.querySelectorAll('button').forEach(x=>{const on=x===b;x.classList.toggle('on',on);x.setAttribute('aria-pressed',on)});castle.classList.toggle('off',k!=='castle');shop.classList.toggle('off',k!=='shop');box.scrollTop=0};nav.appendChild(b)});
+  castle.classList.toggle('off',HMVIEW!=='castle');shop.classList.toggle('off',HMVIEW!=='shop');
   content.slice(0,start<0?content.length:start).forEach(x=>castle.appendChild(x));
-  box.innerHTML='';box.append(nav,castle,market,shop);lifeMarketView(market);
+  box.innerHTML='';box.append(nav,castle,shop);
   const plaza=el('div','plaza-entry'),copy=el('div','plaza-copy');copy.append(el('b',null,T('🏖️ 广场交友')),el('span','sub',PLAZA?T('广场交友已开启'):T('打开后，小钳会时不时去广场交朋友')));
   const toggle=el('button','hb'+(PLAZA?'':' go'),PLAZA?T('暂停广场交友'):T('开启广场交友'));toggle.type='button';toggle.onclick=()=>togglePlaza();plaza.append(copy,toggle);castle.insertBefore(plaza,castle.children[1]||null);
   const shopTabs=el('div','shop-tabs'),shopContent=el('div','shop-category'),redeem=el('div','shop-redeem');
@@ -3131,6 +3096,5 @@ draw();showAff();showName();render();applyPW();startRoom();
     say(T('你好呀！单击戳我，双击聊天'),3200);
   }
 })();
-}
 </script>
 </body></html>
