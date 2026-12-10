@@ -257,7 +257,7 @@ button.card .nm2{line-height:1.2;text-align:center;word-break:break-all}button.c
 .sw{width:34px;height:34px;padding:0!important;border-radius:50%!important;border:2px solid var(--paper)!important;box-shadow:0 0 0 1px var(--line)}
 .sw.on{box-shadow:0 0 0 3px var(--ink)}
 .opts input[type=color]{width:34px;height:34px;border:0;padding:0;background:none;cursor:pointer;border-radius:50%;overflow:hidden}.opts input[type=color]::-webkit-color-swatch-wrapper{padding:0}.opts input[type=color]::-webkit-color-swatch{border:2px dashed var(--line);border-radius:50%}
-.tabs{display:flex;gap:4px;padding:6px 10px 0}.tabs button{white-space:nowrap}@media (max-width:400px){.tabs{gap:2px;padding:6px 6px 0}.tabs button{font-size:13px;padding-left:4px!important;padding-right:4px!important}}@media(max-width:360px){.web .tabs{flex-wrap:wrap}.web .tabs button{flex:1 1 4em;white-space:normal;line-height:1.2}}
+.tabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;padding:6px 10px 0}.tabs button{white-space:normal;overflow-wrap:anywhere;line-height:1.2}@media (max-width:400px){.tabs{gap:2px;padding:6px 6px 0}.tabs button{font-size:13px;padding-left:4px!important;padding-right:4px!important}}
 .atb{display:none;font-weight:700;font-size:19px}.grp .atb{display:block}
 @media (max-width:400px){#form .mic{width:36px;height:40px;border-radius:12px;font-size:16px}#form .atb{font-size:17px}}
 .stb{display:none;font-size:18px}.grp .stb,#panel.dm-on .stb{display:block}.gout .stb{display:none!important}
@@ -324,8 +324,6 @@ html.hasroom #panel:not(.dress-on):not(.rel-on):not(.home-on) #csw{display:flex}
   .head b,.head .aff{min-width:0;overflow-wrap:anywhere}
   .head .aff{flex:1 1 4em;white-space:normal}
   .head .ib{flex:0 0 30px;width:30px;height:30px}
-  .tabs{flex-wrap:wrap;gap:2px;padding:6px}
-  .tabs button{flex:1 1 4em;min-width:0;white-space:normal;overflow-wrap:anywhere;line-height:1.2}
   #csw{flex-wrap:wrap;gap:4px;padding-left:6px;padding-right:6px}
   #csw button{flex:1 1 4em;min-width:0;white-space:normal;overflow-wrap:anywhere}
   #gbar{gap:4px;padding-left:6px;padding-right:6px}
@@ -2734,9 +2732,8 @@ let tabNavTimer=0,tabNavTarget=null;
 function queueTab(t){tabNavTarget=t;if(tabNavTimer)clearTimeout(tabNavTimer);tabNavTimer=setTimeout(()=>{const next=tabNavTarget;tabNavTimer=0;tabNavTarget=null;if(next)setTab(next)},120)}
 function setTab(t){if(tabNavTimer){clearTimeout(tabNavTimer);tabNavTimer=0}tabNavTarget=null;if(t==='solo'&&room&&noAI())t='group';if(t==='dm'&&!room)t='solo';if(t==='solo'||t==='group'||t==='dm')store.set('clawd-csub',t);$('panel').classList.toggle('dm-on',t==='dm');$('cDM').classList.toggle('on',t==='dm');$('panel').classList.toggle('home-on',t==='home');$('tHome').classList.toggle('on',t==='home');if(t==='home'){tab=t;closeAt();$('panel').classList.remove('grp','dress-on','rel-on','gout');['tSolo','tGroup','tDress','tCreator','tRel'].forEach(x=>$(x).classList.remove('on'));buildHome();return}
   tab=t;closeAt();$('panel').classList.toggle('rel-on',t==='rel');$('tRel').classList.toggle('on',t==='rel');if(t==='rel'){$('panel').classList.remove('grp','dress-on');['tSolo','tGroup','tDress','tCreator'].forEach(x=>$(x).classList.remove('on'));buildRel();return}if(t!=='group')$('panel').classList.remove('gout');$('panel').classList.toggle('grp',t==='group');$('tSolo').classList.toggle('on',t==='solo');$('tGroup').classList.toggle('on',t==='group'||!!room&&(t==='solo'||t==='dm'));$('cSolo').classList.toggle('on',t==='solo');$('cGroup').classList.toggle('on',t==='group');$('tDress').classList.toggle('on',t==='dress'&&DSUB!=='mine');$('tCreator').classList.toggle('on',t==='dress'&&DSUB==='mine');$('panel').classList.toggle('dress-on',t==='dress');if(t==='dress'){buildDress();return}q.disabled=false;if(t!=='dm')q.placeholder=T('说点什么…');render();q.focus()}
-const creatorNavCompact=matchMedia('(max-width:260px)');
-const setCreatorNavLabel=()=>{$('tCreator').textContent=creatorNavCompact.matches?L3('🎨 创作','🎨 Create','🎨 Kreativ'):L3('🎨 创作者中心','🎨 Creator Center','🎨 Kreativzentrum')};
-setCreatorNavLabel();window.addEventListener('resize',setCreatorNavLabel);
+const setCreatorNavLayout=()=>{const compact=$('panel').clientWidth<=260;$('tCreator').textContent=compact?L3('🎨 创作','🎨 Create','🎨 Kreativ'):L3('🎨 创作者中心','🎨 Creator Center','🎨 Kreativzentrum');$('panel').querySelector('.tabs').style.gridTemplateColumns=`repeat(${compact?2:3},minmax(0,1fr))`};
+setCreatorNavLayout();if(typeof ResizeObserver!=='undefined')new ResizeObserver(setCreatorNavLayout).observe($('panel'));window.addEventListener('resize',setCreatorNavLayout);
 $('tCreator').title=L3('打开创作者中心','Open the Creator Center','Kreativzentrum öffnen');
 $('tCreator').setAttribute('aria-label',L3('创作者中心','Creator Center','Kreativzentrum'));
 $('tCreator').onclick=()=>{DSUB='mine';store.set('clawd-dsub',DSUB);queueTab('dress')};
