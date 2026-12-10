@@ -171,7 +171,7 @@ textarea:focus{outline:2px solid var(--c);outline-offset:0}
 .rd button,.wsb button{min-height:34px;padding:0 12px;border-radius:999px;border:0;background:var(--c);color:#fff;font:inherit;font-size:13.5px;cursor:pointer;white-space:nowrap}
 .wsb button.ghost{background:transparent;color:var(--ink);border:1px solid var(--line)}
 .itm{display:inline-flex;align-items:center;gap:2px}.itm .cp{min-width:30px;padding:0 6px!important;border:0!important;background:transparent!important;opacity:.7}
-.ws-viewport{width:100%;height:min(55vh,520px);min-height:280px;position:relative;margin:6px auto;overflow:hidden;border:1px solid var(--line);border-radius:8px;background-color:#fff;background-image:linear-gradient(#00000014 1px,transparent 1px),linear-gradient(90deg,#00000014 1px,transparent 1px);background-size:16px 16px;touch-action:none}
+.ws-viewport{width:100%;height:min(42vh,380px);min-height:220px;position:relative;margin:6px auto;overflow:hidden;border:1px solid var(--line);border-radius:8px;background-color:#fff;background-image:linear-gradient(#00000014 1px,transparent 1px),linear-gradient(90deg,#00000014 1px,transparent 1px);background-size:16px 16px;touch-action:none}
 .ws{display:block;width:100%;height:100%;margin:0;touch-action:none;cursor:crosshair;image-rendering:pixelated}
 .ws-viewport.pan .ws{cursor:grab}.ws-viewport.drag .ws{cursor:grabbing}
 .ws-viewport.crop-mode .ws{cursor:move}
@@ -1667,14 +1667,14 @@ function openWS(){const d=$('dress'),PK=!!wsPack,fw=PK?24:48,fh=PK?20:40;d.inner
   const finish=e=>{if(e.pointerType==='touch')pointers.delete(e.pointerId);if(action==='pinch'){if(pointers.size<2){action='';pinch=null;updatePreview()}return}if(actionId!==e.pointerId)return;if(action==='draw'){wsCommit();updateButtons()}if(action==='pan'){viewport.classList.remove('drag');updatePreview()}if(action==='crop')updatePreview();action='';actionId=null;last=null};
   viewport.onpointerup=viewport.onpointercancel=finish;
   viewport.addEventListener('wheel',e=>{
+    e.preventDefault();
     if(wsLocked){
       const dress=$('dress');
       if(dress)dress.scrollBy({top:e.deltaY,behavior:'auto'});
       return;
     }
-    e.preventDefault();
     setZoom(scale*Math.exp(-e.deltaY*.001),e.clientX,e.clientY);
-  },{passive:true});
+  },{passive:false});
   const pv=el('div','pv');pv.innerHTML='<svg viewBox="-5.5 -10.5 25 21"><g id="pvs"></g></svg>';d.appendChild(pv);
   const nm=el('input','nm');if(PK){nm.maxLength=4;nm.placeholder=T('这张叫什么（最多 4 个字，比如：开心）');nm.value=wsLbl;nm.setAttribute('aria-label',T('表情名字'));nm.oninput=()=>wsLbl=nm.value}else{nm.maxLength=12;nm.placeholder=T('给装扮起个名字');nm.value=wsName;nm.setAttribute('aria-label',T('装扮名字'));nm.oninput=()=>wsName=nm.value}d.appendChild(nm);
   const bar=el('div','wsb'),clear=el('button','ghost',T('清空'));clear.type='button';clear.onclick=()=>{wsSnap();wsPix=new Map();wsFr[wsFi]=wsPix;wsCommit();render();updatePreview();updateButtons()};
