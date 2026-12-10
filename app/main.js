@@ -202,6 +202,7 @@ function expand(p) {
 
 let wantTop = true;
 let fullscreenMode = false;
+let fullscreenRestore = null;
 function reTop() { if (!win || win.isDestroyed() || !wantTop) return; try { win.setAlwaysOnTop(true, 'screen-saver'); win.moveTop(); } catch {} }
 function create() {
   const wa = screen.getPrimaryDisplay().workArea;
@@ -305,7 +306,33 @@ h('ignore', (v, o) => { win.setIgnoreMouseEvents(!!v, v ? { forward: true } : un
 h('cursor', () => screen.getCursorScreenPoint());
 h('isTop', () => win.isAlwaysOnTop());
 h('setTop', v => { wantTop = !!v; win.setAlwaysOnTop(wantTop, 'screen-saver'); if (wantTop) win.moveTop(); });
-h('setFullscreen', v => { fullscreenMode = !!v; const d = screen.getPrimaryDisplay(); const a = fullscreenMode ? d.bounds : d.workArea; win.setResizable(true); win.setMinimumSize(40, 40); win.setBounds(a); win.setResizable(false); win.setAlwaysOnTop(wantTop, 'screen-saver'); if (wantTop) win.moveTop(); return { ok: true }; });
+h('setFullscreen', v => {
+  fullscreenMode = !!v;
+  if (fullscreenMode) {
+    fullscreenRestore = win.getBounds();
+    const d = screen.getPrimaryDisplay();
+    win.setResizable(true);
+    win.setMinimumSize(40, 40);
+    win.setBounds(d.bounds);
+  } else {
+    const wa = screen.getPrimaryDisplay().workArea;
+    const b = fullscreenRestore && fullscreenRestore.width < wa.width && fullscreenRestore.height < wa.height
+      ? fullscreenRestore
+      : { x: wa.x + 10, y: wa.y + wa.height - 600, width: 380, height: 600 };
+    win.setResizable(true);
+    win.setMinimumSize(40, 40);
+    win.setBounds({
+      x: Math.round(b.x),
+      y: Math.round(b.y),
+      width: Math.max(40, Math.round(b.width)),
+      height: Math.max(40, Math.round(b.height))
+    });
+  }
+  win.setResizable(false);
+  win.setAlwaysOnTop(wantTop, 'screen-saver');
+  if (wantTop) win.moveTop();
+  return { ok: true, bounds: win.getBounds() };
+});
 h('platform', () => process.platform);
 h('quit', () => app.quit());
 h('pageOK', () => { clearTimeout(okTimer); });
