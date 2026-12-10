@@ -201,7 +201,6 @@ function expand(p) {
 }
 
 let wantTop = true;
-let fullscreenMode=false,fullscreenRestore=null;
 function reTop() { if (!win || win.isDestroyed() || !wantTop) return; try { win.setAlwaysOnTop(true, 'screen-saver'); win.moveTop(); } catch {} }
 function create() {
   const wa = screen.getPrimaryDisplay().workArea;
@@ -229,7 +228,7 @@ function create() {
   win.setIgnoreMouseEvents(true, { forward: true });
   // Mac：每个桌面（空间）都显示，别的程序全屏时也浮在上面
   if (MAC) { try { win.setVisibleOnAllWorkspaces(true, { visibleOnFullScreen: true }); } catch {} }
-  screen.on('display-metrics-changed', () => { const d=screen.getPrimaryDisplay(); const a=fullscreenMode?d.bounds:d.workArea; win.setResizable(true); win.setBounds(a); win.setResizable(false); });
+  screen.on('display-metrics-changed', () => { const a = screen.getPrimaryDisplay().workArea; win.setResizable(true); win.setBounds(a); win.setResizable(false); });
   loadPage();
   setTimeout(checkUpdate, 15000); setInterval(checkUpdate, 6 * 3600e3);
   win.webContents.setWindowOpenHandler(({ url }) => { if (/^https:\/\//.test(url)) shell.openExternal(url); return { action: 'deny' }; });
@@ -305,27 +304,6 @@ h('ignore', (v, o) => { win.setIgnoreMouseEvents(!!v, v ? { forward: true } : un
 h('cursor', () => screen.getCursorScreenPoint());
 h('isTop', () => win.isAlwaysOnTop());
 h('setTop', v => { wantTop = !!v; win.setAlwaysOnTop(wantTop, 'screen-saver'); if (wantTop) win.moveTop(); });
-h('setFullscreen', v => {
-  fullscreenMode=!!v;
-  if(fullscreenMode){
-    fullscreenRestore=win.getBounds();
-    const b=screen.getPrimaryDisplay().bounds;
-    win.setResizable(true);
-    win.setMinimumSize(40,40);
-    win.setBounds({x:b.x,y:b.y,width:b.width,height:b.height});
-  }else{
-    const wa=screen.getPrimaryDisplay().workArea;
-    const b=fullscreenRestore&&fullscreenRestore.width<wa.width&&fullscreenRestore.height<wa.height?fullscreenRestore:{x:wa.x+10,y:wa.y+Math.max(40,wa.height-600),width:Math.min(380,wa.width),height:Math.min(600,wa.height)};
-    win.setResizable(true);
-    win.setMinimumSize(40,40);
-    win.setBounds(b);
-  }
-  win.setResizable(false);
-  win.setIgnoreMouseEvents(true,{forward:true});
-  win.setAlwaysOnTop(wantTop,'screen-saver');
-  if(wantTop)win.moveTop();
-  return {ok:true,bounds:win.getBounds()};
-});
 h('platform', () => process.platform);
 h('quit', () => app.quit());
 h('pageOK', () => { clearTimeout(okTimer); });

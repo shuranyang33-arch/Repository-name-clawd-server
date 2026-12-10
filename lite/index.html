@@ -57,13 +57,8 @@ html.lite .head{cursor:grab}html.lite .head:active{cursor:grabbing}
 #ask input{width:100%;font:inherit;font-size:14px;min-height:36px;padding:6px 10px;margin:0 0 8px;border-radius:10px;border:1px solid var(--line);background:light-dark(#fff,#1f1b25);color:var(--ink);user-select:text}#ask input[hidden]{display:none}
 #ask .szr{display:flex;align-items:center;gap:10px;margin:4px 0 10px}#ask .szr input{flex:1;width:auto;min-height:0;margin:0;padding:0;border:0;background:none;accent-color:var(--c)}#ask .szr b{min-width:42px;text-align:right}
 #ask .row{display:flex;gap:8px}#ask .row.many{display:grid;grid-template-columns:1fr 1fr;gap:6px}#ask .row.many button{min-height:32px;padding:4px 6px;font-size:12.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#ask button{flex:1;min-height:34px;border-radius:10px;border:0;font:inherit;cursor:pointer;background:var(--soft);color:var(--ink)}#ask button.go{background:var(--c);color:#fff}
-.askclose{position:absolute;right:6px;top:6px;width:28px;height:28px;border:0;border-radius:50%;background:var(--soft);color:var(--ink)!important;font-size:16px;line-height:28px;padding:0;cursor:pointer;z-index:2}
-#askt{padding-right:30px}
 #panel>*{zoom:var(--pz,1)}
 #panel{position:absolute;inset:8px 8px calc(var(--ph) + 20px + var(--hat,0px)) 8px;background:var(--paper);border-radius:18px;box-shadow:0 8px 24px rgba(0,0,0,.25);display:none;flex-direction:column;overflow:hidden;border:1px solid var(--line);user-select:none;min-height:0}
-body.fullscreen #pet{position:fixed!important;left:var(--fsx,10px)!important;top:var(--fsy,10px)!important;bottom:auto!important;right:auto!important;z-index:1005}
-body.fullscreen #friends{position:fixed!important;left:var(--fsfriendleft,calc(var(--fsx,10px) + var(--pw)))!important;top:var(--fsfriendtop,calc(var(--fsy,10px) + var(--ph)))!important;bottom:auto!important;right:auto!important;z-index:1005}
-body.fullscreen #panel{position:fixed!important;left:var(--fspx,8px)!important;top:var(--fspy,8px)!important;right:auto!important;bottom:auto!important;width:min(380px,calc(100vw - 16px));height:min(470px,calc(100vh - 16px));z-index:500}
 .web #panel{overflow:auto}
 .chat #panel{display:flex}
 .pgrip{display:none;position:absolute;width:22px;height:22px;z-index:30;app-region:no-drag;touch-action:none}.chat .pgrip{display:block}.web .pgrip{display:none!important}
@@ -321,7 +316,7 @@ html.hasroom #panel:not(.dress-on):not(.rel-on):not(.home-on) #csw{display:flex}
 </head><body>
 <div class="wrap" id="wrap">
   <section id="panel" aria-label="和 小钳 聊天">
-    <div class="head"><b class="cute" id="ttl">小钳</b><span class="aff" id="aff"></span><button class="ib" id="fsbtn" title="全屏模式" aria-label="全屏模式">⛶</button><button class="ib" id="menub" title="更多玩法和设置（和右键菜单一样）" aria-label="更多玩法和设置">☰</button><button class="ib" id="close" title="收起（Esc）" aria-label="收起">✕</button></div>
+    <div class="head"><b class="cute" id="ttl">小钳</b><span class="aff" id="aff"></span><button class="ib" id="menub" title="更多玩法和设置（和右键菜单一样）" aria-label="更多玩法和设置">☰</button><button class="ib" id="close" title="收起（Esc）" aria-label="收起">✕</button></div>
     <div class="tabs"><button type="button" id="tSolo" class="on">私聊</button><button type="button" id="tGroup" disabled>群聊</button><button type="button" id="tDress">换装 👒</button><button type="button" id="tHome">🏖️ 广场</button><button type="button" id="tRel">关系 ♥</button></div>
     <div id="csw" role="tablist" aria-label="聊天对象"><button type="button" id="cSolo">🦀 小钳</button><button type="button" id="cGroup">👥 大厅</button><button type="button" id="cDM">💌 好友</button></div>
     <div id="gbar"><button type="button" id="gtalk"></button><span class="who2" id="gwho"></span><button type="button" class="gsm" id="gnoai" title="只看人说的话，小螃蟹们说的先藏起来">🙈 隐藏AI</button><button type="button" class="gsm" id="gmem" title="看看群里有谁，点头像私聊">👥 成员</button><button type="button" class="gsm" id="gid" title="群号：创建 / 加入 / 切换群，加好友、退出也在这里">#</button><button type="button" class="gsm" id="gadd" title="用数字 ID 加好友">🤝</button><button type="button" class="gsm" id="gleave" title="退出群聊">退出</button></div>
@@ -335,7 +330,7 @@ html.hasroom #panel:not(.dress-on):not(.rel-on):not(.home-on) #csw{display:flex}
   <div id="glow"></div>
   <div id="friends"></div>
   <div id="bub" class="cute"></div>
-  <div id="ask" role="dialog" aria-label="确认"><button type="button" id="askclose" class="askclose" aria-label="关闭">×</button><p id="askt"></p><canvas id="askqr" hidden></canvas><input id="askin" type="text" placeholder="" spellcheck="false" hidden><div class="row"></div></div>
+  <div id="ask" role="dialog" aria-label="确认"><p id="askt"></p><canvas id="askqr" hidden></canvas><input id="askin" type="text" placeholder="" spellcheck="false" hidden><div class="row"></div></div>
   <div id="pet" class="bob" role="button" tabindex="0" aria-label="小钳：单击戳，双击聊天"><svg viewBox="0 0 14 10"><g id="g"></g></svg><div id="outsign">🏖️</div><div id="mailsign" title="大厅有新消息"><span>✉️</span><b></b></div></div>
   <div id="install"><span id="itext">把我装到桌面上吧</span><button id="ibtn" hidden>装到桌面</button></div>
 </div>
@@ -492,9 +487,8 @@ async function sizePick(){if(mode==='chat')setChat(false);const old=PWW,full=max
   setPW(v==='old'?old:PWW);hop()}
 /* 位置模型：P 是 小钳 本体左上角在屏幕上的位置；窗口围着它算 */
 let P=store.get('clawd-pos',null),vflip=false,hflip=false,want=null;
-let isFullScreen=!!store.get('clawd-fullscreen',false);
 let ySide=1,yGap=8,yardMoveUntil=0,meeting=false;const frState={};let yardOrder=[];
-function WA(){const sc=window.screen;return isFullScreen?{x:0,y:0,w:sc.width||sc.availWidth||1280,h:sc.height||sc.availHeight||800}:{x:sc.availLeft??0,y:sc.availTop??0,w:sc.availWidth||1280,h:sc.availHeight||800}}
+function WA(){const sc=window.screen;return {x:sc.availLeft??0,y:sc.availTop??0,w:sc.availWidth||1280,h:sc.availHeight||800}}
 const topped=l=>l.h!=='none'||(!!l.cx&&Object.values(l.cx).some(u=>/[^.]/.test(cxTop(u))));
 function hatPx(){return Math.round(PW/14*(topped(LOOK)?Math.max(6,cxHigh(LOOK)):3))}
 function clampP(){const a=WA(),ph=Math.round(PW*.6875),hp=hatPx();P.x=Math.min(Math.max(P.x,a.x+4),a.x+a.w-PW-4);P.y=Math.min(Math.max(P.y,a.y+hp+8),a.y+a.h-ph-8)}
@@ -503,14 +497,6 @@ const PZS=[[T('小一点'),.9],[T('正常'),1],[T('大一点'),1.15],[T('特别�
 /* 拖角改大小：面板的宽和高（窗口像素），存在 clawd-psz；选档位时清掉 */
 var panL=0;let PSZ=store.get('clawd-psz',null);if(!(PSZ&&PSZ.w>0&&PSZ.h>0))PSZ=null;else PSZ.l=Math.max(0,+PSZ.l||0);let gripping=false;
 function setPZ(v){PZM=v;PSZ=null;store.set('clawd-psz',null);store.set('clawd-pz',v);document.documentElement.style.setProperty('--pz',v);lastSize='';fit()}
-async function toggleFullscreen(){if(!window.lite?.invoke&&!window.electronAPI?.setFullscreen)return;isFullScreen=!isFullScreen;store.set('clawd-fullscreen',isFullScreen);
-  try{
-    if(desktop?.window?.setFullscreen)await desktop.window.setFullscreen(isFullScreen);
-    else if(window.lite?.invoke)await window.lite.invoke('setFullscreen',isFullScreen);
-    else if(window.electronAPI?.setFullscreen)await window.electronAPI.setFullscreen(isFullScreen);
-  }catch(e){isFullScreen=!isFullScreen;store.set('clawd-fullscreen',isFullScreen)}
-  const b=$('fsbtn');if(b){b.textContent=isFullScreen?'↙':'⛶';b.title=isFullScreen?T('退出全屏'):T('全屏模式');b.setAttribute('aria-label',b.title)}
-  document.body.classList.toggle('fullscreen',isFullScreen);lastSize='';fit()}
 function fit(){pwClamp();
   const hp=hatPx();document.documentElement.style.setProperty('--hat',hp+'px');document.documentElement.style.setProperty('--pex',petPad()+'px');
   if(!desktop?.window||!P)return;
@@ -539,20 +525,6 @@ function fit(){pwClamp();
   wrap.classList.toggle('vflip',vflip);wrap.classList.toggle('hflip',hflip);
   document.documentElement.style.setProperty('--top',anyHat+'px');document.documentElement.style.setProperty('--pl',L+'px');panL=L;
   want={x:Math.round(x),y:Math.round(y),width:Math.round(w),height:Math.round(h)};
-  if(!isFullScreen){want.x=Math.max(a.x,Math.min(a.x+a.w-want.width,want.x));want.y=Math.max(a.y,Math.min(a.y+a.h-want.height,want.y))}
-  if(isFullScreen){
-    const fsx=P.x-a.x,fwx=typeof fw==='number'?fw:friends.length*PW*.8;
-    document.documentElement.style.setProperty('--fsx',Math.max(0,Math.min(a.w-PW,fsx))+'px');
-    document.documentElement.style.setProperty('--fsy',Math.max(0,Math.min(a.h-ph,P.y-a.y))+'px');
-    document.documentElement.style.setProperty('--fsfriendleft',Math.max(0,Math.min(a.w-fwx,fsx+(P.x>a.x+a.w/2?-fwx-10:PW+10)))+'px');
-    document.documentElement.style.setProperty('--fsfriendtop',Math.max(0,Math.min(a.h-PW*.55,P.y-a.y+ph-PW*.55))+'px');
-    const panelW=Math.min(380,a.w-16),panelH=Math.min(470,a.h-16);
-    const px=P.x>a.x+a.w/2?fsx-panelW-12:fsx+PW+12;
-    document.documentElement.style.setProperty('--fspx',Math.max(8,Math.min(a.w-panelW-8,px))+'px');
-    document.documentElement.style.setProperty('--fspy',Math.max(8,Math.min(a.h-panelH-8,P.y-a.y-360))+'px');
-    document.body.classList.add('fullscreen');
-  }else document.body.classList.remove('fullscreen');
-  if(isFullScreen)return;
   const k=JSON.stringify(want);if(k===lastSize)return;
   if(fitBusy&&Date.now()-fitBusy<600){fitAgain=true;return}lastSize=k;fitBusy=Date.now();
   desktop.window.setBounds(want).catch(()=>{lastSize=''}).finally(()=>{fitBusy=0;if(fitAgain){fitAgain=false;fit()}});
@@ -560,7 +532,7 @@ function fit(){pwClamp();
 var fitBusy=0,fitAgain=false;
 let fixing=false;
 async function watchdog(){
-  if(isFullScreen||!desktop?.window||!want||fixing||d||walking)return;fixing=true;
+  if(!desktop?.window||!want||fixing||d||walking)return;fixing=true;
   try{const b=await desktop.window.getBounds();
     if(Math.abs(b.width-want.width)>6||Math.abs(b.height-want.height)>6||Math.abs(b.x-want.x)>6||Math.abs(b.y-want.y)>6){lastSize='';fit()}
   }catch(e){}finally{fixing=false}
@@ -740,12 +712,10 @@ pet.addEventListener('pointerup',()=>{if(!d)return;const m=d.moved;d=null;if(m){
   tapT=setTimeout(()=>{taps=0;sfx('poke');hop();love(1,true)},250)});
 pet.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();setChat(mode!=='chat')}else if(e.key===' '){e.preventDefault();hop();love(1,true)}});
 addEventListener('keydown',e=>{if(e.isComposing||e.keyCode===229)return;if(e.key==='Escape'&&mode==='chat'&&!document.body.classList.contains('web'))setChat(false)});
-addEventListener('beforeunload',()=>{try{if(room?.presence)room.presence({offline:1,zz:true})?.catch?.(()=>{})}catch(e){}})
 
 /* ---------- 聊天卡 ---------- */
 function setChat(v){wake();if(!v)$('tour').classList.remove('on');mode=v?'chat':'pet';if(v&&friends.length&&yGap>8){yGap=8;yardMoveUntil=Date.now()+400}wrap.classList.toggle('chat',v);fit();if(v){if(noAI()&&tab==='solo'){setTab(room?'group':'dress')}else render();setTimeout(()=>q.focus(),80)}}
 $('close').onclick=()=>setChat(false);
-$('fsbtn').onclick=()=>toggleFullscreen();
 let hist=store.get('clawd-hist',[]);if(!Array.isArray(hist))hist=[];
 function save(){hist=hist.slice(-100);store.set('clawd-hist',hist);cloudSave()}
 function bubble(role,text,names){const m=document.createElement('div');m.className='m '+role;if(names?.length){const f=document.createElement('span');f.className='f';f.textContent='📎 '+names.join(T('、'));m.appendChild(f)}m.appendChild(document.createTextNode(text));log.appendChild(m);log.scrollTop=log.scrollHeight;return m}
@@ -930,13 +900,11 @@ let chooseDone=null,askX=0;
 let askQR=null;
 function choose(text,opts,input,timeout){if(chooseDone)chooseDone(null);return new Promise(res=>{const box=$('ask'),inp=$('askin'),row=box.querySelector('.row');$('askt').textContent=text;inp.hidden=!input;inp.value='';{const qc=$('askqr');qc.hidden=!askQR;if(askQR)drawQR(qc,askQR);askQR=null}
   row.innerHTML='';box.classList.add('on');asking=input?'in':true;stopWalk();fit();if(input)setTimeout(()=>inp.focus(),120);
-  let tt;const done=v=>{clearTimeout(tt);chooseDone=null;askX=0;box.classList.remove('on');const close=$('askclose');if(close)close.hidden=true;asking=false;fit();inp.onkeydown=null;res(input&&v===true?inp.value.trim():v)};chooseDone=done;
-  const close=$('askclose');if(close){close.hidden=false;close.onclick=e=>{e.stopPropagation();done(null)}}
+  let tt;const done=v=>{clearTimeout(tt);chooseDone=null;askX=0;box.classList.remove('on');asking=false;fit();inp.onkeydown=null;res(input&&v===true?inp.value.trim():v)};chooseDone=done;
   opts.forEach(o=>{const b=document.createElement('button');b.type='button';b.textContent=o.label;if(o.go)b.className='go';b.onclick=()=>done(o.value);row.appendChild(b)});row.classList.toggle('many',opts.length>3);
   askX=0;if(opts.length>3)setTimeout(()=>{if(chooseDone!==done)return;askX=box.offsetHeight+28;lastSize='';fit()},0);
   inp.onkeydown=e=>{if(e.isComposing||e.keyCode===229)return;if(e.key==='Enter')done(true);if(e.key==='Escape')done(false)};
   if(timeout)tt=setTimeout(()=>done(null),timeout)})}
-document.addEventListener('pointerdown',e=>{if(asking&&chooseDone&&!e.target.closest('#ask'))chooseDone(null)});
 /* ---------- 语音输入 ---------- */
 const tip=$('tip'),mic=$('mic');
 function sysTip(){tip.textContent=plat==='darwin'?T('用 Mac 自带听写：连按两下 Fn（🌐）开始说话。没反应就去「系统设置 → 键盘 → 听写」打开。'):plat==='win32'?T('用 Windows 自带语音输入：按 Win + H 开始说话。'):T('可以用系统自带的听写，对着输入框说话就行。');tip.classList.add('on');q.focus();setTimeout(()=>tip.classList.remove('on'),9000)}
@@ -1507,7 +1475,7 @@ function itemBtns(row,k){ITEMS.filter(it=>it.k===k).forEach(it=>{const w=el('spa
     if(it.code){const c=el('button','cp','📋');c.type='button';c.title=T('复制兑换码');c.setAttribute('aria-label',T('复制「')+it.n+T('」的兑换码'));c.onclick=()=>copyText(it.code,T('「')+it.n+T('」的兑换码已复制，发给朋友吧'),c);w.appendChild(c)}
     if(it.sk){const r=el('button','cp','🚩');r.type='button';r.title=T('这个不太好：举报并删掉');r.onclick=()=>reportSea(it);w.appendChild(r)}
     row.appendChild(w)})}
-function artSvg(u){const D=cxDim(u),C=cxCol(u),p=cxPx(u);let o='',x0=99,y0=99,x1=-99,y1=-99;[...p].forEach((ch,i)=>{const c=C(ch);if(!c)return;const x=(i%D.w)*D.s+D.x0,y=(i/D.w|0)*D.s+D.y0;o+=rect([x,y,c,D.s,D.s]);x0=Math.min(x0,x);y0=Math.min(y0,y);x1=Math.max(x1,x+D.s);y1=Math.max(y1,y+D.s)});if(x1<x0)return'<svg viewBox="-5 -10 24 20" preserveAspectRatio="xMidYMid meet" style="image-rendering:pixelated"></svg>';return'<svg viewBox="'+x0+' '+y0+' '+(x1-x0)+' '+(y1-y0)+'" preserveAspectRatio="xMidYMid meet" style="image-rendering:pixelated" aria-hidden="true">'+o+'</svg>'}
+function artSvg(u){const D=cxDim(u),C=cxCol(u),p=cxPx(u);let o='',x0=99,y0=99,x1=-99,y1=-99;[...p].forEach((ch,i)=>{const c=C(ch);if(!c)return;const x=(i%D.w)*D.s+D.x0,y=(i/D.w|0)*D.s+D.y0;o+=rect([x,y,c,D.s,D.s]);x0=Math.min(x0,x);y0=Math.min(y0,y);x1=Math.max(x1,x+D.s);y1=Math.max(y1,y+D.s)});if(x1<x0)return'<svg viewBox="-5 -10 24 20"></svg>';return'<svg viewBox="'+x0+' '+y0+' '+(x1-x0)+' '+(y1-y0)+'" aria-hidden="true">'+o+'</svg>'}
 function artEl(u,cls='he'){const d=el('span',cls);d.innerHTML=artSvg(u);return d}
 function adaptItemSize(it,next){next=validSize(next);const old=validSize(it.z);if(next===old)return;const worn=CXK.includes(it.k)&&LOOK.cx?.[it.k]===it.u,ratio=SIZE_FACTOR[next]/SIZE_FACTOR[old];it.u=scalePixelArt(it.u,ratio);if(it.sleep)it.sleep=scalePixelArt(it.sleep,ratio);it.z=next;it.code=longCode(it.n,it.u,it.k,it.z,it.sleep);store.set('clawd-items',ITEMS);cloudSave();if(worn)wear(it);else buildDress()}
 function buildMine(d){const mine=ITEMS.filter(x=>x.mine);d.appendChild(el('h4',null,T('我做的 🎨')));
@@ -2911,7 +2879,7 @@ async function startRoom(){
   if(!room)room=await claude.use('room').catch(()=>null);if(!room)return;
   let me=null;try{me=await userCap?.me?.()}catch(e){}
   const col=(me?.color&&/^#[0-9a-f]{6}$/i.test(me.color))?me.color:COLS[Math.random()*COLS.length|0];
-  pushMe=()=>room.presence({col,aff:AFF,v:1,look:LOOK,pn:PNAME,gt:!!gTalk&&gIn,ps:PKEY,num:myNum,gc:gIn,vis:visOn,grp:GRP.id,gn:GRP.n,st:stNow,dy:MOM[0]?.t||'',here:hereList(),nick:myName||undefined,zz:!!sleeping,plz:PLAZA?1:undefined,cb:COMB?1:0,out:OUT?(OUT.p?'plaza':'comb'):undefined,pt:MYPT||undefined,fx:fxP(),cs:csP(),pf:pfP()}).catch(()=>{});pushMe();crownMe();setInterval(pushMe,30000);
+  pushMe=()=>room.presence({col,aff:AFF,v:1,look:LOOK,pn:PNAME,gt:!!gTalk&&gIn,ps:PKEY,num:myNum,gc:gIn,vis:visOn,grp:GRP.id,gn:GRP.n,st:stNow,dy:MOM[0]?.t||'',here:hereList(),nick:myName||undefined,zz:!!sleeping,plz:PLAZA?1:undefined,cb:COMB?1:0,out:OUT?(OUT.p?'plaza':'comb'):undefined,pt:MYPT||undefined,fx:fxP(),cs:csP(),pf:pfP()}).catch(()=>{});pushMe();crownMe();setInterval(pushMe,60000);
   if(room._request){const getPt=()=>room._request({t:'pushMine'},8000).then(r=>{if(r?.ok&&r.tok)setMyPt(r.tok)}).catch(()=>{});setTimeout(getPt,4000);setInterval(getPt,30*60000);
     const getMail=()=>room._request({t:'mailGet'},8000).then(r=>{if(r?.ok&&Array.isArray(r.mail)&&r.mail.length)gotMail(r.mail)}).catch(()=>{});setTimeout(getMail,5000);setInterval(getMail,90000)}
   room.onPeers(ch=>{[...(ch.joined||[]),...(ch.updated||[])].forEach(p=>{notePt(p);dmFlush(p)});
@@ -3046,7 +3014,6 @@ draw();showAff();showName();render();applyPW();startRoom();
       if(!same&&n<2){try{sessionStorage.setItem('clawd-re',n+1)}catch(e){}const r=await desktop.window.setOptions(w);if(r?.applied==='next_open')needRestart=true}else{try{sessionStorage.setItem('clawd-re',0)}catch(e){}if(!same)needRestart=true}
     }catch(e){}
     if(!P||typeof P.x!=='number'){try{const b=await desktop.window.getBounds();const ph=Math.round(PW*.6875);P={x:b.x+10,y:b.y+b.height-8-ph}}catch(e){const a=WA();P={x:a.x+a.w-PW-40,y:a.y+a.h-120}}}
-    if(isFullScreen&&desktop?.window?.setFullscreen)desktop.window.setFullscreen(true).then(()=>{lastSize='';fit()}).catch(()=>{});
     lastSize='';fit();setInterval(watchdog,1500);setInterval(poll,250);autoState().then(()=>setTimeout(autoDefault,8000));setTimeout(abkRun,30000);setInterval(abkRun,3*3600e3);
     if(LITE&&window.claudeLite&&!window.claudeLite.getNick())setTimeout(()=>askNick(true),2500);
     /* 「总在最上层」时不时会被 Windows 弄丢（显示桌面、别的置顶软件…），点一下才回来：
