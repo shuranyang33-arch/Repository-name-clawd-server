@@ -171,7 +171,7 @@ textarea:focus{outline:2px solid var(--c);outline-offset:0}
 .rd button,.wsb button{min-height:34px;padding:0 12px;border-radius:999px;border:0;background:var(--c);color:#fff;font:inherit;font-size:13.5px;cursor:pointer;white-space:nowrap}
 .wsb button.ghost{background:transparent;color:var(--ink);border:1px solid var(--line)}
 .itm{display:inline-flex;align-items:center;gap:2px}.itm .cp{min-width:30px;padding:0 6px!important;border:0!important;background:transparent!important;opacity:.7}
-.ws-viewport{width:100%;height:min(42vh,380px);min-height:220px;position:relative;margin:6px auto;overflow:hidden;border:1px solid var(--line);border-radius:8px;background-color:#fff;background-image:linear-gradient(#00000014 1px,transparent 1px),linear-gradient(90deg,#00000014 1px,transparent 1px);background-size:16px 16px;touch-action:none}
+.ws-viewport{width:100%;height:min(42vh,380px);min-height:220px;position:relative;margin:6px auto;overflow:hidden;border:1px solid var(--line);border-radius:8px;background:#f7f3ea;touch-action:none}
 .ws{display:block;width:100%;height:100%;margin:0;touch-action:none;cursor:crosshair;image-rendering:pixelated}
 .ws-viewport.pan .ws{cursor:grab}.ws-viewport.drag .ws{cursor:grabbing}
 .ws-viewport.crop-mode .ws{cursor:move}
@@ -191,6 +191,7 @@ textarea:focus{outline:2px solid var(--c);outline-offset:0}
 .mine{display:flex;flex-direction:column;gap:6px}.mine button.sea{flex:1 1 40%;min-height:34px;font-size:13.5px;font-weight:600;border:1.5px solid var(--c);color:var(--c)}.mine button.sea.on{background:var(--c);color:#fff}.mine .mi{display:flex;flex-wrap:wrap;align-items:center;gap:6px;background:var(--soft);border-radius:12px;padding:6px 8px}
 .mine .av{width:34px;height:34px;flex:none}.mine .av svg{width:30px;height:30px}.mine .mn{flex:1;min-width:0;font-size:13.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .mine select{min-height:30px;border-radius:8px;border:1px solid var(--line);background:var(--paper);color:var(--ink);font:inherit;font-size:12.5px}
+.mine .slotpick{display:flex;flex-wrap:wrap;gap:4px;width:100%;padding-top:2px}.mine .slotpick button{min-width:42px;min-height:30px;border-radius:8px;border:1px solid var(--line);background:var(--paper);color:var(--ink);font:inherit;font-size:12px;padding:2px 6px;cursor:pointer}.mine .slotpick button.on{background:var(--c);border-color:var(--c);color:#fff}
 .mine button{min-height:30px;min-width:30px;padding:0 8px;border-radius:999px;border:1px solid var(--line);background:transparent;color:var(--ink);font:inherit;font-size:12.5px;cursor:pointer}.mine button.on{background:var(--c);border-color:var(--c);color:#fff}
 .codebox{margin-top:10px;padding:10px;border-radius:12px;background:var(--soft);text-align:center;font-size:13px}.codebox b{display:block;font-size:18px;letter-spacing:1px;margin:4px 0;word-break:break-all;user-select:all}.dress-on #log,.dress-on #form,.dress-on #chips,.dress-on #tip{display:none!important}
 .pv{display:grid;place-items:center;height:150px;background:var(--soft);border-radius:14px;margin-bottom:10px}
@@ -1488,8 +1489,8 @@ function buildMine(d){const mine=ITEMS.filter(x=>x.mine);d.appendChild(el('h4',n
   d.appendChild(el('div','note',T('点「🍾 扔漂流瓶」，别的小螃蟹赶海时可能捡到你画的')));
   const box=el('div','mine');mine.forEach(it=>{const row=el('div','mi');if(CXK.includes(it.k))row.appendChild(avatar({c:LOOK.c,h:'none',x:'none',s:'none',g:'none',f:'none',cx:{[it.k]:it.u},cxZ:{[it.k]:it.z},cxSleep:it.sleep?{b:it.sleep}:undefined}));else{const av=el('div','av');av.innerHTML=artSvg(it.u);row.appendChild(av)}
     row.appendChild(el('span','mn',it.n));
-    const sel=el('select');sel.setAttribute('aria-label',T('「')+it.n+T('」作品类型'));Object.entries(CXN).forEach(([k,n])=>{const o=el('option',null,n);o.value=k;if(k===it.k)o.selected=true;sel.appendChild(o)});
-    sel.onchange=()=>{const old=it.k,worn=CXK.includes(old)&&LOOK.cx?.[old]===it.u;if(worn)unwear(old);if(old==='d'||old==='q')dropCustomInventory(it,old);it.k=sel.value;if(it.k!=='b')it.sleep='';it.z=validSize(it.z);it.code=longCode(it.n,it.u,it.k,it.z,it.sleep);store.set('clawd-items',ITEMS);cloudSave();if(it.k==='d'||it.k==='q')addCustomInventory(it);buildDress();toast(T('「')+it.n+T('」已归到「')+CXN[it.k]+T('」'))};
+    const slotpick=el('div','slotpick');slotpick.setAttribute('role','group');slotpick.setAttribute('aria-label',T('「')+it.n+T('」作品部位'));
+    ARTK.forEach(k=>{const b=el('button',k===it.k?'on':'',CXN[k]);b.type='button';b.setAttribute('aria-pressed',String(k===it.k));b.onclick=()=>{if(k===it.k)return;const old=it.k,worn=CXK.includes(old)&&LOOK.cx?.[old]===it.u;if(worn)unwear(old);if(old==='d'||old==='q')dropCustomInventory(it,old);it.k=k;if(it.k!=='b')it.sleep='';it.z=validSize(it.z);it.code=longCode(it.n,it.u,it.k,it.z,it.sleep);store.set('clawd-items',ITEMS);cloudSave();if(it.k==='d'||it.k==='q')addCustomInventory(it);else wear(it);buildDress();toast(T('「')+it.n+T('」已归到「')+CXN[it.k]+T('」'))};slotpick.appendChild(b)});
     const size=templateSizeButtons(it.z,next=>adaptItemSize(it,next));size.setAttribute('aria-label',T('「')+it.n+T('」模板大小'));
     const on=CXK.includes(it.k)&&LOOK.cx?.[it.k]===it.u;const w=el('button',on?'on':'',on?T('穿着'):it.k==='d'?T('放入沙堡'):it.k==='q'?T('存入食物'):T('穿上'));w.type='button';w.onclick=()=>{if(CXK.includes(it.k)){on?unwear(it.k):wear(it)}else{addCustomInventory(it);homeRefresh()}};
     const cp=el('button',null,'📋');cp.type='button';cp.title=T('复制通用码（网页版、安装包版都能兑换）');cp.setAttribute('aria-label',T('复制「')+it.n+T('」的通用兑换码'));cp.onclick=()=>copyText(longCode(it.n,it.u,it.k,it.z,it.sleep),T('「')+it.n+T('」的通用码已复制，两个版本都能用'),cp);
@@ -1500,7 +1501,7 @@ function buildMine(d){const mine=ITEMS.filter(x=>x.mine);d.appendChild(el('h4',n
     const onShop=SHOP.find(x=>x.u===it.u&&x.k===it.k);const up=el('button','sea'+(onShop||it.sub?' on':''),onShop?T('🏪 已上架')+' · 🐚'+onShop.p:it.sub?T('📮 审核中'):T('📮 投稿'));up.type='button';up.title=onShop?T('点一下改价'):T('投稿给管理员，自己定价，审核通过后上架商店，卖出的贝壳归你');up.onclick=()=>onShop?shopReprice(onShop):shopSubmit(it);
     const off=onShop||it.sub?shopOffButton(it,onShop):null;
     const gi=el('button',null,'🎁');gi.type='button';gi.title=T('送一份给朋友（你自己的还在）');gi.setAttribute('aria-label',T('把「')+it.n+T('」送给朋友'));gi.onclick=async()=>{if(!btlOK()){say(T('要连着联机服务器才能送礼物'),2400);return}const fr=await friendPick(T('把「')+it.n+T('」送给谁？'));if(fr)giftSend(fr,{o:{k:it.k,u:it.u,n:it.n,z:it.z,sleep:it.sleep},n:it.n})};
-    row.append(sel);if(CXK.includes(it.k)||it.k==='b')row.append(size);row.append(w,cp,ed,gi,del,sb,up);if(off)row.appendChild(off);box.appendChild(row)});d.appendChild(box)}
+    row.append(slotpick);if(CXK.includes(it.k)||it.k==='b')row.append(size);row.append(w,cp,ed,gi,del,sb,up);if(off)row.appendChild(off);box.appendChild(row)});d.appendChild(box)}
 function buildSpecial(d,part){
   if(part==='mine'){buildMine(d);const wsb=el('div','wsb');const open=el('button',null,T('🎨 像素工作台：自己画作品'));open.type='button';open.onclick=()=>{wsEditItem=null;wsPix=null;wsName='';wsSlot='h';wsType='outfit';wsSize='m';wsSleepPix=new Map();wsSleepMode=false;openWS()};wsb.appendChild(open);d.appendChild(wsb);
     d.appendChild(el('div','note',T('自己做的装扮会出现在对应部位那一行，带 ✨，旁边 📋 可以复制兑换码')));buildPacks(d);return}
@@ -1608,7 +1609,14 @@ function openWS(){const d=$('dress'),PK=!!wsPack,fw=PK?24:48,fh=PK?20:40;d.inner
     if(!PK&&wsRefOn&&['body','outfit','effects'].includes(wsType)){const ref=TPL_LOOK();drawReference(ref)}
     if(wsSleepMode)drawMap(wsFr[0],.2);
     if(wsMF()&&wsFi>0)drawMap(wsFr[wsFi-1],.28);drawMap(wsPix,1);
-    if(scale>=4){ctx.beginPath();ctx.strokeStyle='#00000015';ctx.lineWidth=1;for(let x=left;x<=right;x++){const px=Math.round(r.width/2+(x-viewX)*scale)+.5;ctx.moveTo(px,0);ctx.lineTo(px,r.height)}for(let y=topY;y<=bottom;y++){const py=Math.round(r.height/2+(y-viewY)*scale)+.5;ctx.moveTo(0,py);ctx.lineTo(r.width,py)}ctx.stroke()}};
+    if(scale>=4){
+      ctx.beginPath();ctx.strokeStyle='#00000022';ctx.lineWidth=1;
+      const step=wsCrop.s||1;
+      const gx0=wsCrop.x,gx1=wsCrop.x+fw*step,gy0=wsCrop.y,gy1=wsCrop.y+fh*step;
+      for(let x=gx0;x<=gx1;x+=step){const px=Math.round(r.width/2+(x-viewX)*scale)+.5;ctx.moveTo(px,Math.max(0,r.height/2+(gy0-viewY)*scale));ctx.lineTo(px,Math.min(r.height,r.height/2+(gy1-viewY)*scale))}
+      for(let y=gy0;y<=gy1;y+=step){const py=Math.round(r.height/2+(y-viewY)*scale)+.5;ctx.moveTo(Math.max(0,r.width/2+(gx0-viewX)*scale),py);ctx.lineTo(Math.min(r.width,r.width/2+(gx1-viewX)*scale),py)}
+      ctx.stroke()
+    }};
   const fitScale=()=>{const r=viewport.getBoundingClientRect();return Math.max(.15,Math.min(r.width/fw,r.height/fh)*.82)};
   const updateCropFrame=()=>{const r=viewport.getBoundingClientRect();cropFrame.style.left=((r.width-fw*baseScale)/2+wsCropPos.x)+'px';cropFrame.style.top=((r.height-fh*baseScale)/2+wsCropPos.y)+'px';cropFrame.style.width=(fw*baseScale)+'px';cropFrame.style.height=(fh*baseScale)+'px';cropFrame.hidden=!wsCropVisible};
   const render=()=>{updateCropFrame();if(!raf)raf=requestAnimationFrame(drawCanvas)};
@@ -1693,6 +1701,15 @@ async function saveWS(btn){wsPal.forEach(wsRec);const u=wsU(),sleep=wsSlot==='b'
   const n=cleanName(wsName)||T('我的')+CXN[wsSlot],k=wsSlot,z=wsSize;
   let it;
   if(wsEditItem&&ITEMS.includes(wsEditItem)){it=wsEditItem;const oldK=it.k,oldU=it.u;it.n=n;it.u=u;it.k=k;it.z=z;it.sleep=sleep;it.mine=true;delete it.got;it.code=longCode(n,u,k,z,sleep);store.set('clawd-items',ITEMS);
+    if(oldK!==k){
+      if(CXK.includes(oldK)&&LOOK.cx?.[oldK]===oldU){
+        const cx={...(LOOK.cx||{})},cxZ={...(LOOK.cxZ||{})},cxSleep={...(LOOK.cxSleep||{})};
+        delete cx[oldK];delete cxZ[oldK];if(oldK==='b')delete cxSleep.b;
+        LOOK={...LOOK,cx,cxZ,cxSleep};LOOK=cleanLook(LOOK);store.set('clawd-look',LOOK);
+      }
+      if(oldK==='d'||oldK==='q')dropCustomInventory(it,oldK);
+      if(k==='d'||k==='q')addCustomInventory(it,true);
+    }
     const listed=SHOP.find(x=>x.u===oldU&&x.k===oldK);
     if(listed&&btlOK())room._request({t:'shopEdit',id2:listed.id,oldK,oldU,n,k,u,z,sleep},8000).then(r=>{if(r?.ok){listed.n=n;listed.k=k;listed.u=u;listed.z=z;listed.sleep=sleep||'';store.set('clawd-shop',SHOP);shopSync();say(T('作品已更新，已经买过的人不需要重新购买'),3000)}else say(T('作品已保存，但商店同步失败，等会儿再试'),3000)}).catch(()=>say(T('作品已保存，但商店同步失败，等会儿再试'),3000));
   }else{it=addItem(n,u,k,'',z,sleep);it.mine=true;delete it.got;it.code=longCode(n,u,k,z,sleep);store.set('clawd-items',ITEMS)}
@@ -2923,6 +2940,12 @@ async function startRoom(){
       if(onlAlert&&!p.isMe&&p.by&&!p.presence?.mob&&isFriend(p)&&Date.now()-(onlSeen[p.by]||0)>3600000){onlSeen[p.by]=Date.now();setTimeout(()=>{const q=allFriends.find(x=>x.peer===p.peer)||p;phone('onl',nameOf(q)+' '+T('上线啦 👋'));wake();hop();say(nameOf(q)+' '+T('上线啦 👋'),2600)},1500)}});
     $('tGroup').disabled=false;grpLabel();if(mode==='chat'&&(tab==='solo'||tab==='group'||tab==='dm'))setTab(tab);
   },()=>{room=null;friends=[];renderFriends()});
+  room.on('shopEdit',m=>{const x=m.data;if(!x||typeof x.id!=='string')return;
+    const old=SHOP.find(v=>v.id===x.id)||SHOP.find(v=>v.k===x.oldK&&v.u===x.oldU);
+    if(old){old.n=x.n||old.n;old.k=x.k||old.k;old.u=x.u||old.u;old.oldU=x.oldU||old.oldU;old.z=validSize(x.z);old.sleep=typeof x.sleep==='string'&&UOK.test(x.sleep)?x.sleep:'';store.set('clawd-shop',SHOP)}
+    ensureShopOwned({id:x.id,n:x.n||T('作品'),k:x.k,u:x.u,oldU:x.oldU,z:validSize(x.z),sleep:x.sleep||''});
+    if(tab==='dress'&&mode==='chat')buildDress();
+  });
   room.on('poke',m=>{if(m.sameTab||BLOCK[m.by])return;const p=peerBy(m);
     if(m.data?.to==='*'){if(m.data?.tw){towerFrom(p,m.data.tw);return}if(EMOS[m.data?.emo])emoteEl(frEl(p),m.data.emo);return}
     if(m.data?.to!==myPeer)return;if(m.data?.gf){if(m.data.gf===2){wake();hop();sfx('msg');say('🍾 '+petName(p)+T('（')+nameOf(p)+T('）往海里扔了一个只给你的瓶子，去沙堡里捞捞看'),5000)}else giftGet();return}if(m.data?.fr){onFriendMsg(m,p);return}const act=ACTS[m.data?.act]?m.data.act:'poke';wake();

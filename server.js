@@ -571,6 +571,7 @@ wss.on('connection', (ws, req) => {
       if(!v||v.by!==by)return no('bad');
       const nv={...v,n,k,u,z:m.z||'m',sleep:m.sleep,oldU:oldU,t:Date.now()};
       if(listed)SHOP.set(oldKey,nv);else SUBQ.set(oldKey,nv);
+      toRoom(room,{t:'msg',topic:'shopEdit',data:{id:oldKey,n,k,u,oldK,oldU,z:m.z||'m',sleep:m.sleep||''}},c);
       send(ws,{t:'res',id:m.id,ok:true,id2:oldKey});
     } else if (m.t === 'shopWithdraw') {
       const no = err => send(ws, { t: 'res', id: m.id, ok: false, err });
