@@ -505,7 +505,11 @@ const PZS=[[T('小一点'),.9],[T('正常'),1],[T('大一点'),1.15],[T('特别�
 var panL=0;let PSZ=store.get('clawd-psz',null);if(!(PSZ&&PSZ.w>0&&PSZ.h>0))PSZ=null;else PSZ.l=Math.max(0,+PSZ.l||0);let gripping=false;
 function setPZ(v){PZM=v;PSZ=null;store.set('clawd-psz',null);store.set('clawd-pz',v);document.documentElement.style.setProperty('--pz',v);lastSize='';fit()}
 async function toggleFullscreen(){if(!window.lite?.invoke&&!window.electronAPI?.setFullscreen)return;isFullScreen=!isFullScreen;store.set('clawd-fullscreen',isFullScreen);
-  try{if(window.lite?.invoke)await window.lite.invoke('setFullscreen',isFullScreen);else await window.electronAPI.setFullscreen(isFullScreen)}catch(e){isFullScreen=!isFullScreen;store.set('clawd-fullscreen',isFullScreen)}
+  try{
+    if(desktop?.window?.setFullscreen)await desktop.window.setFullscreen(isFullScreen);
+    else if(window.lite?.invoke)await window.lite.invoke('setFullscreen',isFullScreen);
+    else if(window.electronAPI?.setFullscreen)await window.electronAPI.setFullscreen(isFullScreen);
+  }catch(e){isFullScreen=!isFullScreen;store.set('clawd-fullscreen',isFullScreen)}
   const b=$('fsbtn');if(b){b.textContent=isFullScreen?'↙':'⛶';b.title=isFullScreen?T('退出全屏'):T('全屏模式');b.setAttribute('aria-label',b.title)}
   document.body.classList.toggle('fullscreen',isFullScreen);lastSize='';fit()}
 function fit(){pwClamp();
@@ -3043,6 +3047,7 @@ draw();showAff();showName();render();applyPW();startRoom();
       if(!same&&n<2){try{sessionStorage.setItem('clawd-re',n+1)}catch(e){}const r=await desktop.window.setOptions(w);if(r?.applied==='next_open')needRestart=true}else{try{sessionStorage.setItem('clawd-re',0)}catch(e){}if(!same)needRestart=true}
     }catch(e){}
     if(!P||typeof P.x!=='number'){try{const b=await desktop.window.getBounds();const ph=Math.round(PW*.6875);P={x:b.x+10,y:b.y+b.height-8-ph}}catch(e){const a=WA();P={x:a.x+a.w-PW-40,y:a.y+a.h-120}}}
+    if(isFullScreen&&desktop?.window?.setFullscreen)desktop.window.setFullscreen(true).then(()=>{lastSize='';fit()}).catch(()=>{});
     lastSize='';fit();setInterval(watchdog,1500);setInterval(poll,250);autoState().then(()=>setTimeout(autoDefault,8000));setTimeout(abkRun,30000);setInterval(abkRun,3*3600e3);
     if(LITE&&window.claudeLite&&!window.claudeLite.getNick())setTimeout(()=>askNick(true),2500);
     /* 「总在最上层」时不时会被 Windows 弄丢（显示桌面、别的置顶软件…），点一下才回来：

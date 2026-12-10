@@ -136,6 +136,11 @@
       setOptions: async o => { if ('alwaysOnTop' in o) await inv('setTop', o.alwaysOnTop); return { applied: 'now' }; },
       getBounds: async () => ({ ...vb }),
       setBounds: async b => { vb = { ...vb, ...b }; applyVB(); },
+      setFullscreen: async v => {
+        const r = await inv('setFullscreen', !!v).catch(() => null);
+        if (r?.bounds) { vb = { ...r.bounds }; applyVB(); }
+        return r;
+      },
       setIgnoreMouseEvents: (v, o) => inv('ignore', v, o)
     },
     screen: { getCursorScreenPoint: () => inv('cursor') },
