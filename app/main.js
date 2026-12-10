@@ -206,8 +206,14 @@ let fullscreenRestore = null;
 function reTop() { if (!win || win.isDestroyed() || !wantTop) return; try { win.setAlwaysOnTop(true, 'screen-saver'); win.moveTop(); } catch {} }
 function create() {
   const wa = screen.getPrimaryDisplay().workArea;
+  const compact = {
+    x: wa.x + 10,
+    y: wa.y + Math.max(40, wa.height - Math.min(600, wa.height)),
+    width: Math.min(380, wa.width),
+    height: Math.min(600, wa.height)
+  };
   win = new BrowserWindow({
-    x: wa.x, y: wa.y, width: wa.width, height: wa.height, frame: false, transparent: true, alwaysOnTop: true,
+    x: compact.x, y: compact.y, width: compact.width, height: compact.height, frame: false, transparent: true, alwaysOnTop: true,
     hasShadow: false, resizable: false, thickFrame: false, minWidth: 40, minHeight: 40, maximizable: false, fullscreenable: false,
     skipTaskbar: false, backgroundColor: '#00000000', title: '小钳',
     icon: path.join(__dirname, process.platform === 'win32' ? 'icon.ico' : 'icon.png'),
@@ -230,7 +236,13 @@ function create() {
   win.setIgnoreMouseEvents(true, { forward: true });
   // Mac：每个桌面（空间）都显示，别的程序全屏时也浮在上面
   if (MAC) { try { win.setVisibleOnAllWorkspaces(true, { visibleOnFullScreen: true }); } catch {} }
-  screen.on('display-metrics-changed', () => { const d = screen.getPrimaryDisplay(); const a = fullscreenMode ? d.bounds : d.workArea; win.setResizable(true); win.setBounds(a); win.setResizable(false); });
+  screen.on('display-metrics-changed', () => {
+    const d = screen.getPrimaryDisplay();
+    const a = fullscreenMode ? d.bounds : d.workArea;
+    win.setResizable(true);
+    win.setBounds(a);
+    win.setResizable(false);
+  });
   loadPage();
   setTimeout(checkUpdate, 15000); setInterval(checkUpdate, 6 * 3600e3);
   win.webContents.setWindowOpenHandler(({ url }) => { if (/^https:\/\//.test(url)) shell.openExternal(url); return { action: 'deny' }; });
@@ -311,9 +323,12 @@ h('setFullscreen', v => {
   if (fullscreenMode) {
     fullscreenRestore = win.getBounds();
     const d = screen.getPrimaryDisplay();
+    const b = d.bounds;
     win.setResizable(true);
     win.setMinimumSize(40, 40);
-    win.setBounds(d.bounds);
+    win.setPosition(b.x, b.y, false);
+    win.setSize(b.width, b.height, false);
+    win.setBounds({ x: b.x, y: b.y, width: b.width, height: b.height });
   } else {
     const wa = screen.getPrimaryDisplay().workArea;
     const b = fullscreenRestore && fullscreenRestore.width < wa.width && fullscreenRestore.height < wa.height

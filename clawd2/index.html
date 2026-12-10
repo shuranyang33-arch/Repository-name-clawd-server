@@ -38,7 +38,7 @@ body.fullscreen #panel,body.fullscreen #ask{z-index:1000}
 body.fullscreen #friends{position:fixed!important;left:var(--fsfriendleft,calc(var(--fsx) + var(--pw)))!important;right:auto!important;bottom:var(--fsy,8px)!important;z-index:1002;pointer-events:auto;width:auto}
 body.fullscreen .fr{z-index:1002}
 body.fullscreen #pet,body.fullscreen .fr{pointer-events:auto;touch-action:none}
-body.fullscreen.chat #panel{position:fixed!important;left:var(--fspl,calc(100vw - 720px));right:auto!important;top:var(--fspt,80px)!important;bottom:auto!important;width:min(720px,calc(100vw - 16px));height:min(470px,calc(100vh - 16px));border-radius:14px}
+body.fullscreen.chat #panel{position:fixed!important;left:var(--fspl,calc(100vw - 720px));right:auto!important;top:var(--fspt,80px)!important;bottom:auto!important;width:min(720px,100vw);height:min(470px,100vh);max-width:calc(100vw - 16px);max-height:calc(100vh - 16px);border-radius:14px}
 body.fullscreen #ground,body.fullscreen #bub{display:none!important}
 body.fullscreen #pet,body.fullscreen #friends,body.fullscreen #friends .fr{background:transparent!important;border:0!important;box-shadow:none!important}
 #pet{position:absolute;left:calc(10px + var(--pex,0px) + var(--pl,0px));bottom:8px;width:var(--pw);height:var(--ph);cursor:grab;touch-action:none;outline:none;z-index:1002}
