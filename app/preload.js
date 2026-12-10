@@ -6,8 +6,8 @@ contextBridge.exposeInMainWorld('lite', {
   onUpdate: cb => { ipcRenderer.removeAllListeners('lite-update'); ipcRenderer.on('lite-update', (_e, d) => cb(d)); },
   version: '1.3.3'
 });
-contextBridge.exposeInMainWorld('electronAPI', {
-  setFullscreen: v => ipcRenderer.invoke('setFullscreen', !!v),
-  setBounds: b => ipcRenderer.invoke('setBounds', b),
-  getBounds: () => ipcRenderer.invoke('getBounds')
+contextBridge.exposeInMainWorld('electronAPI',{
+  setFullscreen:v=>ipcRenderer.invoke('setFullscreen',!!v),
+  setBounds:b=>ipcRenderer.invoke('setBounds',b),
+  getBounds:()=>ipcRenderer.invoke('getBounds')
 });

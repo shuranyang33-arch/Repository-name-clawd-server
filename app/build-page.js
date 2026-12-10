@@ -5,7 +5,7 @@ const server = process.argv[2] || process.env.CLAWD_SERVER || '';
 let html = fs.readFileSync(src, 'utf8');
 html = html.replace(/<script type="application\/json" id="claude-artifacts-manifest">[\s\S]*?<\/script>\s*/, '');
 html = html.replace(/<link[^>]+fonts\.googleapis[^>]*>\s*/g, '');
-html = html.replace('<script>\n{', '<script src="shim.js"></script>\n<script>\n{');
+html = html.replace(/<script>\r?\n\{/,'<script src="shim.js"></script>\n<script>\n{');
 if (!html.includes('src="shim.js"')) throw new Error('没找到主脚本，插不进 shim');
 fs.mkdirSync(path.join(__dirname, 'page'), { recursive: true });
 fs.writeFileSync(path.join(__dirname, 'page', 'index.html'), html);
