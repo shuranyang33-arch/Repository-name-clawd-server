@@ -16,8 +16,8 @@ button:not(:disabled):active{transform:scale(.96);filter:brightness(.9)}
 button:disabled{opacity:.48;filter:grayscale(.45);cursor:not-allowed}
 button:focus-visible{outline:2px solid #d97757;outline-offset:2px}
 @media(prefers-reduced-motion:reduce){button:not(:disabled){transition:none}}
-html,body{height:100%;margin:0}
-body{background:transparent;color:var(--ink);font:15px/1.55 system-ui,"Segoe UI","Microsoft YaHei UI","PingFang SC",sans-serif;overflow:hidden;user-select:none}
+html,body{width:100vw;height:100vh;margin:0;background:transparent!important;overflow:hidden!important}
+body{color:var(--ink);font:15px/1.55 system-ui,"Segoe UI","Microsoft YaHei UI","PingFang SC",sans-serif;user-select:none}
 body.web{background:light-dark(#f3ead9,#1d1a24);display:flex;justify-content:center;align-items:flex-start;overflow:auto}
 .wrap{position:relative;width:100%;height:100%}
 body.web .wrap{width:min(380px,94vw);height:min(600px,calc(100vh - 24px));height:min(600px,calc(100dvh - 24px));min-height:360px;margin:max(12px,calc((100vh - 600px)/2)) auto}
@@ -32,9 +32,9 @@ body.web .wrap{width:min(380px,94vw);height:min(600px,calc(100vh - 24px));height
 body.fullscreen .wrap{pointer-events:none}
 body.fullscreen,body.fullscreen .wrap{width:100vw;height:100vh;min-height:100vh;overflow:hidden;background:transparent!important;border:0!important;box-shadow:none!important}
 body.fullscreen #panel,body.fullscreen #ask,body.fullscreen .fr,body.fullscreen .cpop,body.fullscreen #menub,body.fullscreen #fsbtn{pointer-events:auto}
-body.fullscreen #pet{left:var(--fsx,10px)!important;right:auto!important;bottom:var(--fsy,8px);z-index:1002}
+body.fullscreen #pet{position:fixed!important;left:var(--fsx,10px)!important;top:var(--fstop,10px)!important;right:auto!important;bottom:auto!important;z-index:1005;background:transparent!important;border:0!important;box-shadow:none!important;overflow:visible!important}
 body.fullscreen #panel,body.fullscreen #ask{z-index:1000}
-body.fullscreen #friends{position:fixed!important;left:var(--fsfriendleft,calc(var(--fsx) + var(--pw)))!important;right:auto!important;bottom:var(--fsy,8px)!important;z-index:1002;pointer-events:auto;width:auto}
+body.fullscreen #friends{position:fixed!important;left:var(--fsfriendleft,calc(var(--fsx) + var(--pw)))!important;top:var(--fsfriendtop,calc(var(--fstop,10px) + var(--ph) - var(--pw)*.55))!important;right:auto!important;bottom:auto!important;z-index:1005;pointer-events:auto;width:auto;overflow:visible!important;background:transparent!important;border:0!important;box-shadow:none!important}
 body.fullscreen .fr{z-index:1002}
 body.fullscreen #pet,body.fullscreen .fr{pointer-events:auto;touch-action:none}
 body.fullscreen.chat #panel{position:fixed!important;left:var(--fspl,calc(100vw - 720px));right:auto!important;top:var(--fspt,80px)!important;bottom:auto!important;width:min(720px,100vw);height:min(470px,100vh);max-width:calc(100vw - 16px);max-height:calc(100vh - 16px);border-radius:14px}
@@ -541,16 +541,18 @@ function fit(){pwClamp();
   clampP();
   if(fullscreenMode){
     const a0=WA();
-    document.documentElement.style.setProperty('--fsx',Math.max(a0.x,Math.min(a0.x+a0.w-PW,P.x))+'px');
-    document.documentElement.style.setProperty('--fsy',Math.max(8,Math.min(a0.h-ph-8,a0.h-(P.y-a0.y)-ph))+'px');
     const localPetX=P.x-a0.x;
+    document.documentElement.style.setProperty('--fsx',Math.max(0,Math.min(a0.w-PW,localPetX))+'px');
+    document.documentElement.style.setProperty('--fsy',Math.max(8,Math.min(a0.h-ph-8,a0.h-(P.y-a0.y)-ph))+'px');
+    document.documentElement.style.setProperty('--fstop',Math.max(0,Math.min(a0.h-ph,P.y-a0.y))+'px');
     const friendW=typeof fw==='number'?fw:friends.length?friends.length*PW*.8:PW*.8;
     const friendLeft=P.x>a0.x+a0.w/2?localPetX-friendW-10:localPetX+PW+10;
     document.documentElement.style.setProperty('--fsfriendleft',Math.max(0,Math.min(a0.w-friendW,friendLeft))+'px');
+    document.documentElement.style.setProperty('--fsfriendtop',Math.max(0,Math.min(a0.h-PW*.55,P.y-a0.y+ph-PW*.55))+'px');
     const panelW=Math.min(720,Math.max(680,a0.w-16));
-    const left=P.x<a0.x+a0.w/2?P.x+PW+12:P.x-panelW-12;
-    const panelLeft=Math.max(a0.x+8,Math.min(a0.x+a0.w-panelW-8,left));
-    const panelTop=Math.max(a0.y+8,Math.min(a0.y+a0.h-478,P.y-470));
+    const left=localPetX<a0.w/2?localPetX+PW+12:localPetX-panelW-12;
+    const panelLeft=Math.max(8,Math.min(a0.w-panelW-8,left));
+    const panelTop=Math.max(8,Math.min(a0.h-478,P.y-a0.y-470));
     document.documentElement.style.setProperty('--fspl',panelLeft+'px');
     document.documentElement.style.setProperty('--fspt',panelTop+'px');
     document.body.classList.add('fullscreen');
