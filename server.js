@@ -254,7 +254,7 @@ function onlineList() {
   }
   return [...m.values()].sort((a, b) => a.since - b.since);
 }
-const seaRow = (key, v) => ({ key, n: v.n, k: v.k, u: v.u, z: v.z || 'm', sleep: v.sleep || undefined, nick: v.nick || '', who: shortId(v.by), t: v.t, p: v.p, s: v.s || 0, rep: v.rep ? v.rep.size : 0, why: v.why, bt: v.bt });
+const seaRow = (key, v) => ({ key, n: v.n, k: v.k, u: v.u, oldU: v.oldU || undefined, z: v.z || 'm', sleep: v.sleep || undefined, nick: v.nick || '', who: shortId(v.by), t: v.t, p: v.p, s: v.s || 0, rep: v.rep ? v.rep.size : 0, why: v.why, bt: v.bt });
 function adminApi(req, res) {
   const json = (code, o) => { res.writeHead(code, { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store' }); res.end(JSON.stringify(o)); };
   if (!ADMIN_KEY) return json(503, { err: '服务器还没设置 ADMIN_KEY' });
@@ -483,7 +483,7 @@ wss.on('connection', (ws, req) => {
       const n = (by && SHOP_N.get(by)) || []; if (n.length) SHOP_N.delete(by);
       const e = (by && SHOP_E.get(by)) || null; if (e) SHOP_E.delete(by);
       const o = (by && SHOP_O.get(by)) || [];
-      send(ws, { t: 'res', id: m.id, ok: true, l: [...SHOP].map(([id, v]) => ({ id, n: v.n, k: v.k, u: v.u, z: v.z || 'm', sleep: v.sleep, a: v.nick || '', p: shopP(v), m: !!by && v.by === by })), n, o, e, king: shopKing() });
+      send(ws, { t: 'res', id: m.id, ok: true, l: [...SHOP].map(([id, v]) => ({ id, n: v.n, k: v.k, u: v.u, oldU: v.oldU || undefined, z: v.z || 'm', sleep: v.sleep, a: v.nick || '', p: shopP(v), m: !!by && v.by === by })), n, o, e, king: shopKing() });
     } else if (m.t === 'refMy') {
       if (!by || c.mob) return send(ws, { t: 'res', id: m.id, ok: false, err: 'bad' });
       let k = REFM.get(by);
@@ -561,6 +561,17 @@ wss.on('connection', (ws, req) => {
       const v = SHOP.get(String(m.id2 || ''));
       if (c.mob || !by || !v || v.by !== by) return send(ws, { t: 'res', id: m.id, ok: false, err: 'bad' });
       const p = shopP({ p: m.p }); SHOP.set(String(m.id2), { ...v, p }); send(ws, { t: 'res', id: m.id, ok: true, p });
+    } else if (m.t === 'shopEdit') {
+      const no = err => send(ws, { t: 'res', id: m.id, ok: false, err });
+      if (c.mob || !by) return no('bad');
+      const oldK=String(m.oldK||''),oldU=String(m.oldU||''),k=String(m.k||''),u=String(m.u||''),n=btlName(m.n);
+      if (!itemOK(oldK,oldU)||!itemOK(k,u)||!itemMetaOK(k,m)||!n||BAD.test(n.replace(/\s/g,''))) return no('bad');
+      const oldKey=seaKey(oldK,oldU);
+      const listed=SHOP.get(oldKey),pending=SUBQ.get(oldKey),v=listed||pending;
+      if(!v||v.by!==by)return no('bad');
+      const nv={...v,n,k,u,z:m.z||'m',sleep:m.sleep,oldU:oldU,t:Date.now()};
+      if(listed)SHOP.set(oldKey,nv);else SUBQ.set(oldKey,nv);
+      send(ws,{t:'res',id:m.id,ok:true,id2:oldKey});
     } else if (m.t === 'shopWithdraw') {
       const no = err => send(ws, { t: 'res', id: m.id, ok: false, err });
       if (c.mob || !by) return no('bad');
