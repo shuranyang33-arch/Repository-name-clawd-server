@@ -170,7 +170,7 @@ textarea:focus{outline:2px solid var(--c);outline-offset:0}
 .rd button,.wsb button{min-height:34px;padding:0 12px;border-radius:999px;border:0;background:var(--c);color:#fff;font:inherit;font-size:13.5px;cursor:pointer;white-space:nowrap}
 .wsb button.ghost{background:transparent;color:var(--ink);border:1px solid var(--line)}
 .itm{display:inline-flex;align-items:center;gap:2px}.itm .cp{min-width:30px;padding:0 6px!important;border:0!important;background:transparent!important;opacity:.7}
-.ws-viewport{width:100%;height:min(55vh,520px);min-height:280px;position:relative;margin:6px auto;overflow:hidden;border:1px solid var(--line);border-radius:8px;background-color:#fff;background-image:repeating-conic-gradient(#0000000a 0 25%,transparent 0 50%);background-size:16px 16px;touch-action:none}
+.ws-viewport{width:100%;height:min(55vh,520px);min-height:280px;position:relative;margin:6px auto;overflow:hidden;border:1px solid var(--line);border-radius:8px;background-color:#fff;background-image:linear-gradient(#00000014 1px,transparent 1px),linear-gradient(90deg,#00000014 1px,transparent 1px);background-size:16px 16px;touch-action:none}
 .ws{display:block;width:100%;height:100%;margin:0;touch-action:none;cursor:crosshair;image-rendering:pixelated}
 .ws-viewport.pan .ws{cursor:grab}.ws-viewport.drag .ws{cursor:grabbing}
 .ws-viewport.crop-mode .ws{cursor:move}
@@ -573,6 +573,7 @@ setInterval(()=>{frame++;blink=!sleeping&&Math.random()<.08;idle+=300;if(mode===
 /* ---------- 散步 ---------- */
 let walking=false,walkDir=1,walkEnd=0,walkOn=store.get('clawd-walk',true),walkT=null;
 function face(){$('g').setAttribute('transform',walkDir<0?'translate(14,0) scale(-1,1)':'')}
+function resetFacing(){walkDir=1;face()}
 /* 逐帧走：跟着屏幕刷新动，速度按时间算（还是以 60ms 一拍为单位）；腿每 4 拍换一次姿势，换的时候马上重画。
    看不见时浏览器会停掉逐帧，用 setInterval 兜底，走路照样能走完 */
 function walkLoop(step){const L={on:true,last:performance.now(),acc:0};
@@ -1069,6 +1070,7 @@ function emoteEl(el,emo,isPet){if(!el||!EMOS[emo])return;tall(2200);
   if(emo==='dance')fxAt(el,'emo','🎵')}
 function emote(emo){wake();stopWalk();emoteEl(pet,emo,true);if(Math.random()<.5)say(persLine?.()||T('嘿嘿'),1500);
   if(room)room.emit('poke',{to:'*',emo}).catch(()=>{});
+  setTimeout(()=>resetFacing(),1400);
   setTimeout(()=>{const els=frEls();if(els.length&&Math.random()<.6){const el=els[Math.random()*els.length|0];emoteEl(el,emo)}},900)}
 /* 和朋友互动：两只螃蟹走到一起做动作 */
 const ACTS={poke:{n:T('戳一下 👉'),me:T('戳了'),them:T('戳了你一下！')},bump:{n:T('碰一碰 💥'),me:T('碰了碰'),them:T('撞了你一下 💥')},hi5:{n:T('击个掌 ✋'),me:T('和 {} 击了个掌'),them:T('和你击了个掌 ✋')},hug:{n:T('抱一抱 🤗'),me:T('抱了抱'),them:T('抱了你一下 🤗')}};
@@ -1099,7 +1101,7 @@ function meet(p,act,mine,after){if(sleeping){wake();draw()}let el=frEl(p);if(!el
     else if(act==='hi5'){hop();hopEl(el);setTimeout(()=>fxBetween(pet,el,'✋'),150)}
     else if(act==='hug'){heart(2);fxAt(el,'heart','♥');setTimeout(()=>fxAt(el,'heart','♥'),200);fxBetween(pet,el,'🤗')}
     after&&after();
-    setTimeout(()=>{const s2=(frEl(p)||el)._st;if(!mine&&s2){s2.sp=2.2;s2.tx=0}el.style.zIndex='';meeting=false;if(canWalk)pet.classList.add('bob')},1200)}}
+    setTimeout(()=>{const s2=(frEl(p)||el)._st;if(!mine&&s2){s2.sp=2.2;s2.tx=0}el.style.zIndex='';meeting=false;resetFacing();if(canWalk)pet.classList.add('bob')},1200)}}
 /* 点地面：我的螃蟹走过去（点到朋友那边就走到队伍最前面） */
 function groundClick(e){if(OUT||meeting||mode!=='pet'||d||asking||!P)return;wake();const r=pet.getBoundingClientRect(),x=e.clientX;
   // 点在朋友们站的那一片：走到离点的位置最近的那位旁边（TA 排到最前面）
@@ -1476,9 +1478,9 @@ function itemBtns(row,k){ITEMS.filter(it=>it.k===k).forEach(it=>{const w=el('spa
     if(it.code){const c=el('button','cp','📋');c.type='button';c.title=T('复制兑换码');c.setAttribute('aria-label',T('复制「')+it.n+T('」的兑换码'));c.onclick=()=>copyText(it.code,T('「')+it.n+T('」的兑换码已复制，发给朋友吧'),c);w.appendChild(c)}
     if(it.sk){const r=el('button','cp','🚩');r.type='button';r.title=T('这个不太好：举报并删掉');r.onclick=()=>reportSea(it);w.appendChild(r)}
     row.appendChild(w)})}
-function artSvg(u){const D=cxDim(u),C=cxCol(u),p=cxPx(u);let o='',x0=99,y0=99,x1=-99,y1=-99;[...p].forEach((ch,i)=>{const c=C(ch);if(!c)return;const x=(i%D.w)*D.s+D.x0,y=(i/D.w|0)*D.s+D.y0;o+=rect([x,y,c,D.s,D.s]);x0=Math.min(x0,x);y0=Math.min(y0,y);x1=Math.max(x1,x+D.s);y1=Math.max(y1,y+D.s)});if(x1<x0)return'<svg viewBox="-5 -10 24 20"></svg>';return'<svg viewBox="'+x0+' '+y0+' '+(x1-x0)+' '+(y1-y0)+'" aria-hidden="true">'+o+'</svg>'}
+function artSvg(u){const D=cxDim(u),C=cxCol(u),p=cxPx(u);let o='',x0=99,y0=99,x1=-99,y1=-99;[...p].forEach((ch,i)=>{const c=C(ch);if(!c)return;const x=(i%D.w)*D.s+D.x0,y=(i/D.w|0)*D.s+D.y0;o+=rect([x,y,c,D.s,D.s]);x0=Math.min(x0,x);y0=Math.min(y0,y);x1=Math.max(x1,x+D.s);y1=Math.max(y1,y+D.s)});if(x1<x0)return'<svg viewBox="-5 -10 24 20" preserveAspectRatio="xMidYMid meet" style="image-rendering:pixelated"></svg>';return'<svg viewBox="'+x0+' '+y0+' '+(x1-x0)+' '+(y1-y0)+'" preserveAspectRatio="xMidYMid meet" style="image-rendering:pixelated" aria-hidden="true">'+o+'</svg>'}
 function artEl(u,cls='he'){const d=el('span',cls);d.innerHTML=artSvg(u);return d}
-function adaptItemSize(it,next){next=validSize(next);const old=validSize(it.z);if(next===old)return;const worn=CXK.includes(it.k)&&LOOK.cx?.[it.k]===it.u,ratio=SIZE_FACTOR[next]/SIZE_FACTOR[old];it.u=scalePixelArt(it.u,ratio);if(it.sleep)it.sleep=scalePixelArt(it.sleep,ratio);it.z=next;it.code=longCode(it.n,it.u,it.k,it.z,it.sleep);store.set('clawd-items',ITEMS);cloudSave();if(worn)wear(it);else buildDress()}
+function adaptItemSize(it,next){next=validSize(next);const old=validSize(it.z);if(next===old)return;const worn=CXK.includes(it.k)&&LOOK.cx?.[it.k]===it.u;it.z=next;it.code=longCode(it.n,it.u,it.k,it.z,it.sleep);store.set('clawd-items',ITEMS);cloudSave();if(worn)wear(it);else buildDress()}
 function buildMine(d){const mine=ITEMS.filter(x=>x.mine);d.appendChild(el('h4',null,T('我做的 🎨')));
   const crown=el('button',CROWN_HIDDEN?'':'on',CROWN_HIDDEN?T('👑 最佳作者皇冠：隐藏'):T('👑 最佳作者皇冠：显示'));crown.type='button';crown.setAttribute('aria-pressed',String(!CROWN_HIDDEN));crown.title=T('只影响你自己的小钳，设置会记住');crown.onclick=()=>{CROWN_HIDDEN=!CROWN_HIDDEN;store.set('clawd-crown-hidden',CROWN_HIDDEN);crown.classList.toggle('on',!CROWN_HIDDEN);crown.textContent=CROWN_HIDDEN?T('👑 最佳作者皇冠：隐藏'):T('👑 最佳作者皇冠：显示');crown.setAttribute('aria-pressed',String(!CROWN_HIDDEN));crownMe();renderFriends()};const cw=el('div','wsb');cw.appendChild(crown);d.appendChild(cw);
   if(!mine.length){d.appendChild(el('div','note',T('还没有，在下面画一个吧 👇 画好以后可以装进漂流瓶 🍾 扔进大海')));return}
@@ -1580,7 +1582,12 @@ function openWS(){const d=$('dress'),PK=!!wsPack,fw=PK?24:48,fh=PK?20:40;d.inner
   else{d.appendChild(el('h4',null,T('选择作品类型')));const typeRow=el('div','opts'),types=[['body','b',T('🧑‍🎨 整个小人')],['outfit','h',T('👒 装扮')],['effects','v',T('✨ 特效')],['furniture','d',T('🪑 沙堡家具')],['food','q',T('🍤 食物')]];
     types.forEach(([type,k,label])=>{const b=el('button',wsType===type?'on':'',label);b.type='button';b.onclick=()=>{wsType=type;if(type==='outfit'&&!['h','x','s','g','f','u'].includes(wsSlot))wsSlot='h';else if(type!=='outfit')wsSlot=k;openWS()};typeRow.appendChild(b)});d.appendChild(typeRow);
     if(wsType==='outfit'){const sr=el('div','opts');['h','x','s','g','f','u'].forEach(k=>{const b=el('button',k===wsSlot?'on':'',CXN[k]);b.type='button';b.onclick=()=>{wsSlot=k;openWS()};sr.appendChild(b)});d.appendChild(sr)}
-    if(wsType==='body'||wsType==='outfit')d.appendChild(templateSizeButtons(wsSize,next=>{const ratio=SIZE_FACTOR[next]/SIZE_FACTOR[wsSize],main=wsU(),sleep=wsSleepPix.size?wsSleepU():'';wsLoad(scalePixelArt(main,ratio),sleep?scalePixelArt(sleep,ratio):'',next);openWS()}));
+    if(wsType==='body'||wsType==='outfit')d.appendChild(templateSizeButtons(wsSize,next=>{
+      if(next===wsSize)return;
+      wsSize=validSize(next);
+      wsCrop={x:0,y:0,s:1};wsCropPos={x:0,y:0};wsCropVisible=true;
+      openWS();
+    }));
     d.appendChild(el('div','note',wsSlot==='b'?T('自己创作：穿上以后螃蟹整个不见了，画什么就是什么 🧑‍🎨 最下面一行是地面。淡淡的模板可以照着描'):wsSlot==='d'?T('沙堡家具：按一个沙堡格子的大小画，中心会自动对齐'):wsSlot==='q'?T('食物：画在画面中央，保存后会放进食物库存'):wsSlot==='v'?T('特效：画在角色周围，穿戴后会叠在角色和装扮上'):T('淡色的是螃蟹的身体，照着模板定位装扮')))}
   if(!PK)d.appendChild(el('div','note',T('裁切框可单独拖动，画布也可独立平移缩放（右键拖动画布）。只保存框内 48×40 格；画画时可以隐藏框线。')));
   if(!PK&&wsSlot==='b'){const pose=el('div','opts'),normal=el('button',wsSleepMode?'':'on',T('☀️ 正常画面')),sleep=el('button',wsSleepMode?'on':'',T('🌙 睡眠画面'));normal.type=sleep.type='button';normal.onclick=()=>{if(wsSleepMode){wsSnap();wsSleepPix=wsPix;wsSleepMode=false;wsPix=wsFr[wsFi];wsCommit();openWS()}};sleep.onclick=()=>{if(!wsSleepMode){wsSnap();wsFr[wsFi]=wsPix;wsSleepMode=true;wsPix=wsSleepPix;wsCommit();openWS()}};pose.append(normal,sleep);d.appendChild(pose);d.appendChild(el('div','note',T('睡眠画面单独保存，睡觉时显示；不画时沿用原来的睡觉表情。')))}
@@ -1658,7 +1665,15 @@ function openWS(){const d=$('dress'),PK=!!wsPack,fw=PK?24:48,fh=PK?20:40;d.inner
     if(action==='draw'){const p=point(e);if(p.x!==last.x||p.y!==last.y){line(last,p);last=p;render();updatePreview()}}};
   const finish=e=>{if(e.pointerType==='touch')pointers.delete(e.pointerId);if(action==='pinch'){if(pointers.size<2){action='';pinch=null;updatePreview()}return}if(actionId!==e.pointerId)return;if(action==='draw'){wsCommit();updateButtons()}if(action==='pan'){viewport.classList.remove('drag');updatePreview()}if(action==='crop')updatePreview();action='';actionId=null;last=null};
   viewport.onpointerup=viewport.onpointercancel=finish;
-  viewport.addEventListener('wheel',e=>{e.preventDefault();if(!wsLocked)setZoom(scale*Math.exp(-e.deltaY*.001),e.clientX,e.clientY)},{passive:false});
+  viewport.addEventListener('wheel',e=>{
+    if(wsLocked){
+      const dress=$('dress');
+      if(dress)dress.scrollBy({top:e.deltaY,behavior:'auto'});
+      return;
+    }
+    e.preventDefault();
+    setZoom(scale*Math.exp(-e.deltaY*.001),e.clientX,e.clientY);
+  },{passive:true});
   const pv=el('div','pv');pv.innerHTML='<svg viewBox="-5.5 -10.5 25 21"><g id="pvs"></g></svg>';d.appendChild(pv);
   const nm=el('input','nm');if(PK){nm.maxLength=4;nm.placeholder=T('这张叫什么（最多 4 个字，比如：开心）');nm.value=wsLbl;nm.setAttribute('aria-label',T('表情名字'));nm.oninput=()=>wsLbl=nm.value}else{nm.maxLength=12;nm.placeholder=T('给装扮起个名字');nm.value=wsName;nm.setAttribute('aria-label',T('装扮名字'));nm.oninput=()=>wsName=nm.value}d.appendChild(nm);
   const bar=el('div','wsb'),clear=el('button','ghost',T('清空'));clear.type='button';clear.onclick=()=>{wsSnap();wsPix=new Map();wsFr[wsFi]=wsPix;wsCommit();render();updatePreview();updateButtons()};
