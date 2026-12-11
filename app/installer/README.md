@@ -14,4 +14,4 @@
 产物：out\xiaoqian-setup.exe。electronVersion 要和 app-win 里 Clawd.exe 的 Electron 版本一致（现在 33.4.11）。
 注意：安装 / 卸载时会关掉所有正在运行的 Clawd.exe（按进程名），在自己电脑上测试时会关掉你正在用的那只。
 
-传到 GitHub Release（文件名必须是 xiaoqian-setup.exe，下载页链接写死了）和 itch。xiaoqian-win.zip 不能删：自动更新要用它。
+传到 GitHub Release（文件名必须是 xiaoqian-setup.exe）和 itch。下载页的 Windows 和 Mac 链接分别固定到有对应文件的 Release；发布新版时，确认文件可下载后再更新 download.html 里的链接和版本说明。xiaoqian-win.zip 不能删：自动更新要用它。
