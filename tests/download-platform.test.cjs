@@ -46,6 +46,14 @@ test('Mac visitors see Mac instructions instead of Windows instructions', () => 
   assert.equal(el['mac-instructions'].children.length, 3);
 });
 
+test('Mac download and displayed version match in all three languages', () => {
+  for (const language of ['zh', 'en', 'de']) {
+    const el = render('Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7)', language);
+    assert.match(el.dl.href, /v1\.3\.3\/xiaoqian-mac\.zip$/);
+    assert.match(el.meta.textContent, /v1\.3\.3/);
+  }
+});
+
 test('phone visitors can find instructions for both computers', () => {
   const el = render('Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X)', 'zh');
   assert.equal(el.dl.hidden, true);
