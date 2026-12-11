@@ -1,8 +1,9 @@
 # Windows 一键安装程序 xiaoqian-setup.exe
 
 把已经发布的 Windows 版文件（和 xiaoqian-win.zip 里一模一样）包成一个双击就装好的安装程序：
-不用选位置，首次安装到 %LOCALAPPDATA%\Programs\小钳，桌面和开始菜单加「小钳」图标，装好自动打开；已安装用户沿用原安装位置。
+不用选位置，首次安装到 %LOCALAPPDATA%\Programs\clawd-lite，桌面加「小钳」图标，开始菜单加「小钳（下载版）」图标，装好自动打开；已安装用户沿用原安装位置。开始菜单名称与商店版区分，避免覆盖商店版图标。
 数据还在 %APPDATA%\Clawd，卸载不删数据。自动更新照常（安装文件夹是用户自己的，能被新版覆盖）。
+安装器的 executableName 必须保持为 `Clawd`，与安装包内的 `Clawd.exe` 一致；桌面快捷方式仍显示「小钳」。
 
 出一个新的（PowerShell，在本文件夹里）：
 

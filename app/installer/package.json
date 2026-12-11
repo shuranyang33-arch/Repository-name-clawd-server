@@ -8,6 +8,7 @@
   "build": {
     "appId": "app.clawd.lite",
     "productName": "小钳",
+    "executableName": "Clawd",
     "directories": {
       "output": "out"
     },
@@ -28,7 +29,8 @@
       "perMachine": false,
       "runAfterFinish": true,
       "createDesktopShortcut": "always",
-      "createStartMenuShortcut": true,
+      "createStartMenuShortcut": false,
+      "include": "installer.nsh",
       "shortcutName": "小钳",
       "uninstallDisplayName": "小钳",
       "deleteAppDataOnUninstall": false,
