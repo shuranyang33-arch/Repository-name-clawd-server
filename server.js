@@ -442,7 +442,10 @@ const wss = new WebSocketServer({ server, maxPayload: 4 * 1024 * 1024 });
 const rooms = new Map(); // room -> Set<client>
 // 离线信箱：收件人 ID -> [{from,text,mid,at}]，存 7 天
 const MAIL = new PMap('mail'), mailRate = new Map(), mailIpRate = new Map(), MAIL_TTL = 7 * 864e5;
-function mailFor(to) { const l = (MAIL.get(to) || []).filter(x => Date.now() - x.at < MAIL_TTL); if (l.length) MAIL.set(to, l); else MAIL.delete(to); return l; }
+function mailFor(to, now = Date.now()) { const l = (MAIL.get(to) || []).filter(x => now - x.at < MAIL_TTL); if (l.length) MAIL.set(to, l); else MAIL.delete(to); return l; }
+function expireMail(now) {
+  for (const [to, messages] of MAIL) if (messages.some(x => now - x.at >= MAIL_TTL)) mailFor(to, now);
+}
 const info = c => ({ peer: c.peer, by: c.by, presence: c.presence });
 function send(ws, obj) { if (ws.readyState === 1) ws.send(JSON.stringify(obj)); }
 // 大厅：所有人在一起。还没更新的老版本还带着以前的群号，只认自己群号的消息和成员——
@@ -971,6 +974,7 @@ setInterval(() => {
 // 每小时清一次按来源地址（IP）的限额记录：过期的删掉，隐私政策里写了 IP 最多留一天
 setInterval(() => {
   const now = Date.now();
+  expireMail(now);
   for (const m of [pushRate, pushIpRate, mailRate, mailIpRate]) for (const [k, v] of m) if (now - v[1] >= 3600e3) m.delete(k);
   for (const [k, v] of adminFails) if (now - v[1] >= 15 * 60000) adminFails.delete(k);
   const today = new Date().toDateString(); if (today !== aiDay) { aiDay = today; aiUse.clear(); aiIpUse.clear(); }

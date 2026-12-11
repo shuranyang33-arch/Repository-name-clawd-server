@@ -154,8 +154,8 @@ footer{max-width:1080px;margin:56px auto 0;padding:28px 24px 48px;border-top:1px
   </ul>
   </section>
 
-  <section class="sec narrow">
-  <h2 data-t="how">怎么装</h2>
+  <section class="sec narrow" id="windows-install">
+  <h2 data-t="how" id="windows-install-title">怎么装</h2>
   <ol class="steps">
     <li data-t="i1">点上面的按钮，下载 <kbd>xiaoqian-setup.exe</kbd>。</li>
     <li data-t="i2">下载好后双击它。不用选位置、不用点下一步，几秒钟就装好了。</li>
@@ -165,6 +165,12 @@ footer{max-width:1080px;margin:56px auto 0;padding:28px 24px 48px;border-top:1px
     <b>⚠️ 如果 Windows 说「Windows 已保护你的电脑」</b>
     点 <b>更多信息</b> → <b>仍要运行</b> 就行。这是因为小钳是个人做的，没有花钱买数字签名，不是病毒。
   </div>
+  <div class="note" data-t="winFallback">如果安装后桌面图标打不开，可以下载 <a href="https://github.com/shuranyang33-arch/Repository-name-clawd-server/releases/download/v1.3.3/xiaoqian-win.zip">Windows 免安装版</a>，解压整个文件夹后双击里面的 <kbd>Clawd.exe</kbd>（这是小钳目前的程序文件名）。</div>
+  </section>
+
+  <section class="sec narrow" id="mac-install" hidden>
+  <h2 id="mac-install-title"></h2>
+  <div class="note" id="mac-instructions"></div>
   </section>
 
   <section class="sec narrow">
@@ -216,6 +222,7 @@ en:{title:'Xiaoqian · a little desktop crab that visits friends',crab:'Xiaoqian
  i2:'Double-click the downloaded file. No folders to pick, no Next buttons: it installs in a few seconds.',
  i3:'Xiaoqian appears in the bottom-right corner of your desktop. There is also a “小钳” icon on your desktop: double-click it to open Xiaoqian later.',
  warn:'<b>⚠️ If Windows says “Windows protected your PC”</b> Click <b>More info</b> → <b>Run anyway</b>. Xiaoqian is a one-person project without a paid code-signing certificate. It isn\'t a virus.',
+ winFallback:'If the desktop shortcut does not open after installation, download the <a href="https://github.com/shuranyang33-arch/Repository-name-clawd-server/releases/download/v1.3.3/xiaoqian-win.zip">portable Windows version</a>, extract the entire folder, and double-click <kbd>Clawd.exe</kbd> inside (Xiaoqian\'s current executable name).',
  fr:'Play with friends',fr1:'Send this page to a friend so they can install it too.',fr2:'Right-click Xiaoqian → <b>Friends → Add friend…</b> and add each other.',fr3:'When both computers are on, your crabs visit each other.',
  ph:'📱 Works on your phone too',p1:'Install Xiaoqian on your computer first, then right-click it → <b>Phone 📱</b> → <b>Open on phone (scan)</b>.',
  p2:'Scan the QR code with your phone camera to see friends, reply in group chat and pass notes from your phone.',
@@ -225,11 +232,11 @@ en:{title:'Xiaoqian · a little desktop crab that visits friends',crab:'Xiaoqian
  fb:'💬 Feedback',fb1:'Found a bug, want a feature, or just want to say you like it? Send me an email:',mailbtn:'✉️ Email me',tip:'🍫 Like Xiaoqian? Buy the author a hot cocoa',foot:'Xiaoqian is a little one-person project 🦀',priv:'Privacy',
  mailsub:'Xiaoqian feedback',mailtxt:'Email: ',dot:n=>'Slide '+n,
  caps:['Group chat: speech bubbles over the crabs too','Private chat with friends, messages wait if they\'re offline','Outfits: colors, hats and personality, your pick','Collect shells at the beach and decorate your sandcastle'],
- phMeta:'Xiaoqian lives on Windows computers · free',phNote1:'📱 You\'re on a phone. Xiaoqian installs on a <b>Windows computer</b>, so send this page to your computer and download it there.',
+ phMeta:'Xiaoqian runs on Windows and Mac · free',phNote1:'📱 You\'re on a phone. Xiaoqian installs on a <b>Windows or Mac computer</b>, so send this page to your computer and download it there.',
  phNote2:'Once it\'s installed, your phone can join by scanning a code. <a href="#phone">See what the phone can do ↓</a>',
  copied:'Link copied. Send it to yourself on your computer.',nocopy:'Couldn\'t copy. Note down this address: ',
  dlmac:'⬇ Download for Mac',macMeta:'Free · macOS 11 or newer · Apple silicon and Intel · v1.3.2',other:'🍎 On a Mac? <a href="https://github.com/shuranyang33-arch/Repository-name-clawd-server/releases/download/v1.3.2/xiaoqian-mac.zip">Download the Mac version (v1.3.2)</a>',
- mac1:'<b class="h">🍎 How to open it on a Mac</b>Unzip <kbd>xiaoqian-mac.zip</kbd> (double-click it) and drag <b>Clawd</b> into <b>Applications</b>. The first time, right-click (or control-click) Clawd → <b>Open</b> → <b>Open</b>.',
+ mac1:'<b class="h">🍎 How to open it on a Mac</b>Unzip <kbd>xiaoqian-mac.zip</kbd> (double-click it) and drag <b>Clawd</b> (Xiaoqian\'s current app name) into <b>Applications</b>. The first time, right-click (or control-click) Clawd → <b>Open</b> → <b>Open</b>.',
  mac2:'On macOS 15 or newer: double-click it once (it will be blocked), then go to <b>System Settings → Privacy & Security</b>, scroll down and click <b>Open Anyway</b>. Mac blocks it because Xiaoqian isn\'t signed with a paid Apple certificate. It isn\'t a virus.',
  mac3:'If it says <b>"Clawd is damaged"</b>, open Terminal, paste <kbd>xattr -cr /Applications/Clawd.app</kbd>, press Enter and open it again.',
  lin1:'🐧 Xiaoqian runs on <b>Windows</b> and <b>Mac</b>. Sorry, there\'s no Linux version yet.',lin2:'You can send this page to a friend, or open it on a Windows or Mac computer.'},
@@ -248,6 +255,7 @@ de:{title:'Xiaoqian · eine kleine Desktop-Krabbe, die Freunde besucht',crab:'Xi
  i2:'Doppelklick auf die heruntergeladene Datei. Kein Ordner, kein „Weiter“: in ein paar Sekunden ist es installiert.',
  i3:'Xiaoqian erscheint unten rechts auf deinem Desktop. Auf dem Desktop gibt es jetzt auch ein „小钳“-Symbol: Doppelklick darauf öffnet Xiaoqian später wieder.',
  warn:'<b>⚠️ Wenn Windows sagt „Der Computer wurde durch Windows geschützt“</b> Klick auf <b>Weitere Informationen</b> → <b>Trotzdem ausführen</b>. Xiaoqian ist ein Ein-Personen-Projekt ohne gekauftes Signaturzertifikat. Es ist kein Virus.',
+ winFallback:'Falls sich die Desktop-Verknüpfung nach der Installation nicht öffnet, lade die <a href="https://github.com/shuranyang33-arch/Repository-name-clawd-server/releases/download/v1.3.3/xiaoqian-win.zip">portable Windows-Version</a> herunter, entpacke den gesamten Ordner und öffne <kbd>Clawd.exe</kbd> darin per Doppelklick (der aktuelle Dateiname von Xiaoqian).',
  fr:'Mit Freunden spielen',fr1:'Schick diese Seite an Freunde, damit sie es auch installieren.',fr2:'Rechtsklick auf Xiaoqian → <b>Freunde → Freund hinzufügen…</b> und fügt euch gegenseitig hinzu.',fr3:'Wenn beide Computer an sind, besuchen sich eure Krabben.',
  ph:'📱 Auch auf dem Handy',p1:'Installier Xiaoqian zuerst auf dem Computer, dann Rechtsklick → <b>Handy 📱</b> → <b>Auf dem Handy öffnen (scannen)</b>.',
  p2:'Scann den QR-Code mit der Handykamera. Dann siehst du Freunde, antwortest im Gruppenchat und schickst Zettel vom Handy aus.',
@@ -257,21 +265,21 @@ de:{title:'Xiaoqian · eine kleine Desktop-Krabbe, die Freunde besucht',crab:'Xi
  fb:'💬 Feedback',fb1:'Einen Fehler gefunden, einen Wunsch, oder willst du einfach sagen, dass es dir gefällt? Schreib mir eine E-Mail:',mailbtn:'✉️ E-Mail schreiben',tip:'🍫 Gefällt dir Xiaoqian? Spendier dem Entwickler eine heiße Schokolade',foot:'Xiaoqian ist ein kleines Ein-Personen-Projekt 🦀',priv:'Datenschutz',
  mailsub:'Xiaoqian Feedback',mailtxt:'E-Mail: ',dot:n=>'Bild '+n,
  caps:['Gruppenchat: Sprechblasen auch über den Krabben','Privatchat mit Freunden, Nachrichten warten, wenn sie offline sind','Outfits: Farben, Hüte und Persönlichkeit nach Wahl','Muscheln am Strand sammeln und die eigene Sandburg einrichten'],
- phMeta:'Xiaoqian wohnt auf Windows-Computern · kostenlos',phNote1:'📱 Du bist am Handy. Xiaoqian wird auf einem <b>Windows-Computer</b> installiert, schick dir diese Seite also an den Computer und lade es dort herunter.',
+ phMeta:'Xiaoqian läuft auf Windows und Mac · kostenlos',phNote1:'📱 Du bist am Handy. Xiaoqian wird auf einem <b>Windows- oder Mac-Computer</b> installiert, schick dir diese Seite also an den Computer und lade es dort herunter.',
  phNote2:'Wenn es installiert ist, kann dein Handy per Code mitmachen. <a href="#phone">Was das Handy kann ↓</a>',
  copied:'Link kopiert. Schick ihn dir selbst an den Computer.',nocopy:'Kopieren ging nicht. Merk dir diese Adresse: ',
  dlmac:'⬇ Für Mac herunterladen',macMeta:'Kostenlos · macOS 11 oder neuer · Apple-Chip und Intel · v1.3.2',other:'🍎 Du hast einen Mac? <a href="https://github.com/shuranyang33-arch/Repository-name-clawd-server/releases/download/v1.3.2/xiaoqian-mac.zip">Mac-Version herunterladen (v1.3.2)</a>',
- mac1:'<b class="h">🍎 So öffnest du es auf dem Mac</b>Entpacke <kbd>xiaoqian-mac.zip</kbd> (Doppelklick) und zieh <b>Clawd</b> in <b>Programme</b>. Beim ersten Mal: Rechtsklick (oder ctrl-Klick) auf Clawd → <b>Öffnen</b> → <b>Öffnen</b>.',
+ mac1:'<b class="h">🍎 So öffnest du es auf dem Mac</b>Entpacke <kbd>xiaoqian-mac.zip</kbd> (Doppelklick) und zieh <b>Clawd</b> (der aktuelle App-Name von Xiaoqian) in <b>Programme</b>. Beim ersten Mal: Rechtsklick (oder ctrl-Klick) auf Clawd → <b>Öffnen</b> → <b>Öffnen</b>.',
  mac2:'Ab macOS 15: einmal doppelklicken (wird blockiert), dann <b>Systemeinstellungen → Datenschutz & Sicherheit</b>, nach unten scrollen und <b>Trotzdem öffnen</b> klicken. Der Mac blockiert es, weil Xiaoqian kein kostenpflichtiges Apple-Zertifikat hat. Es ist kein Virus.',
  mac3:'Wenn <b>„Clawd ist beschädigt"</b> kommt: Terminal öffnen, <kbd>xattr -cr /Applications/Clawd.app</kbd> einfügen, Enter drücken und erneut öffnen.',
  lin1:'🐧 Xiaoqian läuft auf <b>Windows</b> und <b>Mac</b>. Eine Linux-Version gibt es leider noch nicht.',lin2:'Du kannst diese Seite an Freunde schicken oder sie auf einem Windows- oder Mac-Computer öffnen.'},
 zh:{mailsub:'小钳 意见反馈',mailtxt:'邮箱：',dot:n=>'第 '+n+' 张',
  caps:['群聊：螃蟹头上也会冒对话框','好友私聊，不在线也能留言','换装：颜色、帽子、性格随你挑','赶海捡贝壳，布置自己的沙堡'],
- phMeta:'小钳住在 Windows 电脑上 · 免费',phNote1:'📱 你现在用的是手机。小钳要装在 <b>Windows 电脑</b>上，把这个页面发到电脑上再下载吧。',
+ phMeta:'小钳支持 Windows 和 Mac 电脑 · 免费',phNote1:'📱 你现在用的是手机。小钳要装在 <b>Windows 或 Mac 电脑</b>上，把这个页面发到电脑上再下载吧。',
  phNote2:'电脑上装好以后，手机也能扫码一起玩，<a href="#phone">看看手机上能做什么 ↓</a>',
  copied:'链接复制好啦，发给电脑上的自己就行（比如微信「文件传输助手」）',nocopy:'复制不了，手动记下这个地址吧：',
  dlmac:'⬇ 下载 Mac 版',macMeta:'免费 · macOS 11 及以上 · Apple 芯片和 Intel 都能用 · v1.3.2',other:'🍎 用 Mac？<a href="https://github.com/shuranyang33-arch/Repository-name-clawd-server/releases/download/v1.3.2/xiaoqian-mac.zip">下载 Mac 版（v1.3.2）</a>',
- mac1:'<b class="h">🍎 Mac 上怎么打开</b>双击 <kbd>xiaoqian-mac.zip</kbd> 解压，把 <b>Clawd</b> 拖进「应用程序」。第一次打开时，在 Clawd 上点右键（或按住 control 点）→ <b>打开</b> → 再点 <b>打开</b>。',
+ mac1:'<b class="h">🍎 Mac 上怎么打开</b>双击 <kbd>xiaoqian-mac.zip</kbd> 解压，把 <b>Clawd</b>（小钳目前的程序名）拖进「应用程序」。第一次打开时，在 Clawd 上点右键（或按住 control 点）→ <b>打开</b> → 再点 <b>打开</b>。',
  mac2:'如果是 macOS 15 或更新：先双击一次（会被拦下），再去 <b>系统设置 → 隐私与安全性</b>，往下拉，点 <b>仍要打开</b>。Mac 会拦它，是因为小钳没有花钱买苹果的签名，不是病毒。',
  mac3:'如果提示 <b>「Clawd 已损坏」</b>：打开「终端」，粘贴 <kbd>xattr -cr /Applications/Clawd.app</kbd> 回车，再打开一次就好。',
  lin1:'🐧 小钳现在有 <b>Windows</b> 和 <b>Mac</b> 版，Linux 上还用不了，抱歉呀。',lin2:'可以把这个页面发给朋友，或者在 Windows / Mac 电脑上打开。'}};
@@ -289,20 +297,32 @@ document.querySelectorAll('.langs a').forEach(a=>{if(a.dataset.l===LANG)a.setAtt
   a.onclick=e=>{e.preventDefault();try{localStorage.setItem('dl-lang',a.dataset.l)}catch(x){}const u=new URL(location.href);u.searchParams.set('lang',a.dataset.l);location.href=u}});
 // 反馈邮箱：拆开拼，少被爬虫抓去发垃圾邮件
 (()=>{const a=['shuranyang33','gmail.com'].join('@'),m=document.getElementById('mail');m.href='mailto:'+a+'?subject='+encodeURIComponent(D.mailsub);document.getElementById('mailtxt').textContent=D.mailtxt+a})();
-// 看是什么设备：手机上不让直接下 zip，改成把链接发到电脑；Mac / Linux 说明暂时只有 Windows 版
+// 根据设备显示对应的下载和安装说明
 (()=>{const ua=navigator.userAgent,phone=/iPhone|iPod|Android|iPad/i.test(ua)||(/Macintosh/.test(ua)&&navigator.maxTouchPoints>1),win=/Windows/.test(ua),mac=!phone&&/Macintosh|Mac OS X/.test(ua);
 const oth=document.getElementById('other');
-if(win&&!phone){oth.innerHTML=D.other;oth.hidden=false;return}
+if(win&&!phone){
+  const portable=document.createElement('a');
+  portable.href='https://github.com/shuranyang33-arch/Repository-name-clawd-server/releases/download/v1.3.3/xiaoqian-win.zip';
+  portable.textContent=LANG==='zh'?'下载 Windows 免安装版（v1.3.3）':LANG==='de'?'Portable Windows-Version herunterladen (v1.3.3)':'Download portable Windows version (v1.3.3)';
+  oth.append(portable,document.createElement('br'));oth.insertAdjacentHTML('beforeend',D.other);oth.hidden=false;return}
 const dl=document.getElementById('dl'),send=document.getElementById('send'),note=document.getElementById('note'),meta=document.getElementById('meta');
 const url=location.origin+'/download'+(LANG==='zh'?'':'?lang='+LANG),p=(h,c)=>{const e=document.createElement('p');if(c)e.className=c;e.innerHTML=h;note.appendChild(e);return e};
+if(phone||mac){
+  const section=document.getElementById('mac-install'),instructions=document.getElementById('mac-instructions');
+  document.getElementById('mac-install-title').textContent=LANG==='zh'?'Mac 怎么装':LANG==='de'?'Installation auf dem Mac':'How to install on Mac';
+  for(const text of [D.mac1,D.mac2,D.mac3]){const e=document.createElement('p');e.innerHTML=text;instructions.appendChild(e)}
+  section.hidden=false;
+  if(mac)document.getElementById('windows-install').hidden=true;
+  else document.getElementById('windows-install-title').textContent=LANG==='zh'?'Windows 怎么装':LANG==='de'?'Installation unter Windows':'How to install on Windows';
+}
 note.hidden=false;
 if(phone){dl.hidden=true;send.hidden=false;meta.textContent=D.phMeta;
   p(D.phNote1);p(D.phNote2);
   const st=p('','alt');
   send.onclick=async()=>{try{if(navigator.share){await navigator.share({title:document.title,url});return}}catch(e){if(e.name==='AbortError')return}
     try{await navigator.clipboard.writeText(url);st.textContent=D.copied}catch(e){st.textContent=D.nocopy+url}};
-}else if(mac){dl.href='https://github.com/shuranyang33-arch/Repository-name-clawd-server/releases/download/v1.3.2/xiaoqian-mac.zip';dl.textContent=D.dlmac;meta.textContent=D.macMeta;p(D.mac1);p(D.mac2,'alt');p(D.mac3,'alt')}
-else{p(D.lin1);p(D.lin2,'alt')}})();
+}else if(mac){dl.href='https://github.com/shuranyang33-arch/Repository-name-clawd-server/releases/download/v1.3.2/xiaoqian-mac.zip';dl.textContent=D.dlmac;meta.textContent=D.macMeta;note.hidden=true}
+else{dl.hidden=true;meta.hidden=true;p(D.lin1);p(D.lin2,'alt')}})();
 // 截图轮播：一张一张翻，可以点箭头、点圆点、左右滑、键盘左右键
 (()=>{const S=['group','dm','dress','home'].map((f,k)=>[f,D.caps[k]]);
 const stage=document.getElementById('stage'),cap=document.getElementById('cap'),dots=document.getElementById('dots');let i=0;
