@@ -972,18 +972,18 @@ let updAsking=false;
    正在用就先问一句，说「等会儿」的，等你走开了再自己换 */
 let updPend=null; // 'page' 页面 / 'app' 安装包
 function quietNow(){return mode==='pet'&&sleeping&&idle>10*60e3&&!walking&&!meeting&&!OUT&&!d&&!$('ask').classList.contains('on')}
-function applyPend(){const k=updPend;updPend=null;if(k==='app')window.lite.invoke('applyApp').catch(()=>{});else if(k==='page')window.lite.invoke('applyUpdate').catch(()=>{})}
+async function applyPend(){const k=updPend;if(!k)return;try{if(OUT){const {tm,...trip}=OUT;localStorage.setItem('clawd-update-trip',JSON.stringify(trip))}updPend=null;const ok=await window.lite.invoke(k==='app'?'applyApp':'applyUpdate');if(k==='app'&&ok===false)throw new Error('app update was not started')}catch(e){localStorage.removeItem('clawd-update-trip');updPend=k;say(L3('更新失败，请稍后重试','Update failed. Please try again.','Aktualisierung fehlgeschlagen. Bitte erneut versuchen.'),3000)}}
 if(LITE&&window.lite?.invoke)window.lite.invoke('pageVer').then(v=>{const k=String(v?.v||'')+'/'+(v?.app|0);const o=store.get('clawd-lastver','');store.set('clawd-lastver',k);if(o&&o!==k)setTimeout(()=>{sfx('upd');hop();sparkle();toast(T('✨ 我更新好啦！新版本已经换上'),4500,true)},3000)}).catch(()=>{});
 if(LITE&&window.lite?.invoke){setInterval(()=>window.lite.invoke('checkUpdate').catch(()=>{}),30*60e3);setInterval(()=>{if(updPend&&quietNow())applyPend()},60e3)}
-async function liteAskUpdate(){if(updAsking)return;if(updPend!=='app')updPend='page';if(quietNow()){applyPend();return}if(OUT||$('ask').classList.contains('on')){setTimeout(liteAskUpdate,60000);return}updAsking=true;
+async function liteAskUpdate(){if(updAsking)return;if(updPend!=='app')updPend='page';if(quietNow()){applyPend();return}if($('ask').classList.contains('on')){setTimeout(liteAskUpdate,60000);return}updAsking=true;
   const ok=await updChoose(T('小螃蟹有新版本啦 ✨\n现在更新吗？几秒就好，东西都不会丢'),[{label:T('等会儿'),value:false},{label:T('现在更新'),value:true,go:true}]);updAsking=false;
-  if(ok){updPend=null;say(T('换新衣服中…'),1500);setTimeout(()=>window.lite.invoke('applyUpdate').catch(()=>{}),600)}else say(T('好，等你走开了我自己换上'),2200)}
+  if(ok){say(T('换新衣服中…'),1500);setTimeout(applyPend,600)}else say(T('好，等你走开了我自己换上'),2200)}
 function sparkle(){for(let k=0;k<6;k++)setTimeout(()=>fx('heart','✨',pet.offsetLeft+pet.offsetWidth*(Math.random()),pet.offsetTop-10+Math.random()*14),k*120)}
 async function updChoose(text,opts){if(mode!=='chat')wake();sfx('upd');hop();sparkle();$('ask').classList.add('upd');try{return await choose(text,opts,false,120000)}finally{$('ask').classList.remove('upd')}}
 /* 安装包自己更新：后台下载好了，问一句；不点的话下次打开时自动换上 */
-let appAsked=false;async function liteAskApp(){updPend='app';if(quietNow()){applyPend();return}if(appAsked)return;if(OUT||$('ask').classList.contains('on')){setTimeout(liteAskApp,60000);return}appAsked=true;
+let appAsked=false;async function liteAskApp(){updPend='app';if(quietNow()){applyPend();return}if(appAsked)return;if($('ask').classList.contains('on')){setTimeout(liteAskApp,60000);return}appAsked=true;
   const ok=await updChoose(T('安装包有新版本啦 📦 已经下载好了\n现在重启更新吗？几秒钟，东西都不会丢'),[{label:T('等会儿'),value:false},{label:T('现在重启'),value:true,go:true}]);
-  if(ok){updPend=null;say(T('马上回来～'),1500);setTimeout(()=>window.lite.invoke('applyApp').catch(()=>{}),700)}else say(T('好，等你走开了我自己换上'),2200)}
+  if(ok){say(T('马上回来～'),1500);setTimeout(applyPend,700)}else say(T('好，等你走开了我自己换上'),2200)}
 async function liteCheck(){say(T('正在看看有没有新版本…'),3000);let r=null;
   /* 免费服务器没人用会睡着，叫醒要半分钟到一分钟：连不上就再试两次 */
   for(let i=0;i<3;i++){try{r=await window.lite.invoke('checkUpdate')}catch(e){r=null}if(r&&r.st!=='err'&&r.st!=='none')break;if(i<2)say(L3('更新服务器在睡觉，正在叫醒它，等我一下…','The update server is asleep, waking it up, one moment…','Der Update-Server schläft, ich wecke ihn, einen Moment…'),8000)}
@@ -3289,6 +3289,7 @@ function tour(i){const S=tourSteps();tourAt=Math.max(0,Math.min(S.length-1,i|0))
 function tourEnd(){$('tour').classList.remove('on')}
 function tourSoon(){setTimeout(function t(){if($('ask').classList.contains('on')||OUT){setTimeout(t,3000);return}tour(0)},6000)}
 draw();showAff();showName();render();applyPW();startRoom();
+if(LITE){const trip=store.get('clawd-update-trip',null);if(trip&&Number.isFinite(trip.t)&&Number.isFinite(trip.dur)&&trip.dur>0&&trip.dur<=120000){localStorage.removeItem('clawd-update-trip');OUT=trip;const sign=trip.sign||(trip.job!=null?JOBS[trip.job]?.[0]+' '+L3('打工中','at work','bei der Arbeit'):trip.with?'🌊 '+T('和 ')+trip.with.pn+T(' 赶海中'):trip.p?'🏖️ '+T('出去玩了'):'🌊 '+T('赶海中'));outVisual('',sign);OUT.tm=setTimeout(()=>plazaBack(false),Math.max(0,trip.t+trip.dur-Date.now()))}}
 (async()=>{
   claude.use('mcp').then(m=>{mcp=m;if(calOn)setTimeout(()=>calFetch(false),3000)}).catch(()=>{});
   claude.use('sample').then(async s=>{sample=s;try{canImg=!!(await s?.limits?.())?.images}catch(e){}}).catch(()=>{});
