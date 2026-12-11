@@ -1,0 +1,91 @@
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
+const vm = require('node:vm');
+
+const source = fs.readFileSync(path.join(__dirname, '..', 'clawd2', 'index.html'), 'utf8');
+const start = source.indexOf('function receiveSafeGift(');
+const end = source.indexOf('\n/* 商店卡片上的', start);
+assert.ok(start >= 0 && end > start);
+const rid = 'a'.repeat(32);
+
+function createClient() {
+  const context = vm.createContext({ setTimeout: () => 1, clearTimeout: () => {} });
+  vm.runInContext(`
+    let HM={coins:10,inv:{}},ITEMS=[],PACKS=[],fail='';
+    const saved={},store={set(k,v){if(k===fail)return false;saved[k]=JSON.parse(JSON.stringify(v));return true}};
+    const cleanName=x=>String(x||''),T=x=>x,HI={chair:{f:true,e:'🪑'}},HN=x=>x;
+    const ARTK=['h','d','q'],CXN={h:'帽子',d:'家具',q:'食物'},UOK={test:x=>x==='art'};
+    const validSize=x=>x||'m',customHomeId=(k,it)=>k+'_'+it.id,cloudSave=()=>{};
+    const pkParse=u=>u==='pack'?[{l:'笑',u:'image'}]:null,pkLbl=x=>x,pkStr=p=>p.s.map(x=>x.u).join('|');
+    const allPacks=()=>PACKS,pkSave=()=>store.set('clawd-epk',PACKS);
+    let room=null,tab='solo',mode='pet',wsLook=null,refT=0;
+    const btlOK=()=>!!room,shopSync=()=>{},buildDress=()=>{},homeRefresh=()=>{},wake=()=>{},hop=()=>{},heart=()=>{},sfx=()=>{},moment=()=>{},say=()=>{},L3=x=>x;
+    ${source.slice(start, end)}
+    globalThis.receive=receiveSafeGift;
+    globalThis.setFailure=x=>{fail=x};
+    globalThis.setRoom=x=>{room=x};
+    globalThis.poll=giftGet;
+    globalThis.state=()=>JSON.parse(JSON.stringify({HM,ITEMS,PACKS,saved}));
+  `, context);
+  return context;
+}
+
+test('a failed home save does not credit coins and a retry is not counted twice', () => {
+  const client = createClient(), gift = { rid, receiptOnly: true, f: '朋友', c: 7 };
+  client.setFailure('clawd-home');
+  assert.throws(() => client.receive(gift), /保存失败/);
+  assert.equal(client.state().HM.coins, 10);
+  client.setFailure('');
+  assert.equal(client.receive(gift).text, '🐚 7');
+  assert.equal(client.receive(gift).duplicate, true);
+  assert.equal(client.state().HM.coins, 17);
+  assert.equal(Array.from(client.state().saved['clawd-home'].giftReceipts).join(','), rid);
+});
+
+test('a furniture artwork survives a partial save and retry grants it only once', () => {
+  const client = createClient(), gift = { rid, receiptOnly: true, o: { k: 'd', u: 'art', n: '椅子' } };
+  client.setFailure('clawd-home');
+  assert.throws(() => client.receive(gift), /保存失败/);
+  assert.equal(client.state().ITEMS.length, 1);
+  assert.equal(Object.keys(client.state().HM.inv).length, 0);
+  client.setFailure('');
+  client.receive(gift);
+  client.receive(gift);
+  const state = client.state();
+  assert.equal(state.ITEMS.length, 1);
+  assert.equal(state.HM.inv['d_gift' + rid], 1);
+});
+
+test('a failed artwork save leaves the gift unmarked', () => {
+  const client = createClient();
+  client.setFailure('clawd-items');
+  assert.throws(() => client.receive({ rid, receiptOnly: true, o: { k: 'h', u: 'art' } }), /作品保存失败/);
+  assert.equal(client.state().ITEMS.length, 0);
+  assert.equal(client.state().HM.giftReceipts, undefined);
+});
+
+test('a failed save is never acknowledged; a lost acknowledgement does not double credit', async () => {
+  const client = createClient(), gift = { rid, receiptOnly: true, f: '朋友', c: 7 };
+  let pending = true, failAck = true, ackCount = 0;
+  client.setRoom({ _request: async m => {
+    if (m.t === 'giftCaps') return { ok: true, receipt: 1 };
+    if (m.t === 'giftGet') return { ok: true, receipt: 1, l: pending ? [gift] : [] };
+    if (m.t === 'giftAck') { ackCount++; if (failAck) throw new Error('offline'); pending = false; return { ok: true }; }
+    throw new Error('unexpected request');
+  } });
+  client.setFailure('clawd-home');
+  await client.poll();
+  assert.equal(ackCount, 0);
+  assert.equal(client.state().HM.coins, 10);
+  client.setFailure('');
+  await client.poll();
+  assert.equal(ackCount, 1);
+  assert.equal(client.state().HM.coins, 17);
+  failAck = false;
+  await client.poll();
+  assert.equal(ackCount, 2);
+  assert.equal(client.state().HM.coins, 17);
+  assert.equal(pending, false);
+});

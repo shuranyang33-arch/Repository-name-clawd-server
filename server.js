@@ -14,11 +14,22 @@ const DATA_DIR = process.env.DATA_DIR || path.join(__dirname, 'data');
 const DB_URL = String(process.env.UPSTASH_REDIS_REST_URL || '').trim().replace(/\/+$/, '');
 const DB_TOK = String(process.env.UPSTASH_REDIS_REST_TOKEN || '').trim();
 const USE_DB = /^https:\/\//.test(DB_URL) && !!DB_TOK;
-async function kv(cmds) {
+let dbQueue = Promise.resolve();
+function queueDB(work) {
+  const result = dbQueue.then(work);
+  dbQueue = result.then(() => undefined, () => undefined);
+  return result;
+}
+async function kvRaw(cmds) {
   const r = await fetch(DB_URL + '/pipeline', { method: 'POST', headers: { authorization: 'Bearer ' + DB_TOK, 'content-type': 'application/json' }, body: JSON.stringify(cmds), signal: AbortSignal.timeout(20000) });
   if (!r.ok) throw new Error('数据库 HTTP ' + r.status);
-  return r.json();
+  const results = await r.json();
+  if (!Array.isArray(results) || results.length !== cmds.length) throw new Error('数据库返回格式错误');
+  const failed = results.find(x => !x || typeof x !== 'object' || x.error || !Object.hasOwn(x, 'result'));
+  if (failed) throw new Error('数据库操作失败：' + String(failed.error || '空响应'));
+  return results;
 }
+const kv = cmds => queueDB(() => kvRaw(cmds));
 const DIRTY = new Map(); let flushT = null, dbReady = !USE_DB;
 const COLL = {}; // 名字 -> { get(k), enc(v), dec(v), put(k,v) }
 function dirty(coll, k) {
@@ -35,7 +46,7 @@ async function flushDB() {
     cmds.push(v == null ? ['HDEL', 'clawd:' + coll, k] : ['HSET', 'clawd:' + coll, k, JSON.stringify(c.enc(v))]); undo.push([coll, k]);
   }
   DIRTY.clear(); if (!cmds.length) return;
-  try { for (let i = 0; i < cmds.length; i += 200) await kv(cmds.slice(i, i + 200)); }
+  try { await queueDB(async () => { for (let i = 0; i < cmds.length; i += 200) await kvRaw(cmds.slice(i, i + 200)); }); }
   catch (e) { console.log('存数据库失败，稍后重试：', e.message); undo.forEach(([c, k]) => dirty(c, k)); }
 }
 // 会自己记账的 Map：set / delete 时标记要存
@@ -86,12 +97,15 @@ async function askAI(msgs) {
 // 所以每个人的软件一上线会把自己扔过的再扔回来。被 2 个不同的人举报就下架。
 const seaEnc = v => ({ ...v, rep: [...(v.rep || [])] }), seaDec = v => ({ ...v, rep: new Set(Array.isArray(v.rep) ? v.rep : []) });
 const SEA = new PMap('sea', seaEnc, seaDec); const SEA_BAN = new PMap('seaban', seaEnc, seaDec); // key -> 下架时的记录（后台能看到、能恢复）
-const SEA_U = /^(?:[.WRrKGgPpBbNnSYLlACDEFHIJ\u4000-\u8378]{256}(?:\^[.WRrKGgPpBbNnSYLlACDEFHIJ\u4000-\u8378]{256}){0,7}|[.WRrKGgPpBbNnSYLlACDEFHIJ\u4000-\u8378]{480}(?:\^[.WRrKGgPpBbNnSYLlACDEFHIJ\u4000-\u8378]{480}){0,7}|[.WRrKGgPpBbNnSYLlACDEFHIJ\u4000-\u8378]{1920}(?:\^[.WRrKGgPpBbNnSYLlACDEFHIJ\u4000-\u8378]{1920}){0,7})(?:~(?:[0-9a-f]{6}){1,17281})?$/; const SEA_K = new Set(['f', 'g', 's', 'x', 'h', 'u', 'v', 'b', 'd', 'q']);
+const SEA_U = {test(u){if(typeof u!=='string')return false;const m=/^@([1-9]\d?)x([1-9]\d?)([de]):/.exec(u);if(!m)return /^(?:[.WRrKGgPpBbNnSYLlACDEFHIJ\u4000-\u8378]{256}(?:\^[.WRrKGgPpBbNnSYLlACDEFHIJ\u4000-\u8378]{256}){0,23}|[.WRrKGgPpBbNnSYLlACDEFHIJ\u4000-\u8378]{480}(?:\^[.WRrKGgPpBbNnSYLlACDEFHIJ\u4000-\u8378]{480}){0,23}|[.WRrKGgPpBbNnSYLlACDEFHIJ\u4000-\u8378]{1920}(?:\^[.WRrKGgPpBbNnSYLlACDEFHIJ\u4000-\u8378]{1920}){0,23})(?:~(?:[0-9a-f]{6}){1,17281})?$/.test(u);const w=+m[1],h=+m[2];if(w>96||h>80)return false;const parts=u.slice(m[0].length).split('~');if(parts.length>2||(parts.length===2&&!/^(?:[0-9a-f]{6}){1,17281}$/.test(parts[1])))return false;const frames=parts[0].split('^');return frames.length<=24&&frames.every(f=>f.length===w*h&&/^[.WRrKGgPpBbNnSYLlACDEFHIJ\u4000-\u8378]+$/.test(f))}}; const SEA_K = new Set(['f', 'g', 's', 'x', 'h', 'u', 'v', 'b', 'd', 'q']);
 // 表情包（k = 'e'）：最多 8 张 24×20 的图，每张前面一个 1~4 字的名字：「名字:图|名字:图…」
-const EPK = /^[^:|~\u0000-\u001f]{1,4}:[.WRrKGgPpBbNnSYLlACDEFHIJ\u4000-\u8378]{480}(?:\^[.WRrKGgPpBbNnSYLlACDEFHIJ\u4000-\u8378]{480}){0,7}(?:~(?:[0-9a-f]{6}){1,17281})?(?:\|[^:|~\u0000-\u001f]{1,4}:[.WRrKGgPpBbNnSYLlACDEFHIJ\u4000-\u8378]{480}(?:\^[.WRrKGgPpBbNnSYLlACDEFHIJ\u4000-\u8378]{480}){0,7}(?:~(?:[0-9a-f]{6}){1,17281})?){0,7}$/;
-const itemOK = (k, u) => k === 'e' ? EPK.test(u) && u.split('|').every(p => /[^.]/.test(p.slice(p.indexOf(':') + 1).split('~')[0])) : SEA_K.has(k) && SEA_U.test(u) && /[^.]/.test(u.split('~')[0]);
+const EPK = /^[^:|~\u0000-\u001f]{1,4}:[.WRrKGgPpBbNnSYLlACDEFHIJ\u4000-\u8378]{480}(?:\^[.WRrKGgPpBbNnSYLlACDEFHIJ\u4000-\u8378]{480}){0,23}(?:~(?:[0-9a-f]{6}){1,17281})?(?:\|[^:|~\u0000-\u001f]{1,4}:[.WRrKGgPpBbNnSYLlACDEFHIJ\u4000-\u8378]{480}(?:\^[.WRrKGgPpBbNnSYLlACDEFHIJ\u4000-\u8378]{480}){0,23}(?:~(?:[0-9a-f]{6}){1,17281})?){0,7}$/;
+const artPixels = u => u.replace(/^@[1-9]\d?x[1-9]\d?[de]:/, '').split('~')[0];
+const isNewArtwork = u => typeof u === 'string' && (u.startsWith('@') || u.split('|').some(x => x.split('~')[0].split('^').length > 8));
+const needsCustomCanvas = x => isNewArtwork(x?.u) || isNewArtwork(x?.sleep);
+const itemOK = (k, u) => k === 'e' ? EPK.test(u) && u.split('|').every(p => /[^.]/.test(p.slice(p.indexOf(':') + 1).split('~')[0])) : SEA_K.has(k) && SEA_U.test(u) && /[^.^]/.test(artPixels(u));
 const sizeOK = z => z == null || ['s', 'm', 'l'].includes(z);
-const sleepOK = (k, u) => u == null || u === '' || (k === 'b' && typeof u === 'string' && SEA_U.test(u) && /[^.]/.test(u.split('~')[0]));
+const sleepOK = (k, u) => u == null || u === '' || (k === 'b' && typeof u === 'string' && SEA_U.test(u) && /[^.^]/.test(artPixels(u)));
 const itemMetaOK = (k, m) => sizeOK(m.z) && sleepOK(k, m.sleep);
 const FIT_K = new Set(['f', 'g', 's', 'x', 'h', 'u', 'v']);
 function cleanFit(v) {
@@ -130,8 +144,101 @@ const okBy = v => typeof v === 'string' && /^[a-z0-9]{8,40}$/i.test(v);
 function addEarn(author, nick, c) { const w = weekId(), o = SHOP_W.get(w) || {}; const e = o[author] || { c: 0, nick: '' }; e.c += c; if (nick) e.nick = nick; o[author] = e; SHOP_W.set(w, o); }
 function shopKing() { const top = o => Object.entries(o || {}).sort((a, b) => b[1].c - a[1].c)[0]; const last = top(SHOP_W.get(String(+weekId() - 1))); const now = top(SHOP_W.get(weekId())); return (last || now || [''])[0]; }
 function giftPush(to, x) { const l = GIFT.get(to) || []; l.push({ ...x, t: Date.now() }); GIFT.set(to, l); while (GIFT.size > 20000) GIFT.delete(GIFT.keys().next().value); }
+const GIFT_CLAIMS = new Map(), GIFT_CLAIM_MS = 60000;
+const canReceiveGift = (x, m) => (!x.o || m.o) && (m.canvas2 === 1 || (!x.canvas2 && !needsCustomCanvas(x.o)));
+function giftTakeLegacy(by, m) {
+  const all = GIFT.get(by) || [], canTake = x => !x.receiptOnly && canReceiveGift(x, m), list = all.filter(canTake), keep = all.filter(x => !canTake(x));
+  if (all.length) { if (keep.length) GIFT.set(by, keep); else GIFT.delete(by); }
+  return list;
+}
+function giftClaimNext(by, m, peer, now = Date.now()) {
+  for (const [id, claim] of GIFT_CLAIMS) if (claim.until <= now) GIFT_CLAIMS.delete(id);
+  const all = GIFT.get(by) || [];
+  const index = all.findIndex(x => {
+    if (!canReceiveGift(x, m)) return false;
+    const claim = x.rid && GIFT_CLAIMS.get(x.rid);
+    return !claim || claim.peer === peer;
+  });
+  if (index < 0) return null;
+  let gift = all[index];
+  if (!gift.receiptOnly || !gift.rid) {
+    gift = { ...gift, rid: crypto.randomBytes(16).toString('hex'), receiptOnly: true };
+    const next = all.slice(); next[index] = gift; GIFT.set(by, next);
+  }
+  GIFT_CLAIMS.set(gift.rid, { peer, until: now + GIFT_CLAIM_MS });
+  return gift;
+}
+function giftAcknowledge(by, rid) {
+  const all = GIFT.get(by) || [], index = all.findIndex(x => x.receiptOnly && x.rid === rid);
+  if (index >= 0) {
+    const gift = all[index], next = all.filter((_, i) => i !== index);
+    if (next.length) GIFT.set(by, next); else GIFT.delete(by);
+    GIFT_CLAIMS.delete(rid);
+    return { gift, index };
+  }
+  return null;
+}
+function giftRetryDelay(by, m, peer, now = Date.now()) {
+  const waits = (GIFT.get(by) || []).filter(x => canReceiveGift(x, m)).map(x => x.rid && GIFT_CLAIMS.get(x.rid)).filter(x => x && x.peer !== peer && x.until > now).map(x => x.until - now);
+  return waits.length ? Math.min(...waits) : 0;
+}
+function persistRecord(coll, key) {
+  if (!USE_DB) return Promise.resolve();
+  if (!dbReady) return Promise.reject(new Error('数据库尚未准备好'));
+  const c = COLL[coll], value = c.get(key), cmd = value == null ? ['HDEL', 'clawd:' + coll, key] : ['HSET', 'clawd:' + coll, key, JSON.stringify(c.enc(value))];
+  return kv([cmd]);
+}
+const persistGift = by => persistRecord('gift', by);
+const GIFT_ACKS = new Map();
+function giftAckSafe(by, rid) {
+  const key = by + ':' + rid, pending = GIFT_ACKS.get(key);
+  if (pending) return pending;
+  const removed = giftAcknowledge(by, rid);
+  const result = persistGift(by).catch(e => {
+    if (removed) {
+      const current = GIFT.get(by) || [];
+      if (!current.some(x => x.rid === rid)) {
+        const next = current.slice(); next.splice(Math.min(removed.index, next.length), 0, removed.gift); GIFT.set(by, next);
+      }
+    }
+    throw e;
+  }).finally(() => GIFT_ACKS.delete(key));
+  GIFT_ACKS.set(key, result);
+  return result;
+}
 const BTL = new PMap('btl'); const BTL_P = new PMap('btlp'); const BTL_R = new PMap('btlr'); const BTL_REP = new PMap('btlrep');
 const btlRate = new Map();
+const BTL_ACKS = new Map();
+function btlClaim(by, m) {
+  const entries = [...BTL.entries()], held = entries.find(([id, v]) => v.heldBy === by && (!m.bid || m.bid === id));
+  if (held) return { entry: held, fresh: false };
+  if (m.bid || m.pendingOnly === 1) return { entry: null, fresh: false };
+  const all = entries.filter(([, v]) => !v.heldBy && v.by !== by && (!v.to || v.to === by) && (m.canvas2 === 1 || !needsCustomCanvas(v.gift)));
+  const forMe = all.filter(([, v]) => v.to === by), fast = all.filter(([, v]) => v.fast), list = forMe.length ? forMe : fast.length ? fast : all;
+  if (!list.length) return { entry: null, fresh: false };
+  const [id, value] = list[Math.floor(Math.random() * list.length)], v = { ...value, heldBy: by, rid: crypto.randomBytes(16).toString('hex'), manual: m.manual === 1 };
+  BTL.set(id, v);
+  return { entry: [id, v], fresh: true };
+}
+function btlAckSafe(by, bid) {
+  const pending = BTL_ACKS.get(bid);
+  if (pending) return pending.by === by ? pending.result : Promise.reject(new Error('瓶子属于其他人'));
+  const bottle = BTL.get(bid), previous = BTL_P.get(bid);
+  if (bottle && bottle.heldBy !== by || previous && previous.f !== by) return Promise.reject(new Error('瓶子属于其他人'));
+  if (!bottle && !previous) return Promise.reject(new Error('找不到漂流瓶记录'));
+  const result = (async () => {
+    if (!previous) BTL_P.set(bid, { by: bottle.by, f: by, t: Date.now() });
+    await persistRecord('btlp', bid);
+    if (bottle) {
+      BTL.delete(bid);
+      try { await persistRecord('btl', bid); }
+      catch (e) { if (!BTL.has(bid)) BTL.set(bid, bottle); throw e; }
+    }
+    while (BTL_P.size > 20000) BTL_P.delete(BTL_P.keys().next().value);
+  })().finally(() => BTL_ACKS.delete(bid));
+  BTL_ACKS.set(bid, { by, result });
+  return result;
+}
 const btlTxt = v => String(v || '').replace(/[\u0000-\u0008\u000b-\u001f]/g, '').trim().slice(0, 120);
 const btlName = v => String(v || '').replace(/[\u0000-\u001f]/g, '').trim().slice(0, 12);
 const seaKey = (k, u) => crypto.createHash('sha1').update(k + ':' + u).digest('hex').slice(0, 16);
@@ -350,7 +457,95 @@ function lobbyFix(obj, rc) {
 }
 function toRoom(room, obj, except) {
   const s = JSON.stringify(obj);
-  for (const c of rooms.get(room) || []) if (c !== except && c.ws.readyState === 1) { const f = lobbyFix(obj, c); c.ws.send(f ? JSON.stringify(f) : s); }
+  for (const c of rooms.get(room) || []) if (c !== except && c.ws.readyState === 1) { if (obj.topic === 'shopEdit' && needsCustomCanvas(obj.data) && !c.canvas2) continue; const f = lobbyFix(obj, c); c.ws.send(f ? JSON.stringify(f) : s); }
+}
+
+// 每个在线主人的家是独立房间；只有主动匹配时才接待陌生人。
+const MATCH_ROOMS = new Map(), MATCH_USERS = new Map();
+function matchIds(value) {
+  if (!Array.isArray(value) || value.length > 500 || value.some(x => typeof x !== 'string' || !/^[a-z0-9]{8,40}$/i.test(x))) return null;
+  return new Set(value);
+}
+function matchState(c, reason) {
+  const r = MATCH_USERS.get(c.by);
+  if (!r || !r.members.has(c)) return { active: false, reason };
+  return { active: true, host: r.host.peer, matching: r.matching, reason, members: [...r.members].map(x => ({ peer: x.peer, by: x.by })) };
+}
+function matchSend(c, reason) {
+  send(c.ws, { t: 'msg', topic: 'matchRoom', data: matchState(c, reason), peer: '', by: '' });
+}
+function matchBroadcast(r) { for (const c of r.members) matchSend(c); }
+function matchHome(c, reason) {
+  if (!c.matchBlocked || c.ws.readyState !== 1 || c.mob || c.presence?.out) { matchSend(c, reason); return; }
+  const r = { host: c, members: new Set([c]), matching: false };
+  MATCH_ROOMS.set(c.peer, r); MATCH_USERS.set(c.by, r); matchSend(c, reason);
+}
+function matchLeave(c, reason, returnHome = false) {
+  const r = MATCH_USERS.get(c.by);
+  if (!r || !r.members.has(c)) return;
+  if (r.host === c) {
+    MATCH_ROOMS.delete(c.peer);
+    const members = [...r.members];
+    for (const member of members) MATCH_USERS.delete(member.by);
+    r.members.clear();
+    for (const member of members) {
+      if (member === c && !returnHome) matchSend(member, reason);
+      else matchHome(member, member === c ? reason : 'host-left');
+    }
+  } else {
+    r.members.delete(c); MATCH_USERS.delete(c.by);
+    if (returnHome) matchHome(c, reason); else matchSend(c, reason);
+    matchBroadcast(r);
+  }
+}
+function matchOpen(c, blocked, allowed) {
+  if (c.mob || c.presence?.out) return { ok: false, err: 'closed' };
+  const existing = MATCH_USERS.get(c.by);
+  if (existing) {
+    if (existing.host !== c || !existing.members.has(c)) return { ok: false, err: 'active' };
+    return matchUpdate(c, blocked, allowed);
+  }
+  c.matchBlocked = blocked; c.matchAllowed = allowed;
+  matchHome(c);
+  return { ok: true, ...matchState(c) };
+}
+function matchCanEnter(c, r) {
+  return r && r.host !== c && r.host.room === c.room && r.host.ws.readyState === 1 && r.host.presence?.vis !== false && !r.host.presence?.out && r.members.size < 11 &&
+    [...r.members].every(x => x.by !== c.by && !x.matchBlocked.has(c.by) && !c.matchBlocked.has(x.by));
+}
+function matchEnter(c, r) {
+  matchLeave(c, 'away');
+  r.members.add(c); MATCH_USERS.set(c.by, r); matchBroadcast(r);
+  return { ok: true, ...matchState(c) };
+}
+function matchJoin(c) {
+  const own = MATCH_USERS.get(c.by);
+  if (!own || own.host !== c) return { ok: false, err: 'inactive' };
+  const candidates = [...MATCH_ROOMS.values()].filter(r => r.matching && matchCanEnter(c, r));
+  if (candidates.length) return matchEnter(c, candidates[Math.floor(Math.random() * candidates.length)]);
+  if (c.presence?.vis === false) return { ok: false, err: 'closed' };
+  own.matching = true; matchBroadcast(own);
+  return { ok: true, ...matchState(c) };
+}
+function matchVisit(c, by) {
+  const current = MATCH_USERS.get(c.by), target = MATCH_USERS.get(by);
+  if (!current || !current.members.has(c)) return { ok: false, err: 'inactive' };
+  if (!target || target.host.by !== by || !target.host.matchAllowed.has(c.by)) return { ok: false, err: 'closed' };
+  if (target.host.presence?.vis === false || target.host.presence?.out) return { ok: false, err: 'closed' };
+  if (!matchCanEnter(c, target)) return { ok: false, err: 'unavailable' };
+  return matchEnter(c, target);
+}
+function matchUpdate(c, blocked, allowed) {
+  const r = MATCH_USERS.get(c.by);
+  if (!r || !r.members.has(c)) return { ok: false, err: 'inactive' };
+  c.matchBlocked = blocked; c.matchAllowed = allowed;
+  const conflicts = [...r.members].filter(x => x !== c && (blocked.has(x.by) || x.matchBlocked.has(c.by)));
+  if (conflicts.length) {
+    if (r.host === c) conflicts.forEach(x => matchLeave(x, 'blocked', true));
+    else matchLeave(c, 'blocked', true);
+  }
+  if (MATCH_USERS.get(c.by) === r) matchBroadcast(r);
+  return { ok: true, ...matchState(c) };
 }
 
 wss.on('connection', (ws, req) => {
@@ -385,10 +580,12 @@ wss.on('connection', (ws, req) => {
     if (c.bucket < cost) return; c.bucket -= cost;
     let m; try { m = JSON.parse(raw); } catch { return; }
     if (!m || typeof m !== 'object') return;
+    if (m.canvas2 === 1) c.canvas2 = true;
     if (m.t === 'presence') {
       if (!m.data || typeof m.data !== 'object' || JSON.stringify(m.data).length > 1500000) return;
       if (m.data.offline) { rooms.get(room)?.delete(c); toRoom(room, { t: 'peers', left: [c.peer] }); try { c.ws.close(1000, 'offline'); } catch {} return; }
       c.presence = c.mob ? { ...m.data, mob: 1, vis: false } : m.data;
+      if (c.presence.vis === false || c.presence.out) matchLeave(c, 'closed');
       toRoom(room, { t: 'peers', updated: [info(c)] });
     } else if (m.t === 'emit') {
       if (!TOPICS.has(m.topic) || JSON.stringify(m.data || null).length > 1500000) return;
@@ -405,6 +602,26 @@ wss.on('connection', (ws, req) => {
       if (!target) return;
       const s = JSON.stringify(out);
       for (const x of set) if (x.by === target.by && x.ws.readyState === 1) x.ws.send(s);
+    } else if (m.t === 'matchOpen' || m.t === 'matchJoin' || m.t === 'matchVisit' || m.t === 'matchUpdate' || m.t === 'matchLeave' || m.t === 'matchStop' || m.t === 'matchKick' || m.t === 'matchStatus') {
+      if (c.mob) return send(ws, { t: 'res', id: m.id, ok: false, err: 'bad' });
+      if (m.t === 'matchLeave') { matchLeave(c, 'left', m.home === 1); return send(ws, { t: 'res', id: m.id, ok: true, ...matchState(c) }); }
+      if (m.t === 'matchStatus') return send(ws, { t: 'res', id: m.id, ok: true, ...matchState(c) });
+      if (m.t === 'matchJoin') return send(ws, { t: 'res', id: m.id, ...matchJoin(c) });
+      if (m.t === 'matchVisit') return send(ws, { t: 'res', id: m.id, ...matchVisit(c, m.by) });
+      if (m.t === 'matchKick') {
+        const r = MATCH_USERS.get(c.by), target = r && [...r.members].find(x => x.by === m.by && x !== c);
+        if (!r || r.host !== c || !target) return send(ws, { t: 'res', id: m.id, ok: false, err: 'bad' });
+        matchLeave(target, 'removed', true); return send(ws, { t: 'res', id: m.id, ok: true });
+      }
+      if (m.t === 'matchStop') {
+        const r = MATCH_USERS.get(c.by);
+        if (!r || r.host !== c) return send(ws, { t: 'res', id: m.id, ok: false, err: 'inactive' });
+        r.matching = false; matchBroadcast(r); return send(ws, { t: 'res', id: m.id, ok: true, ...matchState(c) });
+      }
+      const blocked = matchIds(m.blocked), allowed = matchIds(m.allowed);
+      if (!blocked || !allowed) return send(ws, { t: 'res', id: m.id, ok: false, err: 'bad' });
+      const result = m.t === 'matchOpen' ? matchOpen(c, blocked, allowed) : matchUpdate(c, blocked, allowed);
+      send(ws, { t: 'res', id: m.id, ...result });
     } else if (m.t === 'ai') {
       if (!AI_KEY) return send(ws, { t: 'res', id: m.id, ok: false, err: 'noai' });
       if (c.aiBusy) return send(ws, { t: 'res', id: m.id, ok: false, err: 'busy' });
@@ -433,7 +650,7 @@ wss.on('connection', (ws, req) => {
       }
       send(ws, { t: 'res', id: m.id, ok: true, key });
     } else if (m.t === 'seaGet') {
-      const list = [...SEA.entries()].filter(([, v]) => v.by !== by && (v.k !== 'e' || m.e)); // 老版本认不得表情包，不给它
+      const list = [...SEA.entries()].filter(([, v]) => v.by !== by && (v.k !== 'e' || m.e) && (m.canvas2 === 1 || !needsCustomCanvas(v))); // 老版本认不得的作品不给它
       if (!list.length) return send(ws, { t: 'res', id: m.id, ok: true, it: null });
       const [key, v] = list[Math.floor(Math.random() * list.length)];
       send(ws, { t: 'res', id: m.id, ok: true, it: { key, n: v.n, k: v.k, u: v.u, z: v.z || 'm', sleep: v.sleep } });
@@ -462,7 +679,9 @@ wss.on('connection', (ws, req) => {
       const data = { k, u, fit, t };
       for (const client of wss.clients) send(client, { t: 'msg', topic: 'itemFit', data });
       send(ws, { t: 'res', id: m.id, ok: true, fit });
-    } else if (m.t === 'btlPut' || m.t === 'btlGet' || m.t === 'btlRe' || m.t === 'btlMine' || m.t === 'btlRep') {
+    } else if (m.t === 'btlCaps') {
+      send(ws, { t: 'res', id: m.id, ok: true, receipt: 1 });
+    } else if (m.t === 'btlPut' || m.t === 'btlGet' || m.t === 'btlAck' || m.t === 'btlRe' || m.t === 'btlMine' || m.t === 'btlRep') {
       const no = err => send(ws, { t: 'res', id: m.id, ok: false, err });
       if (c.mob) return no('bad');
       const day = new Date().toDateString(); const r0 = btlRate.get(by); const rr = r0 && r0.d === day ? r0 : { d: day, put: 0, get: 0, re: 0 }; btlRate.set(by, rr);
@@ -475,16 +694,29 @@ wss.on('connection', (ws, req) => {
         if (BAD.test(text.replace(/\s/g, ''))) return no('word');
         if (((BTL_REP.get(by) || {}).r || []).length >= 2) return no('banned');
         if (rr.put >= 10) return no('limit'); rr.put++;
+        if (BTL.size >= 5000 && ![...BTL.values()].some(v => !v.heldBy)) return no('full');
         const id = crypto.randomBytes(6).toString('hex');
         const to = okBy(m.to) && m.to !== by ? m.to : undefined, fast = m.fast ? 1 : undefined;
         BTL.set(id, { by, nick, pn: btlName(m.pn), text, gift, to, fast, t: Date.now() });
-        while (BTL.size > 5000) BTL.delete(BTL.keys().next().value);
+        while (BTL.size > 5000) { const oldest = [...BTL.entries()].find(([, v]) => !v.heldBy); if (!oldest) break; BTL.delete(oldest[0]); }
         return send(ws, { t: 'res', id: m.id, ok: true, bid: id });
       }
       if (m.t === 'btlGet') {
+        if (m.receipt === 1) {
+          if (!dbReady) return no('storage');
+          if (m.bid != null && (typeof m.bid !== 'string' || !/^[a-f0-9]{12}$/.test(m.bid))) return no('bad');
+          const held = m.bid || m.pendingOnly === 1 || [...BTL.values()].some(v => v.heldBy === by);
+          if (!held && rr.get >= 10) return no('limit');
+          const found = btlClaim(by, m);
+          if (!found.entry) return send(ws, { t: 'res', id: m.id, ok: true, receipt: 1, it: null });
+          if (found.fresh) rr.get++;
+          const [id, v] = found.entry, it = { id, rid: v.rid, text: v.text, gift: v.gift, nick: v.nick, pn: v.pn, t: v.t, manual: v.manual ? 1 : 0, to: v.to ? 1 : undefined };
+          return persistRecord('btl', id).then(() => send(ws, { t: 'res', id: m.id, ok: true, receipt: 1, it }))
+            .catch(e => { console.warn('保存漂流瓶领取状态失败：', e.message); no('storage'); });
+        }
         if (rr.get >= 10) return no('limit');
         // 先捞写给我的，再捞加急的，最后随便捞；写给别人的我捞不到
-        const all = [...BTL.entries()].filter(([, v]) => v.by !== by && (!v.to || v.to === by)), forMe = all.filter(([, v]) => v.to === by), fast = all.filter(([, v]) => v.fast);
+        const all = [...BTL.entries()].filter(([, v]) => !v.heldBy && v.by !== by && (!v.to || v.to === by) && (m.canvas2 === 1 || !needsCustomCanvas(v.gift))), forMe = all.filter(([, v]) => v.to === by), fast = all.filter(([, v]) => v.fast);
         const list = forMe.length ? forMe : fast.length ? fast : all;
         if (!list.length) return send(ws, { t: 'res', id: m.id, ok: true, it: null });
         rr.get++;
@@ -493,7 +725,12 @@ wss.on('connection', (ws, req) => {
         return send(ws, { t: 'res', id: m.id, ok: true, it: { id, text: v.text, gift: v.gift, nick: v.nick, pn: v.pn, t: v.t, to: v.to ? 1 : undefined } });
       }
       const bid = String(m.bid || '').replace(/[^a-f0-9]/g, '').slice(0, 12);
-      if (m.t === 'btlRe') {
+      if (m.t === 'btlAck') {
+        if (!/^[a-f0-9]{12}$/.test(bid)) return no('bad');
+        if (!dbReady) return no('storage');
+        return btlAckSafe(by, bid).then(() => send(ws, { t: 'res', id: m.id, ok: true }))
+          .catch(e => { console.warn('保存漂流瓶确认失败：', e.message); no('storage'); });
+      } else if (m.t === 'btlRe') {
         const text = btlTxt(m.text), pk = BTL_P.get(bid);
         if (!pk || pk.f !== by || pk.re || !text) return no('bad');
         if (BAD.test(text.replace(/\s/g, ''))) return no('word');
@@ -514,7 +751,7 @@ wss.on('connection', (ws, req) => {
       const n = (by && SHOP_N.get(by)) || []; if (n.length) SHOP_N.delete(by);
       const e = (by && SHOP_E.get(by)) || null; if (e) SHOP_E.delete(by);
       const o = (by && SHOP_O.get(by)) || [];
-      send(ws, { t: 'res', id: m.id, ok: true, l: [...SHOP].map(([id, v]) => ({ id, n: v.n, k: v.k, u: v.u, oldU: v.oldU || undefined, z: v.z || 'm', sleep: v.sleep, a: v.nick || '', p: shopP(v), m: !!by && v.by === by })), n, o, e, king: shopKing() });
+      send(ws, { t: 'res', id: m.id, ok: true, l: [...SHOP].filter(([, v]) => m.canvas2 === 1 || !needsCustomCanvas(v)).map(([id, v]) => ({ id, n: v.n, k: v.k, u: v.u, oldU: v.oldU || undefined, z: v.z || 'm', sleep: v.sleep, a: v.nick || '', p: shopP(v), m: !!by && v.by === by })), n, o, e, king: shopKing() });
     } else if (m.t === 'refMy') {
       if (!by || c.mob) return send(ws, { t: 'res', id: m.id, ok: false, err: 'bad' });
       let k = REFM.get(by);
@@ -579,11 +816,21 @@ wss.on('connection', (ws, req) => {
       }
       giftPush(to, { f: nick, o }); console.log('送朋友东西：', o.fi || o.k);
       send(ws, { t: 'res', id: m.id, ok: true });
+    } else if (m.t === 'giftCaps') {
+      send(ws, { t: 'res', id: m.id, ok: true, receipt: 1 });
     } else if (m.t === 'giftGet') {
       // 老版本认不得 o（送的装扮 / 家具 / 表情包）：不给它，留着等它更新
-      const all = (by && GIFT.get(by)) || [], l = m.o ? all : all.filter(x => !x.o), keep = m.o ? [] : all.filter(x => x.o);
-      if (all.length) { if (keep.length) GIFT.set(by, keep); else GIFT.delete(by); }
-      send(ws, { t: 'res', id: m.id, ok: true, l });
+      if (m.receipt === 1) {
+        const gift = giftClaimNext(by, m, c.peer);
+        if (!gift) return send(ws, { t: 'res', id: m.id, ok: true, receipt: 1, l: [], retry: giftRetryDelay(by, m, c.peer) });
+        return persistGift(by).then(() => send(ws, { t: 'res', id: m.id, ok: true, receipt: 1, l: [gift], retry: 0 }))
+          .catch(e => { console.warn('保存礼物领取状态失败：', e.message); send(ws, { t: 'res', id: m.id, ok: false, err: 'storage' }); });
+      }
+      send(ws, { t: 'res', id: m.id, ok: true, l: giftTakeLegacy(by, m) });
+    } else if (m.t === 'giftAck') {
+      if (typeof m.rid !== 'string' || !/^[a-f0-9]{32}$/.test(m.rid)) return send(ws, { t: 'res', id: m.id, ok: false, err: 'bad' });
+      giftAckSafe(by, m.rid).then(() => send(ws, { t: 'res', id: m.id, ok: true }))
+        .catch(e => { console.warn('保存礼物确认失败：', e.message); send(ws, { t: 'res', id: m.id, ok: false, err: 'storage' }); });
     } else if (m.t === 'shopRank') {
       const top = o => Object.entries(o || {}).sort((a, b) => b[1].c - a[1].c).slice(0, 10).map(([k, v]) => ({ nick: v.nick || '', c: v.c, me: k === by, by: k }));
       send(ws, { t: 'res', id: m.id, ok: true, l: top(SHOP_W.get(weekId())), last: top(SHOP_W.get(String(+weekId() - 1))).slice(0, 1), king: shopKing() });
@@ -630,7 +877,7 @@ wss.on('connection', (ws, req) => {
       SHOP.set(id, { ...v, s: (v.s || 0) + 1 });
       const nick = String((c.presence && c.presence.nick) || '').replace(/[\u0000-\u001f]/g, '').trim().slice(0, 20);
       const e = SHOP_E.get(v.by) || { c: 0, l: [] }; e.c = (Number.isSafeInteger(e.c) ? e.c : 0) + p; e.l.push({ n: v.n, b: nick, p, g: tgt !== by ? 1 : undefined }); while (e.l.length > 20) e.l.shift(); SHOP_E.set(v.by, e); addEarn(v.by, v.nick, p);
-      if (tgt !== by) giftPush(tgt, { f: nick, n: v.n, k: v.k, z: v.z || 'm', sleep: v.sleep });
+      if (tgt !== by) giftPush(tgt, { f: nick, n: v.n, k: v.k, z: v.z || 'm', sleep: v.sleep, canvas2: needsCustomCanvas(v) ? 1 : undefined });
       console.log('商店卖出：', v.n, p);
       send(ws, { t: 'res', id: m.id, ok: true, p });
     } else if (m.t === 'shopSub') {
@@ -700,6 +947,7 @@ wss.on('connection', (ws, req) => {
     }
   });
   ws.on('close', () => {
+    matchLeave(c, 'disconnected');
     rooms.get(room)?.delete(c);
     toRoom(room, { t: 'peers', left: [c.peer] });
   });
