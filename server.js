@@ -86,9 +86,9 @@ async function askAI(msgs) {
 // 所以每个人的软件一上线会把自己扔过的再扔回来。被 2 个不同的人举报就下架。
 const seaEnc = v => ({ ...v, rep: [...(v.rep || [])] }), seaDec = v => ({ ...v, rep: new Set(Array.isArray(v.rep) ? v.rep : []) });
 const SEA = new PMap('sea', seaEnc, seaDec); const SEA_BAN = new PMap('seaban', seaEnc, seaDec); // key -> 下架时的记录（后台能看到、能恢复）
-const SEA_U = /^(?:[.WRrKGgPpBbNnSYLl]{256}|[.WRrKGgPpBbNnSYLlACDEFHIJ]{480}(?:\^[.WRrKGgPpBbNnSYLlACDEFHIJ]{480}){0,7}(?:~(?:[0-9a-f]{6}){1,8})?|[.WRrKGgPpBbNnSYLlACDEFHIJ]{1920}(?:\^[.WRrKGgPpBbNnSYLlACDEFHIJ]{1920}){0,7}(?:~(?:[0-9a-f]{6}){1,8})?)$/; const SEA_K = new Set(['f', 'g', 's', 'x', 'h', 'u', 'v', 'b', 'd', 'q']);
+const SEA_U = /^(?:[.WRrKGgPpBbNnSYLlACDEFHIJ\u4000-\u8378]{256}(?:\^[.WRrKGgPpBbNnSYLlACDEFHIJ\u4000-\u8378]{256}){0,7}|[.WRrKGgPpBbNnSYLlACDEFHIJ\u4000-\u8378]{480}(?:\^[.WRrKGgPpBbNnSYLlACDEFHIJ\u4000-\u8378]{480}){0,7}|[.WRrKGgPpBbNnSYLlACDEFHIJ\u4000-\u8378]{1920}(?:\^[.WRrKGgPpBbNnSYLlACDEFHIJ\u4000-\u8378]{1920}){0,7})(?:~(?:[0-9a-f]{6}){1,17281})?$/; const SEA_K = new Set(['f', 'g', 's', 'x', 'h', 'u', 'v', 'b', 'd', 'q']);
 // 表情包（k = 'e'）：最多 8 张 24×20 的图，每张前面一个 1~4 字的名字：「名字:图|名字:图…」
-const EPK = /^[^:|~\u0000-\u001f]{1,4}:[.WRrKGgPpBbNnSYLlACDEFHIJ]{480}(?:\^[.WRrKGgPpBbNnSYLlACDEFHIJ]{480}){0,7}(?:~(?:[0-9a-f]{6}){1,8})?(?:\|[^:|~\u0000-\u001f]{1,4}:[.WRrKGgPpBbNnSYLlACDEFHIJ]{480}(?:\^[.WRrKGgPpBbNnSYLlACDEFHIJ]{480}){0,7}(?:~(?:[0-9a-f]{6}){1,8})?){0,7}$/;
+const EPK = /^[^:|~\u0000-\u001f]{1,4}:[.WRrKGgPpBbNnSYLlACDEFHIJ\u4000-\u8378]{480}(?:\^[.WRrKGgPpBbNnSYLlACDEFHIJ\u4000-\u8378]{480}){0,7}(?:~(?:[0-9a-f]{6}){1,17281})?(?:\|[^:|~\u0000-\u001f]{1,4}:[.WRrKGgPpBbNnSYLlACDEFHIJ\u4000-\u8378]{480}(?:\^[.WRrKGgPpBbNnSYLlACDEFHIJ\u4000-\u8378]{480}){0,7}(?:~(?:[0-9a-f]{6}){1,17281})?){0,7}$/;
 const itemOK = (k, u) => k === 'e' ? EPK.test(u) && u.split('|').every(p => /[^.]/.test(p.slice(p.indexOf(':') + 1).split('~')[0])) : SEA_K.has(k) && SEA_U.test(u) && /[^.]/.test(u.split('~')[0]);
 const sizeOK = z => z == null || ['s', 'm', 'l'].includes(z);
 const sleepOK = (k, u) => u == null || u === '' || (k === 'b' && typeof u === 'string' && SEA_U.test(u) && /[^.]/.test(u.split('~')[0]));
@@ -330,7 +330,7 @@ const server = http.createServer((req, res) => {
   res.writeHead(200, { 'content-type': 'text/plain; charset=utf-8', 'access-control-allow-origin': '*' });
   res.end('小钳 服务器在线 🦀  在线人数：' + wss.clients.size + (AI_KEY ? '  ·  AI 已打开' : '') + (fileOr('mobile.html') ? '  ·  手机版：/m' : ''));
 });
-const wss = new WebSocketServer({ server, maxPayload: 300 * 1024 });
+const wss = new WebSocketServer({ server, maxPayload: 4 * 1024 * 1024 });
 
 const rooms = new Map(); // room -> Set<client>
 // 离线信箱：收件人 ID -> [{from,text,mid,at}]，存 7 天
@@ -375,21 +375,23 @@ wss.on('connection', (ws, req) => {
   send(ws, { t: 'welcome', persist: PERSIST, ai: !!AI_KEY, peer: c.peer, peers: [...rooms.get(room)].map(info) });
   toRoom(room, { t: 'peers', joined: [info(c)] }, c);
 
+  ws.on('error', err => console.warn('连接出错：', err.message));
   ws.on('pong', () => { c.alive = true; });
   ws.on('message', raw => {
-    // 简单限流：每秒补 8 个，最多攒 40 个
+    // 大消息按字节计费，避免多色作品放大广播流量。
     const now = Date.now();
     c.bucket = Math.min(40, c.bucket + (now - c.last) / 125); c.last = now;
-    if (c.bucket < 1) return; c.bucket--;
+    const cost = Math.max(1, Math.ceil(raw.length / (128 * 1024)));
+    if (c.bucket < cost) return; c.bucket -= cost;
     let m; try { m = JSON.parse(raw); } catch { return; }
     if (!m || typeof m !== 'object') return;
     if (m.t === 'presence') {
-      if (!m.data || typeof m.data !== 'object' || JSON.stringify(m.data).length > 80000) return;
+      if (!m.data || typeof m.data !== 'object' || JSON.stringify(m.data).length > 1500000) return;
       if (m.data.offline) { rooms.get(room)?.delete(c); toRoom(room, { t: 'peers', left: [c.peer] }); try { c.ws.close(1000, 'offline'); } catch {} return; }
       c.presence = c.mob ? { ...m.data, mob: 1, vis: false } : m.data;
       toRoom(room, { t: 'peers', updated: [info(c)] });
     } else if (m.t === 'emit') {
-      if (!TOPICS.has(m.topic) || JSON.stringify(m.data || null).length > 64000) return;
+      if (!TOPICS.has(m.topic) || JSON.stringify(m.data || null).length > 1500000) return;
       const out = { t: 'msg', topic: m.topic, data: m.data, peer: c.peer, by: c.by };
       const to = m.data && typeof m.data.to === 'string' && m.data.to !== '*' ? m.data.to : '';
       if (!to) {
