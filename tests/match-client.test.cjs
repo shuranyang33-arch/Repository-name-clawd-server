@@ -14,8 +14,9 @@ assert.ok(hereStart >= 0 && hereEnd > hereStart);
 function createClient() {
   const context = vm.createContext({ setTimeout: () => 1, clearTimeout: () => {}, console });
   vm.runInContext(`
-    let allFriends=[],friends=[],eligible=[],myPeer='host',visOn=true,BLOCK={},FRIENDS={},VMODE='auto',HOSTP={},hereKey='',hereT=null,room=null;
+    let allFriends=[],friends=[],eligible=[],myPeer='host',visOn=true,BLOCK={},FRIENDS={},VMODE='auto',HOSTP={},hereKey='',hereT=null,room=null,OUT=null,tab='',mode='',requestData=null;
     const isFriend=p=>!!p.friend,wantHere=()=>true,pushMe=()=>{},petName=p=>'pet',nameOf=p=>p.by;
+    const refreshYard=()=>{},buildHome=()=>{},say=()=>{},L3=x=>x;
     ${source.slice(start,end)}
     ${source.slice(hereStart,hereEnd)}
     globalThis.setPeers=x=>{allFriends=x};
@@ -24,6 +25,9 @@ function createClient() {
     globalThis.pick=()=>{pickFriends();return friends.map(p=>p.peer)};
     globalThis.visibleCount=()=>eligible.length;
     globalThis.here=()=>hereList();
+    globalThis.configure=(mode,visible)=>{VMODE=mode;visOn=visible;room={_request:async data=>{requestData=data;return {ok:true,active:true,host:'host',members:[{peer:'host',by:'host00000001'}]}}}};
+    globalThis.ensure=matchEnsure;
+    globalThis.request=()=>requestData;
   `, context);
   return context;
 }
@@ -63,4 +67,20 @@ test('a host presence only lists friends, not guests they just met', () => {
   c.pick();
   assert.equal(c.here().length, 1);
   assert.equal(c.here()[0][2], friend.by);
+});
+
+test('only an open automatic-mode client requests automatic gathering on connection', async () => {
+  const c = createClient(); c.configure('auto', true);
+  assert.equal(await c.ensure(true), true);
+  assert.equal(c.request().auto, 1);
+  assert.equal(c.request().autoJoin, 1);
+  const manual = createClient(); manual.configure('pick', true);
+  await manual.ensure(true);
+  assert.equal(manual.request().auto, 0);
+  const closed = createClient(); closed.configure('auto', false);
+  await closed.ensure(true);
+  assert.equal(closed.request().auto, 0);
+  const reopen = createClient(); reopen.configure('auto', true);
+  await reopen.ensure();
+  assert.equal(reopen.request().autoJoin, 0);
 });

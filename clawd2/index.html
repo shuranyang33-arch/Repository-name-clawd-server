@@ -1053,7 +1053,7 @@ function playMenu(){return [
     {label:T('桌面上显示沙堡 🏰'),type:'checkbox',checked:!!CASTLE,click:()=>{CASTLE=!CASTLE;store.set('clawd-castle',CASTLE);renderFriends();fit()}},
     {type:'separator'},
     {label:T('开门迎客 / 出门串门'),type:'checkbox',checked:!!visOn,click:()=>setVis(!visOn)},
-    {label:T('串门方式'),submenu:[{label:homeReady?L3('好友可以主动来','Friends can visit','Freunde können besuchen'):T('自动：好友上线就来'),type:'radio',checked:VMODE!=='pick',click:()=>setVMode('auto')},{label:homeReady?L3('只允许邀请过的好友','Invited friends only','Nur eingeladene Freunde'):T('我来挑：在「关系」里点「请来玩」'),type:'radio',checked:VMODE==='pick',click:()=>setVMode('pick')}]},
+    {label:T('串门方式'),submenu:[{label:homeReady?L3('自动：好友上线后聚会','Automatic: gather with online friends','Automatisch: Online-Freunde treffen'):T('自动：好友上线就来'),type:'radio',checked:VMODE!=='pick',click:()=>setVMode('auto')},{label:homeReady?L3('只允许邀请过的好友','Invited friends only','Nur eingeladene Freunde'):T('我来挑：在「关系」里点「请来玩」'),type:'radio',checked:VMODE==='pick',click:()=>setVMode('pick')}]},
     {label:T('让螃蟹去广场交朋友 🏖️'),type:'checkbox',checked:!!PLAZA,click:()=>togglePlaza()},
     {label:T('好友上线提醒'),type:'checkbox',checked:!!onlAlert,click:()=>{onlAlert=!onlAlert;store.set('clawd-onl',onlAlert)}}]}
 function looksMenu(){return [
@@ -2792,13 +2792,13 @@ async function setHost(p,v){if(!p?.by)return;if(v&&!visOn){say(T('先打开「�
     if(!v){try{const r=await room._request({t:'matchKick',by:p.by},8000);if(!r?.ok)throw new Error(r?.err||'offline');say(T('回家啦 👋'),2000)}catch(e){console.warn('送访客回家失败：',e);say(L3('暂时送不回去，请稍后再试','Could not send the visitor home','Gast konnte nicht nach Hause geschickt werden'),2800)}return}
     HOSTP[p.by]='in';store.set('clawd-hostp',HOSTP);try{const data=matchData(),r=await room._request({t:'matchUpdate',...data},8000);if(!r?.ok)throw new Error(r?.err||'offline');matchSent=JSON.stringify(data);await room.emit('poke',{to:p.peer,fr:'inv'});say(L3('邀请发出啦，等朋友答应','Invitation sent; waiting for your friend','Einladung gesendet'),2500)}catch(e){console.warn('邀请失败：',e);say(T('发不出去，可能没有互动权限'),2400)}return}
   HOSTP[p.by]=v?'in':'out';store.set('clawd-hostp',HOSTP);if(v&&room)room.emit('poke',{to:p.peer,fr:'inv'}).catch(()=>{});refreshYard();if(tab==='rel'&&mode==='chat')buildRel();say(petName(p)+T(v?'来玩啦 🏠':'回家啦 👋'),2000)}
-function setVMode(m){VMODE=m;store.set('clawd-vmode',m);refreshYard();say(MATCH?(m==='auto'?L3('好友可以主动来你家','Friends can visit your home','Freunde können dich besuchen'):L3('只有你允许的好友可以来','Only allowed friends can visit','Nur erlaubte Freunde können dich besuchen')):m==='auto'?T('好，以后好友上线就自动来串门'):T('好，想见谁就去「关系」里请 TA 来玩'),2600)}
+function setVMode(m){VMODE=m;store.set('clawd-vmode',m);refreshYard();say(MATCH?(m==='auto'?L3('好友上线后可以自动聚会','Friends can gather automatically when online','Freunde können sich online automatisch treffen'):L3('只有你允许的好友可以来','Only allowed friends can visit','Nur erlaubte Freunde können dich besuchen')):m==='auto'?T('好，以后好友上线就自动来串门'):T('好，想见谁就去「关系」里请 TA 来玩'),2600)}
 const hereList=()=>homeReady&&MATCH?.host!==myPeer?[]:friends.filter(p=>!p.isMe&&isFriend(p)&&!BLOCK[p.by]).slice(0,6).map(p=>[petName(p).slice(0,12),nameOf(p).slice(0,20),String(p.by||'').slice(0,40)]);
 let hereKey='',hereT=null;const myBy=()=>room?.peers?.().find(x=>x.sameTab)?.by||'';
 function hereOf(p){const h=p?.presence?.here;return Array.isArray(h)?h.filter(x=>Array.isArray(x)&&typeof x[0]==='string').slice(0,6):[]}
 let MATCH=null,matchSent='',matchBusy=false,matchTimer=null,homeReady=false,homeOpening=false,homePeer='';
 function regularVisitors(){const seen=new Set();return visOn?allFriends.filter(p=>{const k=p.isMe?p.peer:(p.by||p.peer);if(seen.has(k)||!isFriend(p)||p.presence?.vis===false||!wantHere(p))return false;seen.add(k);return true}):[]}
-function matchData(){const valid=by=>/^[a-z0-9]{8,40}$/i.test(by);return{blocked:Object.keys(BLOCK).filter(valid).slice(0,500),allowed:Object.keys(FRIENDS).filter(by=>valid(by)&&!BLOCK[by]&&(VMODE==='pick'?HOSTP[by]==='in':HOSTP[by]!=='out')).slice(0,500)}}
+function matchData(){const valid=by=>/^[a-z0-9]{8,40}$/i.test(by);return{blocked:Object.keys(BLOCK).filter(valid).slice(0,500),allowed:Object.keys(FRIENDS).filter(by=>valid(by)&&!BLOCK[by]&&(VMODE==='pick'?HOSTP[by]==='in':HOSTP[by]!=='out')).slice(0,500),auto:VMODE==='auto'&&visOn?1:0}}
 function matchQueue(){if(!MATCH)return;clearTimeout(matchTimer);matchTimer=setTimeout(matchSync,300)}
 async function matchSync(){if(!MATCH||!room?._request)return;if(matchBusy){matchQueue();return}const data=matchData(),key=JSON.stringify(data);if(key===matchSent)return;matchBusy=true;
   try{const r=await room._request({t:'matchUpdate',...data},8000);if(!r?.ok)throw new Error(r?.err||'offline');matchSent=key;if(!r.active)matchApply(r)}
@@ -2810,8 +2810,8 @@ function matchApply(x){const old=MATCH;if(!x?.active){MATCH=null;matchSent='';if
     if(x.reason==='host-left')say(L3('主人关门了，你回家啦','The host closed the room; you returned home','Der Gastgeber hat geschlossen; du bist zu Hause'),3000);
     else if(x.reason==='blocked'||x.reason==='removed')say(L3('串门结束，你回家啦','The visit ended; you returned home','Der Besuch ist beendet; du bist zu Hause'),3000)}
   refreshYard();if(tab==='home'&&mode==='chat')buildHome()}
-async function matchEnsure(){if(!room?._request||OUT||homeOpening)return false;if(MATCH)return true;homeOpening=true;
-  try{const r=await room._request({t:'matchOpen',...matchData()},8000);if(!r?.ok)throw new Error(r?.err||'offline');homeReady=true;matchApply(r);pushMe();return true}
+async function matchEnsure(autoJoin=false){if(!room?._request||OUT||homeOpening)return false;if(MATCH)return true;homeOpening=true;
+  try{const r=await room._request({t:'matchOpen',...matchData(),autoJoin:autoJoin?1:0},8000);if(!r?.ok)throw new Error(r?.err||'offline');homeReady=true;matchApply(r);pushMe();if(autoJoin&&MATCH?.host!==myPeer)say(L3('好友在线，自动去家里玩啦 🏠','A friend is online; visiting automatically 🏠','Ein Freund ist online; du bist zu Besuch 🏠'),3000);return true}
   catch(e){console.warn('共同房间暂不可用：',e);return false}finally{homeOpening=false}}
 async function matchDepartOK(){if(!MATCH||MATCH.host!==myPeer||MATCH.members.length<=1)return true;
   const v=await choose(L3('你出门后，家里的客人会先回家。','Your visitors will return home when you leave.','Deine Gäste gehen nach Hause, wenn du gehst.'),[{label:T('算了'),value:0},{label:L3('出发','Leave','Losgehen'),value:1,go:true}]);return v===1}
@@ -3283,7 +3283,7 @@ async function startRoom(){
   if(room._request){const getPt=()=>room._request({t:'pushMine'},8000).then(r=>{if(r?.ok&&r.tok)setMyPt(r.tok)}).catch(()=>{});setTimeout(getPt,4000);setInterval(getPt,30*60000);
     const getMail=()=>room._request({t:'mailGet'},8000).then(r=>{if(r?.ok&&Array.isArray(r.mail)&&r.mail.length)gotMail(r.mail)}).catch(()=>{});setTimeout(getMail,5000);setInterval(getMail,90000)}
   room.onPeers(ch=>{[...(ch.joined||[]),...(ch.updated||[])].forEach(p=>{notePt(p);dmFlush(p)});
-    const mine=ch.peers.find(p=>p.sameTab);if(MATCH&&(!mine||myPeer&&mine.peer!==myPeer))matchApply({active:false,reason:'disconnected'});if(mine){myPeer=mine.peer;if(homePeer!==mine.peer){homePeer=mine.peer;homeReady=false;setTimeout(matchEnsure,300)}}crownMe();
+    const mine=ch.peers.find(p=>p.sameTab);if(MATCH&&(!mine||myPeer&&mine.peer!==myPeer))matchApply({active:false,reason:'disconnected'});if(mine){myPeer=mine.peer;if(homePeer!==mine.peer){homePeer=mine.peer;homeReady=false;setTimeout(()=>matchEnsure(true),300)}}crownMe();
     const before=new Set(friends.map(p=>p.peer));
     allFriends=ch.peers.filter(p=>!p.sameTab&&p.kind==='viewer'&&!p.presence?.mob&&!BLOCK[p.by]);allPeers=ch.peers.filter(p=>!p.sameTab&&p.kind==='viewer'&&!BLOCK[p.by]);pickFriends();
     loadNames(allFriends).then(renderFriends);renderFriends();renderFriendTitles();showGTalk();if(tab==='rel'&&mode==='chat')buildRel();if(memOpen&&grpMgr)showMembers();

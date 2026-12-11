@@ -498,15 +498,21 @@ function matchLeave(c, reason, returnHome = false) {
     matchBroadcast(r);
   }
 }
-function matchOpen(c, blocked, allowed) {
+function matchOpen(c, blocked, allowed, auto = false, autoJoin = false) {
   if (c.mob || c.presence?.out) return { ok: false, err: 'closed' };
   const existing = MATCH_USERS.get(c.by);
   if (existing) {
     if (existing.host !== c || !existing.members.has(c)) return { ok: false, err: 'active' };
-    return matchUpdate(c, blocked, allowed);
+    return matchUpdate(c, blocked, allowed, auto);
   }
-  c.matchBlocked = blocked; c.matchAllowed = allowed;
+  c.matchBlocked = blocked; c.matchAllowed = allowed; c.matchAuto = auto;
   matchHome(c);
+  if (auto && autoJoin && c.presence?.vis === true) {
+    const candidates = [...MATCH_ROOMS.values()].filter(r => r.host.matchAuto && allowed.has(r.host.by) &&
+      r.host.matchAllowed.has(c.by) && matchCanEnter(c, r));
+    candidates.sort((a, b) => b.members.size - a.members.size);
+    if (candidates.length) return matchEnter(c, candidates[0]);
+  }
   return { ok: true, ...matchState(c) };
 }
 function matchCanEnter(c, r) {
@@ -535,10 +541,10 @@ function matchVisit(c, by) {
   if (!matchCanEnter(c, target)) return { ok: false, err: 'unavailable' };
   return matchEnter(c, target);
 }
-function matchUpdate(c, blocked, allowed) {
+function matchUpdate(c, blocked, allowed, auto = false) {
   const r = MATCH_USERS.get(c.by);
   if (!r || !r.members.has(c)) return { ok: false, err: 'inactive' };
-  c.matchBlocked = blocked; c.matchAllowed = allowed;
+  c.matchBlocked = blocked; c.matchAllowed = allowed; c.matchAuto = auto;
   const conflicts = [...r.members].filter(x => x !== c && (blocked.has(x.by) || x.matchBlocked.has(c.by)));
   if (conflicts.length) {
     if (r.host === c) conflicts.forEach(x => matchLeave(x, 'blocked', true));
@@ -620,7 +626,8 @@ wss.on('connection', (ws, req) => {
       }
       const blocked = matchIds(m.blocked), allowed = matchIds(m.allowed);
       if (!blocked || !allowed) return send(ws, { t: 'res', id: m.id, ok: false, err: 'bad' });
-      const result = m.t === 'matchOpen' ? matchOpen(c, blocked, allowed) : matchUpdate(c, blocked, allowed);
+      const auto = m.auto === 1;
+      const result = m.t === 'matchOpen' ? matchOpen(c, blocked, allowed, auto, m.autoJoin === 1) : matchUpdate(c, blocked, allowed, auto);
       send(ws, { t: 'res', id: m.id, ...result });
     } else if (m.t === 'ai') {
       if (!AI_KEY) return send(ws, { t: 'res', id: m.id, ok: false, err: 'noai' });

@@ -13,9 +13,9 @@ function createServer() {
   vm.runInContext(`
     const send=(ws,message)=>ws.messages.push(message);
     ${source.slice(start,end)}
-    globalThis.open=(c,blocks=[],allowed=[])=>matchOpen(c,new Set(blocks),new Set(allowed));
+    globalThis.open=(c,blocks=[],allowed=[],auto=false,autoJoin=false)=>matchOpen(c,new Set(blocks),new Set(allowed),auto,autoJoin);
     globalThis.join=matchJoin;globalThis.visit=matchVisit;
-    globalThis.update=(c,blocks=[],allowed=[])=>matchUpdate(c,new Set(blocks),new Set(allowed));
+    globalThis.update=(c,blocks=[],allowed=[],auto=false)=>matchUpdate(c,new Set(blocks),new Set(allowed),auto);
     globalThis.leave=matchLeave;globalThis.state=matchState;globalThis.ids=matchIds;
   `, context);
   return context;
@@ -82,4 +82,44 @@ test('a guest leaving returns home; the host disconnecting returns everyone home
   s.leave(host, 'disconnected');
   assert.equal(s.state(other).host, other.peer);
   assert.equal(other.ws.messages.at(-1).data.reason, 'host-left');
+});
+
+test('friends automatically gather in a shared home without starting random matching', () => {
+  const s = createServer(), host = person(0), guest = person(1), other = person(2);
+  s.open(host, [], [guest.by, other.by], true, true);
+  assert.equal(s.open(guest, [], [host.by], true, true).host, host.peer);
+  assert.equal(s.open(other, [], [host.by], true, true).host, host.peer);
+  assert.equal(s.state(host).members.length, 3);
+  assert.equal(s.state(guest).members.length, 3);
+  assert.equal(s.state(host).matching, false);
+  s.leave(guest, 'left', true);
+  assert.equal(s.state(guest).host, guest.peer);
+  assert.equal(s.state(host).members.length, 2);
+});
+
+test('automatic visits require mutual permission, enabled gathering, and an open home', () => {
+  const s = createServer(), host = person(0), guest = person(1);
+  s.open(host, [], [guest.by], true);
+  assert.equal(s.open(guest, [], [], true, true).host, guest.peer);
+  s.leave(guest, 'left'); s.update(host, [], [guest.by], false);
+  assert.equal(s.open(guest, [], [host.by], true, true).host, guest.peer);
+  s.leave(guest, 'left'); s.update(host, [], [guest.by], true);
+  host.presence.vis = false;
+  assert.equal(s.open(guest, [], [host.by], true, true).host, guest.peer);
+  s.leave(guest, 'left'); host.presence.vis = true;
+  guest.presence.vis = false;
+  assert.equal(s.open(guest, [], [host.by], true, true).host, guest.peer);
+});
+
+test('automatic visits skip full and blocked homes and never move their occupants', () => {
+  const s = createServer(), full = person(0), available = person(1), guest = person(2);
+  const occupants = Array.from({ length: 10 }, (_, i) => person(i + 10));
+  s.open(full, [], [guest.by, ...occupants.map(p => p.by)], true);
+  for (const p of occupants) { s.open(p); s.visit(p, full.by); }
+  s.open(available, [], [guest.by], true);
+  assert.equal(s.open(guest, [], [full.by, available.by], true, true).host, available.peer);
+  assert.equal(s.state(full).members.length, 11);
+  s.leave(guest, 'left'); s.update(available, [guest.by], [guest.by], true);
+  assert.equal(s.open(guest, [], [full.by, available.by], true, true).host, guest.peer);
+  assert.equal(s.state(available).members.length, 1);
 });
