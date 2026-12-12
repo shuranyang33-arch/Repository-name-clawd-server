@@ -432,6 +432,12 @@ html.hasroom #panel:not(.dress-on):not(.rel-on):not(.home-on) #csw{display:flex}
 #panel.ws-open .ws-tools button.ws-tool{display:inline-flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;min-width:52px;min-height:46px;padding:4px 6px;font-size:11px;line-height:1.1}
 #panel.ws-open .ws-tools button.ws-hist{min-width:34px;min-height:46px;padding:0 6px;font-size:16px}
 #panel.ws-open .ws-tools button.ws-tool svg{width:20px;height:20px}
+.ws-selbar{display:flex;flex-wrap:wrap;gap:4px;align-items:center;margin-top:2px}
+.ws-selbar[hidden]{display:none}
+#panel.ws-open .ws-tools .ws-selbar button{min-width:34px;min-height:32px;padding:0 8px;font-size:14px}
+#panel.ws-open .ws-tools .ws-selbar button.ws-sel-done{margin-left:auto;font-size:12px;border-color:var(--c);background:var(--c);color:#fff}
+#panel.ws-open .ws-tools .ws-selbar button:disabled{opacity:.4}
+#panel.ws-open .ws-tools button.ws-tool{min-width:46px}
 .ws-refimg{display:flex;align-items:center;gap:6px;margin-top:6px}.ws-refimg input[type=range]{flex:1;min-width:0}.ws-refimg .rl{font-size:12px;opacity:.7}
 .dhead{box-shadow:none;padding-bottom:12px}
 .dhead::after{content:"";position:absolute;left:0;right:0;top:100%;height:12px;background:linear-gradient(var(--paper),transparent);pointer-events:none}
@@ -1657,7 +1663,7 @@ function wsLoad(u,sleep='',size='m'){wsCrop={x:0,y:0,s:1};wsCropPos={x:0,y:0};ws
   if(wsSleepPix.size){const sp=cxPal(sleep),used=new Set();wsFr.forEach(f=>f.forEach(ch=>used.add(ch)));const indices=new Map(wsPal.map((c,i)=>[c,i]));let free=0;
     wsSleepPix.forEach((ch,key)=>{const color=sp[ch];if(!color)return;let i=indices.get(color);if(i==null){if(wsPal.length<CUS.length)i=wsPal.length;else{while(free<CUS.length&&used.has(CUS[free]))free++;i=free++;const old=wsPal[i];if(indices.get(old)===i)indices.delete(old)}wsPal[i]=color;indices.set(color,i)}const marker=CUS[i];used.add(marker);wsSleepPix.set(key,marker)})}
   wsHist=[];wsRedoHist=[];wsTxn=null}
-function wsSaveSizeDraft(){if(wsSleepMode)wsSleepPix=wsPix;else if(wsFr[wsFi])wsFr[wsFi]=wsPix;wsSizeDrafts[wsSize]={fr:wsFr.map(m=>new Map(m)),fi:wsFi,sleepPix:new Map(wsSleepPix),sleepMode:wsSleepMode,pal:wsPal.slice(),color:wsColor}}
+function wsSaveSizeDraft(){wsSelCommit();if(wsSleepMode)wsSleepPix=wsPix;else if(wsFr[wsFi])wsFr[wsFi]=wsPix;wsSizeDrafts[wsSize]={fr:wsFr.map(m=>new Map(m)),fi:wsFi,sleepPix:new Map(wsSleepPix),sleepMode:wsSleepMode,pal:wsPal.slice(),color:wsColor}}
 function wsLoadSizeDraft(size){const draft=wsSizeDrafts[size];wsSize=size==='custom'?size:validSize(size);if(draft){wsFr=draft.fr.map(m=>new Map(m));wsFi=Math.min(draft.fi,wsFr.length-1);wsSleepPix=new Map(draft.sleepPix);wsSleepMode=draft.sleepMode;wsPal=draft.pal.slice();wsColor=draft.color}else{wsFr=[new Map()];wsFi=0;wsSleepPix=new Map();wsSleepMode=false;wsPal=[];wsColor='R'}wsPix=wsSleepMode?wsSleepPix:wsFr[wsFi]||new Map();wsHist=[];wsRedoHist=[];wsTxn=null}
 function wsAddColor(color){let i=wsPal.length;if(i>=CUS.length){const used=new Set();[...wsFr,wsSleepPix].forEach(m=>m.forEach(c=>used.add(c)));i=wsPal.findIndex((_,j)=>!used.has(CUS[j]));if(i<0){say(T('这幅作品的颜色太多，请先擦除一些颜色'),4000);return false}}wsPal[i]=color;wsColor=CUS[i];if(wsTool==='eraser')wsTool='brush';return true}
 Object.assign(I18N.en,{"装扮会按 1→2→… 的顺序轮流播放（每帧 0.3 秒），和身体一起动。淡淡的影子是上一帧，方便对齐；睡觉时停在第 1 帧":"The outfit plays its frames in order 1→2→… (0.3 s each), in step with the body. The faint shadow is the previous frame, to help you line things up. While sleeping it stays on frame 1","想让装扮动起来？点「＋ 复制这帧」，在新的一帧里改一点点（比如闪一下、晃一下、飘一下），最多 4 帧":"Want the outfit to move? Tap “+ Copy this frame” and change a little in the new frame (a sparkle, a wiggle, a flutter). Up to 8 frames"});
@@ -1733,12 +1739,14 @@ Object.assign(I18N.de,{"⌖ 居中回到画面":"⌖ Ansicht zentrieren","虚拟
 Object.assign(I18N.en,{"✂️ 移动裁切框":"✂️ Move crop frame","🙈 隐藏裁切框":"🙈 Hide crop frame","👁 显示裁切框":"👁 Show crop frame","画画时隐藏裁切框线；保存仍按裁切框范围":"Hide the frame while drawing; saving still uses its area","裁切框可单独拖动，画布也可独立平移缩放（右键拖动画布）。只保存框内 48×40 格；画画时可以隐藏框线。":"Move the crop frame separately from the canvas. Right-drag to pan; only the 48×40 area inside the frame is saved."});
 Object.assign(I18N.de,{"✂️ 移动裁切框":"✂️ Rahmen verschieben","🙈 隐藏裁切框":"🙈 Rahmen ausblenden","👁 显示裁切框":"👁 Rahmen anzeigen","画画时隐藏裁切框线；保存仍按裁切框范围":"Rahmen beim Zeichnen ausblenden; gespeichert wird weiterhin sein Bereich","裁切框可单独拖动，画布也可独立平移缩放（右键拖动画布）。只保存框内 48×40 格；画画时可以隐藏框线。":"Verschiebe den Rahmen unabhängig von der Leinwand. Mit Rechtsklick und Ziehen die Leinwand verschieben; gespeichert wird nur der Bereich 48×40."});
 /* 撤销与重做按像素差异记历史，避免复制整张大画布 */
-let wsHist=[],wsRedoHist=[],wsTxn=null;
+let wsHist=[],wsRedoHist=[],wsTxn=null,wsSel=null;
 function wsState(){return{fr:wsFr.slice(),fi:wsFi,pal:wsPal.slice(),color:wsColor,sleepPix:wsSleepPix,sleepMode:wsSleepMode}}
-function wsSnap(){if(wsTxn)return;wsTxn={before:wsState(),changes:new Map()}}
+function wsSnap(){if(wsSel)wsSelCommit();if(wsTxn)return;wsTxn={before:wsState(),changes:new Map()}}
 function wsSetPixel(map,x,y,c){const k=wsKey(x,y),old=map.get(k)||'.',next=c&&c!=='.'?c:'.';if(old===next)return;if(!wsTxn)wsSnap();let changes=wsTxn.changes.get(map);if(!changes){changes=new Map();wsTxn.changes.set(map,changes)}if(!changes.has(k))changes.set(k,map.has(k)?map.get(k):null);if(next==='.')map.delete(k);else map.set(k,next)}
 function wsSameState(a,b){return a.fi===b.fi&&a.color===b.color&&a.sleepMode===b.sleepMode&&a.sleepPix===b.sleepPix&&a.pal.join('|')===b.pal.join('|')&&a.fr.length===b.fr.length&&a.fr.every((m,i)=>m===b.fr[i])}
-function wsCommit(){if(!wsTxn)return;const tx=wsTxn;wsTxn=null;tx.after=wsState();tx.pixels=[];tx.changes.forEach((changes,map)=>changes.forEach((before,k)=>{const after=map.has(k)?map.get(k):null;if(before!==after)tx.pixels.push({map,k,before,after})}));if(!tx.pixels.length&&wsSameState(tx.before,tx.after))return;wsHist.push(tx);if(wsHist.length>60)wsHist.shift();wsRedoHist=[]}
+// 套索选区：把圈中的像素“拎起来”，放下时一次性写回（撤销算一步）
+function wsSelCommit(){const s=wsSel;if(!s)return;wsSel=null;const d=wsTemplateDims();s.px.forEach((c,k)=>{const[dx,dy]=k.split(',').map(Number),x=s.ox+dx,y=s.oy+dy;if(x>=0&&x<d.w&&y>=0&&y<d.h)wsSetPixel(s.map,x,y,c)});wsCommit()}
+function wsCommit(){if(wsSel){wsSelCommit();return}if(!wsTxn)return;const tx=wsTxn;wsTxn=null;tx.after=wsState();tx.pixels=[];tx.changes.forEach((changes,map)=>changes.forEach((before,k)=>{const after=map.has(k)?map.get(k):null;if(before!==after)tx.pixels.push({map,k,before,after})}));if(!tx.pixels.length&&wsSameState(tx.before,tx.after))return;wsHist.push(tx);if(wsHist.length>60)wsHist.shift();wsRedoHist=[]}
 function wsApply(tx,side){tx.pixels.forEach(c=>{const v=c[side];if(v==null)c.map.delete(c.k);else c.map.set(c.k,v)})}
 function wsRestore(s){wsFr=s.fr.slice();wsFi=Math.max(0,Math.min(s.fi,wsFr.length-1));wsSleepPix=s.sleepPix||new Map();wsSleepMode=!!s.sleepMode;wsPix=wsSleepMode?wsSleepPix:(wsFr[wsFi]||new Map());wsPal=s.pal.slice();wsColor=s.color}
 function wsUndo(){wsCommit();const h=wsHist.pop();if(!h){say(T('没有可以撤销的了'),1500);return}wsApply(h,'before');wsRestore(h.before);wsRedoHist.push(h);openWS()}
@@ -1948,7 +1956,7 @@ function openWSOld(){const d=$('dress');d.innerHTML='';if(!wsPix){wsPal=[];wsHis
 function wsCloseView(){if(!wsViewMode)return;wsViewMode=0;wrap.classList.remove('ws-expanded','ws-full','ws-compact');lastSize='';fit()}
 function wsSetView(next){wsViewMode=next;wrap.classList.toggle('ws-expanded',!!next);wrap.classList.toggle('ws-full',next===2);lastSize='';fit();openWS()}
 function openWS(){const d=$('dress'),panel=$('panel'),PK=!!wsPack;panel.classList.add('ws-open');if(wsCanvasObserver){wsCanvasObserver.disconnect();wsCanvasObserver=null}d.innerHTML='';
-  if(!wsPix){wsSizeDrafts={};wsPal=[];wsHist=[];wsRedoHist=[];wsTxn=null;wsFr=[];wsFi=0;wsSleepPix=new Map();wsSleepSeed=null;wsRefImg=null;wsSleepMode=false;wsSize='m';wsCustom={w:48,h:40,mode:'d'};wsCrop={x:0,y:0,s:1};wsCropPos={x:0,y:0};wsTool='brush'}
+  if(!wsPix){wsSizeDrafts={};wsPal=[];wsHist=[];wsRedoHist=[];wsTxn=null;wsFr=[];wsFi=0;wsSleepPix=new Map();wsSleepSeed=null;wsRefImg=null;wsSel=null;wsSleepMode=false;wsSize='m';wsCustom={w:48,h:40,mode:'d'};wsCrop={x:0,y:0,s:1};wsCropPos={x:0,y:0};wsTool='brush'}
   const dims=wsTemplateDims(),fw=dims.w,fh=dims.h;
   if(!(wsPix instanceof Map))wsPix=new Map();if(!wsFr.length)wsFr=[wsPix];wsFi=Math.min(wsFi,wsFr.length-1);if(wsSleepMode)wsSleepPix=wsPix;else wsFr[wsFi]=wsPix;wsLook=wsPreviewLook();
   const top=el('div','wsb ws-top'),back=el('button','ghost',wsPack?T('← 返回表情包'):T('← 返回换装'));back.type='button';back.onclick=()=>{wsLook=null;if(wsPack){const p=wsPack.pk;wsPack=null;openPack(p)}else{wsEditItem=null;buildDress()}};top.appendChild(back);
@@ -1976,7 +1984,7 @@ function openWS(){const d=$('dress'),panel=$('panel'),PK=!!wsPack;panel.classLis
   const viewport=el('div','ws-viewport'),canvas=document.createElement('canvas');canvas.className='ws';canvas.setAttribute('role','img');canvas.setAttribute('aria-label',T(`像素画布 ${fw}×${fh}`));viewport.appendChild(canvas);d.appendChild(viewport);
   const fitViewport=()=>{const wide=wsViewMode&&d.clientWidth>600;wrap.classList.toggle('ws-compact',!!wsViewMode&&!wide);const maxSide=Math.max(3,wide?Math.min(d.clientWidth-290,d.clientHeight-top.offsetHeight-30):d.clientWidth-20),cell=Math.min(wsViewMode?24:6.5,(maxSide-2)/fw),side=fw*cell+2;viewport.style.width=`${side}px`;viewport.style.height=`${side}px`};fitViewport();
   const ctx=canvas.getContext('2d',{alpha:true});ctx.imageSmoothingEnabled=false;
-  let cell=1,boardX=0,boardY=0,action='',actionId=null,last=null,raf=0;
+  let cell=1,boardX=0,boardY=0,action='',actionId=null,last=null,raf=0,lasso=null,selDrag=null;
   const metrics=()=>{const r=canvas.getBoundingClientRect(),size=Math.min(r.width/fw,r.height/fh);return{r,size,x:(r.width-fw*size)/2,y:(r.height-fh*size)/2}};
   const drawMap=(map,alpha=1)=>{if(!map?.size)return;ctx.globalAlpha=alpha;map.forEach((color,key)=>{const[x,y]=key.split(',').map(Number);if(x>=0&&x<fw&&y>=0&&y<fh){ctx.fillStyle=wsC(color);ctx.fillRect(boardX+x*cell,boardY+y*cell,cell,cell)}});ctx.globalAlpha=1};
   const drawReference=look=>{const factor=wsReferenceFactor(fw,fh),ox=(fw-24*factor)/2,oy=(fh-20*factor)/2;ctx.save();ctx.globalAlpha=.3;pixels(false,false,look,0).forEach(([x,y,color,h,w,path])=>{if(path){ctx.save();ctx.translate(boardX+(ox+5*factor)*cell,boardY+(oy+10*factor)*cell);ctx.scale(cell*factor,cell*factor);ctx.strokeStyle=color;ctx.lineWidth=.62;ctx.lineCap='round';ctx.stroke(new Path2D(path));ctx.restore();return}const px=ox+(x+5)*factor,py=oy+(y+10)*factor;ctx.fillStyle=color;ctx.fillRect(boardX+px*cell,boardY+py*cell,Math.max(cell*(w||1)*factor,.65),Math.max(cell*(h||1)*factor,.65))});ctx.restore()};
@@ -1986,6 +1994,8 @@ function openWS(){const d=$('dress'),panel=$('panel'),PK=!!wsPack;panel.classLis
     if(!PK&&wsRefOn&&['body','outfit','effects'].includes(wsType))drawReference(TPL_LOOK());
     if(wsSleepMode)drawMap(wsFr[0],.2);
     if(wsMF()&&wsFi>0)drawMap(wsFr[wsFi-1],.28);drawMap(wsPix,1);
+    if(wsSel){ctx.globalAlpha=1;wsSel.px.forEach((c,k)=>{const[dx,dy]=k.split(',').map(Number),x=wsSel.ox+dx,y=wsSel.oy+dy;if(x>=0&&x<fw&&y>=0&&y<fh){ctx.fillStyle=wsC(c);ctx.fillRect(boardX+x*cell,boardY+y*cell,cell,cell)}});ctx.save();ctx.setLineDash([4,3]);ctx.lineWidth=1.5;ctx.strokeStyle='#2b7fff';ctx.strokeRect(boardX+wsSel.ox*cell,boardY+wsSel.oy*cell,wsSel.w*cell,wsSel.h*cell);ctx.restore()}
+    if(lasso&&lasso.length>1){ctx.save();ctx.setLineDash([4,3]);ctx.lineWidth=1.5;ctx.strokeStyle='#2b7fff';ctx.fillStyle='rgba(43,127,255,.12)';ctx.beginPath();lasso.forEach((q,i)=>{const X=boardX+q.x*cell,Y=boardY+q.y*cell;if(i)ctx.lineTo(X,Y);else ctx.moveTo(X,Y)});ctx.fill();ctx.stroke();ctx.restore()}
     ctx.beginPath();ctx.strokeStyle=getComputedStyle(panel).borderTopColor;ctx.globalAlpha=.48;ctx.lineWidth=1/dpr;
     for(let x=0;x<=fw;x++){const px=boardX+x*cell;ctx.moveTo(px,boardY);ctx.lineTo(px,boardY+fh*cell)}
     for(let y=0;y<=fh;y++){const py=boardY+y*cell;ctx.moveTo(boardX,py);ctx.lineTo(boardX+fw*cell,py)}
@@ -1995,11 +2005,18 @@ function openWS(){const d=$('dress'),panel=$('panel'),PK=!!wsPack;panel.classLis
   const toolButtons=[];
   const tools=el('div','wsb ws-tools'),toolRow=el('div','tool-buttons');
   const toolHint=el('div','ws-tool-hint'),toolHints={brush:T('画笔：按住并拖动，在格子上画'),eraser:T('橡皮擦：按住并拖动，擦掉格子'),fill:T('油漆桶：点一下填满相连的同色区域'),get picker(){return wsRefImg?L3('吸管：点已画的格子取色；点空格子，取参考图上的颜色','Eyedropper: click a drawn cell, or an empty cell to pick from the reference image','Pipette: gezeichnete Zelle anklicken, leere Zelle nimmt die Farbe vom Referenzbild'):T('吸管：点一个已画的格子，取它的颜色')}};
+  Object.defineProperty(toolHints,'select',{enumerable:true,get:()=>wsSel?L3('拖动选区移动；用下面的箭头微调；点选区外面就放下','Drag the selection to move it; use the arrows to nudge; tap outside to drop','Auswahl ziehen; mit den Pfeilen fein verschieben; außerhalb tippen zum Ablegen'):L3('选取：按住在画上圈一圈，圈住的部分就能挪动','Select: draw a loop around part of your art, then move it','Auswahl: Kreis um einen Teil malen, dann verschieben')});
   const updateHint=()=>{toolHint.textContent=toolHints[wsTool]};
-  const updateButtons=()=>{toolButtons.forEach(([key,b])=>b.classList.toggle('on',wsTool===key));symBtn.classList.toggle('on',wsSym);refBtn.classList.toggle('on',wsRefOn);undoBtn.disabled=!wsHist.length;redoBtn.disabled=!wsRedoHist.length;updateHint()};
-  const WSI={brush:'<path d="M18 3l3 3-9.5 9.5-3-3z"/><path d="M8.5 12.5C6 12.5 4.5 14 4.5 16.5c0 1.5-.8 2.6-1.8 3.4 3.2.8 7-.4 7.6-4.2"/>',eraser:'<path d="M20 20H9L3.6 14.6a2 2 0 010-2.8l8.2-8.2a2 2 0 012.8 0l5.8 5.8a2 2 0 010 2.8L13 19"/><path d="M7 9.5l7.5 7.5"/>',fill:'<path d="M5 11l7-7 7 7-7 7z"/><path d="M3 11h18"/><path d="M20 16c0 1.4-.9 2.2-.9 3a.9.9 0 001.8 0c0-.8-.9-1.6-.9-3z"/>',picker:'<path d="M14.5 5.5l4 4"/><path d="M16 4a2.1 2.1 0 013 3l-2 2-3-3z"/><path d="M13.5 8.5L5 17v2h2l8.5-8.5"/>'};
+  const selBar=el('div','ws-selbar'),selBtns=[];const selMove=(dx,dy)=>{if(!wsSel)return;wsSel.ox+=dx;wsSel.oy+=dy;render();updatePreview()};
+  const selAct=(label,title,fn)=>{const b=el('button','ghost',label);b.type='button';b.title=title;b.setAttribute('aria-label',title);b.onclick=()=>{if(wsSel){fn();render();updatePreview()}};selBar.appendChild(b);selBtns.push(b);return b};
+  selAct('←',L3('左移一格','Left','Links'),()=>selMove(-1,0));selAct('↑',L3('上移一格','Up','Hoch'),()=>selMove(0,-1));selAct('↓',L3('下移一格','Down','Runter'),()=>selMove(0,1));selAct('→',L3('右移一格','Right','Rechts'),()=>selMove(1,0));
+  selAct('↔',L3('左右翻转','Flip','Spiegeln'),()=>{const s=wsSel,n=new Map();s.px.forEach((c,k)=>{const[dx,dy]=k.split(',').map(Number);n.set((s.w-1-dx)+','+dy,c)});s.px=n});
+  selAct('↻',L3('旋转 90°','Rotate 90°','90° drehen'),()=>{const s=wsSel,n=new Map();s.px.forEach((c,k)=>{const[dx,dy]=k.split(',').map(Number);n.set((s.h-1-dy)+','+dx,c)});const cx=s.ox+s.w/2,cy=s.oy+s.h/2;s.px=n;[s.w,s.h]=[s.h,s.w];s.ox=Math.round(cx-s.w/2);s.oy=Math.round(cy-s.h/2)});
+  const selDone=selAct(L3('完成','Done','Fertig'),L3('放下选区','Drop selection','Auswahl ablegen'),()=>{wsSelCommit();updateButtons()});selDone.classList.add('ws-sel-done');
+  const updateButtons=()=>{if(wsTool!=='select'&&wsSel){wsSelCommit();render();updatePreview()}selBar.hidden=wsTool!=='select';selBtns.forEach(b=>b.disabled=!wsSel);toolButtons.forEach(([key,b])=>b.classList.toggle('on',wsTool===key));symBtn.classList.toggle('on',wsSym);refBtn.classList.toggle('on',wsRefOn);undoBtn.disabled=!wsHist.length;redoBtn.disabled=!wsRedoHist.length;updateHint()};
+  const WSI={brush:'<path d="M18 3l3 3-9.5 9.5-3-3z"/><path d="M8.5 12.5C6 12.5 4.5 14 4.5 16.5c0 1.5-.8 2.6-1.8 3.4 3.2.8 7-.4 7.6-4.2"/>',eraser:'<path d="M20 20H9L3.6 14.6a2 2 0 010-2.8l8.2-8.2a2 2 0 012.8 0l5.8 5.8a2 2 0 010 2.8L13 19"/><path d="M7 9.5l7.5 7.5"/>',fill:'<path d="M5 11l7-7 7 7-7 7z"/><path d="M3 11h18"/><path d="M20 16c0 1.4-.9 2.2-.9 3a.9.9 0 001.8 0c0-.8-.9-1.6-.9-3z"/>',select:'<path d="M12 4c4.4 0 8 1.6 8 4.2s-3.6 4.2-8 4.2S4 10.8 4 8.2 7.6 4 12 4z" stroke-dasharray="2.6 2.2"/><path d="M8.5 13c-1 2.4.2 4.6 3 5.8"/><circle cx="12.8" cy="19.6" r="1.3"/>',picker:'<path d="M14.5 5.5l4 4"/><path d="M16 4a2.1 2.1 0 013 3l-2 2-3-3z"/><path d="M13.5 8.5L5 17v2h2l8.5-8.5"/>'};
   const makeTool=(key,label,title,text)=>{const b=el('button','ghost ws-tool');b.innerHTML='<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+WSI[key]+'</svg>';b.appendChild(el('span',null,text));b.type='button';b.title=T(title);b.setAttribute('aria-label',T(title));b.onclick=()=>{wsTool=key;updateButtons()};toolButtons.push([key,b]);toolRow.appendChild(b);return b};
-  makeTool('brush','','画笔',L3('画笔','Brush','Pinsel'));makeTool('eraser','','橡皮擦',L3('橡皮','Eraser','Radierer'));makeTool('fill','','油漆桶填充',L3('填充','Fill','Füllen'));makeTool('picker','','吸管取色',L3('吸色','Pick','Pipette'));
+  makeTool('brush','','画笔',L3('画笔','Brush','Pinsel'));makeTool('eraser','','橡皮擦',L3('橡皮','Eraser','Radierer'));makeTool('fill','','油漆桶填充',L3('填充','Fill','Füllen'));makeTool('select','','套索选取',L3('选取','Select','Auswahl'));makeTool('picker','','吸管取色',L3('吸色','Pick','Pipette'));
   const symBtn=el('button','ghost',T('↔️ 对称'));symBtn.type='button';symBtn.title=T('左右对称画笔');symBtn.setAttribute('aria-label',T('左右对称画笔'));symBtn.onclick=()=>{wsSym=!wsSym;updateButtons()};
   const refBtn=el('button','ghost',T('👤 参考底图'));refBtn.type='button';refBtn.title=T('显示或隐藏半透明小人参考底图');refBtn.setAttribute('aria-label',T('显示或隐藏半透明小人参考底图'));refBtn.onclick=()=>{wsRefOn=!wsRefOn;WSTPL=wsRefOn;store.set('clawd-wsref',wsRefOn);store.set('clawd-wstpl',WSTPL);updateButtons();render()};
   const undoBtn=el('button','ghost ws-hist','↶');undoBtn.type='button';undoBtn.title=T('撤销上一步（Ctrl+Z）');undoBtn.setAttribute('aria-label',T('撤销上一步（Ctrl+Z）'));undoBtn.onclick=wsUndo;
@@ -2013,7 +2030,7 @@ function openWS(){const d=$('dress'),panel=$('panel'),PK=!!wsPack;panel.classLis
   const refRow=el('div','ws-refimg');if(wsRefImg){const op=document.createElement('input');op.type='range';op.min='10';op.max='90';op.value=String(Math.round(wsRefOp*100));op.setAttribute('aria-label',L3('参考图透明度','Reference opacity','Deckkraft der Referenz'));op.oninput=()=>{wsRefOp=Number(op.value)/100;render()};
     const hide=el('button','ghost',wsRefShow?L3('隐藏','Hide','Ausblenden'):L3('显示','Show','Einblenden'));hide.type='button';hide.onclick=()=>{wsRefShow=!wsRefShow;hide.textContent=wsRefShow?L3('隐藏','Hide','Ausblenden'):L3('显示','Show','Einblenden');render()};
     const rm=el('button','ghost',L3('移除','Remove','Entfernen'));rm.type='button';rm.onclick=()=>{wsRefImg=null;openWS()};refRow.append(el('span','rl',L3('参考图','Reference','Referenz')),op,hide,rm)}
-  const more=document.createElement('details');more.className='ws-fold';more.open=wsFold.more||!!wsRefImg||wsSym;const moreSum=document.createElement('summary');moreSum.textContent=L3('更多工具','More tools','Mehr Werkzeuge');more.appendChild(moreSum);const moreBody=el('div','ws-fold-body');moreBody.appendChild(moreRow);if(wsRefImg)moreBody.appendChild(refRow);more.appendChild(moreBody);more.addEventListener('toggle',()=>{wsFold.more=more.open});tools.append(toolRow,toolHint,more);
+  const more=document.createElement('details');more.className='ws-fold';more.open=wsFold.more||!!wsRefImg||wsSym;const moreSum=document.createElement('summary');moreSum.textContent=L3('更多工具','More tools','Mehr Werkzeuge');more.appendChild(moreSum);const moreBody=el('div','ws-fold-body');moreBody.appendChild(moreRow);if(wsRefImg)moreBody.appendChild(refRow);more.appendChild(moreBody);more.addEventListener('toggle',()=>{wsFold.more=more.open});tools.append(toolRow,toolHint,selBar,more);
   const pre=[...WSBASE,...Object.keys(PAL).filter(k=>!WSBASE.includes(k)&&[...wsPix.values()].includes(k))],pal=el('div','pal ws-colors');
   const chooseColor=k=>{if(k==='.')wsTool='eraser';else{wsColor=k;wsTool=wsTool==='eraser'?'brush':wsTool}pal.querySelectorAll('button').forEach(b=>b.classList.toggle('on',b.dataset.color===k));updateButtons();render();updatePreview()};
   [...pre,...CUS.slice(0,wsPal.length),'.'].forEach(k=>{const b=el('button',(k===wsColor?'on ':'')+(k==='.'?'er':'')+(CUS.includes(k)?' cus':''));b.type='button';b.dataset.color=k;if(k!=='.')b.style.background=wsC(k);b.title=k==='.'?T('橡皮擦'):T('颜色');b.setAttribute('aria-label',k==='.'?T('橡皮擦'):T('颜色 ')+wsC(k));b.onclick=()=>chooseColor(k);pal.appendChild(b)});
@@ -2026,12 +2043,25 @@ function openWS(){const d=$('dress'),panel=$('panel'),PK=!!wsPack;panel.classLis
   const line=(a,b)=>{let x=a.x,y=a.y,dx=Math.abs(b.x-x),sx=x<b.x?1:-1,dy=-Math.abs(b.y-y),sy=y<b.y?1:-1,err=dx+dy;for(;;){pixel(x,y);if(x===b.x&&y===b.y)break;const e2=2*err;if(e2>=dy){err+=dy;x+=sx}if(e2<=dx){err+=dx;y+=sy}}};
   const fillAt=(x,y)=>{if(x<0||x>=fw||y<0||y>=fh)return;const old=wsGet(wsPix,x,y),next=wsColor;if(old===next)return;wsSnap();const q=[[x,y]],seen=new Set();for(let i=0;i<q.length;i++){const[px,py]=q[i],k=wsKey(px,py);if(seen.has(k)||px<0||px>=fw||py<0||py>=fh||wsGet(wsPix,px,py)!==old)continue;seen.add(k);wsSetPixel(wsPix,px,py,next);q.push([px+1,py],[px-1,py],[px,py+1],[px,py-1])}wsCommit();render();updatePreview();updateButtons()};
   viewport.oncontextmenu=e=>e.preventDefault();
-  viewport.onpointerdown=e=>{if(e.button!==0)return;const p=point(e);if(!p)return;viewport.setPointerCapture(e.pointerId);
+  const fpt=e=>{const{r,size,x,y}=metrics();return{x:(e.clientX-r.left-x)/size,y:(e.clientY-r.top-y)/size}};
+  const selDown=e=>{const f=fpt(e);try{viewport.setPointerCapture(e.pointerId)}catch{}
+    if(wsSel&&f.x>=wsSel.ox&&f.x<wsSel.ox+wsSel.w&&f.y>=wsSel.oy&&f.y<wsSel.oy+wsSel.h){action='selmove';actionId=e.pointerId;selDrag={sx:f.x,sy:f.y,ox:wsSel.ox,oy:wsSel.oy};return}
+    if(wsSel){wsSelCommit();updateButtons()}
+    action='lasso';actionId=e.pointerId;lasso=[f];render()};
+  const lassoEnd=()=>{const pts=lasso;lasso=null;if(!pts||pts.length<3){render();return}
+    const xs=pts.map(q=>q.x),ys=pts.map(q=>q.y),x0=Math.max(0,Math.floor(Math.min(...xs))),x1=Math.min(fw-1,Math.ceil(Math.max(...xs))),y0=Math.max(0,Math.floor(Math.min(...ys))),y1=Math.min(fh-1,Math.ceil(Math.max(...ys)));
+    const inside=(px,py)=>{let c=false;for(let i=0,j=pts.length-1;i<pts.length;j=i++){const a=pts[i],b=pts[j];if((a.y>py)!==(b.y>py)&&px<(b.x-a.x)*(py-a.y)/(b.y-a.y)+a.x)c=!c}return c};
+    const hit=[];for(let y=y0;y<=y1;y++)for(let x=x0;x<=x1;x++)if(wsPix.has(wsKey(x,y))&&inside(x+.5,y+.5))hit.push([x,y]);
+    if(!hit.length){render();say(L3('圈里没有画东西，再圈一次','Nothing drawn inside, try again','Nichts markiert, bitte erneut umkreisen'),1800);return}
+    const mx=Math.min(...hit.map(h=>h[0])),my=Math.min(...hit.map(h=>h[1])),Mx=Math.max(...hit.map(h=>h[0])),My=Math.max(...hit.map(h=>h[1])),px=new Map();
+    wsSnap();hit.forEach(([x,y])=>{px.set((x-mx)+','+(y-my),wsGet(wsPix,x,y));wsSetPixel(wsPix,x,y,'.')});
+    wsSel={px,ox:mx,oy:my,w:Mx-mx+1,h:My-my+1,map:wsPix};updateButtons();render();updatePreview()};
+  viewport.onpointerdown=e=>{if(e.button!==0)return;if(wsTool==='select'){selDown(e);return}const p=point(e);if(!p)return;viewport.setPointerCapture(e.pointerId);
     if(wsTool==='picker'){const color=wsGet(wsPix,p.x,p.y);if(color!=='.'){wsColor=color;wsTool='brush';updateButtons();updatePreview();return}const hex=wsRefImg&&wsRefShow?wsRefColorAt(p.x,p.y,fw,fh):null;wsTool='brush';if(hex&&wsUseHex(hex)){openWS();return}updateButtons();updatePreview();return}
     if(wsTool==='fill'){fillAt(p.x,p.y);return}
     wsSnap();action='draw';actionId=e.pointerId;last=p;line(p,p);render();updatePreview()};
-  viewport.onpointermove=e=>{if(action!=='draw'||actionId!==e.pointerId)return;const p=point(e);if(p&& (p.x!==last.x||p.y!==last.y)){line(last,p);last=p;render();updatePreview()}};
-  const finish=e=>{if(action!=='draw'||actionId!==e.pointerId)return;wsCommit();updateButtons();action='';actionId=null;last=null};
+  viewport.onpointermove=e=>{if(actionId===e.pointerId&&action==='lasso'){lasso.push(fpt(e));render();return}if(actionId===e.pointerId&&action==='selmove'&&wsSel){const f=fpt(e);wsSel.ox=selDrag.ox+Math.round(f.x-selDrag.sx);wsSel.oy=selDrag.oy+Math.round(f.y-selDrag.sy);render();return}if(action!=='draw'||actionId!==e.pointerId)return;const p=point(e);if(p&& (p.x!==last.x||p.y!==last.y)){line(last,p);last=p;render();updatePreview()}};
+  const finish=e=>{if(actionId===e.pointerId&&action==='lasso'){action='';actionId=null;lassoEnd();return}if(actionId===e.pointerId&&action==='selmove'){action='';actionId=null;selDrag=null;updatePreview();return}if(action!=='draw'||actionId!==e.pointerId)return;wsCommit();updateButtons();action='';actionId=null;last=null};
   viewport.onpointerup=viewport.onpointercancel=finish;
   if(!PK){const outRow=el('label','ws-output');outRow.appendChild(el('span',null,T('画好后保存为')));
     const outType=el('select');outType.setAttribute('aria-label',T('作品类型'));
@@ -2062,7 +2092,7 @@ function showCode(it,note){const out=$('wsout');if(!out)return;out.className='co
   if(!String(it.code).startsWith('CLAWD-')){const lc=el('button',null,T('复制通用码'));lc.type='button';lc.title=T('长一点，但网页版、安装包版都能兑换');lc.onclick=()=>copyText(longCode(it.n,it.u,it.k,it.z,it.sleep),T('通用码已复制，两个版本都能用'),lc);w.appendChild(lc);
     out.append(w,el('div','note',T('短码只有网页版能兑换；朋友用安装包版的话，发「通用码」')))}else out.appendChild(w);
   if(note)out.appendChild(el('div','note',note));out.scrollIntoView({block:'nearest'})}
-async function saveWS(btn){wsRecMany(wsPal);const u=wsU(),sleep=wsSlot==='b'&&wsSleepSet()?wsSleepU():'';if(!cxFr(u).some(f=>/[^.]/.test(f))){say(T('还什么都没画呢'),1800);return}
+async function saveWS(btn){wsSelCommit();wsRecMany(wsPal);const u=wsU(),sleep=wsSlot==='b'&&wsSleepSet()?wsSleepU():'';if(!cxFr(u).some(f=>/[^.]/.test(f))){say(T('还什么都没画呢'),1800);return}
   const n=cleanName(wsName)||T('我的')+CXN[wsSlot],k=wsSlot,z=validSize(wsSize);
   let it;
   if(wsEditItem&&ITEMS.includes(wsEditItem)){it=wsEditItem;const previous={...it},oldK=it.k,oldU=it.u;if(oldK!==k||oldU!==u)delete it.fit;it.n=n;it.u=u;it.k=k;it.z=z;it.sleep=sleep;it.mine=true;delete it.got;it.code=longCode(n,u,k,z,sleep);if(!store.set('clawd-items',ITEMS)){Object.keys(it).forEach(key=>delete it[key]);Object.assign(it,previous);say(T('作品保存失败，请检查本机存储空间'),4000);return}

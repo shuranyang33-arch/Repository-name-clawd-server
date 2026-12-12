@@ -126,7 +126,7 @@ test('a failed artwork save leaves the old work and the editor intact', async ()
   const context = vm.createContext({
     ITEMS: [original], wsEditItem: original, wsPal: [], wsName: 'new', wsSlot: 'h',
     wsSize: 'custom', wsSleepPix: new Map(), wsLook: { editing: true },
-    wsRecMany() {}, wsU: () => '@3x2d:.....R', cxFr: u => [u.split(':')[1]],
+    wsRecMany() {}, wsSelCommit() {}, wsU: () => '@3x2d:.....R', cxFr: u => [u.split(':')[1]],
     cleanName: x => x, T: x => x, CXN: { h: '帽子' }, validSize: () => 'm',
     longCode: () => 'code', store: { set: () => false }, say: text => messages.push(text)
   });
