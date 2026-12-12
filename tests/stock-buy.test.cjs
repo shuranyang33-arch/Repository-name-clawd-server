@@ -32,7 +32,7 @@ function setup(coins, on = true) {
     const card = root.children[0].children.find(child => child.className.startsWith('market-stock'));
     const quantity = card.children.find(child => child.className === 'market-quantity');
     const actions = card.children.find(child => child.className === 'market-actions');
-    return { label: quantity.children[0].children[1], range: quantity.children[1], buy: actions.children[0], sell: actions.children[1], sellAll: actions.children[2] };
+    return { label: quantity.children[0].children[1], range: quantity.children[1], buy: actions.children[0], sell: actions.children[1], allIn: actions.children[2], sellAll: actions.children[3] };
   }
   return { context, stock };
 }
@@ -150,4 +150,30 @@ test('sell-all uses the holding at click time and is disabled while life is paus
   const paused = setup(0, false);
   paused.context.LIFE.market.pos.kelp = { n: 5, c: 40 };
   assert.equal(paused.stock().sellAll.disabled, true);
+});
+
+test('all-in button buys as many shares as the balance allows, in one click', () => {
+  const { context, stock } = setup(105);
+  let ui = stock();
+  assert.equal(ui.allIn.disabled, false);
+  assert.match(ui.allIn.textContent, /^梭哈$/);
+  ui.allIn.onclick();
+  assert.equal(context.LIFE.market.pos.kelp.n, 10);
+  assert.equal(context.HM.coins, 5);
+  assert.match(context.message, /买入了 10 股/);
+  ui = stock();
+  assert.equal(ui.allIn.disabled, true);
+});
+
+test('all-in is disabled when the balance cannot afford one share or life is paused, and uses the balance at click time', () => {
+  const poor = setup(9);
+  assert.equal(poor.stock().allIn.disabled, true);
+  const paused = setup(100, false);
+  assert.equal(paused.stock().allIn.disabled, true);
+  const { context, stock } = setup(50);
+  const ui = stock();
+  context.HM.coins = 30;
+  ui.allIn.onclick();
+  assert.equal(context.LIFE.market.pos.kelp.n, 3);
+  assert.equal(context.HM.coins, 0);
 });

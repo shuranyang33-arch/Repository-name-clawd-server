@@ -201,7 +201,6 @@ textarea:focus{outline:2px solid var(--c);outline-offset:0}
 .ws-crop-frame span{position:absolute;left:4px;top:2px;padding:1px 5px;border-radius:4px;background:#42342e;color:#fff;font:12px sans-serif;white-space:nowrap}
 .ws-tools{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:6px 0}
 .ws-tools .pal{flex:1 1 190px;justify-content:flex-start;margin:0}
-.ws-tools .ws-colors{max-height:92px;overflow-y:auto}
 .ws-tools .ws-color-actions{flex:0 0 auto}
 .ws-tools .tool-buttons{display:flex;flex-wrap:wrap;gap:5px;align-items:center}
 .ws i{display:block;border-right:1px solid #0000000d;border-bottom:1px solid #0000000d}
@@ -418,6 +417,22 @@ html.hasroom #panel:not(.dress-on):not(.rel-on):not(.home-on) #csw{display:flex}
 .tabs #tHome,.tabs #tCreator{border:0;background:transparent;color:var(--c);font-weight:500;opacity:.95}
 .tabs button.on,.tabs #tHome.on,.tabs #tCreator.on{background:var(--c);color:#fff;border-color:transparent;font-weight:600;opacity:1}
 .tabs button:disabled{opacity:.35}
+.market-actions{flex-wrap:wrap}.market-actions .hb{flex:1 1 calc(50% - 3px)}
+.ws-fold{margin:8px 0;border-radius:14px;background:color-mix(in srgb,var(--soft) 55%,transparent)}
+.ws-fold>summary{cursor:pointer;list-style:none;display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:36px;box-sizing:border-box;padding:6px 12px;font-size:13px;font-weight:600;opacity:.85}
+.ws-fold>summary::-webkit-details-marker{display:none}
+.ws-fold>summary::after{content:"▾";font-size:12px;opacity:.6;transition:transform .15s}
+.ws-fold[open]>summary::after{transform:rotate(180deg)}
+.ws-fold>summary:focus-visible{outline:2px solid var(--c);outline-offset:-2px}
+.ws-fold-body{padding:2px 10px 10px}
+.ws-fold-body .note,.ws-fold-body .ws-tip{margin:6px 0 0;padding:0;background:none;border:0;font-size:12px;opacity:.8;text-align:left}
+.ws-fold-body .opts{margin:0}
+.ws-tools .ws-fold{background:transparent;margin:6px 0 0;border-top:1px solid var(--line);border-radius:0}
+.ws-tools .ws-fold>summary{padding-left:2px;padding-right:2px}
+#panel.ws-open .ws-tools button.ws-tool{display:inline-flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;min-width:52px;min-height:46px;padding:4px 6px;font-size:11px;line-height:1.1}
+#panel.ws-open .ws-tools button.ws-hist{min-width:34px;min-height:46px;padding:0 6px;font-size:16px}
+#panel.ws-open .ws-tools button.ws-tool svg{width:20px;height:20px}
+.ws-refimg{display:flex;align-items:center;gap:6px;margin-top:6px}.ws-refimg input[type=range]{flex:1;min-width:0}.ws-refimg .rl{font-size:12px;opacity:.7}
 .dhead{box-shadow:none;padding-bottom:12px}
 .dhead::after{content:"";position:absolute;left:0;right:0;top:100%;height:12px;background:linear-gradient(var(--paper),transparent);pointer-events:none}
 .dhead .pv{height:88px}.dhead .pv svg{height:76px}
@@ -975,6 +990,8 @@ addEventListener('dragover',e=>{e.preventDefault();if(e.dataTransfer)e.dataTrans
 addEventListener('drop',e=>{
   e.preventDefault();dragOff();
   const items=[...(e.dataTransfer?.items||[])],all=[...(e.dataTransfer?.files||[])],dirs=[],l=[];
+  // 像素工坊开着时，拖进来的图片 = 参考图（不当聊天附件）
+  if($('panel').classList.contains('ws-open')){const img=all.find(f=>/^image\//.test(f.type));if(img){wsSetRefImage(img).then(ok=>{if(ok){openWS();say(L3('已放到画布底下当参考图','Placed under the canvas as reference','Als Referenz unter die Leinwand gelegt'),1800)}else say(L3('这个文件打不开，请换一张图片','Could not open this file. Please try another image.','Datei lässt sich nicht öffnen. Bitte ein anderes Bild wählen.'),2600)});return}}
   all.forEach((f,i)=>{let en=null;try{en=items[i]?.webkitGetAsEntry?.()}catch(x){}if(en?.isDirectory)dirs.push({file:f,entry:en});else l.push(f)});
   if(dirs.length&&!l.length){say(T('文件夹我就不吃啦～\n拖文件给我')+(LITE?T('也没用，这个版本看不了文件 😅'):T('，我帮你看看')),2600);return}
   if(l.length){if(LITE){say(T('这个版本还看不了文件 😅'),2200);return}if(mode!=='chat')setChat(true);addFiles(l)}
@@ -1522,7 +1539,7 @@ function lifeMarketView(d){lifeMarketEnsure();lifeMarketTick(false);const m=LIFE
     const metrics=el('div','market-metrics');[[L3('持有','Shares','Bestand'),String(pos.n)], [L3('成本','Cost','Kosten'),(Math.round(pos.c*100)/100)+' 🐚'], [L3('浮盈亏','P/L','G/V'),(profit>0?'+':'')+profit+' 🐚']].forEach(([label,value])=>{const cell=el('div','market-metric');cell.append(el('small',null,label),el('b',null,value));metrics.appendChild(cell)});stock.appendChild(metrics);
     const maxBuy=Math.min(Math.floor(HM.coins/price),Number.MAX_SAFE_INTEGER-pos.n),maxSell=pos.n,max=Math.max(maxBuy,maxSell),quantity=el('div','market-quantity'),info=el('div','market-quantity-info'),label=el('label',null,L3('交易数量','Trade quantity','Handelsmenge')),cost=el('span'),range=document.createElement('input');range.type='range';range.min=max?1:0;range.max=max;range.step=1;range.value=max?Math.min(lifeMarketAmounts[id]||1,max):0;range.id='market-quantity-'+id;range.disabled=!LIFE.on||!max;label.htmlFor=range.id;info.append(label,cost);quantity.append(info,range);stock.appendChild(quantity);
     const actions=el('div','market-actions'),buy=el('button','hb go'),sell=el('button','hb');buy.type=sell.type='button';
-    const updateQuantity=()=>{const count=Number(range.value);lifeMarketAmounts[id]=count;cost.textContent=L3(count+' 股 · '+count*price+' 🐚 · 可买 '+maxBuy+' 股 / 可卖 '+maxSell+' 股',count+' shares · '+count*price+' 🐚 · buy up to '+maxBuy+' / sell up to '+maxSell,count+' Aktien · '+count*price+' 🐚 · Kauf max. '+maxBuy+' / Verkauf max. '+maxSell);buy.textContent=L3('买入 '+count+' 股','Buy '+count+' shares',count+' Aktien kaufen');sell.textContent=L3('卖出 '+count+' 股','Sell '+count+' shares',count+' Aktien verkaufen');buy.disabled=!LIFE.on||count<1||count>maxBuy;sell.disabled=!LIFE.on||count<1||count>maxSell};range.oninput=updateQuantity;updateQuantity();buy.onclick=()=>lifeMarketTrade(id,'buy',Number(range.value));sell.onclick=()=>lifeMarketTrade(id,'sell',Number(range.value));const sellAll=el('button','hb');sellAll.type='button';sellAll.textContent=L3('全部卖出','Sell all','Alle verkaufen');sellAll.disabled=!LIFE.on||maxSell<1;sellAll.onclick=()=>lifeMarketTrade(id,'sell',pos.n);actions.append(buy,sell,sellAll);stock.appendChild(actions);panel.appendChild(stock)});
+    const updateQuantity=()=>{const count=Number(range.value);lifeMarketAmounts[id]=count;cost.textContent=L3(count+' 股 · '+count*price+' 🐚 · 可买 '+maxBuy+' 股 / 可卖 '+maxSell+' 股',count+' shares · '+count*price+' 🐚 · buy up to '+maxBuy+' / sell up to '+maxSell,count+' Aktien · '+count*price+' 🐚 · Kauf max. '+maxBuy+' / Verkauf max. '+maxSell);buy.textContent=L3('买入 '+count+' 股','Buy '+count+' shares',count+' Aktien kaufen');sell.textContent=L3('卖出 '+count+' 股','Sell '+count+' shares',count+' Aktien verkaufen');buy.disabled=!LIFE.on||count<1||count>maxBuy;sell.disabled=!LIFE.on||count<1||count>maxSell};range.oninput=updateQuantity;updateQuantity();buy.onclick=()=>lifeMarketTrade(id,'buy',Number(range.value));sell.onclick=()=>lifeMarketTrade(id,'sell',Number(range.value));const sellAll=el('button','hb');sellAll.type='button';sellAll.textContent=L3('全部卖出','Sell all','Alle verkaufen');sellAll.disabled=!LIFE.on||maxSell<1;sellAll.onclick=()=>lifeMarketTrade(id,'sell',pos.n);const allIn=el('button','hb go');allIn.type='button';allIn.textContent=L3('梭哈','All in','All-in');allIn.title=L3('用全部贝壳买入（最多 '+maxBuy+' 股）','Buy with all your shells (up to '+maxBuy+' shares)','Mit allen Muscheln kaufen (bis zu '+maxBuy+' Aktien)');allIn.disabled=!LIFE.on||maxBuy<1;allIn.onclick=()=>lifeMarketTrade(id,'buy',Math.min(Math.floor(HM.coins/LIFE.market.p[id]),Number.MAX_SAFE_INTEGER-pos.n));actions.append(buy,sell,allIn,sellAll);stock.appendChild(actions);panel.appendChild(stock)});
   d.appendChild(panel)}
 function lifeRefreshMarketUI(){const old=$('lifeMarket');if(!old)return;const holder=document.createElement('div');lifeMarketView(holder);const fresh=holder.firstElementChild;if(fresh)old.replaceWith(fresh)}
 setInterval(lifeMarketTick,15000);
@@ -1604,6 +1621,25 @@ let wsLook=null,wsPix=null,wsColor='R',wsName='',wsSlot='h',wsType='outfit',wsOu
 const wsMF=()=>!wsSleepMode; // 睡眠画面单独保存为静态帧
 let wsSleepSeed=null; // 第一次打开睡眠画面时，自动复制正常画面第一帧当底稿；没改过就不算「画了睡眠画面」
 const wsSer=m=>[...m].map(([k,c])=>k+'='+c).sort().join('|'),wsSleepSet=()=>wsSleepPix.size>0&&!(wsSleepSeed!==null&&wsSer(wsSleepPix)===wsSleepSeed);
+// ===参考图=== 把一张图垫在画布底下临摹，也能直接从图上吸色（只在本机显示，不保存、不上传）
+let wsRefImg=null,wsRefOp=.45,wsRefShow=true;
+const wsRefFit=(fw,fh)=>{if(!wsRefImg)return null;const sc=Math.min(fw/wsRefImg.w,fh/wsRefImg.h);return{s:sc,dx:(fw-wsRefImg.w*sc)/2,dy:(fh-wsRefImg.h*sc)/2}};
+function wsSetRefImage(file){return new Promise(done=>{if(!file||!/^image\//.test(file.type||'')){done(false);return}const url=URL.createObjectURL(file),img=new Image();
+  img.onload=()=>{URL.revokeObjectURL(url);if(!img.naturalWidth||!img.naturalHeight){done(false);return}const m=Math.min(1,1024/Math.max(img.naturalWidth,img.naturalHeight)),w=Math.max(1,Math.round(img.naturalWidth*m)),h=Math.max(1,Math.round(img.naturalHeight*m)),cv=document.createElement('canvas');cv.width=w;cv.height=h;cv.getContext('2d',{willReadFrequently:true}).drawImage(img,0,0,w,h);wsRefImg={cv,w,h};wsRefShow=true;done(true)};
+  img.onerror=()=>{URL.revokeObjectURL(url);done(false)};img.src=url})}
+function wsRefColorAt(x,y,fw,fh){const f=wsRefFit(fw,fh);if(!f)return null;const left=Math.max(0,Math.floor((x-f.dx)/f.s)),right=Math.min(wsRefImg.w,Math.ceil((x+1-f.dx)/f.s)),top=Math.max(0,Math.floor((y-f.dy)/f.s)),bottom=Math.min(wsRefImg.h,Math.ceil((y+1-f.dy)/f.s));if(right<=left||bottom<=top)return null;
+  const d=wsRefImg.cv.getContext('2d').getImageData(left,top,right-left,bottom-top).data;let r=0,g=0,b=0,n=0;for(let i=0;i<d.length;i+=4){if(d[i+3]<40)continue;r+=d[i];g+=d[i+1];b+=d[i+2];n++}if(!n)return null;const hx=v=>Math.round(v/n).toString(16).padStart(2,'0');return'#'+hx(r)+hx(g)+hx(b)}
+function wsUseHex(hex){const h=String(hex).toLowerCase(),i=wsPal.findIndex(c=>String(c).toLowerCase()===h);if(i>=0){wsColor=CUS[i];if(wsTool==='eraser')wsTool='brush';return true}wsSnap();const ok=wsAddColor(h);wsCommit();if(ok)wsRec(h);return ok}
+// ===/参考图===
+// 画板折叠：画布大小、使用说明各收成一行；折叠状态在重新绘制画板时保持
+let wsFold={size:false,more:false,help:false};
+function wsFoldify(d){
+  const fold=(key,title,nodes,anchor)=>{nodes=nodes.filter(Boolean);if(!nodes.length)return;const ph=document.createComment('');if(anchor&&anchor.parentNode===d)d.insertBefore(ph,anchor);else d.appendChild(ph);
+    const det=document.createElement('details');det.className='ws-fold';det.open=!!wsFold[key];const sum=document.createElement('summary');sum.textContent=title;det.appendChild(sum);const body=el('div','ws-fold-body');nodes.forEach(n=>body.appendChild(n));det.appendChild(body);det.addEventListener('toggle',()=>{wsFold[key]=det.open});d.replaceChild(det,ph)};
+  const sz=d.querySelector(':scope > .ws-size-row');
+  if(sz){const cur=sz.querySelector('button.on');fold('size',L3('画布大小','Canvas size','Leinwandgröße')+(cur?' · '+cur.textContent:''),[sz,d.querySelector(':scope > .ws-custom-size')],sz)}
+  fold('help',L3('使用说明','Tips','Hinweise'),[...d.querySelectorAll(':scope > .note, :scope > .ws-tip')],d.querySelector(':scope > .ws-output')||d.querySelector(':scope > .ws-save-row'));
+}
 const wsC=ch=>PAL[ch]||wsPal[CUS.indexOf(ch)];
 const wsKey=(x,y)=>x+','+y,wsGet=(m,x,y)=>m.get(wsKey(x,y))||'.';
 /* 最近用过的自选颜色由所有作品共用。 */
@@ -1912,7 +1948,7 @@ function openWSOld(){const d=$('dress');d.innerHTML='';if(!wsPix){wsPal=[];wsHis
 function wsCloseView(){if(!wsViewMode)return;wsViewMode=0;wrap.classList.remove('ws-expanded','ws-full','ws-compact');lastSize='';fit()}
 function wsSetView(next){wsViewMode=next;wrap.classList.toggle('ws-expanded',!!next);wrap.classList.toggle('ws-full',next===2);lastSize='';fit();openWS()}
 function openWS(){const d=$('dress'),panel=$('panel'),PK=!!wsPack;panel.classList.add('ws-open');if(wsCanvasObserver){wsCanvasObserver.disconnect();wsCanvasObserver=null}d.innerHTML='';
-  if(!wsPix){wsSizeDrafts={};wsPal=[];wsHist=[];wsRedoHist=[];wsTxn=null;wsFr=[];wsFi=0;wsSleepPix=new Map();wsSleepSeed=null;wsSleepMode=false;wsSize='m';wsCustom={w:48,h:40,mode:'d'};wsCrop={x:0,y:0,s:1};wsCropPos={x:0,y:0};wsTool='brush'}
+  if(!wsPix){wsSizeDrafts={};wsPal=[];wsHist=[];wsRedoHist=[];wsTxn=null;wsFr=[];wsFi=0;wsSleepPix=new Map();wsSleepSeed=null;wsRefImg=null;wsSleepMode=false;wsSize='m';wsCustom={w:48,h:40,mode:'d'};wsCrop={x:0,y:0,s:1};wsCropPos={x:0,y:0};wsTool='brush'}
   const dims=wsTemplateDims(),fw=dims.w,fh=dims.h;
   if(!(wsPix instanceof Map))wsPix=new Map();if(!wsFr.length)wsFr=[wsPix];wsFi=Math.min(wsFi,wsFr.length-1);if(wsSleepMode)wsSleepPix=wsPix;else wsFr[wsFi]=wsPix;wsLook=wsPreviewLook();
   const top=el('div','wsb ws-top'),back=el('button','ghost',wsPack?T('← 返回表情包'):T('← 返回换装'));back.type='button';back.onclick=()=>{wsLook=null;if(wsPack){const p=wsPack.pk;wsPack=null;openPack(p)}else{wsEditItem=null;buildDress()}};top.appendChild(back);
@@ -1946,6 +1982,7 @@ function openWS(){const d=$('dress'),panel=$('panel'),PK=!!wsPack;panel.classLis
   const drawReference=look=>{const factor=wsReferenceFactor(fw,fh),ox=(fw-24*factor)/2,oy=(fh-20*factor)/2;ctx.save();ctx.globalAlpha=.3;pixels(false,false,look,0).forEach(([x,y,color,h,w,path])=>{if(path){ctx.save();ctx.translate(boardX+(ox+5*factor)*cell,boardY+(oy+10*factor)*cell);ctx.scale(cell*factor,cell*factor);ctx.strokeStyle=color;ctx.lineWidth=.62;ctx.lineCap='round';ctx.stroke(new Path2D(path));ctx.restore();return}const px=ox+(x+5)*factor,py=oy+(y+10)*factor;ctx.fillStyle=color;ctx.fillRect(boardX+px*cell,boardY+py*cell,Math.max(cell*(w||1)*factor,.65),Math.max(cell*(h||1)*factor,.65))});ctx.restore()};
   const drawCanvas=()=>{raf=0;const{r,size,x,y}=metrics();if(!r.width||!r.height)return;cell=size;boardX=x;boardY=y;const dpr=Math.min(window.devicePixelRatio||1,2),cw=Math.round(r.width*dpr),ch=Math.round(r.height*dpr);if(canvas.width!==cw||canvas.height!==ch){canvas.width=cw;canvas.height=ch}ctx.imageSmoothingEnabled=false;ctx.setTransform(dpr,0,0,dpr,0,0);ctx.clearRect(0,0,r.width,r.height);
     ctx.fillStyle=getComputedStyle(panel).backgroundColor;ctx.fillRect(boardX,boardY,fw*cell,fh*cell);
+    if(wsRefImg&&wsRefShow){const f=wsRefFit(fw,fh);ctx.save();ctx.globalAlpha=wsRefOp;ctx.imageSmoothingEnabled=true;ctx.imageSmoothingQuality='high';ctx.drawImage(wsRefImg.cv,boardX+f.dx*cell,boardY+f.dy*cell,wsRefImg.w*f.s*cell,wsRefImg.h*f.s*cell);ctx.restore()}
     if(!PK&&wsRefOn&&['body','outfit','effects'].includes(wsType))drawReference(TPL_LOOK());
     if(wsSleepMode)drawMap(wsFr[0],.2);
     if(wsMF()&&wsFi>0)drawMap(wsFr[wsFi-1],.28);drawMap(wsPix,1);
@@ -1957,16 +1994,26 @@ function openWS(){const d=$('dress'),panel=$('panel'),PK=!!wsPack;panel.classLis
   const updatePreview=()=>{wsLook=wsPreviewLook();drawPreview()};
   const toolButtons=[];
   const tools=el('div','wsb ws-tools'),toolRow=el('div','tool-buttons');
-  const toolHint=el('div','ws-tool-hint'),toolHints={brush:T('画笔：按住并拖动，在格子上画'),eraser:T('橡皮擦：按住并拖动，擦掉格子'),fill:T('油漆桶：点一下填满相连的同色区域'),picker:T('吸管：点一个已画的格子，取它的颜色')};
+  const toolHint=el('div','ws-tool-hint'),toolHints={brush:T('画笔：按住并拖动，在格子上画'),eraser:T('橡皮擦：按住并拖动，擦掉格子'),fill:T('油漆桶：点一下填满相连的同色区域'),get picker(){return wsRefImg?L3('吸管：点已画的格子取色；点空格子，取参考图上的颜色','Eyedropper: click a drawn cell, or an empty cell to pick from the reference image','Pipette: gezeichnete Zelle anklicken, leere Zelle nimmt die Farbe vom Referenzbild'):T('吸管：点一个已画的格子，取它的颜色')}};
   const updateHint=()=>{toolHint.textContent=toolHints[wsTool]};
   const updateButtons=()=>{toolButtons.forEach(([key,b])=>b.classList.toggle('on',wsTool===key));symBtn.classList.toggle('on',wsSym);refBtn.classList.toggle('on',wsRefOn);undoBtn.disabled=!wsHist.length;redoBtn.disabled=!wsRedoHist.length;updateHint()};
-  const makeTool=(key,label,title)=>{const b=el('button','ghost',label);b.type='button';b.title=T(title);b.setAttribute('aria-label',T(title));b.onclick=()=>{wsTool=key;updateButtons()};toolButtons.push([key,b]);toolRow.appendChild(b);return b};
-  makeTool('brush','🖌️','画笔');makeTool('eraser','⌫','橡皮擦');makeTool('fill','🪣','油漆桶填充');makeTool('picker','💧','吸管取色');
+  const WSI={brush:'<path d="M18 3l3 3-9.5 9.5-3-3z"/><path d="M8.5 12.5C6 12.5 4.5 14 4.5 16.5c0 1.5-.8 2.6-1.8 3.4 3.2.8 7-.4 7.6-4.2"/>',eraser:'<path d="M20 20H9L3.6 14.6a2 2 0 010-2.8l8.2-8.2a2 2 0 012.8 0l5.8 5.8a2 2 0 010 2.8L13 19"/><path d="M7 9.5l7.5 7.5"/>',fill:'<path d="M5 11l7-7 7 7-7 7z"/><path d="M3 11h18"/><path d="M20 16c0 1.4-.9 2.2-.9 3a.9.9 0 001.8 0c0-.8-.9-1.6-.9-3z"/>',picker:'<path d="M14.5 5.5l4 4"/><path d="M16 4a2.1 2.1 0 013 3l-2 2-3-3z"/><path d="M13.5 8.5L5 17v2h2l8.5-8.5"/>'};
+  const makeTool=(key,label,title,text)=>{const b=el('button','ghost ws-tool');b.innerHTML='<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+WSI[key]+'</svg>';b.appendChild(el('span',null,text));b.type='button';b.title=T(title);b.setAttribute('aria-label',T(title));b.onclick=()=>{wsTool=key;updateButtons()};toolButtons.push([key,b]);toolRow.appendChild(b);return b};
+  makeTool('brush','','画笔',L3('画笔','Brush','Pinsel'));makeTool('eraser','','橡皮擦',L3('橡皮','Eraser','Radierer'));makeTool('fill','','油漆桶填充',L3('填充','Fill','Füllen'));makeTool('picker','','吸管取色',L3('吸色','Pick','Pipette'));
   const symBtn=el('button','ghost',T('↔️ 对称'));symBtn.type='button';symBtn.title=T('左右对称画笔');symBtn.setAttribute('aria-label',T('左右对称画笔'));symBtn.onclick=()=>{wsSym=!wsSym;updateButtons()};
   const refBtn=el('button','ghost',T('👤 参考底图'));refBtn.type='button';refBtn.title=T('显示或隐藏半透明小人参考底图');refBtn.setAttribute('aria-label',T('显示或隐藏半透明小人参考底图'));refBtn.onclick=()=>{wsRefOn=!wsRefOn;WSTPL=wsRefOn;store.set('clawd-wsref',wsRefOn);store.set('clawd-wstpl',WSTPL);updateButtons();render()};
-  const undoBtn=el('button','ghost',T('↶ 撤销'));undoBtn.type='button';undoBtn.title=T('撤销上一步（Ctrl+Z）');undoBtn.onclick=wsUndo;
-  const redoBtn=el('button','ghost',T('↷ 重做'));redoBtn.type='button';redoBtn.title=T('重做（Ctrl+Y）');redoBtn.onclick=wsRedo;
-  toolRow.append(symBtn,refBtn,undoBtn,redoBtn);tools.append(toolRow,toolHint);
+  const undoBtn=el('button','ghost ws-hist','↶');undoBtn.type='button';undoBtn.title=T('撤销上一步（Ctrl+Z）');undoBtn.setAttribute('aria-label',T('撤销上一步（Ctrl+Z）'));undoBtn.onclick=wsUndo;
+  const redoBtn=el('button','ghost ws-hist','↷');redoBtn.type='button';redoBtn.title=T('重做（Ctrl+Y）');redoBtn.setAttribute('aria-label',T('重做（Ctrl+Y）'));redoBtn.onclick=wsRedo;
+  const imgBtn=el('button','ghost',L3('🖼 导入图片','🖼 Add image','🖼 Bild laden'));imgBtn.type='button';imgBtn.title=L3('导入一张图片垫在画布底下临摹，也能用吸管直接吸它的颜色。截图后按 Ctrl+V 也可以粘贴进来','Add an image under the canvas to trace and pick colors from with the eyedropper. You can also paste a screenshot with Ctrl+V','Bild unter die Leinwand legen, abzeichnen und Farben aufnehmen. Screenshots lassen sich mit Strg+V einfügen');
+  const fileIn=document.createElement('input');fileIn.type='file';fileIn.accept='image/*';fileIn.hidden=true;fileIn.onchange=async()=>{const f=fileIn.files&&fileIn.files[0];fileIn.value='';if(!f)return;if(await wsSetRefImage(f))openWS();else say(L3('这个文件打不开，请换一张图片','Could not open this file. Please try another image.','Datei lässt sich nicht öffnen. Bitte ein anderes Bild wählen.'),2600)};imgBtn.onclick=()=>fileIn.click();
+  const moreRow=el('div','tool-buttons ws-more-row');moreRow.append(symBtn,refBtn,imgBtn,fileIn);
+  if('EyeDropper' in window){const eye=el('button','ghost',L3('🔭 屏幕取色','🔭 Screen pick','🔭 Bildschirm'));eye.type='button';eye.title=L3('吸取屏幕上任意位置的颜色，小钳外面也行','Pick a color from anywhere on the screen, even outside Xiaoqian','Farbe von beliebiger Stelle des Bildschirms aufnehmen, auch außerhalb von Xiaoqian');
+    eye.onclick=async()=>{try{const r=await new EyeDropper().open();if(wsUseHex(r.sRGBHex))openWS()}catch(err){if(err&&err.name!=='AbortError')say(L3('这台电脑上屏幕取色用不了。可以截图后按 Ctrl+V 粘贴成参考图，再用吸管吸色','Screen pick is not available here. Paste a screenshot with Ctrl+V as reference and use the eyedropper on it.','Bildschirmaufnahme ist hier nicht verfügbar. Screenshot mit Strg+V als Referenz einfügen und die Pipette darauf nutzen.'),4200)}};moreRow.appendChild(eye)}
+  toolRow.append(undoBtn,redoBtn);
+  const refRow=el('div','ws-refimg');if(wsRefImg){const op=document.createElement('input');op.type='range';op.min='10';op.max='90';op.value=String(Math.round(wsRefOp*100));op.setAttribute('aria-label',L3('参考图透明度','Reference opacity','Deckkraft der Referenz'));op.oninput=()=>{wsRefOp=Number(op.value)/100;render()};
+    const hide=el('button','ghost',wsRefShow?L3('隐藏','Hide','Ausblenden'):L3('显示','Show','Einblenden'));hide.type='button';hide.onclick=()=>{wsRefShow=!wsRefShow;hide.textContent=wsRefShow?L3('隐藏','Hide','Ausblenden'):L3('显示','Show','Einblenden');render()};
+    const rm=el('button','ghost',L3('移除','Remove','Entfernen'));rm.type='button';rm.onclick=()=>{wsRefImg=null;openWS()};refRow.append(el('span','rl',L3('参考图','Reference','Referenz')),op,hide,rm)}
+  const more=document.createElement('details');more.className='ws-fold';more.open=wsFold.more||!!wsRefImg||wsSym;const moreSum=document.createElement('summary');moreSum.textContent=L3('更多工具','More tools','Mehr Werkzeuge');more.appendChild(moreSum);const moreBody=el('div','ws-fold-body');moreBody.appendChild(moreRow);if(wsRefImg)moreBody.appendChild(refRow);more.appendChild(moreBody);more.addEventListener('toggle',()=>{wsFold.more=more.open});tools.append(toolRow,toolHint,more);
   const pre=[...WSBASE,...Object.keys(PAL).filter(k=>!WSBASE.includes(k)&&[...wsPix.values()].includes(k))],pal=el('div','pal ws-colors');
   const chooseColor=k=>{if(k==='.')wsTool='eraser';else{wsColor=k;wsTool=wsTool==='eraser'?'brush':wsTool}pal.querySelectorAll('button').forEach(b=>b.classList.toggle('on',b.dataset.color===k));updateButtons();render();updatePreview()};
   [...pre,...CUS.slice(0,wsPal.length),'.'].forEach(k=>{const b=el('button',(k===wsColor?'on ':'')+(k==='.'?'er':'')+(CUS.includes(k)?' cus':''));b.type='button';b.dataset.color=k;if(k!=='.')b.style.background=wsC(k);b.title=k==='.'?T('橡皮擦'):T('颜色');b.setAttribute('aria-label',k==='.'?T('橡皮擦'):T('颜色 ')+wsC(k));b.onclick=()=>chooseColor(k);pal.appendChild(b)});
@@ -1980,7 +2027,7 @@ function openWS(){const d=$('dress'),panel=$('panel'),PK=!!wsPack;panel.classLis
   const fillAt=(x,y)=>{if(x<0||x>=fw||y<0||y>=fh)return;const old=wsGet(wsPix,x,y),next=wsColor;if(old===next)return;wsSnap();const q=[[x,y]],seen=new Set();for(let i=0;i<q.length;i++){const[px,py]=q[i],k=wsKey(px,py);if(seen.has(k)||px<0||px>=fw||py<0||py>=fh||wsGet(wsPix,px,py)!==old)continue;seen.add(k);wsSetPixel(wsPix,px,py,next);q.push([px+1,py],[px-1,py],[px,py+1],[px,py-1])}wsCommit();render();updatePreview();updateButtons()};
   viewport.oncontextmenu=e=>e.preventDefault();
   viewport.onpointerdown=e=>{if(e.button!==0)return;const p=point(e);if(!p)return;viewport.setPointerCapture(e.pointerId);
-    if(wsTool==='picker'){const color=wsGet(wsPix,p.x,p.y);if(color!=='.')wsColor=color;wsTool='brush';updateButtons();updatePreview();return}
+    if(wsTool==='picker'){const color=wsGet(wsPix,p.x,p.y);if(color!=='.'){wsColor=color;wsTool='brush';updateButtons();updatePreview();return}const hex=wsRefImg&&wsRefShow?wsRefColorAt(p.x,p.y,fw,fh):null;wsTool='brush';if(hex&&wsUseHex(hex)){openWS();return}updateButtons();updatePreview();return}
     if(wsTool==='fill'){fillAt(p.x,p.y);return}
     wsSnap();action='draw';actionId=e.pointerId;last=p;line(p,p);render();updatePreview()};
   viewport.onpointermove=e=>{if(action!=='draw'||actionId!==e.pointerId)return;const p=point(e);if(p&& (p.x!==last.x||p.y!==last.y)){line(last,p);last=p;render();updatePreview()}};
@@ -2005,6 +2052,7 @@ function openWS(){const d=$('dress'),panel=$('panel'),PK=!!wsPack;panel.classLis
   if(PK){const me=el('button','ghost',T('用我的样子当底稿'));me.type='button';me.title=T('把现在的小螃蟹（或自己画的小人）连装扮铺到画布上');me.onclick=()=>fromMyLook();const tp=el('button','ghost',T('👤 照模板起稿'));tp.type='button';tp.title=T('铺一个光头小人当底稿，再加头发、表情');tp.onclick=()=>fromMyLook(TPL_LOOK());bar.append(me,tp);if(wsPack.i<wsPack.pk.s.length){const dl=el('button','ghost',T('删掉这张'));dl.type='button';dl.onclick=()=>{if(!dl.dataset.ok){dl.dataset.ok=1;dl.textContent=T('确定？');return}delPkSticker()};bar.appendChild(dl)}const save=el('button','ws-primary',T('存进表情包'));save.type='button';save.onclick=savePk;bar.appendChild(save)}
   else{if(wsSlot==='b'){const tp=el('button','ghost',T('👤 照模板起稿'));tp.type='button';tp.title=T('把光头小人模板铺到画布上，再加头发、衣服、表情');tp.onclick=()=>fromMyLook(TPL_LOOK());bar.appendChild(tp)}const save=el('button','ws-primary',T(wsOutputType==='pack'?'保存这套表情包':'保存并生成兑换码'));save.type='button';save.disabled=!wsOutputType;save.onclick=()=>wsOutputType==='pack'?savePackFromCanvas():saveWS(save);bar.appendChild(save)}
   d.appendChild(bar);const out=el('div');out.id='wsout';d.appendChild(out);
+  wsFoldify(d);
   if(wsViewMode){const layout=el('div','ws-layout'),side=el('div','ws-side');side.appendChild(tools);[...d.children].forEach(node=>{if(node!==top&&node!==viewport)side.appendChild(node)});layout.append(viewport,side);d.appendChild(layout)}
   updateButtons();fitViewport();render();if(typeof ResizeObserver!=='undefined'){wsCanvasObserver=new ResizeObserver(()=>{fitViewport();render()});wsCanvasObserver.observe(viewport);wsCanvasObserver.observe(d)}drawPreview()}
 function showCode(it,note){const out=$('wsout');if(!out)return;out.className='codebox';out.innerHTML='';
@@ -3529,5 +3577,8 @@ if(LITE){const trip=store.get('clawd-update-trip',null);if(trip&&Number.isFinite
 const run=()=>{q=0;document.querySelectorAll(SEL).forEach(b=>{if(b.children.length)return;const t=b.textContent,x=t.replace(RE,'');if(x&&x!==t)b.textContent=x})};
 const kick=()=>{if(!q)q=requestAnimationFrame(run)};
 const p=document.getElementById('panel');if(p&&typeof MutationObserver!=='undefined')new MutationObserver(kick).observe(p,{childList:true,subtree:true,characterData:true});run()})();
+
+// 像素工坊开着的时候，粘贴图片 = 设为参考图（不会当成聊天附件）
+document.addEventListener('paste',e=>{const p=document.getElementById('panel');if(!p||!p.classList.contains('ws-open'))return;const f=[...(e.clipboardData?.files||[])].find(x=>/^image\//.test(x.type));if(!f)return;e.preventDefault();e.stopImmediatePropagation();wsSetRefImage(f).then(ok=>{if(ok)openWS();else say(T('这个文件打不开，请换一张图片'),2600)})},true);
 </script>
 </body></html>
