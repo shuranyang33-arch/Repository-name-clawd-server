@@ -177,3 +177,37 @@ test('all-in is disabled when the balance cannot afford one share or life is pau
   assert.equal(context.LIFE.market.pos.kelp.n, 3);
   assert.equal(context.HM.coins, 0);
 });
+
+test('selling writes the realized profit or loss into the moment feed', () => {
+  const { context } = setup(100);
+  const moments = [];
+  context.moment = t => moments.push(t);
+  context.lifeMarketTrade('kelp', 'buy', 10);              // cost 100
+  context.LIFE.market.p.kelp = 15;
+  context.lifeMarketTrade('kelp', 'sell', 4);               // (15-10)*4 = +20
+  assert.match(moments.at(-1), /卖出了 4 股.*赚了 20 🐚/);
+  context.LIFE.market.p.kelp = 8;
+  context.lifeMarketTrade('kelp', 'sell', 2);               // (8-10)*2 = -4
+  assert.match(moments.at(-1), /卖出了 2 股.*亏了 4 🐚/);
+  context.LIFE.market.p.kelp = 10;
+  context.lifeMarketTrade('kelp', 'sell', 1);               // break-even
+  assert.match(moments.at(-1), /不赚不亏/);
+  assert.doesNotMatch(moments[0], /赚了|亏了/);             // buying has no realized P/L
+});
+
+test('trade moments are tagged so they can be hidden from friends', () => {
+  const { context } = setup(100);
+  const calls = [];
+  context.moment = (t, k) => calls.push([t, k]);
+  context.lifeMarketTrade('kelp', 'buy', 2);
+  context.lifeMarketTrade('kelp', 'sell', 1);
+  assert.deepEqual(calls.map(c => c[1]), ['trade', 'trade']);
+});
+
+test('friends only see the latest moment that is not a hidden trade', () => {
+  const pick = (mom, pub) => (mom.find(m => pub || m.k !== 'trade')?.t) || '';
+  const mom = [{ t: '卖出了，赚了 20', k: 'trade' }, { t: '今天被摸了 3 次' }];
+  assert.equal(pick(mom, false), '今天被摸了 3 次');
+  assert.equal(pick(mom, true), '卖出了，赚了 20');
+  assert.equal(pick([{ t: 'x', k: 'trade' }], false), '');
+});
