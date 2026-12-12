@@ -399,6 +399,7 @@ function adminApi(req, res) {
   const f = adminFails.get(ip); if (f && f[0] >= 8 && Date.now() - f[1] < 15 * 60000) return json(429, { err: '密码错太多次了，15 分钟后再试' });
   let body = ''; req.on('data', d => { body += d; if (body.length > 20000) req.destroy(); });
   req.on('end', () => {
+    try {
     let m = {}; try { m = JSON.parse(body || '{}'); } catch { return json(400, { err: 'bad' }); }
     const a = Buffer.from(String(req.headers['x-admin-key'] || '')), b = Buffer.from(ADMIN_KEY);
     if (a.length !== b.length || !crypto.timingSafeEqual(a, b)) {
@@ -423,6 +424,7 @@ function adminApi(req, res) {
     const sold = [...SHOP.values()].reduce((n, v) => n + ((v && v.s) | 0), 0);
     const stats = { users: au.total, sea: SEA.size, seaBan: SEA_BAN.size, btl: BTL.size, btlPicked: BTL_P.size, shop: SHOP.size, sub: SUBQ.size, sold };
     json(200, { who: onlineList(), stats, users: au.rows, usersTotal: au.total, gc: [...GC].map(([k2, v]) => ({ k: k2, c: v.c, max: v.max, used: v.used | 0, exp: v.exp, note: v.note, t: v.t })).sort((x, y) => y.t - x.t), online, mob, ai: !!AI_KEY, sub: [...SUBQ].map(([k2, v]) => seaRow(k2, v)).sort((x, y) => x.t - y.t), shop: [...SHOP].map(([k2, v]) => seaRow(k2, v)).sort((x, y) => y.t - x.t), sea: [...SEA].map(([k2, v]) => seaRow(k2, v)).sort((x, y) => y.t - x.t), ban: [...SEA_BAN].map(([k2, v]) => seaRow(k2, v)).sort((x, y) => (y.bt || 0) - (x.bt || 0)) });
+    } catch (e) { console.log('后台出错：', e && e.stack || e); if (!res.headersSent) json(500, { err: '服务器出错：' + String(e && e.message || e).slice(0, 200) }); }
   });
 }
 const fileOr = f => { try { return fs.readFileSync(path.join(__dirname, f)); } catch { return null; } };
