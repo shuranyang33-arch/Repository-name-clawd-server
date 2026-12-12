@@ -373,6 +373,24 @@ function onlineList() {
   }
   return [...m.values()].sort((a, b) => a.since - b.since);
 }
+// 后台的「所有用户」清单：只用服务器本来就存着的东西——随机编号（身份钥匙 AUTH / 首次出现时间 FIRST），
+// 加上漂流瓶 / 投稿 / 商店里留下的昵称。不新增存储，不给 IP；现在在线的人叠上在线名单里的信息。
+const USERS_MAX = 3000;
+function allUsers() {
+  const m = new Map(), get = by => { let o = m.get(by); if (!o) { o = { who: shortId(by), first: 0, key: false, nick: '', bottles: 0, last: 0, on: false }; m.set(by, o); } return o; };
+  for (const [by, t] of FIRST) get(by).first = Number(t) || 0;
+  for (const by of AUTH.keys()) get(by).key = true;
+  for (const col of [SEA, SEA_BAN, SUBQ, SHOP]) for (const v of col.values()) {
+    if (!v || !v.by) continue;
+    const o = get(v.by); o.bottles++;
+    if (v.nick && (v.t || 0) >= o.last) { o.nick = String(v.nick).slice(0, 20); o.last = v.t || 0; }
+  }
+  const on = new Map(onlineList().map(x => [x.who, x]));
+  const rows = [...m.values()].map(o => { const x = on.get(o.who); if (x) { o.on = true; if (x.nick) o.nick = x.nick; if (x.num) o.num = x.num; } return o; });
+  // 同一个短编号对应多个人的概率极小；这里按短编号展示，和后台其他地方一致
+  rows.sort((a, b) => (b.on - a.on) || (b.first - a.first));
+  return { total: rows.length, rows: rows.slice(0, USERS_MAX).map(({ last, ...o }) => o) };
+}
 const seaRow = (key, v) => ({ key, n: v.n, k: v.k, u: v.u, oldU: v.oldU || undefined, z: v.z || 'm', sleep: v.sleep || undefined, nick: v.nick || '', who: shortId(v.by), t: v.t, p: v.p, s: v.s || 0, rep: v.rep ? v.rep.size : 0, why: v.why, bt: v.bt });
 function adminApi(req, res) {
   const json = (code, o) => { res.writeHead(code, { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store' }); res.end(JSON.stringify(o)); };
@@ -401,7 +419,8 @@ function adminApi(req, res) {
     else if (m.act === 'off') { const v = SHOP.get(key); if (v) { SHOP.delete(key); console.log('从常驻里下架：', v.n); } }
     else if (m.act === 'purge') { const who = String(m.who || ''); for (const [k2, v] of [...SEA]) if (shortId(v.by) === who) { SEA.delete(k2); SEA_BAN.set(k2, { ...v, why: '后台清掉这个人的', bt: Date.now() }); } }
     let online = 0, mob = 0; for (const set of rooms.values()) for (const c of set) { online++; if (c.mob) mob++; }
-    json(200, { who: onlineList(), gc: [...GC].map(([k2, v]) => ({ k: k2, c: v.c, max: v.max, used: v.used | 0, exp: v.exp, note: v.note, t: v.t })).sort((x, y) => y.t - x.t), online, mob, ai: !!AI_KEY, sub: [...SUBQ].map(([k2, v]) => seaRow(k2, v)).sort((x, y) => x.t - y.t), shop: [...SHOP].map(([k2, v]) => seaRow(k2, v)).sort((x, y) => y.t - x.t), sea: [...SEA].map(([k2, v]) => seaRow(k2, v)).sort((x, y) => y.t - x.t), ban: [...SEA_BAN].map(([k2, v]) => seaRow(k2, v)).sort((x, y) => (y.bt || 0) - (x.bt || 0)) });
+    const au = allUsers();
+    json(200, { who: onlineList(), users: au.rows, usersTotal: au.total, gc: [...GC].map(([k2, v]) => ({ k: k2, c: v.c, max: v.max, used: v.used | 0, exp: v.exp, note: v.note, t: v.t })).sort((x, y) => y.t - x.t), online, mob, ai: !!AI_KEY, sub: [...SUBQ].map(([k2, v]) => seaRow(k2, v)).sort((x, y) => x.t - y.t), shop: [...SHOP].map(([k2, v]) => seaRow(k2, v)).sort((x, y) => y.t - x.t), sea: [...SEA].map(([k2, v]) => seaRow(k2, v)).sort((x, y) => y.t - x.t), ban: [...SEA_BAN].map(([k2, v]) => seaRow(k2, v)).sort((x, y) => (y.bt || 0) - (x.bt || 0)) });
   });
 }
 const fileOr = f => { try { return fs.readFileSync(path.join(__dirname, f)); } catch { return null; } };

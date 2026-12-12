@@ -41,6 +41,7 @@ input,select{font:inherit;padding:6px 10px;border:1px solid var(--line);border-r
 .tag{display:inline-block;font-size:11px;border-radius:6px;padding:0 5px;background:#f3e3d8;color:var(--ink)}
 .tag.w{background:#fde2cf;color:#b4541f}
 #gcf{align-items:center}.gc{display:flex;gap:10px;align-items:center;flex-wrap:wrap;background:var(--card);border-radius:12px;padding:8px 12px;margin-bottom:6px;box-shadow:0 1px 0 var(--line)}.gc code{font-size:15px;font-weight:700;letter-spacing:1px}.gc.dead{opacity:.5}
+#usl{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:6px}
 #onl{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:6px}.ol{display:flex;gap:8px;align-items:baseline;flex-wrap:wrap;background:var(--card);border-radius:12px;padding:7px 12px;box-shadow:0 1px 0 var(--line)}.ol b{font-weight:600}.ol.on{outline:2px solid var(--acc)}
 </style>
 </head>
@@ -65,6 +66,9 @@ input,select{font:inherit;padding:6px 10px;border:1px solid var(--line);border-r
 <main>
   <h3>👀 现在在线 <span class="m" id="ocnt"></span></h3>
   <div id="onl"></div>
+  <details id="usd"><summary><h3 style="display:inline">👥 所有用户 <span class="m" id="ucnt"></span></h3></summary>
+  <p class="hint">服务器认得的所有随机编号（不含 IP、不含私信）。昵称取自现在在线的名字，或最近一次扔的漂流瓶 / 投稿；没扔过也不在线的人没有昵称，只有编号。「首次出现」是服务器开始记录这个编号的时间，更早的老用户可能是空的。</p>
+  <div id="usl"></div></details>
   <h3>🎟️ 官方兑换码 <span class="m" id="gcnt"></span></h3>
   <p class="hint">发给群里的福利码：每人每个码只能用一次，送的贝壳直接到账。码可以自己起（字母数字 4~16 位，比如 XIAOQIAN666），不填就随机生成。</p>
   <div class="r" id="gcf"><input id="gc_code" placeholder="码（可不填）" maxlength="16" style="width:150px"><input id="gc_c" type="number" min="1" max="999" value="20" style="width:90px" title="送多少贝壳"> 🐚 <input id="gc_max" type="number" min="1" max="10000" value="50" style="width:90px" title="最多几个人能用"> 人 <input id="gc_days" type="number" min="0" max="365" value="7" style="width:80px" title="几天后失效，0 = 不过期"> 天 <input id="gc_note" placeholder="备注（自己看）" maxlength="40" style="width:150px"><button class="pri" id="gc_go">发一个</button></div>
@@ -130,6 +134,14 @@ function render(){const q=$('q').value.trim().toLowerCase(),sort=$('sort').value
      const dev=(v.pc?'💻'+(v.pc>1?'×'+v.pc:''):'')+(v.mob?'📱'+(v.mob>1?'×'+v.mob:''):'');r.append(el('span','tag',dev));
      if(v.zz)r.append(el('span','tag','💤 睡觉'));if(v.out)r.append(el('span','tag',v.out==='plaza'?'🏖️ 去广场':'🌊 出门赶海'));else if(v.plz)r.append(el('span','tag','🏖️ 广场'));
      if(v.st)r.append(el('span','m','「'+v.st+'」'));r.append(el('span','m','上线 '+ago(v.since)));O.appendChild(r)})}
+  {const L=$('usl');L.innerHTML='';const all=data.users||[],ul=all.filter(v=>!q||((v.nick||'')+' '+(v.num||'')+' '+v.who).toLowerCase().includes(q)),SHOWN=200;
+   $('ucnt').textContent='（共 '+(data.usersTotal==null?all.length:data.usersTotal)+' 人'+(ul.length!==all.length?'，匹配 '+ul.length:'')+'）';
+   if(!data.users)L.appendChild(el('div','empty','服务器还是旧版本，更新后才看得到名单'));else if(!ul.length)L.appendChild(el('div','empty','没有匹配的人'));
+   ul.slice(0,SHOWN).forEach(v=>{const r=el('div','ol'+(whoF===v.who?' on':''));const n=el('b','who',v.nick||'（没起名）');n.title='只看这个人扔的漂流瓶 / 投稿';n.onclick=()=>{whoF=whoF===v.who?'':v.who;render()};
+     r.append(n,el('span','m',v.num?'ID '+v.num:'#'+v.who));if(v.on)r.append(el('span','tag','🟢 在线'));if(v.bottles)r.append(el('span','tag','🍾 '+v.bottles));
+     r.append(el('span','m',v.first?'首次出现 '+ago(v.first):'首次出现：没记录'));L.appendChild(r)});
+   if(ul.length>SHOWN)L.appendChild(el('div','empty','只显示前 '+SHOWN+' 个，用上面的搜索框缩小范围'));
+   if(data.users&&data.usersTotal>data.users.length)L.appendChild(el('div','empty','服务器一次最多发 '+data.users.length+' 个'))}
   const ban=data.ban.filter(f);
   $('cnt').textContent='（'+sea.length+(sea.length!==data.sea.length?' / '+data.sea.length:'')+'）';$('bcnt').textContent='（'+ban.length+'）';
   const S=$('sea');S.innerHTML='';if(!sea.length)S.appendChild(el('div','empty','海里现在空空的'));sea.forEach(v=>S.appendChild(card(v,false)));
