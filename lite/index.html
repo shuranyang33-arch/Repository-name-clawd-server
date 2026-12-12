@@ -437,6 +437,12 @@ html.hasroom #panel:not(.dress-on):not(.rel-on):not(.home-on) #csw{display:flex}
 #panel.ws-open .ws-tools .ws-selbar button.ws-sel-done{margin-left:auto;font-size:12px;border-color:var(--c);background:var(--c);color:#fff}
 #panel.ws-open .ws-tools .ws-selbar button:disabled{opacity:.4}
 #panel.ws-open .ws-tools button.ws-tool{min-width:46px}
+.pers-grid{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin:4px 0 8px}
+#panel .pers-grid button.pers{display:flex;flex-direction:column;align-items:flex-start;gap:2px;text-align:left;padding:8px 10px;min-height:64px;border:1px solid var(--line);border-radius:14px;background:var(--soft);color:inherit;font:inherit;cursor:pointer;border-radius:14px}
+#panel .pers-grid button.pers b{font-size:13px}
+#panel .pers-grid button.pers span{font-size:11px;line-height:1.35;opacity:.7;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+#panel .pers-grid button.pers.on{border-color:var(--c);background:color-mix(in srgb,var(--c) 12%,var(--paper))}
+#panel .pers-grid button.pers.on b{color:var(--c)}
 .ws-refimg{display:flex;align-items:center;gap:6px;margin-top:6px}.ws-refimg input[type=range]{flex:1;min-width:0}.ws-refimg .rl{font-size:12px;opacity:.7}
 .dhead{box-shadow:none;padding-bottom:12px}
 .dhead::after{content:"";position:absolute;left:0;right:0;top:100%;height:12px;background:linear-gradient(var(--paper),transparent);pointer-events:none}
@@ -2216,7 +2222,11 @@ function momentOnce(k,t){if(Date.now()-(momSeen[k]||0)<3600000)return;momSeen[k]
 const today=()=>new Date().toDateString();
 /* 随性模式：开着时每天早上自己挑当天的性格 */
 let WHIM=store.get('clawd-whim',{on:false,d:''});if(!WHIM||typeof WHIM!=='object')WHIM={on:!!WHIM,d:''};
-function whimPick(now){const ks=Object.keys(PERS).filter(x=>x!==PKEY);PKEY=ks[Math.random()*ks.length|0];WHIM.d=today();store.set('clawd-whim',WHIM);store.set('clawd-pers',PKEY);pushMe();if(tab==='dress'&&mode==='chat')buildDress();hop();
+function buildPers(box,rebuild){const wrap=el('div','pers-grid');
+  Object.entries(PERS).forEach(([k,v])=>{const b=el('button','pers'+(PKEY===k&&!WHIM.on?' on':''));b.type='button';b.append(el('b',null,v.n),el('span',null,String(v.d).replace(/^[^：]{1,4}：/,'')));b.onclick=()=>{WHIM={on:false,d:''};store.set('clawd-whim',WHIM);PKEY=k;store.set('clawd-pers',k);pushMe();rebuild();hop();say(persLine(),2000)};wrap.appendChild(b)});
+  const rb=el('button','pers'+(WHIM.on?' on':''));rb.type='button';rb.append(el('b',null,T('🎲 随性')+(WHIM.on?T('（今天：')+PERS[PKEY].n+T('）'):'')),el('span',null,T('每天早上它自己决定当天当什么性格')));rb.onclick=()=>{if(WHIM.on)return;WHIM={on:true,d:''};whimPick(true)};wrap.appendChild(rb);
+  box.append(el('h4',null,T('性格')),wrap)}
+function whimPick(now){const ks=Object.keys(PERS).filter(x=>x!==PKEY);PKEY=ks[Math.random()*ks.length|0];WHIM.d=today();store.set('clawd-whim',WHIM);store.set('clawd-pers',PKEY);pushMe();if(tab==='dress'&&mode==='chat')buildDress();if(tab==='rel')buildRel();hop();
   say(now?T('好，以后每天我自己决定！今天我想当「')+PERS[PKEY].n+T('」的'):T('早上好～今天我想当「')+PERS[PKEY].n+T('」的 🎲'),3200)}
 setInterval(()=>{if(!WHIM.on||WHIM.d===today()||new Date().getHours()<6||asking||busy||sleeping)return;whimPick(false)},60000);
 let DAY=store.get('clawd-day',{});if(!DAY||DAY.d!==today())DAY={d:today(),pet:0,chat:0,walk:0};
@@ -2238,6 +2248,7 @@ function el(tag,cls,txt){const e=document.createElement(tag);if(cls)e.className=
 let relOpen=null;
 function buildRel(){const box=$('rel');const top=box.scrollTop;box.innerHTML='';
   const card=el('div','card');card.appendChild(avatar(LOOK));const info=el('div');info.append(el('div','rn',myCrownName()+' · '+(PERS[PKEY]?.n||'')),el('div','st',stNow||curStatus()));{const h=hereList();info.appendChild(el('div','st',T('🏠 我家现在有：')+(h.length?h.map(x=>x[0]+'（'+x[1]+'）').join(T('、')):T('没人来玩'))))}card.appendChild(info);box.appendChild(card);
+  buildPers(box,buildRel);
   const qq=el('div','qq-community');qq.append(el('span','qq-label',L3('QQ 交流群','QQ group','QQ-Gruppe')),el('code',null,'1080653715'));const qqCopy=el('button',null,L3('复制群号','Copy number','Nummer kopieren'));qqCopy.type='button';qqCopy.title=L3('复制小钳 QQ 群号','Copy Xiaoqian QQ group number','QQ-Gruppennummer von Xiaoqian kopieren');qqCopy.onclick=()=>copyText('1080653715',L3('QQ群号已复制','QQ group number copied','QQ-Gruppennummer kopiert'),qqCopy);qq.appendChild(qqCopy);box.appendChild(qq);
   box.appendChild(el('h4',null,T('好感度')));const tb=el('table');
   const row=(look,nm,sub,n,max,off,del,extra)=>{const tr=el('tr',off?'off':'');const a=el('td');a.style.width='34px';a.appendChild(avatar(look));const b=el('td');b.append(el('div','rn',nm),el('div','sub',sub));
@@ -3221,14 +3232,10 @@ function buildDress(){wsCloseView();$('panel').classList.remove('ws-open');if(ws
   if(DSUB==='acc'){buildAcc(d);drawPreview();return}
   if(DSUB==='mine'){buildSpecial(d,DSUB);drawPreview();return}
   const ab=el('div','ws-fold-body');
-  const nh=document.createElement('h4');nh.textContent=T('名字');ab.appendChild(nh);
   const ni=document.createElement('input');ni.className='nm';ni.maxLength=12;ni.value=PNAME;ni.placeholder=T('给它取个名字');ni.setAttribute('aria-label',T('宠物名字'));
   ni.onchange=()=>{const v=cleanName(ni.value)||'小钳';PNAME=v;ni.value=v;store.set('clawd-name',v);showName();showGTalk();pushMe();say(T('我以后就叫「')+v+T('」啦！'),2200);hop()};
-  ni.onkeydown=e=>{if(e.isComposing||e.keyCode===229)return;if(e.key==='Enter')ni.blur()};ab.appendChild(ni);
+  ni.onkeydown=e=>{if(e.isComposing||e.keyCode===229)return;if(e.key==='Enter')ni.blur()};d.appendChild(ni);if(PNAME==='小钳')d.appendChild(el('div','note',L3('还叫默认名字呢，给它取个自己的名字吧','Still the default name. Give it one of your own!','Noch der Standardname. Gib ihm einen eigenen!')));
   buildProf(ab);
-  const ph4=document.createElement('h4');ph4.textContent=T('性格');ab.appendChild(ph4);const pr=document.createElement('div');pr.className='opts';
-  Object.entries(PERS).forEach(([k,v])=>{const b=document.createElement('button');b.type='button';b.textContent=v.n;b.title=v.d;if(PKEY===k&&!WHIM.on)b.className='on';b.onclick=()=>{WHIM={on:false,d:''};store.set('clawd-whim',WHIM);PKEY=k;store.set('clawd-pers',k);pushMe();buildDress();hop();say(persLine(),2000)};pr.appendChild(b)});
-  const rb=document.createElement('button');rb.type='button';rb.textContent=T('🎲 随性')+(WHIM.on?T('（今天：')+PERS[PKEY].n+T('）'):'');rb.title=T('每天早上它自己决定当天当什么性格');if(WHIM.on)rb.className='on';rb.onclick=()=>{if(WHIM.on)return;WHIM={on:true,d:''};whimPick(true)};pr.appendChild(rb);ab.appendChild(pr);
   buildLife(ab);
   const h=document.createElement('h4');h.textContent=T('颜色');d.appendChild(h);
   const row=document.createElement('div');row.className='opts';
@@ -3242,7 +3249,7 @@ function buildDress(){wsCloseView();$('panel').classList.remove('ws-open');if(ws
    const same=el('button',cur2?'':'on',T('两只一样'));same.type='button';same.onclick=()=>setLook('e2',null);r.appendChild(same);
    EYES.forEach(([n,c])=>{if(c.toLowerCase()===(LOOK.e||E).toLowerCase())return;const b=document.createElement('button');b.type='button';b.className='sw eye'+(cur2===c?' on':'');b.style.background=c;b.title=n;b.setAttribute('aria-label',T('右眼：')+n);b.onclick=()=>setLook('e2',c);r.appendChild(b)});
    r.appendChild(colorBtn(LOOK.e2||LOOK.e||E,v=>setLook('e2',v),T('自己调右眼颜色')));d.appendChild(r)}
-  {const about=document.createElement('details');about.className='ws-fold';about.open=dressAboutOpen;const sm=document.createElement('summary');sm.textContent=L3('名字与性格','Name & personality','Name & Charakter')+' · '+PNAME;about.appendChild(sm);about.appendChild(ab);about.addEventListener('toggle',()=>{dressAboutOpen=about.open});d.appendChild(about)}
+  {const about=document.createElement('details');about.className='ws-fold';about.open=dressAboutOpen;const sm=document.createElement('summary');sm.textContent=L3('名片与生活','Card & life','Karte & Leben');about.appendChild(sm);about.appendChild(ab);about.addEventListener('toggle',()=>{dressAboutOpen=about.open});d.appendChild(about)}
   drawPreview();
 }
 $('tSolo').onclick=()=>queueTab('solo');$('tGroup').onclick=()=>{if(!room)return;queueTab(store.get('clawd-csub',noAI()?'group':'solo'))};
