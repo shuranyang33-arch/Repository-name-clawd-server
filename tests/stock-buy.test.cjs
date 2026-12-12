@@ -17,7 +17,7 @@ function setup(coins, on = true) {
     };
   }
   const context = {
-    LIFE: { on, tr: [], market: { p: { kelp: 10 }, h: {}, pos: {}, at: Date.now() } },
+    LIFE: { on, tr: [], market: { p: { kelp: 10 }, h: {}, pos: {}, at: Date.now(), s: Math.floor(Date.now() / 120000) } },
     HM: { coins }, L3: (...args) => args[0], T: x => x, el: element,
     document: { createElement: tag => element(tag) },
     lifeMarketChart: () => element('svg'), lifeRefreshMarketUI() {},
