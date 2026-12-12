@@ -7,6 +7,10 @@ const ofs = require('original-fs'); // 不把 app.asar 当文件夹：删下载�
 const os = require('os');
 const crypto = require('crypto');
 const MAC = process.platform === 'darwin'; // Mac 版：自己换外壳、换图标这些只在 Windows 上做，Mac 上走下面标了 MAC 的路
+// Steam 版：打包时放一个 steam.flag（npm run dist:steam 自动生成，内容是 {"appId":数字}）。
+// Steam 版的更新全部交给 Steam：不自己下载外壳、不从服务器换页面，只用安装包里自带的页面。
+const STEAM_FLAG = path.join(__dirname, 'steam.flag');
+const STEAM = fs.existsSync(STEAM_FLAG);
 
 // 测试用：CLAWD_PROFILE 指定一个单独的数据文件夹（不碰正在用的那份）
 if (process.env.CLAWD_PROFILE) app.setPath('userData', process.env.CLAWD_PROFILE);
@@ -59,7 +63,7 @@ function updOK(dir) {
 }
 let cur = 0, ready = null, checking = false, okTimer = null, shellTold = false;
 function pagePath() {
-  const m = updOK(UPD()), bv = bundledVer().v || 0, bad = readJSON(BAD());
+  const m = STEAM ? null : updOK(UPD()), bv = bundledVer().v || 0, bad = readJSON(BAD());
   if (m && m.v > bv && !(bad && bad.v === m.v)) { cur = m.v; return path.join(UPD(), 'index.html'); }
   cur = bv; return path.join(BUNDLED, 'index.html');
 }
@@ -72,6 +76,7 @@ function loadPage() {
   win.loadFile(p);
 }
 async function checkUpdate() {
+  if (STEAM) return { st: 'latest' }; // Steam 版由 Steam 更新，页面里「检查更新」显示「已经是最新版」
   if (checking) return { st: 'busy' };
   checking = true;
   try {
@@ -128,6 +133,7 @@ function appPending() { // 已经下载解压好、还没换上的新安装包
 }
 function tellApp() { if (appReady && win && !win.isDestroyed()) win.webContents.send('lite-update', { app: appReady.appv }); }
 async function checkApp() {
+  if (STEAM) return { st: 'latest' };
   if (MAC) return checkAppMac();
   if (!app.isPackaged || process.platform !== 'win32' || appChecking) return { st: 'skip' };
   if (appReady) { tellApp(); return { st: 'ready' }; }
@@ -162,6 +168,7 @@ async function checkApp() {
 const MAC_DL = 'https://repository-name-clawd-server.onrender.com/download';
 const MAC_TOLD = () => path.join(app.getPath('userData'), 'mac-update-told.json');
 async function checkAppMac(manual) {
+  if (STEAM) return { st: 'latest' };
   if (!app.isPackaged || appChecking) return { st: 'skip' };
   appChecking = true;
   try {
@@ -186,7 +193,7 @@ async function checkAppMac(manual) {
   finally { appChecking = false; }
 }
 function applyApp() { // 退出，让新版自己把文件盖上去再打开
-  if (MAC) return false;
+  if (MAC || STEAM) return false;
   const pend = appReady || appPending(); if (!pend || !app.isPackaged) return false;
   const rf = path.join(APPUPD(), 'ready.json'), r = readJSON(rf) || {};
   if ((r.tries | 0) >= 3) { ofs.rmSync(APPUPD(), { recursive: true, force: true }); appReady = null; return false; } // 换了几次都没成功：放弃这个版本，别一直重启
@@ -239,18 +246,36 @@ function create() {
   if (MAC) { try { win.setVisibleOnAllWorkspaces(true, { visibleOnFullScreen: true }); } catch {} }
   screen.on('display-metrics-changed', () => { const a = screen.getPrimaryDisplay().workArea; win.setResizable(true); win.setBounds(a); win.setResizable(false); });
   loadPage();
-  setTimeout(checkUpdate, 15000); setInterval(checkUpdate, 6 * 3600e3);
+  if (!STEAM) { setTimeout(checkUpdate, 15000); setInterval(checkUpdate, 6 * 3600e3); }
   win.webContents.setWindowOpenHandler(({ url }) => { if (/^https:\/\//.test(url)) shell.openExternal(url); return { action: 'deny' }; });
+}
+
+/* Steam 版启动检查。steam.flag 里的 appId 是 Steamworks 给的应用号（上架前是 0，此时只跳过检查，方便本地测试）。
+   appId 有了以后：必须由 Steam 启动、且账号拥有这个游戏，否则提示并退出。（还没在真实 Steam 环境里测过） */
+function steamInit() {
+  const cfg = readJSON(STEAM_FLAG) || {}, id = Number(cfg.appId) | 0;
+  if (!id) { console.log('Steam 版：appId 还没填，跳过 Steam 检查'); return true; }
+  try {
+    const sw = require('steamworks.js');
+    const c = sw.init(id);
+    if (!c || !c.localplayer) throw new Error('no client');
+    return true;
+  } catch (e) {
+    console.log('Steam 检查没通过：', String(e && e.message || e).slice(0, 200));
+    dialog.showErrorBox('小钳', '请从 Steam 启动小钳。\nPlease start Xiaoqian from Steam.\nBitte starte Xiaoqian über Steam.');
+    app.quit(); return false;
+  }
 }
 
 app.on('second-instance', () => { if (win) { win.show(); win.focus(); } });
 app.on('activate', () => { if (win && !win.isDestroyed()) win.show(); }); // Mac：点程序坞图标
 app.whenReady().then(() => {
   if (SWAPI > 0) return;
-  if (appPending() && applyApp()) return;
+  if (STEAM && !steamInit()) return; // Steam 版：没通过 Steam 启动就提示并退出
+  if (!STEAM && appPending() && applyApp()) return;
   const done = readJSON(path.join(APPUPD(), 'ready.json')); // 已经换好的：过一会儿把下载的旧文件清掉
   if (done && done.appv <= APPV) setTimeout(() => { try { ofs.rmSync(APPUPD(), { recursive: true, force: true }); } catch {} }, 15000);
-  create(); setTimeout(checkApp, 20000); setInterval(checkApp, 6 * 3600e3); });
+  create(); if (!STEAM) { setTimeout(checkApp, 20000); setInterval(checkApp, 6 * 3600e3); } });
 app.on('window-all-closed', () => app.quit());
 
 const h = (ch, fn) => ipcMain.handle(ch, (_e, ...a) => fn(...a));

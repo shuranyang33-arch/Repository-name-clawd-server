@@ -1,3 +1,7 @@
 # 打好的商店包 / 安装包体积大，不进仓库
 *.msix
 *.appx
+
+app/dist-steam/
+app/steam.flag
+node_modules/
