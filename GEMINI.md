@@ -19,6 +19,7 @@
 4. **程序也会从服务器下载页面**，放到 `%APPDATA%\Clawd\page-update`，两边谁的 `version.json` 里 `v` 大就用谁。所以本地页面一定要用 `build-page.js` 重新生成，这样 v 才会更新，不能只手动改 `index.html`。
 5. **服务器代码**是仓库最外层的 `server.js`（`package.json`、`admin.html`、`download.html`、`mobile.html`、`lite/` 也都在最外层）。**绝对不要把它们挪进子文件夹**。12-08 有一次挪进了 `server/`，Render 找不到 `package.json`，部署一直失败。只改在本地没有用：要先 `node --check server.js`，然后 git commit，再 push 到 main。push 完要去 Render 控制台的 Events 确认这次提交显示 **Deploy live**；如果显示 Deploy failed，就要去看部署日志。
 6. **桌面上只有「小螃蟹 Clawd」图标打开的是 `C:\Clawd\Clawd.exe`**。「Clawd 桌宠」图标和开机自启动打开的是 Claude 里的网页版，跟这些文件没关系。
+7. **v1.3.4 起程序文件名改成 `Xiaoqian.exe`**（更新后安装文件夹里会同时有 `Xiaoqian.exe` 和一份相同的 `Clawd.exe`，过渡期给旧版自动更新用，别删）。主人电脑上的 `C:\Clawd\Clawd.exe` 在更新前还是旧名字，上面写的路径是更新前的情况。
 
 **做完要先验证，再跟主人说：**
 - 用修改时间或哈希确认 `C:\Clawd\resources\app\page\index.html` 和 `app/page/index.html` 是同一份
