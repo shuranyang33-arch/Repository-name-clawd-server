@@ -1,0 +1,57 @@
+{
+  "name": "clawd-lite",
+  "productName": "Clawd",
+  "version": "1.3.3",
+  "description": "住在桌面上的小螃蟹",
+  "main": "main.js",
+  "private": true,
+  "scripts": {
+    "page": "node build-page.js",
+    "start": "electron .",
+    "dist": "node build-page.js https://repository-name-clawd-server.onrender.com && electron-builder --win zip --x64 && npm run icon",
+    "icon": "node seticon.mjs dist/win-unpacked/Clawd.exe icon.ico && cd dist/win-unpacked && rm -f ../Clawd-win.zip && zip -qr ../Clawd-win.zip .",
+    "store": "electron-builder --win appx --x64 -c.appx.artifactName=xiaoqian-store.appx"
+  },
+  "build": {
+    "appId": "app.clawd.lite",
+    "productName": "Clawd",
+    "files": [
+      "main.js",
+      "preload.js",
+      "icon.png",
+      "page/**"
+    ],
+    "win": {
+      "target": "zip",
+      "icon": "icon.png",
+      "signAndEditExecutable": false
+    },
+    "directories": {
+      "output": "dist"
+    },
+    "appx": {
+      "identityName": "Gudemaolin33.25278748840CB",
+      "publisher": "CN=2B1C35C8-2828-473A-AEC0-796C56A6607A",
+      "publisherDisplayName": "Gudemaolin33",
+      "applicationId": "Xiaoqian",
+      "displayName": "小钳",
+      "backgroundColor": "transparent",
+      "languages": [
+        "zh-CN",
+        "en-US",
+        "de-DE"
+      ],
+      "showNameOnTiles": false,
+      "addAutoLaunchExtension": false,
+      "customExtensionsPath": "appx-ext.xml",
+      "minVersion": "10.0.17763.0",
+      "maxVersionTested": "10.0.26100.0"
+    }
+  },
+  "devDependencies": {
+    "electron": "^33.2.1",
+    "electron-builder": "^25.1.8",
+    "pe-library": "^1.0.1",
+    "resedit": "^2.0.3"
+  }
+}

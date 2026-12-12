@@ -1,0 +1,3 @@
+        <desktop:Extension Category="windows.startupTask" Executable="app\Clawd.exe" EntryPoint="Windows.FullTrustApplication">
+          <desktop:StartupTask TaskId="ClawdStartup" Enabled="true" DisplayName="小钳" />
+        </desktop:Extension>
