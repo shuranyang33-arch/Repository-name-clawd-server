@@ -23,3 +23,27 @@ test('large and shifted artwork fits inside the avatar rather than covering mess
     assert.ok(px + pw <= x + width && py + ph <= y + height);
   }
 });
+
+test('friend list translates the missing crab name without changing a supplied name', () => {
+  const start = source.indexOf('function renderDM(){');
+  const end = source.indexOf('\nasync function sendDM(', start);
+  assert.ok(start >= 0 && end > start);
+  const log = { children: [], appendChild(child) { this.children.push(child); } };
+  const element = (tag, className, text) => ({
+    tag, className, text, children: [],
+    append(...children) { this.children.push(...children); },
+    appendChild(child) { this.children.push(child); }
+  });
+  const context = {
+    log, q: {}, dmWith: null,
+    FRIENDS: { a: { name: 'Alex' }, b: { name: 'Bea', pn: 'My Crab' } },
+    BLOCK: {}, DMS: {}, DMU: {},
+    dmPeer: () => null, cleanName: value => value || '',
+    fnm: friend => friend.name, avatar: () => element('avatar'), el: element,
+    T: value => ({ '小钳': 'Xiaoqian', ' 和 ': ' and ' }[value] || value)
+  };
+  vm.runInNewContext(source.slice(start, end), context);
+  context.renderDM();
+  const labels = log.children.map(row => row.children[1].children[0].text);
+  assert.deepEqual(labels, ['⚪ Alex and Xiaoqian', '⚪ Bea and My Crab']);
+});

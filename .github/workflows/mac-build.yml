@@ -45,17 +45,17 @@ jobs:
 
       - name: 临时签名（ad-hoc）——Apple 芯片上完全不签名的程序打不开
         run: |
-          APP=dist/mac-universal/Clawd.app
+          APP=dist/mac-universal/Xiaoqian.app
           codesign --force --deep --sign - "$APP"
           codesign --verify --deep --strict --verbose=2 "$APP"
-          lipo -archs "$APP/Contents/MacOS/Clawd"
+          lipo -archs "$APP/Contents/MacOS/Xiaoqian"
           /usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' "$APP/Contents/Info.plist"
 
       - name: 试着打开一下，截个图
         run: |
-          APP=dist/mac-universal/Clawd.app
+          APP=dist/mac-universal/Xiaoqian.app
           PROFILE="$RUNNER_TEMP/clawd-profile"; mkdir -p "$PROFILE"
-          CLAWD_PROFILE="$PROFILE" "$APP/Contents/MacOS/Clawd" > "$RUNNER_TEMP/clawd.log" 2>&1 &
+          CLAWD_PROFILE="$PROFILE" "$APP/Contents/MacOS/Xiaoqian" > "$RUNNER_TEMP/clawd.log" 2>&1 &
           PID=$!
           sleep 25
           screencapture -x "$RUNNER_TEMP/smoke.png" || true
@@ -68,10 +68,10 @@ jobs:
 
       - name: 压成 zip 和 dmg
         run: |
-          APP=dist/mac-universal/Clawd.app
+          APP=dist/mac-universal/Xiaoqian.app
           ditto -c -k --sequesterRsrc --keepParent "$APP" dist/xiaoqian-mac.zip
           STAGE="$RUNNER_TEMP/dmg"; rm -rf "$STAGE"; mkdir -p "$STAGE"
-          ditto "$APP" "$STAGE/Clawd.app"
+          ditto "$APP" "$STAGE/Xiaoqian.app"
           ln -s /Applications "$STAGE/Applications"
           hdiutil create -volname "小钳" -srcfolder "$STAGE" -ov -format UDZO dist/xiaoqian-mac.dmg
           ls -la dist

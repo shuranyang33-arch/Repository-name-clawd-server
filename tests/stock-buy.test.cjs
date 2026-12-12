@@ -43,18 +43,60 @@ test('slider buys the chosen quantity, including spending the entire balance', (
   assert.equal(ui.range.max, 10);
   ui.range.value = '10';
   ui.range.oninput();
-  assert.match(ui.label.textContent, /10 股 · 花费 100 🐚 · 最多 10 股/);
+  assert.match(ui.label.textContent, /10 股 · 100 🐚 · 可买 10 股 \/ 可卖 0 股/);
   ui.buy.onclick();
   assert.equal(context.HM.coins, 0);
   assert.equal(context.LIFE.market.pos.kelp.n, 10);
   assert.equal(context.LIFE.market.pos.kelp.c, 100);
   assert.match(context.message, /买入了 10 股/);
   const after = stock();
-  assert.equal(after.range.value, 0);
+  assert.equal(after.range.value, 1);
+  assert.equal(after.range.max, 10);
   assert.equal(after.buy.disabled, true);
+  assert.equal(after.sell.disabled, false);
   after.sell.onclick();
   assert.equal(context.HM.coins, 10);
   assert.equal(context.LIFE.market.pos.kelp.n, 9);
+});
+
+test('one slider sells part or all of a holding and updates its cost', () => {
+  const { context, stock } = setup(0);
+  context.LIFE.market.pos.kelp = { n: 10, c: 75 };
+  let ui = stock();
+  ui.range.value = '4';
+  ui.range.oninput();
+  assert.match(ui.label.textContent, /4 股 · 40 🐚 · 可买 0 股 \/ 可卖 10 股/);
+  assert.equal(ui.buy.disabled, true);
+  assert.equal(ui.sell.disabled, false);
+  ui.sell.onclick();
+  assert.equal(context.HM.coins, 40);
+  assert.equal(context.LIFE.market.pos.kelp.n, 6);
+  assert.equal(context.LIFE.market.pos.kelp.c, 45);
+  assert.match(context.message, /卖出了 4 股/);
+  ui = stock();
+  ui.range.value = '6';
+  ui.range.oninput();
+  assert.equal(ui.buy.disabled, true);
+  ui.sell.onclick();
+  assert.equal(context.HM.coins, 100);
+  assert.equal(context.LIFE.market.pos.kelp.n, 0);
+  assert.equal(context.LIFE.market.pos.kelp.c, 0);
+});
+
+test('sale selections clamp on refresh and stale or invalid sales are rejected', () => {
+  const { context, stock } = setup(0);
+  context.LIFE.market.pos.kelp = { n: 5, c: 40 };
+  const ui = stock();
+  ui.range.value = '5';
+  ui.range.oninput();
+  context.LIFE.market.pos.kelp.n = 3;
+  assert.equal(stock().range.value, 3);
+  ui.sell.onclick();
+  assert.equal(context.HM.coins, 0);
+  assert.equal(context.LIFE.market.pos.kelp.n, 3);
+  assert.match(context.message, /卖出数量无效/);
+  context.lifeMarketTrade('kelp', 'sell', 0);
+  assert.equal(context.LIFE.market.pos.kelp.n, 3);
 });
 
 test('selection survives a refresh, clamps to the new maximum, and stale purchases are rejected', () => {
@@ -75,6 +117,7 @@ test('paused trading and balances below the price cannot buy', () => {
   const paused = setup(100, false).stock();
   assert.equal(paused.range.disabled, true);
   assert.equal(paused.buy.disabled, true);
+  assert.equal(paused.sell.disabled, true);
   const poor = setup(9).stock();
   assert.equal(poor.range.max, 0);
   assert.equal(poor.range.disabled, true);

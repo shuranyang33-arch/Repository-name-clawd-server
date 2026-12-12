@@ -1,4 +1,4 @@
-// Clawd 无 AI 版：Electron 主进程
+// 小钳 无 AI 版：Electron 主进程
 const { app, BrowserWindow, ipcMain, screen, Menu, shell, dialog } = require('electron');
 const { execFile, spawn } = require('child_process');
 const path = require('path');
@@ -11,7 +11,9 @@ const MAC = process.platform === 'darwin'; // Mac 版：自己换外壳、换图
 // 测试用：CLAWD_PROFILE 指定一个单独的数据文件夹（不碰正在用的那份）
 if (process.env.CLAWD_PROFILE) app.setPath('userData', process.env.CLAWD_PROFILE);
 else app.setPath('userData', path.join(app.getPath('appData'), 'Clawd')); // 保持旧版数据目录，不因显示名称改变而丢失本地数据
-// 换新安装包时，新版 Clawd.exe 会带着 --clawd-swap <安装文件夹> <旧进程号> 被打开：只负责把自己盖过去，不开窗口
+// 程序文件名改成 Xiaoqian.exe；过渡期更新包里还带一份 Clawd.exe（给还没升级的旧版找），两个都认
+const exeIn = d => ['Xiaoqian.exe', 'Clawd.exe'].map(n => path.join(d, n)).find(f => fs.existsSync(f)) || null;
+// 换新安装包时，新版 Xiaoqian.exe 会带着 --clawd-swap <安装文件夹> <旧进程号> 被打开：只负责把自己盖过去，不开窗口
 const SWAPI = MAC ? -1 : process.argv.indexOf('--clawd-swap');
 if (SWAPI > 0) runSwap(process.argv[SWAPI + 1], Number(process.argv[SWAPI + 2]));
 else if (!app.requestSingleInstanceLock()) app.quit();
@@ -22,12 +24,12 @@ function runSwap(dst, pid) {
   const alive = p => { try { process.kill(p, 0); return true; } catch (e) { return e && e.code === 'EPERM'; } };
   (async () => {
     let ok = false;
-    if (dst && fs.existsSync(path.join(dst, 'Clawd.exe')) && path.resolve(dst).toLowerCase() !== path.resolve(src).toLowerCase()) {
+    if (dst && exeIn(dst) && path.resolve(dst).toLowerCase() !== path.resolve(src).toLowerCase()) {
       for (let i = 0; i < 60 && pid > 0 && alive(pid); i++) await wait(500); // 等旧的退出
       await wait(1000);
       for (let i = 0; i < 15 && !ok; i++) { try { fs.cpSync(src, dst, { recursive: true, force: true }); ok = true; } catch { await wait(1000); } }
     }
-    try { spawn(path.join(dst, 'Clawd.exe'), [], { detached: true, stdio: 'ignore', cwd: dst }).unref(); } catch {}
+    try { spawn(exeIn(dst) || path.join(dst, 'Xiaoqian.exe'), [], { detached: true, stdio: 'ignore', cwd: dst }).unref(); } catch {}
     app.exit(0);
   })();
 }
@@ -105,8 +107,8 @@ async function checkUpdate() {
 /* ---------- 安装包自己更新自己 ----------
    服务器 /lite/app.json：{ appv, url, sha256, size, sig }，签名和页面更新用同一把钥匙。
    发现比自己新的：后台下载压缩包 → 核对大小和 sha256 → 解压到 userData/app-update/<appv> → 告诉页面「重启更新吗？」。
-   用户点了就退出，由新版 Clawd.exe（带 --clawd-swap）等我们退出后把自己盖到安装文件夹、再打开；没点的话，下次打开时先自动换好再启动。 */
-const APPV = 133; // 安装包版本号：v1.3.3 → 133。发新安装包时调大，再用 release-app.js 签名
+   用户点了就退出，由新版 Xiaoqian.exe（带 --clawd-swap）等我们退出后把自己盖到安装文件夹、再打开；没点的话，下次打开时先自动换好再启动。 */
+const APPV = 134; // 安装包版本号：v1.3.4 → 134。发新安装包时调大，再用 release-app.js 签名
 const SRV = () => { const s = String(bundledVer().server || '').replace(/\/+$/, ''); return /^https:\/\//.test(s) || /^http:\/\/localhost(:\d+)?$/.test(s) ? s : ''; };
 const APPUPD = () => path.join(app.getPath('userData'), 'app-update');
 const q = s => String(s).replace(/'/g, "''"); // PowerShell 单引号字符串转义
@@ -122,7 +124,7 @@ function appPending() { // 已经下载解压好、还没换上的新安装包
   const r = readJSON(path.join(APPUPD(), 'ready.json'));
   if (!r || !Number.isInteger(r.appv) || r.appv <= APPV) return null;
   const dir = path.join(APPUPD(), String(r.appv));
-  return fs.existsSync(path.join(dir, 'Clawd.exe')) ? { ...r, dir } : null;
+  return exeIn(dir) ? { ...r, dir } : null;
 }
 function tellApp() { if (appReady && win && !win.isDestroyed()) win.webContents.send('lite-update', { app: appReady.appv }); }
 async function checkApp() {
@@ -148,7 +150,7 @@ async function checkApp() {
     await new Promise((res, rej) => execFile(SYS('tar.exe'), ['-xf', zip, '-C', dir], { windowsHide: true }, e => e ? rej(e) : res()))
       .catch(() => new Promise((res, rej) => execFile(SYS('WindowsPowerShell', 'v1.0', 'powershell.exe'), ['-NoProfile', '-NonInteractive', '-Command', `Expand-Archive -LiteralPath '${q(zip)}' -DestinationPath '${q(dir)}' -Force`], { windowsHide: true }, e => e ? rej(e) : res())));
     fs.rmSync(zip, { force: true });
-    if (!fs.existsSync(path.join(dir, 'Clawd.exe')) || !fs.existsSync(path.join(dir, 'resources', 'app.asar'))) return { st: 'bad' };
+    if (!exeIn(dir) || !fs.existsSync(path.join(dir, 'resources', 'app.asar'))) return { st: 'bad' };
     fs.writeFileSync(path.join(root, 'ready.json'), JSON.stringify({ appv: m.appv, tries: 0 }));
     appReady = { appv: m.appv, dir }; tellApp();
     return { st: 'ready' };
@@ -189,7 +191,7 @@ function applyApp() { // 退出，让新版自己把文件盖上去再打开
   const rf = path.join(APPUPD(), 'ready.json'), r = readJSON(rf) || {};
   if ((r.tries | 0) >= 3) { ofs.rmSync(APPUPD(), { recursive: true, force: true }); appReady = null; return false; } // 换了几次都没成功：放弃这个版本，别一直重启
   fs.writeFileSync(rf, JSON.stringify({ ...r, appv: pend.appv, tries: (r.tries | 0) + 1 }));
-  try { spawn(path.join(pend.dir, 'Clawd.exe'), ['--clawd-swap', path.dirname(process.execPath), String(process.pid)], { detached: true, stdio: 'ignore', cwd: pend.dir }).unref(); }
+  try { spawn(exeIn(pend.dir), ['--clawd-swap', path.dirname(process.execPath), String(process.pid)], { detached: true, stdio: 'ignore', cwd: pend.dir }).unref(); }
   catch { return false; }
   app.quit(); return true;
 }
@@ -215,12 +217,19 @@ function create() {
   // 由程序本身盯着：切走的那一刻、之后每 1.5 秒都把窗口重新顶到最上层（screen-saver 级别比普通置顶更高；moveTop 不抢焦点）
   win.setAlwaysOnTop(true, 'screen-saver');
   // 输入框里右键：剪切 / 复制 / 粘贴 / 全选（Electron 默认没有右键菜单，兑换码之类的没法右键粘贴）
-  win.webContents.on('context-menu', (_e, p) => {
+  win.webContents.on('context-menu', async (_e, p) => {
     if (!p.isEditable && !p.selectionText) return;
+    let lang = app.getLocale();
+    try { lang = await win.webContents.executeJavaScript('document.documentElement.lang'); }
+    catch (e) { console.warn('无法读取界面语言，使用系统语言：', e); }
+    if (!win || win.isDestroyed()) return;
+    const labels = /^zh/i.test(lang) ? ['剪切', '复制', '粘贴', '全选']
+      : /^de/i.test(lang) ? ['Ausschneiden', 'Kopieren', 'Einfügen', 'Alles auswählen']
+      : ['Cut', 'Copy', 'Paste', 'Select all'];
     const f = p.editFlags || {}, t = [];
-    if (p.isEditable) t.push({ label: '剪切', role: 'cut', enabled: !!f.canCut });
-    t.push({ label: '复制', role: 'copy', enabled: !!f.canCopy });
-    if (p.isEditable) t.push({ label: '粘贴', role: 'paste', enabled: !!f.canPaste }, { type: 'separator' }, { label: '全选', role: 'selectAll' });
+    if (p.isEditable) t.push({ label: labels[0], role: 'cut', enabled: !!f.canCut });
+    t.push({ label: labels[1], role: 'copy', enabled: !!f.canCopy });
+    if (p.isEditable) t.push({ label: labels[2], role: 'paste', enabled: !!f.canPaste }, { type: 'separator' }, { label: labels[3], role: 'selectAll' });
     Menu.buildFromTemplate(t).popup({ window: win });
   });
   win.on('blur', () => { if (wantTop) [100, 600, 1500].forEach(t => setTimeout(reTop, t)); });
@@ -266,7 +275,7 @@ const SCREEN_PS = [
   "$name = $process.ProcessName.ToLowerInvariant()",
   "$caption = $title.ToString().ToLowerInvariant()",
   "$category = 'other'",
-  "if ($name -match '^(clawd|electron)$') { $category = 'desktop' }",
+  "if ($name -match '^(clawd|xiaoqian|electron)$') { $category = 'desktop' }",
   "elseif ($name -match '^(code|cursor|devenv|idea64|webstorm|pycharm|rider|notepad\\+\\+)$') { $category = 'coding' }",
   "elseif ($name -match '^(winword|wordpad|notepad|write|soffice)$') { $category = 'writing' }",
   "elseif ($name -match '^(photoshop|illustrator|figma|mspaint|blender)$') { $category = 'design' }",
@@ -314,7 +323,7 @@ h('pageVer', () => ({ v: cur, shell: SHELL, app: APPV }));
 // 手机提醒：只允许 https，发到 PushPlus / ntfy
 h('push', async (url, body) => {
   if (typeof url !== 'string' || !/^https:\/\//i.test(url) || url.length > 4000) throw new Error('bad url');
-  const o = body == null ? {} : { method: 'POST', body: String(body).slice(0, 1000), headers: { Title: 'Clawd', 'Content-Type': 'text/plain; charset=utf-8' } };
+  const o = body == null ? {} : { method: 'POST', body: String(body).slice(0, 1000), headers: { Title: '小钳', 'Content-Type': 'text/plain; charset=utf-8' } };
   const r = await fetch(url, { ...o, signal: AbortSignal.timeout(15000) });
   const t = (await r.text()).slice(0, 300);
   if (!r.ok) throw new Error('HTTP ' + r.status);

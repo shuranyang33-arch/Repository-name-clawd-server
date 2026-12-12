@@ -20,3 +20,10 @@
     Delete "$SMPROGRAMS\小钳（下载版）.lnk"
   ${endIf}
 !macroend
+
+; 改名过渡：旧版装的是 Clawd.exe。新安装器只会检查 Xiaoqian.exe 是否在运行，
+; 这里先把还在运行的旧 Clawd.exe 关掉，免得文件被占用、覆盖失败。
+!macro customInit
+  nsExec::Exec 'taskkill /F /IM Clawd.exe'
+  Pop $0
+!macroend
