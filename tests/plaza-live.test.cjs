@@ -1,0 +1,69 @@
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
+const vm = require('node:vm');
+
+const html = fs.readFileSync(path.join(__dirname, '..', 'clawd2', 'index.html'), 'utf8').replace(/\r\n/g, '\n');
+const a = html.indexOf('// ===广场现场===');
+const b = html.indexOf('// ===/广场现场===');
+assert.ok(a > 0 && b > a, 'plaza live helpers must exist');
+
+function setup(stored) {
+  const saved = {};
+  const ctx = vm.createContext({
+    L3: (zh) => zh,
+    store: { get: (k, d) => (k in (stored || {}) ? stored[k] : d), set: (k, v) => { saved[k] = v; return true; } },
+  });
+  vm.runInContext(html.slice(a, b), ctx);
+  return { ctx, saved };
+}
+const get = (ctx, e) => vm.runInContext(e, ctx);
+
+test('postcards are stored newest first, trimmed, capped at 40, and saved', () => {
+  const { ctx, saved } = setup();
+  for (let i = 0; i < 45; i++) vm.runInContext(`plazaLogAdd('pal','第${i}次\\n遇到了小钳')`, ctx);
+  assert.equal(get(ctx, 'PLAZALOG.length'), 40);
+  assert.equal(get(ctx, 'PLAZALOG[0].t'), '第44次 · 遇到了小钳');
+  assert.equal(saved['clawd-plazalog'].length, 40);
+  vm.runInContext(`plazaLogAdd('pal','   ')`, ctx);
+  assert.equal(get(ctx, 'PLAZALOG.length'), 40, 'blank text is ignored');
+  vm.runInContext(`plazaLogAdd('pal','x'.repeat(500))`, ctx);
+  assert.equal(get(ctx, 'PLAZALOG[0].t.length'), 140);
+});
+
+test('damaged saved postcards are dropped on load', () => {
+  const { ctx } = setup({ 'clawd-plazalog': [{ t: 'ok', at: 1 }, null, { t: 5, at: 2 }, { t: 'no time' }, 'x'] });
+  assert.equal(get(ctx, 'PLAZALOG.length'), 1);
+  const bad = setup({ 'clawd-plazalog': { not: 'array' } });
+  assert.equal(get(bad.ctx, 'PLAZALOG.length'), 0);
+});
+
+test('relative time reads naturally', () => {
+  const { ctx } = setup();
+  const now = 1_000_000_000_000;
+  assert.equal(get(ctx, `plazaAgo(${now - 5_000},${now})`), '刚刚');
+  assert.equal(get(ctx, `plazaAgo(${now - 5 * 60_000},${now})`), '5 分钟前');
+  assert.equal(get(ctx, `plazaAgo(${now - 3 * 3600_000},${now})`), '3 小时前');
+  assert.equal(get(ctx, `plazaAgo(${now - 2 * 86400_000},${now})`), '2 天前');
+  assert.equal(get(ctx, `plazaAgo(${now + 9_000},${now})`), '刚刚', 'clock skew never shows a negative time');
+});
+
+test('crabs are spread evenly across the scene in two rows', () => {
+  const { ctx } = setup();
+  const one = JSON.parse(JSON.stringify(get(ctx, 'plazaSlots(1)')));
+  assert.deepEqual(one, [{ x: 50, row: 0 }]);
+  const five = JSON.parse(JSON.stringify(get(ctx, 'plazaSlots(5)')));
+  assert.equal(five.length, 5);
+  assert.equal(five[0].x, 12);
+  assert.equal(five[4].x, 88);
+  assert.deepEqual(five.map(x => x.row), [0, 1, 0, 1, 0]);
+  assert.ok(five.every((s, i) => i === 0 || s.x > five[i - 1].x));
+});
+
+test('there are four residents with a personality that exists in the page', () => {
+  const { ctx } = setup();
+  const ids = JSON.parse(JSON.stringify(get(ctx, 'RESIDENTS.map(r=>[r.id,r.ps])')));
+  assert.equal(ids.length, 4);
+  for (const [, ps] of ids) assert.ok(new RegExp(`\\b${ps}:\\{n:T\\(`).test(html), 'personality ' + ps + ' exists');
+});
