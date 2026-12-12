@@ -68,6 +68,8 @@ input,select{font:inherit;padding:6px 10px;border:1px solid var(--line);border-r
 <main>
   <h3>📊 统计</h3>
   <div id="sts"></div>
+  <h3>被举报的 AI 回复<span id="arcnt"></span></h3>
+  <div id="airep"></div>
   <h3>👀 现在在线 <span class="m" id="ocnt"></span></h3>
   <div id="onl"></div>
   <details id="usd"><summary><h3 style="display:inline">👥 所有用户 <span class="m" id="ucnt"></span></h3></summary>
@@ -149,6 +151,7 @@ function render(){const q=$('q').value.trim().toLowerCase(),sort=$('sort').value
   {const T=$('sts');T.innerHTML='';const S=data.stats;if(!S)T.appendChild(el('div','empty','服务器还是旧版本，更新后才看得到统计'));else[['👥',S.users,'累计用户'],['🌊',S.sea,'海里的装扮瓶'+(S.seaBan?'（另有 '+S.seaBan+' 个已下架）':'')],['💌',S.btl,'带话的瓶子在漂'],['🫙',S.btlPicked,'带话的瓶子已被捞走'],['🏪',S.shop,'已上架的装扮'],['📮',S.sub,'投稿等审核'],['🐚',S.sold,'装扮累计卖出（件）']].forEach(([i,n,t])=>{const c=el('div','st');c.append(el('b',null,i+' '+n),el('span',null,t));T.appendChild(c)})}
   const ban=data.ban.filter(f);
   $('cnt').textContent='（'+sea.length+(sea.length!==data.sea.length?' / '+data.sea.length:'')+'）';$('bcnt').textContent='（'+ban.length+'）';
+  {const R=$('airep');R.innerHTML='';const L=data.aiRep||[];$('arcnt').textContent='（'+L.length+'）';if(!L.length)R.appendChild(el('div','empty','还没有人举报'));L.forEach(v=>{const c=el('div','c');c.append(el('div',null,new Date(v.t).toLocaleString()+' · '+v.who),el('div',null,v.txt));const b=el('button',null,'删掉这条');b.onclick=()=>load({act:'aiRepDel',key:v.key});c.appendChild(b);R.appendChild(c)})}
   const S=$('sea');S.innerHTML='';if(!sea.length)S.appendChild(el('div','empty','海里现在空空的'));sea.forEach(v=>S.appendChild(card(v,false)));
   const B=$('ban');B.innerHTML='';if(!ban.length)B.appendChild(el('div','empty','还没有下架过的'));ban.forEach(v=>B.appendChild(card(v,true)))}
 $('go').onclick=()=>{KEY=$('pw').value.trim();if(!KEY)return;sessionStorage.setItem('clawd-admin',KEY);load()};

@@ -467,7 +467,7 @@ html.hasroom #panel:not(.dress-on):not(.rel-on):not(.home-on) #csw{display:flex}
 .dhead .pv{height:88px}.dhead .pv svg{height:76px}
 .plaza-entry,.market-hero{background:color-mix(in srgb,var(--soft) 55%,var(--paper));border-color:transparent;box-shadow:none}
 #panel h4{font-weight:600;font-size:13px;opacity:.8;letter-spacing:.02em}
-</style>
+.airep{margin-left:6px;border:0;background:none;opacity:.35;cursor:pointer;font-size:12px;padding:0 2px;color:inherit}.airep:hover{opacity:.9}</style>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=ZCOOL+KuaiLe&display=swap">
 </head><body>
 <div class="wrap" id="wrap">
@@ -946,6 +946,7 @@ function setChat(v){wake();if(!v){$('tour').classList.remove('on');wsCloseView()
 $('close').onclick=()=>setChat(false);
 let hist=store.get('clawd-hist',[]);if(!Array.isArray(hist))hist=[];
 function save(){hist=hist.slice(-100);store.set('clawd-hist',hist);cloudSave()}
+function aiRepBtn(box,text){const L=window.claudeLite;if(!L?.reportAI||!text)return;const b=document.createElement('button');b.type='button';b.className='airep';b.textContent='⚑';b.title=L3('举报这句话','Report this reply','Diese Antwort melden');b.onclick=async e=>{e.stopPropagation();b.disabled=true;b.textContent='✓';try{await L.reportAI(String(text).slice(0,500))}catch(_){}say(L3('已举报，谢谢你 🦀','Reported, thank you 🦀','Gemeldet, danke 🦀'),2200)};box.appendChild(b)}
 function bubble(role,text,names){const m=document.createElement('div');m.className='m '+role;if(names?.length){const f=document.createElement('span');f.className='f';f.textContent='📎 '+names.join(T('、'));m.appendChild(f)}m.appendChild(document.createTextNode(text));log.appendChild(m);log.scrollTop=log.scrollHeight;return m}
 function render(){if(tab==='group')return renderGroup();if(tab==='dm')return renderDM();log.innerHTML='';if(!hist.length){log.innerHTML=T('<div class="empty">想问什么就打字～<br>文件可以拖到我身上，我帮你看 📄</div>');return}hist.forEach(h=>bubble(h.role==='user'?'u':'a',h.show??h.content,h.files))}
 async function clearChat(){if(!hist.length){say(T('本来就没聊过呀'),1800);return}if(!await ask(T('清空和我的聊天记录？清掉后我也会忘了之前聊过的内容'),false,[T('算了'),T('清空')]))return;hist=[];save();render();say(T('好，重新认识一下吧 🦀'),2000)}
@@ -988,7 +989,7 @@ $('form').addEventListener('submit',async e=>{
   try{
     const imgs=fs.filter(f=>f.kind==='img').map(f=>f.blob);
     const r=await sample(msgs,{cache:false,images:imgs.length?imgs:undefined,onText:({text})=>{out.textContent=text;log.scrollTop=log.scrollHeight}});
-    out.textContent=r.text;hist.push({role:'assistant',content:r.text});save();love(1);
+    out.textContent=r.text;aiRepBtn(out,r.text);hist.push({role:'assistant',content:r.text});save();love(1);
   }catch(err){
     hist.pop();const msg=LITE&&err?.message?err.message:err?.code==='rate_limited'?T('问得太快啦，歇一下再来'):err?.code==='not_granted'?T('需要你先允许我用 AI 哦'):T('出了点小问题：')+(err?.message||err);
     out.className='m sys';out.textContent=(err?.text?err.text+'\n\n':'')+msg;
@@ -3489,7 +3490,7 @@ function gBubble(m){
   const w=document.createElement('span');w.className='who';w.textContent=ai?(pn+' 🦀'+(isMe?T('（你的小螃蟹）'):'')):(pn+(isMe?'':' · '+(rmkOf(m.by)||m.n)));
   const sk=stkOf(m.t);if(m.e){b.classList.add('stkm');b.append(w,pkStkEl(m.e))}else if(sk){b.classList.add('stkm');b.append(w,stkEl(sk,m.look))}else{b.append(w);atText(b,m.t,m.at&&m.at.includes(myPeer))}const av=avatar(m.look);
   if(!isMe&&room){av.classList.add('tap');av.title=T('递小纸条给 ')+pn;av.onclick=()=>{const ps=room.peers();const p=ps.find(x=>x.peer===m.peer)||(m.by&&ps.find(x=>x.by===m.by));if(!p){say(pn+T(' 现在不在线，纸条送不到'),2200);return}note(p)}}
-  row.append(av,b);log.appendChild(row);log.scrollTop=log.scrollHeight;return row}
+  if(ai)aiRepBtn(b,m.t);row.append(av,b);log.appendChild(row);log.scrollTop=log.scrollHeight;return row}
 function renderGroup(){gUnread=0;showMail();grpMgr=false;memOpen=false;log.innerHTML='';$('panel').classList.toggle('gout',!gIn);if(!gIn){log.innerHTML=T('<div class="empty">你已经退出群聊啦<br>群里的消息不会再打扰你<br><button type="button" id="grejoin">重新加入群聊</button></div>');$('grejoin').onclick=()=>setGIn(true);return}if(!glogHere().length){log.innerHTML='<div class="empty">'+(GRP.id?T('这里是「')+esc(GRP.n)+T('」，群号 ')+GRP.id+T('<br>把群号发给朋友，TA 就能进来'):T('这里是大厅，大家都能看到 👀'))+(noAI()?'':LITE?T('<br>想让小螃蟹说话，就 @ 它'):T('<br>小螃蟹们平时不插嘴，<br>@ 它才会回答'))+'</div>';return}glogHere().filter(m=>!(gNoAI&&m.k==='a')).forEach(gBubble)}
 let gUnread=0;
 function showMail(){pet.classList.toggle('mail',gUnread>0);const b=document.querySelector('#mailsign b');if(b)b.textContent=gUnread>99?'99+':String(gUnread);const m=$('mailsign');if(m)m.title=T('大厅有 ')+gUnread+T(' 条新消息，点我看看')}
