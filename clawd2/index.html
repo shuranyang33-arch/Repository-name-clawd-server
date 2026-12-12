@@ -293,7 +293,7 @@ button.card .nm2{line-height:1.2;text-align:center;word-break:break-all}button.c
 #panel.ws-open .ws-tools .pal button.cpick{width:26px;height:26px}
 #panel.ws-open .ws-tools .pal button.on{box-shadow:0 0 0 2px var(--c)}
 #panel.ws-open .ws-tool-hint{min-height:14px;font-size:10.5px;line-height:1.3;opacity:.7}
-#panel.ws-open .pal.rec{display:flex;justify-content:flex-start;max-height:80px;overflow-y:auto}
+#panel.ws-open .pal.rec{display:flex;flex-wrap:wrap;justify-content:flex-start;max-height:none;overflow:visible}
 #panel.ws-open .ws-save-row{display:flex;align-items:center;gap:7px}
 #panel.ws-open .ws-preview{flex:none;width:52px;height:52px;margin:0;border-radius:14px}
 #panel.ws-open .ws-preview svg{width:48px;height:48px}
@@ -309,7 +309,7 @@ button.card .nm2{line-height:1.2;text-align:center;word-break:break-all}button.c
 .ws-expanded #panel.ws-open .dress{overflow:hidden}
 .ws-expanded #panel.ws-open .ws-layout{flex:1;flex-direction:row;align-items:flex-start;gap:12px;overflow:hidden}
 .ws-expanded #panel.ws-open .ws-layout .ws-viewport{margin:auto;align-self:center}
-.ws-expanded #panel.ws-open .ws-side{width:260px;max-height:100%;overflow-y:auto;flex:none;padding:2px 4px}
+.ws-expanded #panel.ws-open .ws-side{width:300px;max-height:100%;overflow-y:auto;flex:none;padding:2px 4px}
 .ws-expanded #panel.ws-open .ws-tip{display:none}
 .ws-expanded #pet,.ws-expanded #friends,.ws-expanded #ground,.ws-expanded #glow,.ws-expanded .pgrip{visibility:hidden!important}
 body.web .wrap.ws-expanded{position:fixed;inset:50% auto auto 50%;transform:translate(-50%,-50%);width:min(960px,100vw);height:min(740px,100dvh);min-height:0;margin:0;z-index:100}
@@ -2048,7 +2048,7 @@ function openWS(){const d=$('dress'),panel=$('panel'),PK=!!wsPack;panel.classLis
     if(wsFr.length>1&&!wsPack){const sp=el('div','opts frs ws-speed');sp.appendChild(el('span','rl',L3('播放速度','Speed','Tempo')));FPSL.forEach(([ms,zh,en,de])=>{const b=el('button',wsFps===ms?'on':'',L3(zh,en,de));b.type='button';b.title=L3('约 '+(1000/ms).toFixed(1)+' 帧/秒','about '+(1000/ms).toFixed(1)+' frames/s','ca. '+(1000/ms).toFixed(1)+' Bilder/s');b.setAttribute('aria-pressed',wsFps===ms?'true':'false');b.onclick=()=>{wsFps=ms;wsLook=wsPreviewLook();openWS()};sp.appendChild(b)});d.appendChild(sp)}
     d.appendChild(el('div','note ws-tip',L3('每帧 '+(wsFps/1000).toFixed(2).replace(/0$/,'')+' 秒 · 最多 '+WS_MAX_FRAMES+' 帧','Each frame '+(wsFps/1000).toFixed(2).replace(/0$/,'')+' s · up to '+WS_MAX_FRAMES+' frames','Jedes Bild '+(wsFps/1000).toFixed(2).replace(/0$/,'')+' s · bis zu '+WS_MAX_FRAMES+' Bilder')))}
   const viewport=el('div','ws-viewport'),canvas=document.createElement('canvas');canvas.className='ws';canvas.setAttribute('role','img');canvas.setAttribute('aria-label',T(`像素画布 ${fw}×${fh}`));viewport.appendChild(canvas);d.appendChild(viewport);
-  const fitViewport=()=>{const wide=wsViewMode&&d.clientWidth>600;wrap.classList.toggle('ws-compact',!!wsViewMode&&!wide);const maxSide=Math.max(3,wide?Math.min(d.clientWidth-290,d.clientHeight-top.offsetHeight-30):d.clientWidth-20),cell=Math.min(wsViewMode?24:6.5,(maxSide-2)/fw),side=fw*cell+2;viewport.style.width=`${side}px`;viewport.style.height=`${side}px`};fitViewport();
+  const fitViewport=()=>{const wide=wsViewMode&&d.clientWidth>600;wrap.classList.toggle('ws-compact',!!wsViewMode&&!wide);const maxSide=Math.max(3,wide?Math.min(d.clientWidth-330,d.clientHeight-top.offsetHeight-30):d.clientWidth-20),cell=Math.min(wsViewMode?24:6.5,(maxSide-2)/fw),side=fw*cell+2;viewport.style.width=`${side}px`;viewport.style.height=`${side}px`};fitViewport();
   const ctx=canvas.getContext('2d',{alpha:true});ctx.imageSmoothingEnabled=false;
   let cell=1,boardX=0,boardY=0,action='',actionId=null,last=null,raf=0,lasso=null,selDrag=null;
   const metrics=()=>{const r=canvas.getBoundingClientRect(),size=Math.min(r.width/fw,r.height/fh)*wsZoom;return{r,size,x:(r.width-fw*size)/2+wsPanX,y:(r.height-fh*size)/2+wsPanY}};
