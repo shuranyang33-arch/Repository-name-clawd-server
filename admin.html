@@ -116,7 +116,7 @@ function card(v,banned,mode){const c=el('div','c'+(!banned&&v.rep?' rep':'')+(mo
   else{const b=el('button','pri','恢复');b.onclick=()=>load({act:'restore',key:v.key});r.appendChild(b)}
   c.appendChild(r);return c}
 function render(){const q=$('q').value.trim().toLowerCase(),sort=$('sort').value;
-  $('stat').textContent='在线 '+data.online+' 人（其中手机 '+data.mob+'）· AI '+(data.ai?'开着':'没开')+(whoF?' · 只看 #'+whoF+'（点名字取消）':'');
+  $('stat').textContent='在线 '+data.online+' 人（其中手机 '+data.mob+'）· 累计用户 '+(data.usersTotal==null?'（服务器还是旧版本）':data.usersTotal+' 人')+' · AI '+(data.ai?'开着':'没开')+(whoF?' · 只看 #'+whoF+'（点名字取消）':'');
   const f=v=>(!whoF||v.who===whoF)&&(!q||(v.n+' '+v.nick).toLowerCase().includes(q));
   let sea=data.sea.filter(f);if(sort==='rep')sea.sort((a,b)=>b.rep-a.rep||b.t-a.t);else if(sort==='who')sea.sort((a,b)=>a.who.localeCompare(b.who)||b.t-a.t);
   const sub=(data.sub||[]).filter(f),shop=(data.shop||[]).filter(f);
