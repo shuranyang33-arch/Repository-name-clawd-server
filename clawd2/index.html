@@ -2236,7 +2236,8 @@ async function saveWS(btn){wsSelCommit();wsRecMany(wsPal);const u=wsU(),sleep=ws
     if(listed&&btlOK())room._request({t:'shopEdit',id2:listed.id,oldK,oldU,n,k,u,z,sleep},8000).then(r=>{if(r?.ok){listed.n=n;listed.k=k;listed.u=u;listed.z=z;listed.sleep=sleep||'';store.set('clawd-shop',SHOP);shopSync();say(T('作品已更新，已经买过的人不需要重新购买'),3000)}else say(T('作品已保存，但商店同步失败，等会儿再试'),3000)}).catch(()=>say(T('作品已保存，但商店同步失败，等会儿再试'),3000));
   }else{const previousItems=ITEMS.slice(),existing=ITEMS.find(x=>x.u===u&&x.k===k),previous=existing&&{...existing};it=addItem(n,u,k,'',z,sleep,false);it.mine=true;delete it.got;it.code=longCode(n,u,k,z,sleep);if(!store.set('clawd-items',ITEMS)){ITEMS=previousItems;if(existing){Object.keys(existing).forEach(key=>delete existing[key]);Object.assign(existing,previous)}say(T('作品保存失败，请检查本机存储空间'),4000);return}}
   if(!wsPack){if(wsFps!==300)it.fps=wsFps;else delete it.fps;store.set('clawd-items',ITEMS)}
-  cloudSave();wsDraftClear();
+  cloudSave();wsEditItem=it; // 保存之后这幅画就「属于」这个作品：再按保存是更新它，不再新建一份；草稿也不再给它留
+  wsDraftClear();
   wsLook=null;if(k==='d'||k==='q')addCustomInventory(it,true);else wear(it);wsLook=wsPreviewLook();openWS();showCode(it,T('正在换一个短一点的码…'));moment(T('自己做了新作品「')+n+T('」🎨'));
   let code='';try{const db=await withT(claude.use('db'),8000);if(db){for(let t=0;t<3&&!code;t++){const c=newCode();const ref=db.doc('codes/'+c);const ex=await withT(ref.get(),8000);if(ex.exists)continue;const data={n,u,k,z,by:PNAME,t:Date.now()};if(sleep)data.sleep=sleep;await withT(ref.set(data),8000);code=c}}}catch(e){code=''}
   if(code){it.code=code;store.set('clawd-items',ITEMS);cloudSave();showCode(it,'')}else showCode(it,T('存不了短码，给的是长码，一样能用'));

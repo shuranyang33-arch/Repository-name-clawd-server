@@ -37,3 +37,8 @@ test('deleting a selection drops the lifted pixels as one undoable step; Delete 
   assert.match(source, /const selRemove=\(\)=>\{if\(!wsSel\)return false;wsSel=null;wsCommit\(\)/);
   assert.match(source, /e\.key==='Delete'\|\|e\.key==='Backspace'\)&&wsLook&&wsSel&&wsSelDel/);
 });
+
+test('after a new work is saved the editor keeps editing that same item (no duplicate on the next save, no leftover draft)', () => {
+  assert.match(source, /cloudSave\(\);wsEditItem=it;[^\n]*\n\s*wsDraftClear\(\);/);
+  assert.match(source, /function wsDraftBuild\(\)\{if\(!wsPix\|\|wsEditItem\|\|wsPack/);
+});

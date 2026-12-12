@@ -53,7 +53,7 @@ test('the change key ignores the save time but sees every drawing change', () =>
 test('the workshop saves drafts only for new creations and clears them after a save', () => {
   const tick = html.slice(html.indexOf('function wsDraftBuild'), html.indexOf('async function wsResumeDraft'));
   assert.ok(/if\(!wsPix\|\|wsEditItem\|\|wsPack\|\|wsSel/.test(tick), 'not while editing an item, a sticker pack, or holding a lasso selection');
-  assert.ok(/cloudSave\(\);wsDraftClear\(\);/.test(html), 'a successful save clears the draft');
+  assert.ok(/cloudSave\(\);wsEditItem=it;[^\n]*\r?\n\s*wsDraftClear\(\);/.test(html), 'a successful save clears the draft');
   assert.ok(/async function startCreative\(\)\{if\(await wsResumeDraft\(\)\)return;/.test(html));
   assert.ok(/f:async\(\)=>\{if\(await wsResumeDraft\(\)\)return;/.test(html));
   assert.ok(/setInterval\(wsDraftTick,8000\)/.test(html));
