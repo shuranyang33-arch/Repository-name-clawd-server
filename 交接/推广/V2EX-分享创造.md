@@ -25,7 +25,7 @@ V2EX 的风格：口语、简短、讲清楚是什么和为什么做，别像广
 ![](https://repository-name-clawd-server.onrender.com/shots/desk.jpg)
 ![](https://repository-name-clawd-server.onrender.com/shots/dress.jpg)
 
-目前只有 Windows，免费，不用注册，解压就能用：
+支持 Windows 和 macOS（macOS 11 以上，Intel 和 Apple 芯片都行），免费，不用注册：
 https://repository-name-clawd-server.onrender.com/download
 
 服务器是免费套餐，第一次打开可能要等几十秒。还有很多地方比较粗糙，欢迎来提意见，也欢迎来加好友一起赶海 🦀
