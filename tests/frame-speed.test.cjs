@@ -32,3 +32,8 @@ test('canvas zoom: wheel zooms, right/middle drag pans, lock freezes the view, l
   assert.match(source, /size=Math\.min\(r\.width\/fw,r\.height\/fh\)\*wsZoom/);
   assert.match(source, /store\.set\('clawd-wszl',wsZoomLock\)/);
 });
+
+test('deleting a selection drops the lifted pixels as one undoable step; Delete key and button both use it', () => {
+  assert.match(source, /const selRemove=\(\)=>\{if\(!wsSel\)return false;wsSel=null;wsCommit\(\)/);
+  assert.match(source, /e\.key==='Delete'\|\|e\.key==='Backspace'\)&&wsLook&&wsSel&&wsSelDel/);
+});
