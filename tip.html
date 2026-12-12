@@ -17,6 +17,7 @@ a{color:var(--c)}
 .brand img{width:26px;height:26px;border-radius:7px}
 .langs{display:flex;gap:2px;padding:3px;background:var(--soft);border:1px solid var(--line);border-radius:999px;font-size:13px}
 .langs a{padding:3px 12px;border-radius:999px;text-decoration:none;color:var(--mute);white-space:nowrap}
+@media (max-width:560px){.langs a{min-height:36px;display:inline-flex;align-items:center}footer a{display:inline-block;padding:10px 6px}}
 .langs a[aria-current]{background:var(--paper);color:var(--ink);font-weight:600}
 main{max-width:640px;margin:0 auto;padding:56px 24px 72px;text-align:center;position:relative}
 main::before{content:"";position:absolute;inset:0 0 auto;height:320px;z-index:-1;background:radial-gradient(50% 60% at 50% 30%,color-mix(in srgb,var(--c2) 22%,transparent),transparent 70%)}

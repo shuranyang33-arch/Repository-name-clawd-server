@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="zh">
+<html lang="zh-CN">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
@@ -88,6 +88,15 @@ main{max-width:1080px;margin:0 auto;padding:0 24px 40px}
 .dots button{width:8px;height:8px;border-radius:4px;border:0;padding:0;background:var(--line);cursor:pointer;transition:width .25s,background .25s}
 .dots button.on{background:var(--c);width:22px}
 
+.faq{background:var(--paper);border:1px solid var(--line);border-radius:20px;box-shadow:var(--shadow);overflow:hidden}
+.faq details{border-top:1px solid var(--line)}.faq details:first-child{border-top:0}
+.faq summary{cursor:pointer;list-style:none;padding:16px 52px 16px 24px;font-weight:650;font-size:16px;position:relative;min-height:48px;box-sizing:border-box;display:flex;align-items:center}
+.faq summary::-webkit-details-marker{display:none}
+.faq summary::after{content:"+";position:absolute;right:22px;top:50%;transform:translateY(-50%);font-size:22px;font-weight:400;color:var(--c);transition:transform .2s}
+.faq details[open] summary::after{transform:translateY(-50%) rotate(45deg)}
+.faq summary:focus-visible{outline:3px solid var(--c);outline-offset:-3px}
+.faq .a{padding:0 24px 18px;font-size:15px;color:var(--mute);line-height:1.7}
+.faq .a a{color:var(--c)}
 .feats{display:grid;grid-template-columns:repeat(auto-fit,minmax(270px,1fr));gap:16px;padding:0;margin:0;list-style:none}
 .feats li{background:var(--paper);border:1px solid var(--line);border-radius:20px;padding:24px 24px 22px;box-shadow:var(--shadow);transition:transform .2s,box-shadow .2s}
 .feats li:hover{transform:translateY(-2px);box-shadow:var(--lift)}
@@ -106,6 +115,7 @@ ol.steps li::before{content:counter(s,decimal-leading-zero);position:absolute;le
 .phone .dl{font-size:15.5px;padding:13px 24px}
 footer{max-width:1080px;margin:56px auto 0;padding:28px 24px 48px;border-top:1px solid var(--line);font-size:13px;color:var(--mute);text-align:center}
 @media (max-width:560px){.hero{padding:56px 20px 64px}.hero .dl{font-size:16px;padding:15px 22px}.sec{padding:56px 0 4px}.sec>h2{margin-bottom:26px}ol.steps li{padding:16px 18px 16px 60px}ol.steps li::before{left:18px;top:15px}.top .in{padding:10px 16px}}
+@media (max-width:560px){.langs a{min-height:36px;display:inline-flex;align-items:center}footer a{display:inline-block;padding:10px 6px}}
 @media (prefers-reduced-motion:reduce){.crab{animation:none}html{scroll-behavior:auto}.feats li,.dl{transition:none}}
 </style>
 </head>
@@ -193,6 +203,17 @@ footer{max-width:1080px;margin:56px auto 0;padding:28px 24px 48px;border-top:1px
   <div class="warn" data-t="qr"><b>🔒 二维码就是你的身份</b>谁扫了它就能用你的身份聊天，只在自己的手机上扫，别发到群里。</div>
   </section>
 
+  <section class="sec narrow" id="faq">
+  <h2 data-t="faq">❓ 常见问题</h2>
+  <div class="faq">
+    <details><summary data-t="q1">哪些电脑能用？</summary><div class="a" data-t="a1">Windows 10 / 11，以及 macOS 11 或更新的 Mac（Intel 和 Apple 芯片都行）。手机只能当「遥控器」看好友、回消息，小钳本体要装在电脑上。</div></details>
+    <details><summary data-t="q2">要花钱吗？会收集我的信息吗？</summary><div class="a" data-t="a2">完全免费。只会保存聊天、好友这些要联网才能用的数据，详细写在<a href="/privacy">隐私政策</a>里。</div></details>
+    <details><summary data-t="q3">怎么更新？</summary><div class="a" data-t="a3">装好以后小钳会自己更新，不用重新下载。</div></details>
+    <details><summary data-t="q4">没网络能用吗？</summary><div class="a" data-t="a4">能。小钳照样在桌面上陪你；串门、聊天、赶海、广场这些要联网。</div></details>
+    <details><summary data-t="q5">怎么卸载？</summary><div class="a" data-t="a5">Windows：设置 → 应用 → 找到「小钳」→ 卸载（免安装版直接删文件夹）。Mac：把小钳拖进废纸篓。本地存档在 <kbd>%APPDATA%\Clawd</kbd>，想彻底清掉可以手动删掉这个文件夹。</div></details>
+  </div>
+  </section>
+
   <section class="sec narrow">
   <h2 data-t="fb">💬 意见和问题</h2>
   <div class="phone">
@@ -229,7 +250,7 @@ en:{title:'Xiaoqian · a little desktop crab that visits friends',crab:'Xiaoqian
  p3:'<b>iPhone</b>: in Safari tap <b>Share → Add to Home Screen</b>, and it opens like a little app.<br><b>Android</b>: in Chrome tap <b>⋮ → Add to Home screen</b>.',
  p4:'On your phone, tap <b>Turn on alerts</b> → Allow. Your phone will ring when a friend messages you, even with the computer off.',
  qr:'<b>🔒 The QR code is your identity</b>Anyone who scans it can chat as you. Only scan it with your own phone, and don\'t post it in a group.',
- fb:'💬 Feedback',fb1:'Found a bug, want a feature, or just want to say you like it? Send me an email:',mailbtn:'✉️ Email me',tip:'🍫 Like Xiaoqian? Buy the author a hot cocoa',foot:'Xiaoqian is a little one-person project 🦀',priv:'Privacy',
+ faq:'❓ FAQ',q1:'Which computers does it run on?',a1:'Windows 10 / 11, and Macs with macOS 11 or newer (Intel and Apple silicon). Your phone is only a remote for friends and messages; Xiaoqian itself lives on a computer.',q2:'Does it cost anything? What does it collect?',a2:'It is completely free. Only data that needs the internet to work, such as chats and friends, is stored. Details are in the <a href="/privacy">privacy policy</a>.',q3:'How does it update?',a3:'Once installed, Xiaoqian updates itself. No need to download again.',q4:'Does it work offline?',a4:'Yes. Xiaoqian still keeps you company on your desktop; visiting, chatting, the beach and the plaza need an internet connection.',q5:'How do I uninstall it?',a5:'Windows: Settings → Apps → find “Xiaoqian” → Uninstall (for the portable version just delete the folder). Mac: drag Xiaoqian to the Trash. Local data is in <kbd>%APPDATA%\\Clawd</kbd>; delete that folder to wipe it completely.',fb:'💬 Feedback',fb1:'Found a bug, want a feature, or just want to say you like it? Send me an email:',mailbtn:'✉️ Email me',tip:'🍫 Like Xiaoqian? Buy the author a hot cocoa',foot:'Xiaoqian is a little one-person project 🦀',priv:'Privacy',
  mailsub:'Xiaoqian feedback',mailtxt:'Email: ',dot:n=>'Slide '+n,
  caps:['Group chat: speech bubbles over the crabs too','Private chat with friends, messages wait if they\'re offline','Outfits: colors, hats and personality, your pick','Collect shells at the beach and decorate your sandcastle'],
  phMeta:'Xiaoqian runs on Windows and Mac · free',phNote1:'📱 You\'re on a phone. Xiaoqian installs on a <b>Windows or Mac computer</b>, so send this page to your computer and download it there.',
@@ -262,7 +283,7 @@ de:{title:'Xiaoqian · eine kleine Desktop-Krabbe, die Freunde besucht',crab:'Xi
  p3:'<b>iPhone</b>: in Safari auf <b>Teilen → Zum Home-Bildschirm</b> tippen, dann öffnet es sich wie eine kleine App.<br><b>Android</b>: in Chrome auf <b>⋮ → Zum Startbildschirm hinzufügen</b> tippen.',
  p4:'Tipp auf dem Handy auf <b>Benachrichtigungen an</b> → Erlauben. Dein Handy klingelt, wenn dir ein Freund schreibt, auch wenn der Computer aus ist.',
  qr:'<b>🔒 Der QR-Code ist deine Identität</b>Wer ihn scannt, kann als du chatten. Scann ihn nur mit deinem eigenen Handy und poste ihn nicht in Gruppen.',
- fb:'💬 Feedback',fb1:'Einen Fehler gefunden, einen Wunsch, oder willst du einfach sagen, dass es dir gefällt? Schreib mir eine E-Mail:',mailbtn:'✉️ E-Mail schreiben',tip:'🍫 Gefällt dir Xiaoqian? Spendier dem Entwickler eine heiße Schokolade',foot:'Xiaoqian ist ein kleines Ein-Personen-Projekt 🦀',priv:'Datenschutz',
+ faq:'❓ Häufige Fragen',q1:'Auf welchen Computern läuft es?',a1:'Windows 10 / 11 und Macs mit macOS 11 oder neuer (Intel und Apple-Chip). Das Handy dient nur als Fernbedienung für Freunde und Nachrichten; Xiaoqian selbst läuft auf dem Computer.',q2:'Kostet es etwas? Was wird gespeichert?',a2:'Es ist komplett kostenlos. Gespeichert werden nur Daten, die online nötig sind, etwa Chats und Freunde. Details stehen in der <a href="/privacy">Datenschutzerklärung</a>.',q3:'Wie wird es aktualisiert?',a3:'Nach der Installation aktualisiert sich Xiaoqian selbst. Ein erneuter Download ist nicht nötig.',q4:'Geht es auch ohne Internet?',a4:'Ja. Xiaoqian leistet dir weiter Gesellschaft auf dem Desktop; Besuche, Chat, Strand und Plaza brauchen eine Internetverbindung.',q5:'Wie deinstalliere ich es?',a5:'Windows: Einstellungen → Apps → „Xiaoqian“ → Deinstallieren (bei der portablen Version einfach den Ordner löschen). Mac: Xiaoqian in den Papierkorb ziehen. Lokale Daten liegen in <kbd>%APPDATA%\\Clawd</kbd>; wer alles entfernen will, löscht diesen Ordner.',fb:'💬 Feedback',fb1:'Einen Fehler gefunden, einen Wunsch, oder willst du einfach sagen, dass es dir gefällt? Schreib mir eine E-Mail:',mailbtn:'✉️ E-Mail schreiben',tip:'🍫 Gefällt dir Xiaoqian? Spendier dem Entwickler eine heiße Schokolade',foot:'Xiaoqian ist ein kleines Ein-Personen-Projekt 🦀',priv:'Datenschutz',
  mailsub:'Xiaoqian Feedback',mailtxt:'E-Mail: ',dot:n=>'Bild '+n,
  caps:['Gruppenchat: Sprechblasen auch über den Krabben','Privatchat mit Freunden, Nachrichten warten, wenn sie offline sind','Outfits: Farben, Hüte und Persönlichkeit nach Wahl','Muscheln am Strand sammeln und die eigene Sandburg einrichten'],
  phMeta:'Xiaoqian läuft auf Windows und Mac · kostenlos',phNote1:'📱 Du bist am Handy. Xiaoqian wird auf einem <b>Windows- oder Mac-Computer</b> installiert, schick dir diese Seite also an den Computer und lade es dort herunter.',
