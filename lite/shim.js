@@ -79,6 +79,7 @@
   let aiOn = false;
   function setAI(v) { if (v === aiOn) return; aiOn = v; document.documentElement.classList.toggle('noai', !v); window.dispatchEvent(new Event('clawd-ai')); }
   window.claudeLite.ai = () => aiOn;
+  window.claudeLite.reportAI = txt => getRoom()._request({ t: 'aiRep', txt }, 15000).catch(() => ({ ok: false }));
   document.addEventListener('DOMContentLoaded', () => document.documentElement.classList.toggle('noai', !aiOn));
   const ERR = { limit: '今天聊太多啦，明天再来找我吧', busy: '等我先回完上一句', noai: '服务器还没打开 AI', bad: '这句我没看懂', offline: '连不上服务器' };
   async function sample(msgs, opts) {
