@@ -61,9 +61,9 @@ test('crabs are spread evenly across the scene in two rows', () => {
   assert.ok(five.every((s, i) => i === 0 || s.x > five[i - 1].x));
 });
 
-test('there are four residents with a personality that exists in the page', () => {
+test('there are ten residents with a personality that exists in the page', () => {
   const { ctx } = setup();
   const ids = JSON.parse(JSON.stringify(get(ctx, 'RESIDENTS.map(r=>[r.id,r.ps])')));
-  assert.equal(ids.length, 4);
+  assert.equal(ids.length, 10);
   for (const [, ps] of ids) assert.ok(new RegExp(`\\b${ps}:\\{n:T\\(`).test(html), 'personality ' + ps + ' exists');
 });

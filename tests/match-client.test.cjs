@@ -16,7 +16,7 @@ function createClient() {
   vm.runInContext(`
     let allFriends=[],friends=[],eligible=[],myPeer='host',visOn=true,BLOCK={},FRIENDS={},VMODE='auto',HOSTP={},hereKey='',hereT=null,room=null,OUT=null,tab='',mode='',requestData=null;
     const isFriend=p=>!!p.friend,wantHere=()=>true,pushMe=()=>{},petName=p=>'pet',nameOf=p=>p.by;
-    const refreshYard=()=>{},buildHome=()=>{},say=()=>{},L3=x=>x;
+    const refreshYard=()=>{},buildHome=()=>{},say=()=>{},L3=x=>x,villPeer=()=>null;
     ${source.slice(start,end)}
     ${source.slice(hereStart,hereEnd)}
     globalThis.setPeers=x=>{allFriends=x};
