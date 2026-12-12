@@ -334,6 +334,15 @@ button.card .nm2{line-height:1.2;text-align:center;word-break:break-all}button.c
 .ws-expanded #panel.ws-open .ws-layout{flex:1;flex-direction:row;align-items:flex-start;gap:12px;overflow:hidden}
 .ws-expanded #panel.ws-open .ws-layout .ws-viewport{margin:auto;align-self:center}
 .ws-expanded #panel.ws-open .ws-side{width:300px;max-height:100%;overflow-y:auto;flex:none;padding:2px 4px}
+.ws-expanded #panel.ws-open .ws-layout{align-items:stretch}
+.ws-expanded #panel.ws-open .ws-side.ws-tabbed{height:100%;overflow:hidden;gap:6px}
+#panel.ws-open .ws-stabs{display:flex;gap:4px;padding:3px;border-radius:12px;background:var(--soft);flex:none}
+#panel.ws-open .ws-stabs button{flex:1;min-height:30px;padding:0 6px;border:0;border-radius:9px;background:transparent;color:var(--ink);font-size:12.5px;cursor:pointer;opacity:.75}
+#panel.ws-open .ws-stabs button.on{background:var(--paper);color:var(--c);font-weight:600;opacity:1;box-shadow:0 1px 3px rgba(0,0,0,.12)}
+#panel.ws-open .ws-pane{display:flex;flex-direction:column;gap:6px;min-height:0;flex:1 1 auto;overflow-y:auto;padding:1px}
+#panel.ws-open .ws-pane[hidden]{display:none}
+#panel.ws-open .ws-foot{flex:none;display:flex;flex-direction:column;gap:5px;padding-top:6px;border-top:1px solid var(--line)}
+.ws-expanded.ws-compact #panel.ws-open .ws-side.ws-tabbed{height:auto;overflow:visible}.ws-expanded.ws-compact #panel.ws-open .ws-pane{overflow:visible}
 .ws-expanded #panel.ws-open .ws-tip{display:none}
 .ws-expanded #pet,.ws-expanded #friends,.ws-expanded #ground,.ws-expanded #glow,.ws-expanded .pgrip{visibility:hidden!important}
 body.web .wrap.ws-expanded{position:fixed;inset:50% auto auto 50%;transform:translate(-50%,-50%);width:min(960px,100vw);height:min(740px,100dvh);min-height:0;margin:0;z-index:100}
@@ -1722,7 +1731,7 @@ async function friendMenu(p){
 /* ---------- 特别装扮：兑换码 + 像素工作台 ---------- */
 const BUILTIN_CODES=['MIAO-0001','HALO-0002','IMP-0003'];
 let ITEMS=store.get('clawd-items',[]);if(!Array.isArray(ITEMS))ITEMS=[];ITEMS=ITEMS.filter(x=>x&&typeof x.u==='string'&&UOK.test(x.u)).map(x=>{const fit=cleanItemFit(x.fit);return{...x,...(fit?{fit}:{}),k:ARTK.includes(x.k)?x.k:'u',z:validSize(x.z),sleep:x.k==='b'&&typeof x.sleep==='string'&&UOK.test(x.sleep)&&/[^.]/.test(x.sleep)?x.sleep:'',mine:x.mine??(!x.got&&!BUILTIN_CODES.includes(x.code))}});
-let wsSelDel=null,wsZoom=1,wsPanX=0,wsPanY=0,wsZoomLock=!!store.get('clawd-wszl',false),wsFps=300,wsLook=null,wsPix=null,wsColor='R',wsName='',wsSlot='h',wsType='outfit',wsOutputType='',wsStickerName='',wsSize='m',wsCustom={w:48,h:40,mode:'d'},wsSizeDrafts={},wsSleepPix=new Map(),wsSleepMode=false,wsPal=[],wsFr=[],wsFi=0,wsCrop={x:0,y:0,s:1},wsCropPos={x:0,y:0},wsCropVisible=store.get('clawd-wscrop',true)!==false,wsLocked=store.get('clawd-wslock',false)!==false,wsEditItem=null,wsTool='brush',wsSym=false,wsRefOn=store.get('clawd-wsref',true)!==false,wsCanvasObserver=null;
+let wsSideTab='draw',wsSelDel=null,wsZoom=1,wsPanX=0,wsPanY=0,wsZoomLock=!!store.get('clawd-wszl',false),wsFps=300,wsLook=null,wsPix=null,wsColor='R',wsName='',wsSlot='h',wsType='outfit',wsOutputType='',wsStickerName='',wsSize='m',wsCustom={w:48,h:40,mode:'d'},wsSizeDrafts={},wsSleepPix=new Map(),wsSleepMode=false,wsPal=[],wsFr=[],wsFi=0,wsCrop={x:0,y:0,s:1},wsCropPos={x:0,y:0},wsCropVisible=store.get('clawd-wscrop',true)!==false,wsLocked=store.get('clawd-wslock',false)!==false,wsEditItem=null,wsTool='brush',wsSym=false,wsRefOn=store.get('clawd-wsref',true)!==false,wsCanvasObserver=null;
 const wsMF=()=>!wsSleepMode; // 睡眠画面单独保存为静态帧
 let wsSleepSeed=null; // 第一次打开睡眠画面时，自动复制正常画面第一帧当底稿；没改过就不算「画了睡眠画面」
 const wsSer=m=>[...m].map(([k,c])=>k+'='+c).sort().join('|'),wsSleepSet=()=>wsSleepPix.size>0&&!(wsSleepSeed!==null&&wsSer(wsSleepPix)===wsSleepSeed);
@@ -1746,10 +1755,10 @@ function wsRefConvert(fw,fh){if(!wsRefImg)return 0;const cells=[];for(let y=0;y<
   wsCommit();return n}
 // ===/参考图===
 // 画板折叠：画布大小、使用说明各收成一行；折叠状态在重新绘制画板时保持
-let wsFold={size:false,more:false,help:false};
+let wsFold={size:null,more:false,help:false};
 function wsFoldify(d){
   const fold=(key,title,nodes,anchor)=>{nodes=nodes.filter(Boolean);if(!nodes.length)return;const ph=document.createComment('');if(anchor&&anchor.parentNode===d)d.insertBefore(ph,anchor);else d.appendChild(ph);
-    const det=document.createElement('details');det.className='ws-fold';det.open=!!wsFold[key];const sum=document.createElement('summary');sum.textContent=title;det.appendChild(sum);const body=el('div','ws-fold-body');nodes.forEach(n=>body.appendChild(n));det.appendChild(body);det.addEventListener('toggle',()=>{wsFold[key]=det.open});d.replaceChild(det,ph)};
+    const det=document.createElement('details');det.className='ws-fold';det.open=wsFold[key]==null?(key==="size"&&!!wsViewMode):!!wsFold[key];const sum=document.createElement('summary');sum.textContent=title;det.appendChild(sum);const body=el('div','ws-fold-body');nodes.forEach(n=>body.appendChild(n));det.appendChild(body);det.addEventListener('toggle',()=>{wsFold[key]=det.open});d.replaceChild(det,ph)};
   const sz=d.querySelector(':scope > .ws-size-row');
   if(sz){const cur=sz.querySelector('button.on');fold('size',L3('画布大小','Canvas size','Leinwandgröße')+(cur?' · '+cur.textContent:''),[sz,d.querySelector(':scope > .ws-custom-size')],sz)}
   fold('help',L3('使用说明','Tips','Hinweise'),[...d.querySelectorAll(':scope > .note, :scope > .ws-tip')],d.querySelector(':scope > .ws-output')||d.querySelector(':scope > .ws-save-row'));
@@ -2162,11 +2171,11 @@ function openWS(){const d=$('dress'),panel=$('panel'),PK=!!wsPack;panel.classLis
   const imgBtn=el('button','ghost',L3('🖼 导入图片','🖼 Add image','🖼 Bild laden'));imgBtn.type='button';imgBtn.title=L3('导入一张图片垫在画布底下临摹，也能用吸管直接吸它的颜色。截图后按 Ctrl+V 也可以粘贴进来','Add an image under the canvas to trace and pick colors from with the eyedropper. You can also paste a screenshot with Ctrl+V','Bild unter die Leinwand legen, abzeichnen und Farben aufnehmen. Screenshots lassen sich mit Strg+V einfügen');
   const fileIn=document.createElement('input');fileIn.type='file';fileIn.accept='image/*';fileIn.hidden=true;fileIn.onchange=async()=>{const f=fileIn.files&&fileIn.files[0];fileIn.value='';if(!f)return;if(await wsSetRefImage(f))openWS();else say(L3('这个文件打不开，请换一张图片','Could not open this file. Please try another image.','Datei lässt sich nicht öffnen. Bitte ein anderes Bild wählen.'),2600)};imgBtn.onclick=()=>fileIn.click();
   const moreRow=el('div','tool-buttons ws-more-row');moreRow.append(symBtn,refBtn,imgBtn,fileIn);
-  { // 显眼的导入入口：画布下面一行，不用翻「更多工具」；拖图进来同样可以
+  let wsImp=null;{ // 显眼的导入入口：画布下面一行，不用翻「更多工具」；拖图进来同样可以
     const imp=el('div','ws-import'),ib=el('button','ws-import-btn',L3('🖼 导入图片','🖼 Import image','🖼 Bild importieren'));ib.type='button';ib.title=L3('选一张图片垫在画布底下临摹，或用来转成像素（比如拼豆图）','Pick an image to trace under the canvas, or to turn into pixels (e.g. bead patterns)','Bild zum Abzeichnen unter die Leinwand legen oder in Pixel umwandeln (z. B. Perlenvorlagen)');ib.onclick=()=>fileIn.click();
     imp.append(ib,el('span','ws-import-tip',L3('也可以直接把图片拖到画板上，或按 Ctrl+V 粘贴截图','Or just drag an image onto the canvas, or paste a screenshot with Ctrl+V','Oder ein Bild einfach auf die Leinwand ziehen bzw. per Strg+V einfügen')));
     viewport.dataset.drop=L3('松手 → 放到画布底下当底图','Drop to use as the reference image','Loslassen → als Referenzbild verwenden');
-    (typeof zr!=='undefined'?zr:viewport).after(imp)}
+    wsImp=imp}
   if('EyeDropper' in window){const eye=el('button','ghost',L3('🔭 屏幕取色','🔭 Screen pick','🔭 Bildschirm'));eye.type='button';eye.title=L3('吸取屏幕上任意位置的颜色，小钳外面也行','Pick a color from anywhere on the screen, even outside Xiaoqian','Farbe von beliebiger Stelle des Bildschirms aufnehmen, auch außerhalb von Xiaoqian');
     eye.onclick=async()=>{try{const r=await new EyeDropper().open();if(wsUseHex(r.sRGBHex))openWS()}catch(err){if(err&&err.name!=='AbortError')say(L3('这台电脑上屏幕取色用不了。可以截图后按 Ctrl+V 粘贴成参考图，再用吸管吸色','Screen pick is not available here. Paste a screenshot with Ctrl+V as reference and use the eyedropper on it.','Bildschirmaufnahme ist hier nicht verfügbar. Screenshot mit Strg+V als Referenz einfügen und die Pipette darauf nutzen.'),4200)}};moreRow.appendChild(eye)}
   toolRow.append(undoBtn,redoBtn);
@@ -2201,7 +2210,7 @@ function openWS(){const d=$('dress'),panel=$('panel'),PK=!!wsPack;panel.classLis
   const zm=el('button','ghost','−'),zp=el('button','ghost','＋'),zres=el('button','ghost',L3('⌖ 还原','⌖ Reset','⌖ Zurück'));
   [zlock,zm,zp,zres].forEach(b=>b.type='button');zm.title=L3('缩小','Zoom out','Verkleinern');zp.title=L3('放大','Zoom in','Vergrößern');zres.title=L3('回到完整画面','Show the whole canvas','Ganze Fläche zeigen');
   zlock.title=L3('锁定后，滚轮和右键拖动都不会再改变视图','When locked, the wheel and right-drag no longer change the view','Gesperrt: Mausrad und Rechtsklick ändern die Ansicht nicht');zlock.setAttribute('aria-pressed',wsZoomLock?'true':'false');
-  zr.append(zl,zm,zp,zres,zlock);viewport.after(zr);
+  zr.append(zl,zm,zp,zres,zlock);viewport.after(zr);if(wsImp)zr.after(wsImp);
   const clampPan=()=>{const r=canvas.getBoundingClientRect(),s=Math.min(r.width/fw,r.height/fh)*wsZoom,mx=Math.max(0,(fw*s+r.width)/2-24),my=Math.max(0,(fh*s+r.height)/2-24);wsPanX=Math.max(-mx,Math.min(mx,wsPanX));wsPanY=Math.max(-my,Math.min(my,wsPanY));if(wsZoom<=1.001){wsZoom=1;wsPanX=wsPanY=0}};
   const zoomAt=(next,cx,cy)=>{const r=canvas.getBoundingClientRect(),base=Math.min(r.width/fw,r.height/fh),z=Math.max(1,Math.min(16,next)),s0=base*wsZoom,s1=base*z,u=(cx-r.left-((r.width-fw*s0)/2+wsPanX))/s0,v=(cy-r.top-((r.height-fh*s0)/2+wsPanY))/s0;
     wsZoom=z;wsPanX=cx-r.left-(r.width-fw*s1)/2-u*s1;wsPanY=cy-r.top-(r.height-fh*s1)/2-v*s1;clampPan();zl.textContent=Math.round(wsZoom*100)+'%';render()};
@@ -2252,7 +2261,13 @@ function openWS(){const d=$('dress'),panel=$('panel'),PK=!!wsPack;panel.classLis
   else{if(wsSlot==='b'){const tp=el('button','ghost',T('👤 照模板起稿'));tp.type='button';tp.title=T('把光头小人模板铺到画布上，再加头发、衣服、表情');tp.onclick=()=>fromMyLook(TPL_LOOK());bar.appendChild(tp)}const save=el('button','ws-primary',T(wsOutputType==='pack'?'保存这套表情包':'保存并生成兑换码'));save.type='button';save.disabled=!wsOutputType;save.onclick=()=>wsOutputType==='pack'?savePackFromCanvas():saveWS(save);bar.appendChild(save)}
   d.appendChild(bar);const out=el('div');out.id='wsout';d.appendChild(out);
   wsFoldify(d);
-  if(wsViewMode){const layout=el('div','ws-layout'),side=el('div','ws-side');side.appendChild(tools);[...d.children].forEach(node=>{if(node!==top&&node!==viewport)side.appendChild(node)});layout.append(viewport,side);d.appendChild(layout)}
+  if(wsViewMode){const layout=el('div','ws-layout'),side=el('div','ws-side ws-tabbed');
+    /* 展开后侧栏不再是一条长长的要滑的列表：三个标签页（画 / 动画 / 画布），保存相关的永远固定在底部 */
+    const nodes=[tools,...[...d.children].filter(node=>node!==top&&node!==viewport)],P={draw:[],anim:[],board:[]},foot=[];
+    nodes.forEach(n=>{const c=n.className||'';if(c.includes('ws-frames')||c.includes('ws-speed'))P.anim.push(n);else if(c.includes('ws-fold'))P.board.push(n);else if(c.includes('ws-custom-size')||c.includes('ws-import'))P.board.push(n);else if(c.includes('ws-output')||c.includes('ws-save-row')||c.includes('ws-actions')||n.id==='wsout')foot.push(n);else P.draw.push(n)});
+    const TABS=[['draw',L3('🖌 画','🖌 Draw','🖌 Malen')],['anim',L3('🎞 动画','🎞 Animation','🎞 Animation')],['board',L3('📐 画布','📐 Canvas','📐 Leinwand')]];if(!TABS.some(t=>t[0]===wsSideTab))wsSideTab='draw';
+    const bar=el('div','ws-stabs'),panes={};TABS.forEach(([k,label])=>{const b=el('button',k===wsSideTab?'on':'',label);b.type='button';b.setAttribute('aria-pressed',String(k===wsSideTab));const p=el('div','ws-pane');p.hidden=k!==wsSideTab;P[k].forEach(n=>p.appendChild(n));panes[k]=p;b.onclick=()=>{wsSideTab=k;TABS.forEach(([kk])=>{panes[kk].hidden=kk!==k});[...bar.children].forEach((x,i)=>{const on=TABS[i][0]===k;x.classList.toggle('on',on);x.setAttribute('aria-pressed',String(on))})};bar.appendChild(b)});
+    const ft=el('div','ws-foot');foot.forEach(n=>ft.appendChild(n));side.append(bar,...TABS.map(t=>panes[t[0]]),ft);layout.append(viewport,side);d.appendChild(layout)}
   updateButtons();fitViewport();render();if(typeof ResizeObserver!=='undefined'){wsCanvasObserver=new ResizeObserver(()=>{fitViewport();render()});wsCanvasObserver.observe(viewport);wsCanvasObserver.observe(d)}drawPreview()}
 function showCode(it,note){const out=$('wsout');if(!out)return;out.className='codebox';out.innerHTML='';
   out.append(el('div',null,CXN[it.k]+T('「')+it.n+T('」已经存进「我做的」')+(it.k==='d'?T('，放进沙堡家具库存了'):it.k==='q'?T('，放进食物库存了'):T('，已经穿上啦'))+T('！想分享给朋友就把兑换码发给 TA：')),el('b',null,it.code));

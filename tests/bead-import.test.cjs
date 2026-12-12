@@ -41,3 +41,9 @@ test('bead image: stretch covers the canvas exactly and offset/scale move the pi
   c.setT({ k: 1, ox: 1, oy: 0, stretch: true });          // pushed a whole canvas to the right: nothing under the left cells
   assert.equal(c.at(0, 0, 4, 2), null);
 });
+
+test('the import row is inserted after the zoom row is created (never reads a const before it exists)', () => {
+  const i = source.indexOf('let wsImp=null;'), z = source.indexOf("const zr=el('div','wsb ws-zoom')"), use = source.indexOf('if(wsImp)zr.after(wsImp)');
+  assert.ok(i > 0 && z > i && use > z, 'wsImp is prepared first and placed only after zr exists');
+  assert.equal(/typeof zr/.test(source), false);
+});
