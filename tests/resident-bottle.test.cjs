@@ -173,3 +173,70 @@ test('exactly six of ten villagers are on the plaza at any hour and the group ro
   }
   assert.equal(seen.size, 10, 'everybody shows up sometime');
 });
+
+// ---------- residents wear outfits from your bottles ----------
+const hat = { k: 'h', u: '.'.repeat(32) + 'R'.repeat(16) + '.'.repeat(208), z: 'm', n: '红帽子' };
+
+test('only the five wearable slots are accepted, and sizes are checked', () => {
+  const { ctx } = setup();
+  const ok = g => run(ctx, `villGiftOK(${JSON.stringify(g)})`);
+  assert.equal(ok(hat), true);
+  for (const k of ['x', 's', 'g', 'f']) assert.equal(ok({ ...hat, k }), true);
+  for (const k of ['b', 'u', 'e', 'd', 'q', 'v']) assert.equal(ok({ ...hat, k }), false, k + ' is not wearable');
+  assert.equal(ok({ ...hat, u: '' }), false);
+  assert.equal(ok({ ...hat, u: 5 }), false);
+  assert.equal(ok(null), false);
+  assert.equal(ok({ k: 'h', u: 'x'.repeat(60001) }), false);
+});
+
+test('a villager wears a gifted outfit for three days, then goes back to their own look', () => {
+  const { ctx, saved } = setup();
+  const now = 1_800_000_000_000;
+  run(ctx, `vs(0,${now}).bought=1`);
+  assert.equal(run(ctx, 'villLookSpec(0).x'), 'sun', 'bought glasses show before');
+  run(ctx, `vs(0,${now}).bought=0`);
+  assert.equal(run(ctx, `villWear(0,${JSON.stringify(hat)},${now})`), true);
+  const spec = JSON.parse(JSON.stringify(run(ctx, `(()=>{const o=vs(0,${now});return {w:o.worn,until:o.worn.until}})()`)));
+  assert.equal(spec.until, now + 3 * 86400000);
+  assert.equal(saved['clawd-vill'].sha.worn.n, '红帽子');
+  assert.equal(run(ctx, 'villLookSpec(0).cx.h'), hat.u);
+  assert.equal(run(ctx, 'villLookSpec(0).cxZ.h'), 'm');
+  assert.equal(run(ctx, `vs(0,${now + 2 * 86400000}).worn.n`), '红帽子', 'still worn after two days');
+  assert.equal(run(ctx, `vs(0,${now + 4 * 86400000}).worn`), undefined, 'gone after four days');
+  assert.equal(run(ctx, 'villLookSpec(0).cx'), undefined);
+});
+
+test('a worn outfit replaces what the villager bought for that slot, and only one outfit at a time', () => {
+  const { ctx } = setup();
+  const now = Date.now();
+  run(ctx, `vs(0,${now}).bought=3`); // 阿沙's glasses 'x', scarf 's', gloves 'f'
+  assert.equal(run(ctx, 'villLookSpec(0).s'), 'red');
+  assert.equal(run(ctx, `villWear(0,${JSON.stringify({ ...hat, k: 's' })},${now})`), true);
+  assert.equal(run(ctx, 'villLookSpec(0).s'), undefined, 'bought scarf hidden under the gift');
+  assert.equal(run(ctx, 'villLookSpec(0).x'), 'sun', 'other slots untouched');
+  assert.equal(run(ctx, `villWear(0,${JSON.stringify(hat)},${now})`), false, 'already wearing one');
+  assert.equal(run(ctx, `villWear(1,${JSON.stringify({ ...hat, k: 'b' })},${now})`), false, 'not a wearable slot');
+});
+
+test('a scheduled reply carries the outfit only when it is valid', () => {
+  const { ctx } = setup();
+  const now = Date.now();
+  assert.equal(run(ctx, `rbSchedule("aa","hi","throw",0,${now},()=>0,${JSON.stringify(hat)})`), true);
+  assert.equal(run(ctx, 'BTLRES[0].gift.n'), '红帽子');
+  assert.equal(run(ctx, `rbSchedule("bb","hi","throw",1,${now},()=>0,{k:"b",u:"zzz"})`), true);
+  assert.equal(run(ctx, 'BTLRES[1].gift'), undefined);
+  assert.equal(run(ctx, `rbSchedule("cc","hi","reply",1,${now},()=>0)`), true);
+  assert.equal(run(ctx, 'BTLRES[2].gift'), undefined);
+});
+
+test('damaged saved outfits are dropped on load', () => {
+  const t0 = Date.now();
+  const { ctx } = setup({
+    'clawd-vill': { sha: { worn: { k: 'b', u: 'x', until: t0 + 1e9 } }, lang: { worn: { ...hat, until: t0 - 1 } }, chao: { worn: { ...hat, z: 'huge', until: t0 + 1e9 } } },
+    'clawd-btlres': [{ id: 'ok', text: 't', ri: 0, due: 1, src: 'throw', gift: hat }, { id: 'bad', text: 't', ri: 0, due: 1, src: 'throw', gift: { k: 'q', u: 'x' } }],
+  });
+  assert.equal(run(ctx, 'vs(0).worn'), undefined);
+  assert.equal(run(ctx, 'vs(1).worn'), undefined, 'expired');
+  assert.equal(run(ctx, 'vs(2).worn.z'), 'm', 'unknown size falls back to m');
+  assert.equal(run(ctx, 'BTLRES.length'), 1);
+});
