@@ -3209,26 +3209,28 @@ function buildShop(d,kinds=CXK){d.appendChild(el('h4',null,T('🏪 商店')+' ·
    if(l.length){d.appendChild(el('div','shk',T('表情包')+' · '+l.length));
     d.appendChild(cardGrid(l.map(x=>{const h=shopHave(x),s=pkParse(x.u)||[];return{n:x.n,sub:(h?'🏪 '+(x.m?T('我画的'):T('已买')):'🐚 '+x.p+' · '+(x.a||T('大家的')))+' · '+s.length+T(' 张'),lock:!h,svg:s[0]?pkSvg(s[0].u):'',tip:s.map(y=>y.l).join(' '),f:()=>shopBuy(x)}})))}}
   d.appendChild(el('div','note',T('价格是作者自己定的。点一下买断，贝壳全给作者；左上角 🎁 可以买下送朋友，或者打赏作者')))}
+let dressAboutOpen=false;
 let DSUB=store.get('clawd-dsub','base');if(!['base','acc','mine'].includes(DSUB)){DSUB='base';store.set('clawd-dsub',DSUB)}
 function buildDress(){wsCloseView();$('panel').classList.remove('ws-open');if(wsCanvasObserver){wsCanvasObserver.disconnect();wsCanvasObserver=null}$('tDress').classList.toggle('on',tab==='dress'&&DSUB!=='mine');$('tCreator').classList.toggle('on',tab==='dress'&&DSUB==='mine');wsPack=null;wsLook=null;
   const d=$('dress');d.innerHTML='';
   const hd=el('div','dhead');const pv=document.createElement('div');pv.className='pv';pv.innerHTML='<svg viewBox="'+(cxWide(wsLook||LOOK)>1||cxHigh(wsLook||LOOK)>6?'-5.5 -10.5 25 21':'-1.5 -6.5 17 17')+'"><g id="pvs"></g></svg>';hd.appendChild(pv);
   if(DSUB!=='mine'){
-    const sb=el('div','dsub');sb.setAttribute('role','tablist');[['base',T('基本')],['acc',T('配饰')]].forEach(([k,n])=>{const b=el('button',DSUB===k?'on':'',n);b.type='button';b.dataset.dsub=k;b.setAttribute('role','tab');b.setAttribute('aria-selected',DSUB===k);b.onclick=()=>{DSUB=k;store.set('clawd-dsub',k);$('tCreator').classList.remove('on');$('tDress').classList.add('on');buildDress();d.scrollTop=0};sb.appendChild(b)});
+    const sb=el('div','dsub');sb.setAttribute('role','tablist');[['base',L3('外观','Look','Aussehen')],['acc',T('配饰')]].forEach(([k,n])=>{const b=el('button',DSUB===k?'on':'',n);b.type='button';b.dataset.dsub=k;b.setAttribute('role','tab');b.setAttribute('aria-selected',DSUB===k);b.onclick=()=>{DSUB=k;store.set('clawd-dsub',k);$('tCreator').classList.remove('on');$('tDress').classList.add('on');buildDress();d.scrollTop=0};sb.appendChild(b)});
     const market=el('button','market-link',T('🏪 商店'));market.type='button';market.onclick=()=>{SHOPCAT='body';HMVIEW='shop';store.set('clawd-home-view',HMVIEW);setTab('home')};sb.appendChild(market);hd.appendChild(sb)
   }
   d.appendChild(hd);
   if(DSUB==='acc'){buildAcc(d);drawPreview();return}
   if(DSUB==='mine'){buildSpecial(d,DSUB);drawPreview();return}
-  const nh=document.createElement('h4');nh.textContent=T('名字');d.appendChild(nh);
+  const ab=el('div','ws-fold-body');
+  const nh=document.createElement('h4');nh.textContent=T('名字');ab.appendChild(nh);
   const ni=document.createElement('input');ni.className='nm';ni.maxLength=12;ni.value=PNAME;ni.placeholder=T('给它取个名字');ni.setAttribute('aria-label',T('宠物名字'));
   ni.onchange=()=>{const v=cleanName(ni.value)||'小钳';PNAME=v;ni.value=v;store.set('clawd-name',v);showName();showGTalk();pushMe();say(T('我以后就叫「')+v+T('」啦！'),2200);hop()};
-  ni.onkeydown=e=>{if(e.isComposing||e.keyCode===229)return;if(e.key==='Enter')ni.blur()};d.appendChild(ni);
-  buildProf(d);
-  const ph4=document.createElement('h4');ph4.textContent=T('性格');d.appendChild(ph4);const pr=document.createElement('div');pr.className='opts';
+  ni.onkeydown=e=>{if(e.isComposing||e.keyCode===229)return;if(e.key==='Enter')ni.blur()};ab.appendChild(ni);
+  buildProf(ab);
+  const ph4=document.createElement('h4');ph4.textContent=T('性格');ab.appendChild(ph4);const pr=document.createElement('div');pr.className='opts';
   Object.entries(PERS).forEach(([k,v])=>{const b=document.createElement('button');b.type='button';b.textContent=v.n;b.title=v.d;if(PKEY===k&&!WHIM.on)b.className='on';b.onclick=()=>{WHIM={on:false,d:''};store.set('clawd-whim',WHIM);PKEY=k;store.set('clawd-pers',k);pushMe();buildDress();hop();say(persLine(),2000)};pr.appendChild(b)});
-  const rb=document.createElement('button');rb.type='button';rb.textContent=T('🎲 随性')+(WHIM.on?T('（今天：')+PERS[PKEY].n+T('）'):'');rb.title=T('每天早上它自己决定当天当什么性格');if(WHIM.on)rb.className='on';rb.onclick=()=>{if(WHIM.on)return;WHIM={on:true,d:''};whimPick(true)};pr.appendChild(rb);d.appendChild(pr);
-  buildLife(d);
+  const rb=document.createElement('button');rb.type='button';rb.textContent=T('🎲 随性')+(WHIM.on?T('（今天：')+PERS[PKEY].n+T('）'):'');rb.title=T('每天早上它自己决定当天当什么性格');if(WHIM.on)rb.className='on';rb.onclick=()=>{if(WHIM.on)return;WHIM={on:true,d:''};whimPick(true)};pr.appendChild(rb);ab.appendChild(pr);
+  buildLife(ab);
   const h=document.createElement('h4');h.textContent=T('颜色');d.appendChild(h);
   const row=document.createElement('div');row.className='opts';
   COLORS.forEach(([n,c])=>{const b=document.createElement('button');b.type='button';b.className='sw'+(LOOK.c.toLowerCase()===c?' on':'');b.style.background=c;b.title=n;b.setAttribute('aria-label',n);b.onclick=()=>setLook('c',c);row.appendChild(b)});
@@ -3241,6 +3243,7 @@ function buildDress(){wsCloseView();$('panel').classList.remove('ws-open');if(ws
    const same=el('button',cur2?'':'on',T('两只一样'));same.type='button';same.onclick=()=>setLook('e2',null);r.appendChild(same);
    EYES.forEach(([n,c])=>{if(c.toLowerCase()===(LOOK.e||E).toLowerCase())return;const b=document.createElement('button');b.type='button';b.className='sw eye'+(cur2===c?' on':'');b.style.background=c;b.title=n;b.setAttribute('aria-label',T('右眼：')+n);b.onclick=()=>setLook('e2',c);r.appendChild(b)});
    r.appendChild(colorBtn(LOOK.e2||LOOK.e||E,v=>setLook('e2',v),T('自己调右眼颜色')));d.appendChild(r)}
+  {const about=document.createElement('details');about.className='ws-fold';about.open=dressAboutOpen;const sm=document.createElement('summary');sm.textContent=L3('名字与性格','Name & personality','Name & Charakter')+' · '+PNAME;about.appendChild(sm);about.appendChild(ab);about.addEventListener('toggle',()=>{dressAboutOpen=about.open});d.appendChild(about)}
   drawPreview();
 }
 $('tSolo').onclick=()=>queueTab('solo');$('tGroup').onclick=()=>{if(!room)return;queueTab(store.get('clawd-csub',noAI()?'group':'solo'))};
