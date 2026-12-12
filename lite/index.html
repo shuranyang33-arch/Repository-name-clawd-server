@@ -1312,7 +1312,7 @@ const ACTS={poke:{n:T('戳一下 👉'),me:T('戳了'),them:T('戳了你一下�
 /* 排到最前面（离我最近的位置）：其他朋友往后让一格，大家走过去，不会叠在一起很久 */
 function toFront(el,done){const els=frEls(),i=els.indexOf(el),st=el._st;
   if(!st){done&&done();return}
-  if(i>0&&!MATCH){const sw=FRW()+GAP();$('friends').insertBefore(el,els[0]);const pr=el.dataset.peer;yardOrder=[pr,...yardOrder.filter(x=>x!==pr)];
+  if(i>0){const sw=FRW()+GAP();$('friends').insertBefore(el,els[0]);const pr=el.dataset.peer;yardOrder=[pr,...yardOrder.filter(x=>x!==pr)];
     st.ox+=i*sw*ySide;st.jump=st.ox;tall(Math.round(i*sw/3.5*70)+600);els.slice(0,i).forEach(o=>{const so=o._st;if(!so)return;so.ox-=sw*ySide;so.done=null;so.sp=3;so.tx=0})}
   if(!st.ox){st.tx=null;done&&done();return}
   st.sp=3.5;st.tx=0;st.done=done}
@@ -1323,9 +1323,13 @@ function walkGap(g,done){stopWalk();const MAXG=Math.round(PW*(friends.length?1.5
   walkT=walkLoop(k=>{const left=Math.abs(yGap-g),a=WA(),step=Math.min(2.6*k,left);P.x+=walkDir*step;yGap-=walkDir*step*ySide;
     const edge=P.x<=a.x+6||P.x>=a.x+a.w-PW-6;
     if(left<=2.6*k||edge||d||asking||mode!=='pet'){stopWalk();walkDir=ySide;face();fit();done&&done();return false}fit()})}
+/* 串门房间里：互动完把 TA 放回原来的位置（大家看到的顺序保持一致），其他朋友也往回挪一格 */
+function toBack(el,idx){const els=frEls(),st=el._st;if(!st||idx<=0||els[0]!==el)return;const sw=FRW()+GAP(),ref=els[Math.min(idx,els.length-1)];
+  $('friends').insertBefore(el,ref.nextSibling);st.ox-=idx*sw*ySide;st.tx=0;st.sp=3;st.done=null;
+  els.slice(1,idx+1).forEach(o=>{const so=o._st;if(!so)return;so.ox+=sw*ySide;so.tx=0;so.sp=3;so.done=null})}
 /* 和朋友互动：我戳 TA → TA 排到最前面、我走到 TA 面前，演完就留在旁边；TA 戳我 → TA 排到最前面、走过来，演完回自己的位置 */
 function meet(p,act,mine,after){if(sleeping){wake();draw()}let el=frEl(p);if(!el||meeting){after&&after();return}
-  meeting=true;stopWalk();el.style.zIndex=3;const st=el._st;
+  meeting=true;stopWalk();el.style.zIndex=3;const st=el._st,idx0=MATCH?frEls().indexOf(el):0,g0=yGap; // 串门房间里：跳过去互动，演完回到原来的位置
   const canWalk=mine&&desktop?.window&&P&&mode==='pet'&&!d;
   let fired=false;const safety=setTimeout(()=>arrive(),9000);
   if(mine){let pend=canWalk?2:1;const go=()=>{if(--pend<=0)arrive()};toFront(el,go);if(canWalk)walkGap(act==='hug'?4:7,go)}
@@ -1337,7 +1341,9 @@ function meet(p,act,mine,after){if(sleeping){wake();draw()}let el=frEl(p);if(!el
     else if(act==='hi5'){hop();hopEl(el);setTimeout(()=>fxBetween(pet,el,'✋'),150)}
     else if(act==='hug'){heart(2);fxAt(el,'heart','♥');setTimeout(()=>fxAt(el,'heart','♥'),200);fxBetween(pet,el,'🤗')}
     after&&after();
-    setTimeout(()=>{const s2=(frEl(p)||el)._st;if(!mine&&s2){s2.sp=2.2;s2.tx=0}el.style.zIndex='';meeting=false;resetFacing();if(canWalk)pet.classList.add('bob')},1200)}}
+    setTimeout(()=>{const s2=(frEl(p)||el)._st;if(!mine&&s2){s2.sp=2.2;s2.tx=0}el.style.zIndex='';meeting=false;resetFacing();
+      if(MATCH&&idx0>0)toBack(frEl(p)||el,idx0);
+      if(canWalk){if(MATCH&&Math.abs(yGap-g0)>2){meeting=true;walkGap(g0,()=>{meeting=false;pet.classList.add('bob')})}else pet.classList.add('bob')}},1200)}}
 /* 点地面：我的螃蟹走过去（点到朋友那边就走到队伍最前面） */
 function groundClick(e){if(OUT||meeting||mode!=='pet'||d||asking||!P)return;wake();const r=pet.getBoundingClientRect(),x=e.clientX;
   // 点在朋友们站的那一片：走到离点的位置最近的那位旁边（TA 排到最前面）
