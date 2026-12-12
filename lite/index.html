@@ -2327,7 +2327,9 @@ function buildRel(){const box=$('rel');const top=box.scrollTop;box.innerHTML='';
     rl.appendChild(r)});
   box.appendChild(rl);if(!list.length)box.appendChild(el('div','note',T('还没有蟹友。加个好友，让 TA 的螃蟹来串门吧')));
   box.appendChild(el('h4',null,T('动态')));
-  {const pb=el('button','hb',PLPUB?L3('👀 朋友能看到我的交易动态','👀 Friends can see my trading updates','👀 Freunde sehen meine Handelsnews'):L3('🔒 交易动态只有我自己看得到','🔒 Trading updates are only visible to me','🔒 Handelsnews sieht nur du'));pb.type='button';pb.title=L3('点一下切换：要不要让朋友在你的名片上看到买卖股票和赚亏','Tap to switch: whether friends can see your trades and profit/loss','Tippen zum Umschalten: ob Freunde deine Trades und Gewinn/Verlust sehen');pb.onclick=()=>{PLPUB=!PLPUB;store.set('clawd-plpub',PLPUB);pushMe();buildRel()};box.appendChild(pb)}
+  {const row=el('div','opts');row.append(el('span','lbl',L3('谁能看到我的交易动态：','Who sees my trading updates:','Wer meine Handelsnews sieht:')));
+    [[false,L3('🔒 只有我','🔒 Only me','🔒 Nur ich')],[true,L3('👀 朋友也能看','👀 Friends too','👀 Auch Freunde')]].forEach(([v,label])=>{const bt=el('button',PLPUB===v?'on':null,label);bt.type='button';bt.setAttribute('aria-pressed',String(PLPUB===v));bt.onclick=()=>{if(PLPUB===v)return;PLPUB=v;store.set('clawd-plpub',PLPUB);pushMe();buildRel()};row.appendChild(bt)});box.appendChild(row);
+    box.appendChild(el('div','note',L3('朋友只会在你的名片上看到最近一条动态。','Friends only see your latest update on your card.','Freunde sehen nur dein neuestes Update auf deiner Karte.')))}
   if(!MOM.length)box.appendChild(el('div','note',PNAME+T(' 还没发过动态，过一阵子再来看看')));
   else{const ul=el('ul');MOM.slice(0,20).forEach(m=>{const li=el('li');li.append(el('time',null,ago(m.at)),document.createTextNode(m.t+(m.k==='trade'&&!PLPUB?' 🔒':'')));ul.appendChild(li)});box.appendChild(ul)}
   box.appendChild(el('div','note',cloudOK?T('☁️ 聊天记录和动态已同步到云端，换台电脑也在'):T('聊天记录存在这台电脑上')));
