@@ -42,6 +42,7 @@ input,select{font:inherit;padding:6px 10px;border:1px solid var(--line);border-r
 .tag.w{background:#fde2cf;color:#b4541f}
 #gcf{align-items:center}.gc{display:flex;gap:10px;align-items:center;flex-wrap:wrap;background:var(--card);border-radius:12px;padding:8px 12px;margin-bottom:6px;box-shadow:0 1px 0 var(--line)}.gc code{font-size:15px;font-weight:700;letter-spacing:1px}.gc.dead{opacity:.5}
 #sts{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px;margin-bottom:6px}.st{background:var(--card);border-radius:12px;padding:10px 12px;box-shadow:0 1px 0 var(--line)}.st b{display:block;font-size:22px;line-height:1.2}.st span{font-size:12px;opacity:.75}
+#usl .ign{opacity:.55}
 #usl{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:6px}
 #onl{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:6px}.ol{display:flex;gap:8px;align-items:baseline;flex-wrap:wrap;background:var(--card);border-radius:12px;padding:7px 12px;box-shadow:0 1px 0 var(--line)}.ol b{font-weight:600}.ol.on{outline:2px solid var(--acc)}
 </style>
@@ -119,7 +120,7 @@ function card(v,banned,mode){const c=el('div','c'+(!banned&&v.rep?' rep':'')+(mo
   else{const b=el('button','pri','恢复');b.onclick=()=>load({act:'restore',key:v.key});r.appendChild(b)}
   c.appendChild(r);return c}
 function render(){const q=$('q').value.trim().toLowerCase(),sort=$('sort').value;
-  $('stat').textContent='在线 '+data.online+' 人（其中手机 '+data.mob+'）· 累计用户 '+(data.usersTotal==null?'（服务器还是旧版本）':data.usersTotal+' 人')+' · AI '+(data.ai?'开着':'没开')+(whoF?' · 只看 #'+whoF+'（点名字取消）':'');
+  $('stat').textContent='在线 '+data.online+' 人（其中手机 '+data.mob+'）· 累计用户 '+(data.usersTotal==null?'（服务器还是旧版本）':data.usersTotal+' 人'+(data.usersIgn?'（另有 '+data.usersIgn+' 个已排除）':''))+' · AI '+(data.ai?'开着':'没开')+(whoF?' · 只看 #'+whoF+'（点名字取消）':'');
   const f=v=>(!whoF||v.who===whoF)&&(!q||(v.n+' '+v.nick).toLowerCase().includes(q));
   let sea=data.sea.filter(f);if(sort==='rep')sea.sort((a,b)=>b.rep-a.rep||b.t-a.t);else if(sort==='who')sea.sort((a,b)=>a.who.localeCompare(b.who)||b.t-a.t);
   const sub=(data.sub||[]).filter(f),shop=(data.shop||[]).filter(f);
@@ -138,11 +139,11 @@ function render(){const q=$('q').value.trim().toLowerCase(),sort=$('sort').value
      if(v.zz)r.append(el('span','tag','💤 睡觉'));if(v.out)r.append(el('span','tag',v.out==='plaza'?'🏖️ 去广场':'🌊 出门赶海'));else if(v.plz)r.append(el('span','tag','🏖️ 广场'));
      if(v.st)r.append(el('span','m','「'+v.st+'」'));r.append(el('span','m','上线 '+ago(v.since)));O.appendChild(r)})}
   {const L=$('usl');L.innerHTML='';const all=data.users||[],ul=all.filter(v=>!q||((v.nick||'')+' '+(v.num||'')+' '+v.who).toLowerCase().includes(q)),SHOWN=200;
-   $('ucnt').textContent='（共 '+(data.usersTotal==null?all.length:data.usersTotal)+' 人'+(ul.length!==all.length?'，匹配 '+ul.length:'')+'）';
+   $('ucnt').textContent='（共 '+(data.usersTotal==null?all.length:data.usersTotal)+' 人'+(data.usersIgn?'，已排除 '+data.usersIgn:'')+(ul.length!==all.length?'，匹配 '+ul.length:'')+'）';
    if(!data.users)L.appendChild(el('div','empty','服务器还是旧版本，更新后才看得到名单'));else if(!ul.length)L.appendChild(el('div','empty','没有匹配的人'));
    ul.slice(0,SHOWN).forEach(v=>{const r=el('div','ol'+(whoF===v.who?' on':''));const n=el('b','who',v.nick||'（没起名）');n.title='只看这个人扔的漂流瓶 / 投稿';n.onclick=()=>{whoF=whoF===v.who?'':v.who;render()};
-     r.append(n,el('span','m',v.num?'ID '+v.num:'#'+v.who));if(v.on)r.append(el('span','tag','🟢 在线'));if(v.bottles)r.append(el('span','tag','🍾 '+v.bottles));
-     r.append(el('span','m',v.first?'首次出现 '+ago(v.first):'首次出现：没记录'));L.appendChild(r)});
+     r.append(n,el('span','m',v.num?'ID '+v.num:'#'+v.who));if(v.ign)r.classList.add('ign');if(v.on)r.append(el('span','tag','🟢 在线'));if(v.ign)r.append(el('span','tag','已排除'));if(v.bottles)r.append(el('span','tag','🍾 '+v.bottles));
+     r.append(el('span','m',v.first?'首次出现 '+ago(v.first):'首次出现：没记录'));{const b=el('button',null,v.ign?'算回去':'这是我自己的');b.title=v.ign?'重新算进累计用户':'不算进累计用户（比如我自己测试用的）';b.onclick=()=>load({act:v.ign?'unign':'ign',who:v.who});r.append(b)}L.appendChild(r)});
    if(ul.length>SHOWN)L.appendChild(el('div','empty','只显示前 '+SHOWN+' 个，用上面的搜索框缩小范围'));
    if(data.users&&data.usersTotal>data.users.length)L.appendChild(el('div','empty','服务器一次最多发 '+data.users.length+' 个'))}
   {const T=$('sts');T.innerHTML='';const S=data.stats;if(!S)T.appendChild(el('div','empty','服务器还是旧版本，更新后才看得到统计'));else[['👥',S.users,'累计用户'],['🌊',S.sea,'海里的装扮瓶'+(S.seaBan?'（另有 '+S.seaBan+' 个已下架）':'')],['💌',S.btl,'带话的瓶子在漂'],['🫙',S.btlPicked,'带话的瓶子已被捞走'],['🏪',S.shop,'已上架的装扮'],['📮',S.sub,'投稿等审核'],['🐚',S.sold,'装扮累计卖出（件）']].forEach(([i,n,t])=>{const c=el('div','st');c.append(el('b',null,i+' '+n),el('span',null,t));T.appendChild(c)})}

@@ -376,8 +376,9 @@ function onlineList() {
 // 后台的「所有用户」清单：只用服务器本来就存着的东西——随机编号（身份钥匙 AUTH / 首次出现时间 FIRST），
 // 加上漂流瓶 / 投稿 / 商店里留下的昵称。不新增存储，不给 IP；现在在线的人叠上在线名单里的信息。
 const USERS_MAX = 3000;
+const ADMIN_IGN = new PMap('adminign'); // 后台「这是我自己的」：短编号 -> 1，这些编号不算进累计用户（只存 6 位短编号）
 function allUsers() {
-  const m = new Map(), get = by => { let o = m.get(by); if (!o) { o = { who: shortId(by), first: 0, key: false, nick: '', bottles: 0, last: 0, on: false }; m.set(by, o); } return o; };
+  const m = new Map(), get = by => { let o = m.get(by); if (!o) { o = { who: shortId(by), first: 0, key: false, nick: '', bottles: 0, last: 0, on: false, ign: ADMIN_IGN.has(shortId(by)) }; m.set(by, o); } return o; };
   for (const [by, t] of FIRST) get(by).first = Number(t) || 0;
   for (const by of AUTH.keys()) get(by).key = true;
   for (const col of [SEA, SEA_BAN, SUBQ, SHOP]) for (const v of col.values()) {
@@ -388,8 +389,9 @@ function allUsers() {
   const on = new Map(onlineList().map(x => [x.who, x]));
   const rows = [...m.values()].map(o => { const x = on.get(o.who); if (x) { o.on = true; if (x.nick) o.nick = x.nick; if (x.num) o.num = x.num; } return o; });
   // 同一个短编号对应多个人的概率极小；这里按短编号展示，和后台其他地方一致
-  rows.sort((a, b) => (b.on - a.on) || (b.first - a.first));
-  return { total: rows.length, rows: rows.slice(0, USERS_MAX).map(({ last, ...o }) => o) };
+  rows.sort((a, b) => (a.ign - b.ign) || (b.on - a.on) || (b.first - a.first));
+  const ignored = rows.filter(o => o.ign).length;
+  return { total: rows.length - ignored, ignored, rows: rows.slice(0, USERS_MAX).map(({ last, ...o }) => o) };
 }
 const seaRow = (key, v) => ({ key, n: v.n, k: v.k, u: v.u, oldU: v.oldU || undefined, z: v.z || 'm', sleep: v.sleep || undefined, nick: v.nick || '', who: shortId(v.by), t: v.t, p: v.p, s: v.s || 0, rep: v.rep ? v.rep.size : 0, why: v.why, bt: v.bt });
 function adminApi(req, res) {
@@ -415,6 +417,8 @@ function adminApi(req, res) {
     else if (m.act === 'gcAdd') { let k = gcKey(m.code); if (k.length < 4) { const CH = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'; k = ''; for (const b of crypto.randomBytes(8)) k += CH[b % 32]; }
       if (!GC.has(k) && GC.size < 500) { GC.set(k, { c: Math.max(1, Math.min(999, m.c | 0 || 20)), max: Math.max(1, Math.min(10000, m.max | 0 || 50)), used: 0, exp: (m.days | 0) > 0 ? Date.now() + Math.min(365, m.days | 0) * 864e5 : 0, note: String(m.note || '').replace(/[\u0000-\u001f]/g, '').slice(0, 40), t: Date.now() }); console.log('后台发了兑换码：', k); } }
     else if (m.act === 'gcDel') { const k = gcKey(m.code); if (GC.delete(k)) for (const k2 of [...GCU.keys()]) if (k2.startsWith(k + ':')) GCU.delete(k2); }
+    else if (m.act === 'ign') { const who = String(m.who || '').slice(0, 6); if (/^[a-z0-9]{6}$/i.test(who) && ADMIN_IGN.size < 500) ADMIN_IGN.set(who, 1); }
+    else if (m.act === 'unign') { ADMIN_IGN.delete(String(m.who || '').slice(0, 6)); }
     else if (m.act === 'unkey') { const who = String(m.who || ''); let n = 0; for (const k2 of [...AUTH.keys()]) if (shortId(k2) === who) { AUTH.delete(k2); n++; } console.log('后台清掉了身份钥匙：', n); }
     else if (m.act === 'price') { const v = SHOP.get(key); if (v) SHOP.set(key, { ...v, p: shopP({ p: m.p }) }); }
     else if (m.act === 'off') { const v = SHOP.get(key); if (v) { SHOP.delete(key); console.log('从常驻里下架：', v.n); } }
@@ -423,7 +427,7 @@ function adminApi(req, res) {
     const au = allUsers();
     const sold = [...SHOP.values()].reduce((n, v) => n + ((v && v.s) | 0), 0);
     const stats = { users: au.total, sea: SEA.size, seaBan: SEA_BAN.size, btl: BTL.size, btlPicked: BTL_P.size, shop: SHOP.size, sub: SUBQ.size, sold };
-    json(200, { who: onlineList(), stats, users: au.rows, usersTotal: au.total, gc: [...GC].map(([k2, v]) => ({ k: k2, c: v.c, max: v.max, used: v.used | 0, exp: v.exp, note: v.note, t: v.t })).sort((x, y) => y.t - x.t), online, mob, ai: !!AI_KEY, sub: [...SUBQ].map(([k2, v]) => seaRow(k2, v)).sort((x, y) => x.t - y.t), shop: [...SHOP].map(([k2, v]) => seaRow(k2, v)).sort((x, y) => y.t - x.t), sea: [...SEA].map(([k2, v]) => seaRow(k2, v)).sort((x, y) => y.t - x.t), ban: [...SEA_BAN].map(([k2, v]) => seaRow(k2, v)).sort((x, y) => (y.bt || 0) - (x.bt || 0)) });
+    json(200, { who: onlineList(), stats, users: au.rows, usersTotal: au.total, usersIgn: au.ignored, gc: [...GC].map(([k2, v]) => ({ k: k2, c: v.c, max: v.max, used: v.used | 0, exp: v.exp, note: v.note, t: v.t })).sort((x, y) => y.t - x.t), online, mob, ai: !!AI_KEY, sub: [...SUBQ].map(([k2, v]) => seaRow(k2, v)).sort((x, y) => x.t - y.t), shop: [...SHOP].map(([k2, v]) => seaRow(k2, v)).sort((x, y) => y.t - x.t), sea: [...SEA].map(([k2, v]) => seaRow(k2, v)).sort((x, y) => y.t - x.t), ban: [...SEA_BAN].map(([k2, v]) => seaRow(k2, v)).sort((x, y) => (y.bt || 0) - (x.bt || 0)) });
     } catch (e) { console.log('后台出错：', e && e.stack || e); if (!res.headersSent) json(500, { err: '服务器出错：' + String(e && e.message || e).slice(0, 200) }); }
   });
 }
