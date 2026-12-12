@@ -89,3 +89,18 @@ test('a failed save is never acknowledged; a lost acknowledgement does not doubl
   assert.equal(client.state().HM.coins, 17);
   assert.equal(pending, false);
 });
+
+test('logging a received gift into the chat never blocks the acknowledgement', async () => {
+  const client = createClient(), gift = { rid, receiptOnly: true, f: '朋友', c: 7 };
+  let ackCount = 0, pending = true;
+  client.setRoom({ _request: async m => {
+    if (m.t === 'giftCaps') return { ok: true, receipt: 1 };
+    if (m.t === 'giftGet') return { ok: true, receipt: 1, l: pending ? [gift] : [] };
+    if (m.t === 'giftAck') { ackCount++; pending = false; return { ok: true }; }
+    throw new Error('unexpected request');
+  } });
+  // the harness has no friendByNick/dmAdd, so the chat logging throws; the gift must still be acknowledged
+  await client.poll();
+  assert.equal(ackCount, 1);
+  assert.equal(client.state().HM.coins, 17);
+});

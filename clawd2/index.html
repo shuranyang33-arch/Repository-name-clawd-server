@@ -2664,6 +2664,8 @@ window.addEventListener('clawd-badkey',()=>{say(T('联不上：这个身份在�
 function friendList(){return Object.entries(FRIENDS).filter(([by])=>/^[a-z0-9]{8,40}$/i.test(by)&&!BLOCK[by]).map(([by,o])=>{const p=allFriends.find(x=>x.by===by&&!x.isMe);return{by,peer:p?.peer||'',pn:p?petName(p):cleanName(o.pn)||'小钳',name:p?nameOf(p):(rmkOf(by)||cleanName(o.name)||T('朋友'))}}).sort((a,b)=>(b.peer?1:0)-(a.peer?1:0))}
 async function friendPick(title){const l=friendList();if(!l.length){say(T('还没有好友，先加个好友吧'),2400);return null}
   const v=await choose(title,l.slice(0,10).map((x,i)=>({label:(x.peer?'🟢 ':'')+x.pn+T('（')+x.name+T('）'),value:i})).concat([{label:T('算了'),value:null}]));return v==null?null:l[v]}
+/* 收到礼物时只知道对方的昵称：昵称在好友里正好对上一个才记进那位朋友的私聊，对不上（或重名）就不记，免得记错人 */
+const friendByNick=n=>{n=cleanName(n);if(!n)return'';const l=Object.entries(FRIENDS).filter(([b,f])=>!BLOCK[b]&&cleanName(f.name)===n);return l.length===1?l[0][0]:''};
 const nudge=(peer,k)=>{if(peer&&room)room.emit('poke',{to:peer,gf:k||1}).catch(()=>{})};
 /* 送贝壳给朋友 */
 async function giveShells(fr){if(!btlOK()){say(T('要连着联机服务器才能送贝壳'),2400);return}fr=fr||await friendPick(T('送贝壳给谁？'));if(!fr)return;
@@ -2671,7 +2673,7 @@ async function giveShells(fr){if(!btlOK()){say(T('要连着联机服务器才能
   const c=await askPrice(T('送多少贝壳给 ')+fr.pn+T('（')+fr.name+T('）？你有 🐚')+HM.coins+T('（1~')+HM.coins+T('）'),Math.min(10,HM.coins),T('🐚 送出'),HM.coins);if(!c)return;
   if(HM.coins<c){say(T('贝壳不够啦'),2000);return}
   try{const r=await room._request({t:'gift',to:fr.by,c},8000);if(!r?.ok){say(T('没送出去，等会儿再试'),2600);return}
-    HM.coins-=c;saveHome();homeRefresh();giftFly('🐚',fr.by);nudge(fr.peer);hop();heart(2);sfx('pop');say(T('送给 ')+fr.pn+' 🐚'+c+T(' 啦 💝'),2600);moment(T('送了 ')+fr.pn+T(' 🐚')+c)}catch(e){say(T('连不上服务器…等会儿再试'),2400)}}
+    HM.coins-=c;saveHome();homeRefresh();giftFly('🐚',fr.by);nudge(fr.peer);hop();heart(2);sfx('pop');say(T('送给 ')+fr.pn+' 🐚'+c+T(' 啦 💝'),2600);moment(T('送了 ')+fr.pn+T(' 🐚')+c);dmAdd(fr.by,true,'🎁 '+L3('送出了 🐚'+c,'Sent 🐚'+c,'Geschenkt: 🐚'+c))}catch(e){say(T('连不上服务器…等会儿再试'),2400)}}
 /* 领别人送我的东西 */
 /* 推荐码：拉朋友来玩，两边都有贝壳 */
 let REF=null,refT=0;
@@ -2728,7 +2730,7 @@ async function giftSend(fr,x){
   try{const r=await room._request(x.fi?{t:'giftObj',to:fr.by,fi:x.fi,c:1}:{t:'giftObj',to:fr.by,...x.o},8000);
     if(!r?.ok){say(r?.err==='shop'?T('这是商店里别人上架的，要去商店点 🎁 买下送'):T('没送出去，等会儿再试'),2800);return}
     if(consumed){addInv(consumed,-1);saveHome();homeRefresh()}
-    giftFly(giftIcon(x),fr.by);nudge(fr.peer);hop();heart(2);sfx('pop');say(T('「')+x.n+T('」送给 ')+fr.pn+T(' 啦 🎁'),2600);moment(T('送了 ')+fr.pn+T('「')+x.n+'」🎁')}catch(e){say(T('连不上服务器…等会儿再试'),2400)}}
+    giftFly(giftIcon(x),fr.by);nudge(fr.peer);hop();heart(2);sfx('pop');say(T('「')+x.n+T('」送给 ')+fr.pn+T(' 啦 🎁'),2600);moment(T('送了 ')+fr.pn+T('「')+x.n+'」🎁');dmAdd(fr.by,true,'🎁 '+L3('送出了「'+x.n+'」','Sent "'+x.n+'"','Geschenkt: „'+x.n+'“'))}catch(e){say(T('连不上服务器…等会儿再试'),2400)}}
 /* 收到朋友送的东西：先存好，再确认领取 */
 function receiveSafeGift(x,fee=0){if(!x||typeof x.rid!=='string'||!/^[a-f0-9]{32}$/.test(x.rid)||x.receiptOnly!==true)throw new Error('礼物记录不完整');
   const receipts=HM.giftReceipts==null?[]:HM.giftReceipts;if(!Array.isArray(receipts)||receipts.some(id=>typeof id!=='string'||!/^[a-f0-9]{32}$/.test(id)))throw new Error('礼物领取记录损坏');
@@ -2754,7 +2756,7 @@ async function giftGet(){if(!btlOK()||giftBusy)return;giftBusy=true;let claimed=
   let count=0;for(;count<30;count++){const r=await room._request({t:'giftGet',o:1,canvas2:1,receipt:1},8000);if(!r?.ok||r.receipt!==1||!Array.isArray(r.l))throw new Error('无法安全领取礼物');
     const x=r.l[0];if(!x){if(r.retry>0)giftRetry(r.retry+500);break}claimed=true;
     const result=receiveSafeGift(x);if(!result.duplicate){if(result.shop)shopSync();if(result.ref)refT=0;
-      if(tab==='dress'&&mode==='chat'&&!wsLook)buildDress();homeRefresh?.();wake();hop();heart(4);sfx('msg');moment(result.who+(result.ref?T(' 用了你的推荐码 🎉 '):T(' 送了我 '))+result.text);say('🎁 '+result.who+(result.ref?T(' 用了你的推荐码，你得到 '):T(' 送了你 '))+result.text,5000)}
+      if(tab==='dress'&&mode==='chat'&&!wsLook)buildDress();homeRefresh?.();wake();hop();heart(4);sfx('msg');moment(result.who+(result.ref?T(' 用了你的推荐码 🎉 '):T(' 送了我 '))+result.text);say('🎁 '+result.who+(result.ref?T(' 用了你的推荐码，你得到 '):T(' 送了你 '))+result.text,5000);if(!result.ref){try{const gb=friendByNick(result.who);if(gb)dmAdd(gb,false,'🎁 '+L3('送了你 ','Sent you ','Schenkte dir ')+result.text)}catch(_){}}}
     const ack=await room._request({t:'giftAck',rid:x.rid},8000);if(!ack?.ok)throw new Error('礼物确认失败');claimed=false}
   if(count===30)giftRetry(1000);
 }catch(e){console.warn('领取礼物失败：',e);if(claimed)giftRetry(60000);say(L3('礼物暂未完成领取或确认，请检查网络和本机存储空间；已存好的东西会保留。','Could not finish receiving or confirming the gift. Saved items remain; check the connection and storage.','Geschenk konnte nicht vollständig empfangen oder bestätigt werden. Gespeichertes bleibt erhalten; prüfe Verbindung und Speicherplatz.'),4000)}finally{giftBusy=false}}
@@ -2770,7 +2772,7 @@ async function shopGiftMenu(x){if(!btlOK()){say(T('要连着联机服务器才�
     const ok=await choose(T('花 🐚')+x.p+T(' 买下「')+x.n+T('」送给 ')+fr.pn+T('（')+fr.name+T('）？贝壳给作者'),[{label:T('🎁 送出'),value:'y',go:true},{label:T('算了'),value:null}]);if(ok!=='y')return;
     try{const r=await room._request({t:'shopBuy',id2:x.id,for:fr.by},8000);
       if(!r?.ok){say(r?.err==='has'?fr.pn+T(' 已经有这件啦'):r?.err==='theirs'?T('这件就是 ')+fr.pn+T(' 画的呀'):r?.err==='gone'?T('这件已经下架了'):T('没买成，等会儿再试'),2600);return}
-      const p=Math.max(0,Math.min(x.p,r.p|0));HM.coins-=p;saveHome();homeRefresh();giftFly(giftIcon(x),fr.by);nudge(fr.peer);hop();heart(3);sfx('pop');say(T('「')+x.n+T('」送给 ')+fr.pn+T(' 啦 🎁'),2600);moment(T('送了 ')+fr.pn+T('「')+x.n+'」🎁')}catch(e){say(T('连不上服务器…等会儿再试'),2400)}}}
+      const p=Math.max(0,Math.min(x.p,r.p|0));HM.coins-=p;saveHome();homeRefresh();giftFly(giftIcon(x),fr.by);nudge(fr.peer);hop();heart(3);sfx('pop');say(T('「')+x.n+T('」送给 ')+fr.pn+T(' 啦 🎁'),2600);moment(T('送了 ')+fr.pn+T('「')+x.n+'」🎁');dmAdd(fr.by,true,'🎁 '+L3('送出了「'+x.n+'」','Sent "'+x.n+'"','Geschenkt: „'+x.n+'“'))}catch(e){say(T('连不上服务器…等会儿再试'),2400)}}}
 /* 作者收入榜 */
 let RANK=null,rankT=0,CROWN_HIDDEN=!!store.get('clawd-crown-hidden',false);async function rankLoad(force){if(!btlOK()||(!force&&Date.now()-rankT<60000))return;rankT=Date.now();try{const r=await room._request({t:'shopRank'},8000);if(r?.ok){RANK=r;if(typeof r.king==='string')setKing(r.king);if(tab==='home'&&mode==='chat')buildHome()}}catch(e){}}
 function setKing(k){k=typeof k==='string'?k.slice(0,40):'';if(k===KING){crownMe();return}KING=k;store.set('clawd-king',KING);renderFriends();crownMe();if(tab==='rel'&&mode==='chat')buildRel();if(memOpen&&grpMgr)showMembers()}
