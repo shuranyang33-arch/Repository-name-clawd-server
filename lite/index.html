@@ -1542,7 +1542,8 @@ function lifeMarketTrade(id,side,count=1){if(!LIFE.on){say(L3('先开启小钳�
   pos.c=Math.round(pos.c*100)/100;saveHome();saveLife();homeRefresh();
   const action=side==='buy'?L3('买入了 '+count+' 股','bought '+count+' share'+(count===1?'':'s')+' of',count+' Aktie'+(count===1?'':'n')+' gekauft:'):L3('卖出了 '+count+' 股','sold '+count+' share'+(count===1?'':'s')+' of',count+' Aktie'+(count===1?'':'n')+' verkauft:');
   const mood=side==='buy'?(hasTr('curious')?L3('我想观察看看它会怎么走。','I’m curious to see where it goes.','Ich bin gespannt, wie es weitergeht.'):L3('先拿着看看吧。','Let’s hold it for a while.','Mal sehen, wie es läuft.')):(profit>=0?L3('这次赚到一点贝壳啦！','A few shells earned this time!','Diesmal ein paar Muscheln verdient!'):L3('这次亏了一点，我下次会更谨慎。','I lost a little this time; I’ll be more careful.','Diesmal etwas verloren, nächstes Mal bin ich vorsichtiger.'));
-  const report=L3('我'+action+' '+L3(...spec[1])+'，'+mood,'I '+action+' '+L3(...spec[1])+'. '+mood,'Ich habe '+action+' '+L3(...spec[1])+'. '+mood);lifeRemember('market',report);moment('📈 '+report);say(report,3800);lifeRefreshMarketUI()}
+  const amt=Math.round(Math.abs(profit)*100)/100,pl=side==='buy'?['','','']:profit>0?['赚了 '+amt+' 🐚','earned '+amt+' 🐚','Gewinn '+amt+' 🐚']:profit<0?['亏了 '+amt+' 🐚','lost '+amt+' 🐚','Verlust '+amt+' 🐚']:['不赚不亏','broke even','weder Gewinn noch Verlust'],plz=pl[0]?'，'+pl[0]:'',ple=pl[1]?', '+pl[1]:'',pld=pl[2]?', '+pl[2]:''; // 卖出时把这笔赚了/亏了多少写进动态
+  const report=L3('我'+action+' '+L3(...spec[1])+plz+'，'+mood,'I '+action+' '+L3(...spec[1])+ple+'. '+mood,'Ich habe '+action+' '+L3(...spec[1])+pld+'. '+mood);lifeRemember('market',report);moment('📈 '+L3('我'+action+' '+L3(...spec[1])+plz,'I '+action+' '+L3(...spec[1])+ple,'Ich habe '+action+' '+L3(...spec[1])+pld),'trade');say(report,3800);lifeRefreshMarketUI()}
 function lifeMarketSetEnabled(on){LIFE.on=!!on;saveLife();if(LIFE.on){plazaNext=Math.min(plazaNext,Date.now()+60000);say(L3('好！我会自己打工交朋友，每天也给你报几件小事；有空还想去交易所看看 🦀','Okay! I’ll work, make friends, share a few little daily updates, and check the exchange when I can 🦀','Okay! Ich arbeite, finde Freunde, erzähle dir täglich Kleinigkeiten und schaue an der Börse vorbei 🦀'),3600)}else{if(OUT&&OUT.job)plazaBack(true);say(T('好，我就在家陪你'),2000)}
   if(mode==='chat'&&tab==='dress')buildDress();else if(mode==='chat'&&tab==='home')buildHome()}
 function lifeOpenMarket(){HMVIEW='market';store.set('clawd-home-view',HMVIEW);setChat(true);setTab('home')}
@@ -2256,7 +2257,8 @@ function curStatus(){const fs=friends.filter(p=>!p.isMe);
 let stNow='',stPushed=0;
 setInterval(()=>{const s2=curStatus();if(s2===stNow)return;stNow=s2;pet.title=PNAME+' · '+s2+(desktop?.Menu?T('\n右键有更多玩法和设置'):'');if(Date.now()-stPushed>8000){stPushed=Date.now();pushMe()}else setTimeout(()=>{if(Date.now()-stPushed>7000){stPushed=Date.now();pushMe()}},8500);if(tab==='rel'&&mode==='chat')buildRel()},3000);
 let MOM=store.get('clawd-mom',[]);if(!Array.isArray(MOM))MOM=[];const momSeen={};
-function moment(t){MOM.unshift({t:String(t).slice(0,80),at:Date.now()});MOM=MOM.slice(0,40);store.set('clawd-mom',MOM);pushMe();cloudSave();if(tab==='rel'&&mode==='chat')buildRel()}
+let PLPUB=!!store.get('clawd-plpub',false); // 交易动态要不要让朋友看到（默认不让）
+function moment(t,k){MOM.unshift({t:String(t).slice(0,80),at:Date.now(),...(k?{k}:{})});MOM=MOM.slice(0,40);store.set('clawd-mom',MOM);pushMe();cloudSave();if(tab==='rel'&&mode==='chat')buildRel()}
 function momentOnce(k,t){if(Date.now()-(momSeen[k]||0)<3600000)return;momSeen[k]=Date.now();moment(t)}
 const today=()=>new Date().toDateString();
 /* 随性模式：开着时每天早上自己挑当天的性格 */
@@ -2325,8 +2327,9 @@ function buildRel(){const box=$('rel');const top=box.scrollTop;box.innerHTML='';
     rl.appendChild(r)});
   box.appendChild(rl);if(!list.length)box.appendChild(el('div','note',T('还没有蟹友。加个好友，让 TA 的螃蟹来串门吧')));
   box.appendChild(el('h4',null,T('动态')));
+  {const pb=el('button','hb',PLPUB?L3('👀 朋友能看到我的交易动态','👀 Friends can see my trading updates','👀 Freunde sehen meine Handelsnews'):L3('🔒 交易动态只有我自己看得到','🔒 Trading updates are only visible to me','🔒 Handelsnews sieht nur du'));pb.type='button';pb.title=L3('点一下切换：要不要让朋友在你的名片上看到买卖股票和赚亏','Tap to switch: whether friends can see your trades and profit/loss','Tippen zum Umschalten: ob Freunde deine Trades und Gewinn/Verlust sehen');pb.onclick=()=>{PLPUB=!PLPUB;store.set('clawd-plpub',PLPUB);pushMe();buildRel()};box.appendChild(pb)}
   if(!MOM.length)box.appendChild(el('div','note',PNAME+T(' 还没发过动态，过一阵子再来看看')));
-  else{const ul=el('ul');MOM.slice(0,20).forEach(m=>{const li=el('li');li.append(el('time',null,ago(m.at)),document.createTextNode(m.t));ul.appendChild(li)});box.appendChild(ul)}
+  else{const ul=el('ul');MOM.slice(0,20).forEach(m=>{const li=el('li');li.append(el('time',null,ago(m.at)),document.createTextNode(m.t+(m.k==='trade'&&!PLPUB?' 🔒':'')));ul.appendChild(li)});box.appendChild(ul)}
   box.appendChild(el('div','note',cloudOK?T('☁️ 聊天记录和动态已同步到云端，换台电脑也在'):T('聊天记录存在这台电脑上')));
   plazaRel(box);refRel(box);box.scrollTop=top}
 /* ---------- 云端保存聊天记录 ---------- */
@@ -3652,7 +3655,7 @@ async function startRoom(){
   if(!room)room=await claude.use('room').catch(()=>null);if(!room)return;
   let me=null;try{me=await userCap?.me?.()}catch(e){}
   const col=(me?.color&&/^#[0-9a-f]{6}$/i.test(me.color))?me.color:COLS[Math.random()*COLS.length|0];
-  pushMe=()=>room.presence({col,aff:AFF,v:1,look:LOOK,pn:PNAME,crownHidden:CROWN_HIDDEN,gt:!!gTalk&&gIn,ps:PKEY,num:myNum,gc:gIn,vis:visOn,homeRoom:homeReady?1:undefined,grp:GRP.id,gn:GRP.n,st:stNow,dy:MOM[0]?.t||'',here:hereList(),nick:myName||undefined,zz:!!sleeping,plz:PLAZA?1:undefined,cb:COMB?1:0,out:OUT?(OUT.p?'plaza':'comb'):undefined,pt:MYPT||undefined,fx:fxP(),cs:csP(),pf:pfP()}).catch(()=>{});pushMe();crownMe();setInterval(pushMe,60000);
+  pushMe=()=>room.presence({col,aff:AFF,v:1,look:LOOK,pn:PNAME,crownHidden:CROWN_HIDDEN,gt:!!gTalk&&gIn,ps:PKEY,num:myNum,gc:gIn,vis:visOn,homeRoom:homeReady?1:undefined,grp:GRP.id,gn:GRP.n,st:stNow,dy:(MOM.find(m=>PLPUB||m.k!=='trade')?.t)||'',here:hereList(),nick:myName||undefined,zz:!!sleeping,plz:PLAZA?1:undefined,cb:COMB?1:0,out:OUT?(OUT.p?'plaza':'comb'):undefined,pt:MYPT||undefined,fx:fxP(),cs:csP(),pf:pfP()}).catch(()=>{});pushMe();crownMe();setInterval(pushMe,60000);
   if(room._request){const getPt=()=>room._request({t:'pushMine'},8000).then(r=>{if(r?.ok&&r.tok)setMyPt(r.tok)}).catch(()=>{});setTimeout(getPt,4000);setInterval(getPt,30*60000);
     const getMail=()=>room._request({t:'mailGet'},8000).then(r=>{if(r?.ok&&Array.isArray(r.mail)&&r.mail.length)gotMail(r.mail)}).catch(()=>{});setTimeout(getMail,5000);setInterval(getMail,90000)}
   room.onPeers(ch=>{[...(ch.joined||[]),...(ch.updated||[])].forEach(p=>{notePt(p);dmFlush(p)});
