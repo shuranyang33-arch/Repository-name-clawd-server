@@ -455,7 +455,7 @@ html.hasroom #panel:not(.dress-on):not(.rel-on):not(.home-on) #csw{display:flex}
 .pl-crab:focus-visible{outline:2px solid var(--c);outline-offset:2px;border-radius:8px}
 @keyframes plbob{0%,100%{transform:translateX(-50%) translateY(0)}50%{transform:translateX(-50%) translateY(-3px)}}
 @media (prefers-reduced-motion:reduce){.pl-crab{animation:none}}
-@media (prefers-color-scheme:dark){.pl-scene{filter:brightness(.72)}}
+.pl-crab .av{background:#fffc}@media (prefers-color-scheme:dark){.pl-scene{filter:brightness(.88)}.pl-crab .av{background:#fffe}}
 .pl-detail{display:flex;flex-wrap:wrap;align-items:center;gap:6px 8px;margin-top:8px;padding:8px 10px;border-radius:12px;background:var(--paper)}
 .pl-detail .sub{font-size:12px;opacity:.75}.pl-detail .pl-say{flex-basis:100%;font-size:13px}
 .pl-detail .vrow{flex-basis:100%;font-size:12.5px}.pl-detail .vbar{flex-basis:100%;height:6px;border-radius:3px;background:var(--line);overflow:hidden}.pl-detail .vbar i{display:block;height:100%;border-radius:3px;background:var(--c)}.pl-detail .vwish{flex-basis:100%;font-size:12px;opacity:.8}.pl-detail .ws-fold{flex-basis:100%}.pl-story{font-size:12.5px;line-height:1.5;padding:4px 0}.pl-story.lock{opacity:.5}
@@ -1883,7 +1883,25 @@ function setWsOutputType(type){wsOutputType=type;
   else if(type==='effects'||type==='furniture'||type==='food'){wsType=type;wsSlot=type==='effects'?'v':type==='furniture'?'d':'q'}
   else{wsOutputType='';wsType='outfit';wsSlot='h'}
   openWS()}
-function startCreative(){wsEditItem=null;wsPack=null;wsOutputType='';wsStickerName='';wsPix=null;wsName='';wsSlot='h';wsType='outfit';wsSize='m';wsSleepPix=new Map();wsSleepSeed=null;wsSleepMode=false;openWS()}
+// ===画板草稿===
+const WSD_KEY='clawd-wsdraft',WSD_TYPES=['outfit','body','effects','furniture','food'];
+function wsDraftOK(d){return !!d&&typeof d==='object'&&typeof d.u==='string'&&UOK.test(d.u)&&typeof d.sleep==='string'&&(d.sleep===''||UOK.test(d.sleep))&&['s','m','l'].includes(d.size)&&typeof d.slot==='string'&&CXK.includes(d.slot)&&WSD_TYPES.includes(d.type)&&Number.isFinite(d.at)&&typeof d.name==='string'}
+const wsDraftKey=d=>JSON.stringify([d.u,d.sleep,d.size,d.slot,d.type,d.name]);
+// ===/画板草稿===
+let wsDraftLast='',wsDraftToast=false;
+function wsDraftBuild(){if(!wsPix||wsEditItem||wsPack||wsSel||!$('panel')?.classList.contains('ws-open'))return null;
+  if(wsSleepMode)wsSleepPix=wsPix;else if(wsFr[wsFi])wsFr[wsFi]=wsPix;
+  const u=wsU();if(!cxFr(u).some(f=>/[^.]/.test(f)))return null;
+  return{u,sleep:wsSlot==='b'&&wsSleepSet()?wsSleepU():'',size:wsSize==='custom'?'m':validSize(wsSize),slot:wsSlot,type:wsType,name:String(wsName||'').slice(0,30),at:Date.now()}}
+function wsDraftTick(){try{const d=wsDraftBuild();if(!d||!wsDraftOK(d))return;const k=wsDraftKey(d);if(k===wsDraftLast)return;if(store.set(WSD_KEY,d)){wsDraftLast=k;if(!wsDraftToast){wsDraftToast=true;toast(L3('画到一半会自动保存，下次点「开始创作」可以接着画','Your drawing is saved automatically. Next time you can continue it.','Deine Zeichnung wird automatisch gespeichert. Beim nächsten Mal kannst du weitermalen.'),3200)}}}catch(e){}}
+function wsDraftClear(){store.set(WSD_KEY,null);try{const d=wsDraftBuild();wsDraftLast=d?wsDraftKey(d):''}catch(e){wsDraftLast=''}}
+async function wsResumeDraft(){const d=store.get(WSD_KEY,null);if(!wsDraftOK(d))return false;
+  const v=await choose(L3('上次有一幅没画完的「'+CXN[d.slot]+'」（'+ago(d.at)+'），要接着画吗？','There is an unfinished '+CXN[d.slot]+' from '+ago(d.at)+'. Continue it?','Es gibt ein unfertiges Werk ('+CXN[d.slot]+', '+ago(d.at)+'). Weitermalen?'),[{label:L3('接着画','Continue','Weitermalen'),value:'go',go:true},{label:L3('重新开始','Start over','Neu beginnen'),value:'new'},{label:T('算了'),value:null}]);
+  if(v==='go'){wsEditItem=null;wsPack=null;wsOutputType='';wsStickerName='';wsLoad(d.u,d.sleep,d.size);wsName=d.name;wsSlot=d.slot;wsType=d.type;wsDraftLast=wsDraftKey(d);openWS();return true}
+  if(v==='new'){store.set(WSD_KEY,null);wsDraftLast='';return false}
+  return true}
+setInterval(wsDraftTick,8000);addEventListener('pagehide',wsDraftTick);addEventListener('beforeunload',wsDraftTick);
+async function startCreative(){if(await wsResumeDraft())return;wsEditItem=null;wsPack=null;wsOutputType='';wsStickerName='';wsPix=null;wsName='';wsSlot='h';wsType='outfit';wsSize='m';wsSleepPix=new Map();wsSleepSeed=null;wsSleepMode=false;openWS()}
 function buildMine(d){const mine=ITEMS.filter(x=>x.mine);d.appendChild(el('h4',null,L3('我的作品','My work','Meine Werke')));
   const crown=el('button',CROWN_HIDDEN?'':'on',CROWN_HIDDEN?T('👑 最佳作者皇冠：隐藏'):T('👑 最佳作者皇冠：显示'));crown.type='button';crown.setAttribute('aria-pressed',String(!CROWN_HIDDEN));crown.title=L3('皇冠显示在名字旁；隐藏设置会同步给新版小钳','The crown appears by your name; updated clients receive your visibility setting','Die Krone steht neben deinem Namen; aktualisierte Clients erhalten deine Einstellung');crown.onclick=()=>{CROWN_HIDDEN=!CROWN_HIDDEN;store.set('clawd-crown-hidden',CROWN_HIDDEN);crown.classList.toggle('on',!CROWN_HIDDEN);crown.textContent=CROWN_HIDDEN?T('👑 最佳作者皇冠：隐藏'):T('👑 最佳作者皇冠：显示');crown.setAttribute('aria-pressed',String(!CROWN_HIDDEN));crownMe();pushMe()};const cw=el('div','wsb');cw.appendChild(crown);d.appendChild(cw);
   if(!mine.length){d.appendChild(el('div','note',L3('还没有作品，点上面的「开始创作」画一个吧 👇 画好后可以投稿或装进漂流瓶。','No works yet. Tap “Start creating” above to make one 👇 Then submit it or send it in a message bottle.','Noch keine Werke. Tippe oben auf „Jetzt kreativ werden“ 👇 Danach kannst du es einreichen oder in eine Flaschenpost legen.')));return}
@@ -2134,7 +2152,7 @@ async function saveWS(btn){wsSelCommit();wsRecMany(wsPal);const u=wsU(),sleep=ws
     const listed=SHOP.find(x=>x.u===oldU&&x.k===oldK);
     if(listed&&btlOK())room._request({t:'shopEdit',id2:listed.id,oldK,oldU,n,k,u,z,sleep},8000).then(r=>{if(r?.ok){listed.n=n;listed.k=k;listed.u=u;listed.z=z;listed.sleep=sleep||'';store.set('clawd-shop',SHOP);shopSync();say(T('作品已更新，已经买过的人不需要重新购买'),3000)}else say(T('作品已保存，但商店同步失败，等会儿再试'),3000)}).catch(()=>say(T('作品已保存，但商店同步失败，等会儿再试'),3000));
   }else{const previousItems=ITEMS.slice(),existing=ITEMS.find(x=>x.u===u&&x.k===k),previous=existing&&{...existing};it=addItem(n,u,k,'',z,sleep,false);it.mine=true;delete it.got;it.code=longCode(n,u,k,z,sleep);if(!store.set('clawd-items',ITEMS)){ITEMS=previousItems;if(existing){Object.keys(existing).forEach(key=>delete existing[key]);Object.assign(existing,previous)}say(T('作品保存失败，请检查本机存储空间'),4000);return}}
-  cloudSave();
+  cloudSave();wsDraftClear();
   wsLook=null;if(k==='d'||k==='q')addCustomInventory(it,true);else wear(it);wsLook=wsPreviewLook();openWS();showCode(it,T('正在换一个短一点的码…'));moment(T('自己做了新作品「')+n+T('」🎨'));
   let code='';try{const db=await withT(claude.use('db'),8000);if(db){for(let t=0;t<3&&!code;t++){const c=newCode();const ref=db.doc('codes/'+c);const ex=await withT(ref.get(),8000);if(ex.exists)continue;const data={n,u,k,z,by:PNAME,t:Date.now()};if(sleep)data.sleep=sleep;await withT(ref.set(data),8000);code=c}}}catch(e){code=''}
   if(code){it.code=code;store.set('clawd-items',ITEMS);cloudSave();showCode(it,'')}else showCode(it,T('存不了短码，给的是长码，一样能用'));
@@ -3397,7 +3415,7 @@ function buildAcc(d){
     else Object.entries(TB).forEach(([id,[n]])=>cards.push({n,l:cardLook(k,{id}),on:!cur&&LOOK[k]===id,f:()=>setLook(k,id)}));
     ITEMS.filter(it=>it.k===k).forEach(it=>cards.push({n:'✨'+it.n,l:cardLook(k,{u:it.u}),on:cur===it.u,f:()=>wear(it),it}));
     SHOP.filter(x=>x.k===k&&!ITEMS.some(i=>i.u===x.u&&i.k===k)&&shopHave(x)).forEach(x=>cards.push({n:x.n,sub:'🏪 '+(x.a||T('大家的')),l:cardLook(k,{u:x.u}),on:cur===x.u,f:()=>wear(x),sx:x}));
-    cards.push({n:k==='b'?T('🧑‍🎨 自己创作'):T('自己画'),add:1,f:()=>{wsEditItem=null;wsPix=null;wsName='';wsSlot=k;wsType=k==='b'?'body':k==='v'?'effects':k==='d'?'furniture':k==='q'?'food':'outfit';wsSize='m';wsSleepPix=new Map();wsSleepSeed=null;wsSleepMode=false;openWS()}});
+    cards.push({n:k==='b'?T('🧑‍🎨 自己创作'):T('自己画'),add:1,f:async()=>{if(await wsResumeDraft())return;wsEditItem=null;wsPix=null;wsName='';wsSlot=k;wsType=k==='b'?'body':k==='v'?'effects':k==='d'?'furniture':k==='q'?'food':'outfit';wsSize='m';wsSleepPix=new Map();wsSleepSeed=null;wsSleepMode=false;openWS()}});
     const det=el('details','fold');if(DOPEN.has(k))det.open=true;det.ontoggle=()=>{if(det.open)DOPEN.add(k);else DOPEN.delete(k)};
     const sm=el('summary');sm.append(el('span',null,label),el('span','cur',((cards.find(c=>c.on)||{}).n||'').replace(/^✨/,'✨ ')));det.appendChild(sm);
     det.appendChild(cardGrid(cards));d.appendChild(det)});
