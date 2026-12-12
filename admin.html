@@ -41,6 +41,7 @@ input,select{font:inherit;padding:6px 10px;border:1px solid var(--line);border-r
 .tag{display:inline-block;font-size:11px;border-radius:6px;padding:0 5px;background:#f3e3d8;color:var(--ink)}
 .tag.w{background:#fde2cf;color:#b4541f}
 #gcf{align-items:center}.gc{display:flex;gap:10px;align-items:center;flex-wrap:wrap;background:var(--card);border-radius:12px;padding:8px 12px;margin-bottom:6px;box-shadow:0 1px 0 var(--line)}.gc code{font-size:15px;font-weight:700;letter-spacing:1px}.gc.dead{opacity:.5}
+#sts{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px;margin-bottom:6px}.st{background:var(--card);border-radius:12px;padding:10px 12px;box-shadow:0 1px 0 var(--line)}.st b{display:block;font-size:22px;line-height:1.2}.st span{font-size:12px;opacity:.75}
 #usl{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:6px}
 #onl{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:6px}.ol{display:flex;gap:8px;align-items:baseline;flex-wrap:wrap;background:var(--card);border-radius:12px;padding:7px 12px;box-shadow:0 1px 0 var(--line)}.ol b{font-weight:600}.ol.on{outline:2px solid var(--acc)}
 </style>
@@ -64,6 +65,8 @@ input,select{font:inherit;padding:6px 10px;border:1px solid var(--line);border-r
   <button id="out">退出</button>
 </header>
 <main>
+  <h3>📊 统计</h3>
+  <div id="sts"></div>
   <h3>👀 现在在线 <span class="m" id="ocnt"></span></h3>
   <div id="onl"></div>
   <details id="usd"><summary><h3 style="display:inline">👥 所有用户 <span class="m" id="ucnt"></span></h3></summary>
@@ -142,6 +145,7 @@ function render(){const q=$('q').value.trim().toLowerCase(),sort=$('sort').value
      r.append(el('span','m',v.first?'首次出现 '+ago(v.first):'首次出现：没记录'));L.appendChild(r)});
    if(ul.length>SHOWN)L.appendChild(el('div','empty','只显示前 '+SHOWN+' 个，用上面的搜索框缩小范围'));
    if(data.users&&data.usersTotal>data.users.length)L.appendChild(el('div','empty','服务器一次最多发 '+data.users.length+' 个'))}
+  {const T=$('sts');T.innerHTML='';const S=data.stats;if(!S)T.appendChild(el('div','empty','服务器还是旧版本，更新后才看得到统计'));else[['👥',S.users,'累计用户'],['🌊',S.sea,'海里的装扮瓶'+(S.seaBan?'（另有 '+S.seaBan+' 个已下架）':'')],['💌',S.btl,'带话的瓶子在漂'],['🫙',S.btlPicked,'带话的瓶子已被捞走'],['🏪',S.shop,'已上架的装扮'],['📮',S.sub,'投稿等审核'],['🐚',S.sold,'装扮累计卖出（件）']].forEach(([i,n,t])=>{const c=el('div','st');c.append(el('b',null,i+' '+n),el('span',null,t));T.appendChild(c)})}
   const ban=data.ban.filter(f);
   $('cnt').textContent='（'+sea.length+(sea.length!==data.sea.length?' / '+data.sea.length:'')+'）';$('bcnt').textContent='（'+ban.length+'）';
   const S=$('sea');S.innerHTML='';if(!sea.length)S.appendChild(el('div','empty','海里现在空空的'));sea.forEach(v=>S.appendChild(card(v,false)));

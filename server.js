@@ -420,7 +420,9 @@ function adminApi(req, res) {
     else if (m.act === 'purge') { const who = String(m.who || ''); for (const [k2, v] of [...SEA]) if (shortId(v.by) === who) { SEA.delete(k2); SEA_BAN.set(k2, { ...v, why: '后台清掉这个人的', bt: Date.now() }); } }
     let online = 0, mob = 0; for (const set of rooms.values()) for (const c of set) { online++; if (c.mob) mob++; }
     const au = allUsers();
-    json(200, { who: onlineList(), users: au.rows, usersTotal: au.total, gc: [...GC].map(([k2, v]) => ({ k: k2, c: v.c, max: v.max, used: v.used | 0, exp: v.exp, note: v.note, t: v.t })).sort((x, y) => y.t - x.t), online, mob, ai: !!AI_KEY, sub: [...SUBQ].map(([k2, v]) => seaRow(k2, v)).sort((x, y) => x.t - y.t), shop: [...SHOP].map(([k2, v]) => seaRow(k2, v)).sort((x, y) => y.t - x.t), sea: [...SEA].map(([k2, v]) => seaRow(k2, v)).sort((x, y) => y.t - x.t), ban: [...SEA_BAN].map(([k2, v]) => seaRow(k2, v)).sort((x, y) => (y.bt || 0) - (x.bt || 0)) });
+    const sold = [...SHOP.values()].reduce((n, v) => n + ((v && v.s) | 0), 0);
+    const stats = { users: au.total, sea: SEA.size, seaBan: SEA_BAN.size, btl: BTL.size, btlPicked: BTL_P.size, shop: SHOP.size, sub: SUBQ.size, sold };
+    json(200, { who: onlineList(), stats, users: au.rows, usersTotal: au.total, gc: [...GC].map(([k2, v]) => ({ k: k2, c: v.c, max: v.max, used: v.used | 0, exp: v.exp, note: v.note, t: v.t })).sort((x, y) => y.t - x.t), online, mob, ai: !!AI_KEY, sub: [...SUBQ].map(([k2, v]) => seaRow(k2, v)).sort((x, y) => x.t - y.t), shop: [...SHOP].map(([k2, v]) => seaRow(k2, v)).sort((x, y) => y.t - x.t), sea: [...SEA].map(([k2, v]) => seaRow(k2, v)).sort((x, y) => y.t - x.t), ban: [...SEA_BAN].map(([k2, v]) => seaRow(k2, v)).sort((x, y) => (y.bt || 0) - (x.bt || 0)) });
   });
 }
 const fileOr = f => { try { return fs.readFileSync(path.join(__dirname, f)); } catch { return null; } };
