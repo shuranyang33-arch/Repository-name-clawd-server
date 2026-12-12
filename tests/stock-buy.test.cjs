@@ -32,7 +32,7 @@ function setup(coins, on = true) {
     const card = root.children[0].children.find(child => child.className.startsWith('market-stock'));
     const quantity = card.children.find(child => child.className === 'market-quantity');
     const actions = card.children.find(child => child.className === 'market-actions');
-    return { label: quantity.children[0].children[1], range: quantity.children[1], buy: actions.children[0], sell: actions.children[1] };
+    return { label: quantity.children[0].children[1], range: quantity.children[1], buy: actions.children[0], sell: actions.children[1], sellAll: actions.children[2] };
   }
   return { context, stock };
 }
@@ -122,4 +122,32 @@ test('paused trading and balances below the price cannot buy', () => {
   assert.equal(poor.range.max, 0);
   assert.equal(poor.range.disabled, true);
   assert.equal(poor.buy.disabled, true);
+});
+
+test('sell-all button sells the whole holding in one click, and is disabled with nothing to sell', () => {
+  const { context, stock } = setup(0);
+  let ui = stock();
+  assert.equal(ui.sellAll.disabled, true);
+  context.LIFE.market.pos.kelp = { n: 7, c: 60 };
+  ui = stock();
+  assert.equal(ui.sellAll.disabled, false);
+  assert.match(ui.sellAll.textContent, /全部卖出（7 股）/);
+  ui.sellAll.onclick();
+  assert.equal(context.HM.coins, 70);
+  assert.equal(context.LIFE.market.pos.kelp.n, 0);
+  assert.equal(context.LIFE.market.pos.kelp.c, 0);
+  assert.match(context.message, /卖出了 7 股/);
+});
+
+test('sell-all uses the holding at click time and is disabled while life is paused', () => {
+  const { context, stock } = setup(0);
+  context.LIFE.market.pos.kelp = { n: 5, c: 40 };
+  const ui = stock();
+  context.LIFE.market.pos.kelp.n = 3;
+  ui.sellAll.onclick();
+  assert.equal(context.LIFE.market.pos.kelp.n, 0);
+  assert.equal(context.HM.coins, 30);
+  const paused = setup(0, false);
+  paused.context.LIFE.market.pos.kelp = { n: 5, c: 40 };
+  assert.equal(paused.stock().sellAll.disabled, true);
 });
