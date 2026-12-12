@@ -771,7 +771,11 @@ async function watchdog(){
 }
 function savePos(){store.set('clawd-pos',P)}
 function tall(ms){tallUntil=Math.max(tallUntil,Date.now()+ms);fit();setTimeout(fit,ms+60)}
-let bt;function say(t,ms=1800){if(mode==='chat'){toast(t,Math.max(ms,2200));return}bub.textContent=t;tall(ms+250);bub.classList.add('on');clearTimeout(bt);bt=setTimeout(()=>bub.classList.remove('on'),ms)}
+let bt;function say(t,ms=1800){t=String(t??'');if(t.length>200)t=t.slice(0,198)+'…'; // 太长的话（AI 生成的动态）截短，不然气泡会撑得很大
+  ms=Math.max(0,Number.isFinite(+ms)?+ms:1800);ms=Math.max(ms,Math.min(9000,1200+t.length*70)); // 字多就多停一会儿，读得完
+  if(mode==='chat'){toast(t,Math.max(ms,2200));return}
+  clearTimeout(bt);bub.classList.remove('invite');delete bub.dataset.go; // 新的一句盖掉旧的：旧的「点我」状态也一起清掉，不会卡在可点击状态
+  bub.textContent=t;tall(ms+250);bub.classList.add('on');bt=setTimeout(()=>{bub.classList.remove('on')},ms)}
 function fx(cls,txt,x,y){const e=document.createElement('div');e.className='fx '+cls;e.textContent=txt;e.style.left=x+'px';e.style.top=y+'px';wrap.appendChild(e);setTimeout(()=>e.remove(),2500)}
 /* ---------- 音效：用 WebAudio 现合成，轻、短，设置里可以关（clawd-sfx） ---------- */
 let SFX=store.get('clawd-sfx',true),actx=null;const sfxLast={};
@@ -941,6 +945,8 @@ for(const k of ['hf vf','hn vf','hf vn']){const gp=document.createElement('div')
     const mv=ev=>{if(!gripping)return;if(!(ev.buttons&1)){end();return}le=ev;if(rq)return;rq=requestAnimationFrame(()=>{rq=0;if(!gripping)return;size(le);fit()})};
     gp.addEventListener('pointermove',mv);addEventListener('pointerup',end,true);addEventListener('blur',end);gp.addEventListener('lostpointercapture',end)})}
 pet.addEventListener('pointerenter',()=>stopWalk());
+/* 不再用系统原生 title 提示：透明窗口里它会在状态刷新时卡住不消失；改成自己的气泡 */
+let petTip='',petHoverT=0;pet.addEventListener('pointerenter',()=>{clearTimeout(petHoverT);petHoverT=setTimeout(()=>{if(mode==='pet'&&petTip&&!busy&&!meeting)say(petTip,2600)},700)});pet.addEventListener('pointerleave',()=>clearTimeout(petHoverT));
 pet.addEventListener('pointerup',()=>{if(!d)return;const m=d.moved;d=null;if(m){savePos();lastSize='';fit();return}if(OUT)return;
   taps++;clearTimeout(tapT);if(taps>=2){taps=0;setChat(mode!=='chat');return}
   tapT=setTimeout(()=>{taps=0;sfx('poke');hop();love(1,true)},250)});
@@ -1261,7 +1267,7 @@ function tinted(p){return pixels(false,false,lookOf(p),0).map(rect).join('')}
 function renderFriends(){
   const box=$('friends');box.innerHTML='';
   const oi=p=>{const i=yardOrder.indexOf(p.peer);return i<0?1e9:i};const row=MATCH&&!meeting?friends.slice():friends.map((p,k)=>[p,k]).sort((a,b)=>oi(a[0])-oi(b[0])||a[1]-b[1]).map(x=>x[0]);yardOrder=row.map(p=>p.peer);
-  row.forEach(p=>{const el=document.createElement('div');el.className='fr';el.dataset.peer=p.peer;el.title=petName(p)+T('（')+nameOf(p)+T(' 的）· 单击戳，右键发纸条');
+  row.forEach(p=>{const el=document.createElement('div');el.className='fr';el.dataset.peer=p.peer;el.setAttribute('aria-label',petName(p)+T('（')+nameOf(p)+T(' 的）· 单击戳，右键发纸条'));
     el.innerHTML='<svg viewBox="0 0 14 10"><g></g></svg>';const st=frState[p.peer]||(frState[p.peer]={ox:0,tx:null,f:0,walk:0,key:''});st.key='';el._st=st;el._p=p;{const m=frPad(p);el.style.margin=m?'0 '+m+'px':''}drawFr(el);
     el.onclick=()=>{const q=frNow(el)||p;if(q.presence?.out){say(petName(q)+(q.presence.out==='plaza'?T(' 去广场玩了，一会儿回来'):T(' 去赶海了，一会儿回来')),2000);return}poke(p)};el.oncontextmenu=e=>{e.preventDefault();e.stopPropagation();friendMenu(p)};
     el.onpointerenter=()=>say(petName(p)+(persOf(p)?'·'+PERS[persOf(p)].n:'')+T('（')+nameOf(p)+T('）♥ ')+fond(p)+(typeof p.presence?.st==='string'?'\n'+p.presence.st.slice(0,30):''),2000);box.appendChild(el)});
@@ -1679,7 +1685,7 @@ const fond=p=>FOND[fkey(p)]?.n|0;
 function bump(p,n,why){const k=fkey(p),o=FOND[k]||{n:0};const before=Math.floor(o.n/20);o.n=(o.n|0)+n;o.pn=petName(p);if(p.presence?.look)o.look=cleanLook(p.presence.look);if(!(p.isMe&&!p.sameTab))o.name=nameOf(p);o.ps=persOf(p)||o.ps;FOND[k]=o;store.set('clawd-fond',FOND);
   if(Math.floor(o.n/20)>before)setTimeout(()=>say(T('和')+petName(p)+T('更熟了！好感 ♥ ')+o.n,2600),900);renderFriendTitles()}
 function persOf(p){const k=p.presence?.ps;return PERS[k]?k:null}
-function renderFriendTitles(){document.querySelectorAll('#friends .fr').forEach(el=>{const p=friends.find(f=>f.peer===el.dataset.peer);if(p)el.title=friendCrownName(p)+(persOf(p)?T('（')+PERS[persOf(p)].n+T('）'):'')+' · '+nameOf(p)+T(' 的 · 和你 ♥ ')+fond(p)+(p.by&&crelOf(p.by)?' · '+relTag(crelOf(p.by),true):'')+T('\n单击戳，右键更多')})}
+function renderFriendTitles(){document.querySelectorAll('#friends .fr').forEach(el=>{const p=friends.find(f=>f.peer===el.dataset.peer);if(p)el.setAttribute('aria-label',friendCrownName(p)+(persOf(p)?T('（')+PERS[persOf(p)].n+T('）'):'')+' · '+nameOf(p)+T(' 的 · 和你 ♥ ')+fond(p)+(p.by&&crelOf(p.by)?' · '+relTag(crelOf(p.by),true):'')+T('\n单击戳，右键更多'))})}
 async function friendMenu(p){
   if(p?.isVillager)return villMenu(p);
   const stranger=!!MATCH&&MATCH.members.some(x=>x.peer===p.peer)&&!FRIENDS[p.by]&&!p.isMe;
@@ -2319,7 +2325,7 @@ function curStatus(){const fs=friends.filter(p=>!p.isMe);
   if(mode==='chat')return tab==='group'?T('👥 在大厅聊天'):tab==='dress'?T('👒 在换衣服'):tab==='rel'?T('📖 在翻小本本'):T('💬 在和主人聊天');
   if(walking)return T('🚶 在散步');if(fs.length)return T('🏠 和 ')+fs.slice(0,2).map(petName).join(T('、'))+T(' 一起玩');if(!visOn)return T('🚪 关门休息中');return IDLE[PKEY]||T('😊 在等你')}
 let stNow='',stPushed=0;
-setInterval(()=>{const s2=curStatus();if(s2===stNow)return;stNow=s2;pet.title=PNAME+' · '+s2+(desktop?.Menu?T('\n右键有更多玩法和设置'):'');if(Date.now()-stPushed>8000){stPushed=Date.now();pushMe()}else setTimeout(()=>{if(Date.now()-stPushed>7000){stPushed=Date.now();pushMe()}},8500);if(tab==='rel'&&mode==='chat')buildRel()},3000);
+setInterval(()=>{const s2=curStatus();if(s2===stNow)return;stNow=s2;petTip=PNAME+' · '+s2+(desktop?.Menu?T('\n右键有更多玩法和设置'):'');pet.setAttribute('aria-label',petTip.replace(/\n/g,' '));if(Date.now()-stPushed>8000){stPushed=Date.now();pushMe()}else setTimeout(()=>{if(Date.now()-stPushed>7000){stPushed=Date.now();pushMe()}},8500);if(tab==='rel'&&mode==='chat')buildRel()},3000);
 let MOM=store.get('clawd-mom',[]);if(!Array.isArray(MOM))MOM=[];const momSeen={};
 let PLPUB=!!store.get('clawd-plpub',false); // 交易动态要不要让朋友看到（默认不让）
 function moment(t,k){MOM.unshift({t:String(t).slice(0,80),at:Date.now(),...(k?{k}:{})});MOM=MOM.slice(0,40);store.set('clawd-mom',MOM);pushMe();cloudSave();if(tab==='rel'&&mode==='chat')buildRel()}
