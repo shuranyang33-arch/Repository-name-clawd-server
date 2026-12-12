@@ -590,10 +590,39 @@ function matchJoin(c) {
 function matchVisit(c, by) {
   const current = MATCH_USERS.get(c.by), target = MATCH_USERS.get(by);
   if (!current || !current.members.has(c)) return { ok: false, err: 'inactive' };
-  if (!target || target.host.by !== by || !target.host.matchAllowed.has(c.by)) return { ok: false, err: 'closed' };
+  if (!target || target.host.by !== by) return { ok: false, err: 'closed' };
+  if (!target.host.matchAllowed.has(c.by)) {
+    // 朋友的朋友：我的好友已经在他家里。房主三档：0 不让进，1 要房主同意（默认），2 直接进
+    const viaFriend = [...target.members].some(m => m !== target.host && c.matchAllowed.has(m.by) && m.matchAllowed.has(c.by));
+    const fof = target.host.matchFof === undefined ? 1 : target.host.matchFof;
+    if (!viaFriend || fof === 0) return { ok: false, err: 'closed' };
+    if (fof === 1) return matchAsk(c, target);
+  }
   if (target.host.presence?.vis === false || target.host.presence?.out) return { ok: false, err: 'closed' };
   if (!matchCanEnter(c, target)) return { ok: false, err: 'unavailable' };
   return matchEnter(c, target);
+}
+const MATCH_ASK = new Map(), MATCH_ASK_COOL = 10 * 60 * 1000, MATCH_ASK_WAIT = 60 * 1000;
+function matchAsk(c, target) {
+  if (!matchCanEnter(c, target)) return { ok: false, err: 'unavailable' };
+  const host = target.host, key = c.by + '>' + host.by, now = Date.now();
+  if (MATCH_ASK.size > 2000) for (const [k, t] of MATCH_ASK) if (now - t > MATCH_ASK_COOL) MATCH_ASK.delete(k);
+  if (now - (MATCH_ASK.get(key) || 0) < MATCH_ASK_COOL) return { ok: false, err: 'cool' };
+  MATCH_ASK.set(key, now);
+  if (!host.matchReqs) host.matchReqs = new Map();
+  host.matchReqs.set(c.by, { c, at: now });
+  send(host.ws, { t: 'msg', topic: 'matchReq', data: { by: c.by, peer: c.peer }, peer: '', by: '' });
+  return { ok: false, err: 'asked' };
+}
+function matchAnswer(host, by, yes) {
+  const req = host.matchReqs && host.matchReqs.get(by);
+  if (!req) return { ok: false, err: 'gone' };
+  host.matchReqs.delete(by);
+  const guest = req.c, reply = ok => send(guest.ws, { t: 'msg', topic: 'matchReqRes', data: { ok }, peer: '', by: '' });
+  const r = MATCH_USERS.get(host.by), own = MATCH_USERS.get(guest.by);
+  if (!yes || Date.now() - req.at > MATCH_ASK_WAIT + 5000 || guest.ws.readyState !== 1 || !r || r.host !== host || !own || own.host !== guest || !matchCanEnter(guest, r)) { reply(false); return { ok: true }; }
+  matchEnter(guest, r); reply(true);
+  return { ok: true };
 }
 function matchUpdate(c, blocked, allowed, auto = false) {
   const r = MATCH_USERS.get(c.by);
@@ -662,12 +691,13 @@ wss.on('connection', (ws, req) => {
       if (!target) return;
       const s = JSON.stringify(out);
       for (const x of set) if (x.by === target.by && x.ws.readyState === 1) x.ws.send(s);
-    } else if (m.t === 'matchOpen' || m.t === 'matchJoin' || m.t === 'matchVisit' || m.t === 'matchUpdate' || m.t === 'matchLeave' || m.t === 'matchStop' || m.t === 'matchKick' || m.t === 'matchStatus') {
+    } else if (m.t === 'matchOpen' || m.t === 'matchJoin' || m.t === 'matchVisit' || m.t === 'matchUpdate' || m.t === 'matchLeave' || m.t === 'matchStop' || m.t === 'matchKick' || m.t === 'matchAnswer' || m.t === 'matchStatus') {
       if (c.mob) return send(ws, { t: 'res', id: m.id, ok: false, err: 'bad' });
       if (m.t === 'matchLeave') { matchLeave(c, 'left', m.home === 1); return send(ws, { t: 'res', id: m.id, ok: true, ...matchState(c) }); }
       if (m.t === 'matchStatus') return send(ws, { t: 'res', id: m.id, ok: true, ...matchState(c) });
       if (m.t === 'matchJoin') return send(ws, { t: 'res', id: m.id, ...matchJoin(c) });
       if (m.t === 'matchVisit') return send(ws, { t: 'res', id: m.id, ...matchVisit(c, m.by) });
+      if (m.t === 'matchAnswer') return send(ws, { t: 'res', id: m.id, ...matchAnswer(c, typeof m.by === 'string' ? m.by : '', m.yes === 1) });
       if (m.t === 'matchKick') {
         const r = MATCH_USERS.get(c.by), target = r && [...r.members].find(x => x.by === m.by && x !== c);
         if (!r || r.host !== c || !target) return send(ws, { t: 'res', id: m.id, ok: false, err: 'bad' });
@@ -681,6 +711,7 @@ wss.on('connection', (ws, req) => {
       const blocked = matchIds(m.blocked), allowed = matchIds(m.allowed);
       if (!blocked || !allowed) return send(ws, { t: 'res', id: m.id, ok: false, err: 'bad' });
       const auto = m.auto === 1;
+      c.matchFof = m.fof === 0 || m.fof === 1 || m.fof === 2 ? m.fof : 1;
       const result = m.t === 'matchOpen' ? matchOpen(c, blocked, allowed, auto, m.autoJoin === 1) : matchUpdate(c, blocked, allowed, auto);
       send(ws, { t: 'res', id: m.id, ...result });
     } else if (m.t === 'ai') {

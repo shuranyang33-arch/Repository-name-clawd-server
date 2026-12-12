@@ -1170,6 +1170,7 @@ function playMenu(){return [
     {type:'separator'},
     {label:T('开门迎客 / 出门串门'),type:'checkbox',checked:!!visOn,click:()=>setVis(!visOn)},
     {label:T('串门方式'),submenu:[{label:homeReady?L3('自动：好友上线后聚会','Automatic: gather with online friends','Automatisch: Online-Freunde treffen'):T('自动：好友上线就来'),type:'radio',checked:VMODE!=='pick',click:()=>setVMode('auto')},{label:homeReady?L3('只允许邀请过的好友','Invited friends only','Nur eingeladene Freunde'):T('我来挑：在「关系」里点「请来玩」'),type:'radio',checked:VMODE==='pick',click:()=>setVMode('pick')}]},
+    {label:L3('朋友的朋友来我家','Friends of friends visiting','Freunde von Freunden'),submenu:[[1,L3('要我同意','Ask me first','Erst fragen')],[2,L3('直接进','Come right in','Direkt rein')],[0,L3('不让进','Not allowed','Nicht erlaubt')]].map(([v,n])=>({label:n,type:'radio',checked:FOF===v,click:()=>setFof(v)}))},
     {label:T('让螃蟹去广场交朋友 🏖️'),type:'checkbox',checked:!!PLAZA,click:()=>togglePlaza()},
     {label:L3('允许 AI 居民来串门 🦀','Allow AI residents to visit 🦀','KI-Bewohner dürfen zu Besuch kommen 🦀'),type:'checkbox',checked:!!AIV,click:()=>toggleAIV()},
     {label:T('好友上线提醒'),type:'checkbox',checked:!!onlAlert,click:()=>{onlAlert=!onlAlert;store.set('clawd-onl',onlAlert)}}]}
@@ -1253,7 +1254,7 @@ function lookOf(p){const l=cleanLook(p.presence?.look);if(!p.presence?.look)l.c=
 function tinted(p){return pixels(false,false,lookOf(p),0).map(rect).join('')}
 function renderFriends(){
   const box=$('friends');box.innerHTML='';
-  const oi=p=>{const i=yardOrder.indexOf(p.peer);return i<0?1e9:i};const row=friends.map((p,k)=>[p,k]).sort((a,b)=>oi(a[0])-oi(b[0])||a[1]-b[1]).map(x=>x[0]);yardOrder=row.map(p=>p.peer);
+  const oi=p=>{const i=yardOrder.indexOf(p.peer);return i<0?1e9:i};const row=MATCH?friends.slice():friends.map((p,k)=>[p,k]).sort((a,b)=>oi(a[0])-oi(b[0])||a[1]-b[1]).map(x=>x[0]);yardOrder=row.map(p=>p.peer);
   row.forEach(p=>{const el=document.createElement('div');el.className='fr';el.dataset.peer=p.peer;el.title=petName(p)+T('（')+nameOf(p)+T(' 的）· 单击戳，右键发纸条');
     el.innerHTML='<svg viewBox="0 0 14 10"><g></g></svg>';const st=frState[p.peer]||(frState[p.peer]={ox:0,tx:null,f:0,walk:0,key:''});st.key='';el._st=st;el._p=p;{const m=frPad(p);el.style.margin=m?'0 '+m+'px':''}drawFr(el);
     el.onclick=()=>{const q=frNow(el)||p;if(q.presence?.out){say(petName(q)+(q.presence.out==='plaza'?T(' 去广场玩了，一会儿回来'):T(' 去赶海了，一会儿回来')),2000);return}poke(p)};el.oncontextmenu=e=>{e.preventDefault();e.stopPropagation();friendMenu(p)};
@@ -1292,7 +1293,9 @@ function frTick(now){let k=frT0?(now-frT0)/70:1;if(k<.2)return;frT0=now;frK=k=Ma
 setInterval(()=>{const n=performance.now();if(n-frT0>200)frTick(n)},250); // 看不见时浏览器会停掉逐帧，用这个兜底，互动不会卡住
 function fxAt(el,cls,txt){if(!el)return;const w=wrap.getBoundingClientRect(),b=el.getBoundingClientRect();fx(cls,txt,b.left-w.left+b.width*(.3+Math.random()*.3),b.top-w.top-4)}
 function fxBetween(a,b,txt){const w=wrap.getBoundingClientRect(),r1=a.getBoundingClientRect(),r2=b.getBoundingClientRect();
-  fx('emo',txt,(Math.min(r1.right,r2.right)+Math.max(r1.left,r2.left))/2-w.left-9,Math.min(r1.top,r2.top)-w.top-2)}
+  const gap=Math.max(r1.left,r2.left)-Math.min(r1.right,r2.right); // 两者之间的空隙；离得远（中间隔着别的朋友）就贴着对方 b 出现，不飘到第三方旁边
+  const x=gap>40?((r1.left+r1.right)<(r2.left+r2.right)?r2.left-12:r2.right-6):(Math.min(r1.right,r2.right)+Math.max(r1.left,r2.left))/2-9;
+  fx('emo',txt,x-w.left,Math.min(r1.top,r2.top)-w.top-2)}
 function cls(el,c,ms){if(!el)return;el.classList.remove(c);void el.offsetWidth;el.classList.add(c);setTimeout(()=>el.classList.remove(c),ms)}
 /* 动作：自己做 / 广播给朋友那边也做 */
 const EMOS={wave:T('挥挥手 👋'),dance:T('跳个舞 💃'),spin:T('转圈圈 🌀'),bow:T('鞠个躬 🙇'),hop:T('蹦一蹦 🐇')};
@@ -1310,7 +1313,7 @@ const ACTS={poke:{n:T('戳一下 👉'),me:T('戳了'),them:T('戳了你一下�
 /* 排到最前面（离我最近的位置）：其他朋友往后让一格，大家走过去，不会叠在一起很久 */
 function toFront(el,done){const els=frEls(),i=els.indexOf(el),st=el._st;
   if(!st){done&&done();return}
-  if(i>0){const sw=FRW()+GAP();$('friends').insertBefore(el,els[0]);const pr=el.dataset.peer;yardOrder=[pr,...yardOrder.filter(x=>x!==pr)];
+  if(i>0&&!MATCH){const sw=FRW()+GAP();$('friends').insertBefore(el,els[0]);const pr=el.dataset.peer;yardOrder=[pr,...yardOrder.filter(x=>x!==pr)];
     st.ox+=i*sw*ySide;st.jump=st.ox;tall(Math.round(i*sw/3.5*70)+600);els.slice(0,i).forEach(o=>{const so=o._st;if(!so)return;so.ox-=sw*ySide;so.done=null;so.sp=3;so.tx=0})}
   if(!st.ox){st.tx=null;done&&done();return}
   st.sp=3.5;st.tx=0;st.done=done}
@@ -1329,7 +1332,8 @@ function meet(p,act,mine,after){if(sleeping){wake();draw()}let el=frEl(p);if(!el
   if(mine){let pend=canWalk?2:1;const go=()=>{if(--pend<=0)arrive()};toFront(el,go);if(canWalk)walkGap(act==='hug'?4:7,go)}
   else toFront(el,()=>{const reach=Math.max(0,yGap-(act==='hug'?4:7));if(!reach||mode!=='pet'){arrive();return}st.sp=2.2;st.tx=-ySide*reach;st.done=arrive});
   function arrive(){if(fired)return;fired=true;clearTimeout(safety);el=frEl(p)||el;tall(2000);const actor=mine?pet:el,target=mine?el:pet;
-    if(act==='poke'){actor.style.setProperty('--ld',mine?ySide:-ySide);cls(actor,'lunge',400);setTimeout(()=>{target===pet?hop():hopEl(target);fxAt(target,'emo','❗')},180);fxBetween(pet,el,'👉')}
+    if(act==='poke'){const ar=actor.getBoundingClientRect(),tr=target.getBoundingClientRect(),right=(tr.left+tr.right)>(ar.left+ar.right); // 指向对方：对方在左边就是 👈、向左扑
+      actor.style.setProperty('--ld',right?1:-1);cls(actor,'lunge',400);setTimeout(()=>{target===pet?hop():hopEl(target);fxAt(target,'emo','❗')},180);fxBetween(pet,el,right?'👉':'👈')}
     else if(act==='bump'){cls(pet,'squish',500);cls(el,'squish',500);fxBetween(pet,el,'💥')}
     else if(act==='hi5'){hop();hopEl(el);setTimeout(()=>fxBetween(pet,el,'✋'),150)}
     else if(act==='hug'){heart(2);fxAt(el,'heart','♥');setTimeout(()=>fxAt(el,'heart','♥'),200);fxBetween(pet,el,'🤗')}
@@ -2290,7 +2294,7 @@ function ago(t){const m=(Date.now()-t)/60000|0;return m<1?T('刚刚'):m<60?m+T('
 function el(tag,cls,txt){const e=document.createElement(tag);if(cls)e.className=cls;if(txt!=null)e.textContent=txt;return e}
 let relOpen=null;
 function buildRel(){const box=$('rel');const top=box.scrollTop;box.innerHTML='';
-  const card=el('div','card');card.appendChild(avatar(LOOK));const info=el('div');info.append(el('div','rn',myCrownName()+' · '+(PERS[PKEY]?.n||'')),el('div','st',stNow||curStatus()));{const h=hereList();info.appendChild(el('div','st',T('🏠 我家现在有：')+(h.length?h.map(x=>x[0]+'（'+x[1]+'）').join(T('、')):T('没人来玩'))))}card.appendChild(info);box.appendChild(card);
+  const card=el('div','card');card.appendChild(avatar(LOOK));const info=el('div');info.append(el('div','rn',myCrownName()+' · '+(PERS[PKEY]?.n||'')),el('div','st',stNow||curStatus()));{const h=hereList();info.appendChild(el('div','st',T('🏠 我家现在有：')+(h.length?h.map(x=>x[0]+'（'+x[1]+'）').join(T('、')):T('没人来玩'))))}card.appendChild(info);box.appendChild(card);placeRel(box);
   buildPers(box,buildRel);
   const qq=el('div','qq-community');qq.append(el('span','qq-label',L3('QQ 交流群','QQ group','QQ-Gruppe')),el('code',null,'1080653715'));const qqCopy=el('button',null,L3('复制群号','Copy number','Nummer kopieren'));qqCopy.type='button';qqCopy.title=L3('复制小钳 QQ 群号','Copy Xiaoqian QQ group number','QQ-Gruppennummer von Xiaoqian kopieren');qqCopy.onclick=()=>copyText('1080653715',L3('QQ群号已复制','QQ group number copied','QQ-Gruppennummer kopiert'),qqCopy);qq.appendChild(qqCopy);box.appendChild(qq);
   box.appendChild(el('h4',null,T('好感度')));const tb=el('table');
@@ -3180,10 +3184,24 @@ async function setHost(p,v){if(!p?.by)return;if(v&&!visOn){say(T('先打开「�
 function setVMode(m){VMODE=m;store.set('clawd-vmode',m);refreshYard();say(MATCH?(m==='auto'?L3('好友上线后可以自动聚会','Friends can gather automatically when online','Freunde können sich online automatisch treffen'):L3('只有你允许的好友可以来','Only allowed friends can visit','Nur erlaubte Freunde können dich besuchen')):m==='auto'?T('好，以后好友上线就自动来串门'):T('好，想见谁就去「关系」里请 TA 来玩'),2600)}
 const hereList=()=>homeReady&&MATCH?.host!==myPeer?[]:friends.filter(p=>!p.isMe&&isFriend(p)&&!BLOCK[p.by]).slice(0,6).map(p=>[petName(p).slice(0,12),nameOf(p).slice(0,20),String(p.by||'').slice(0,40)]);
 let hereKey='',hereT=null;const myBy=()=>room?.peers?.().find(x=>x.sameTab)?.by||'';
+/* 串门现场：只靠大家广播的「我家现在有谁」推出某位朋友在哪个家；推不出来就当 TA 在自己家 */
+function whereIs(p){const h=allFriends.find(x=>x.by&&x.by!==p.by&&hereOf(x).some(r=>r[2]===p.by));return h||null}
+function placeRel(box){if(!room)return;const inRoom=new Set((MATCH?.members||[]).map(x=>x.peer)),guestAt=MATCH&&MATCH.host!==myPeer?allFriends.find(x=>x.peer===MATCH.host):null;
+  const card=el('div','card place'),info=el('div'),n=MATCH?Math.max(0,MATCH.members.length-1):0;
+  info.appendChild(el('div','rn',guestAt?L3('🏠 你现在在 '+petName(guestAt)+' 家','🏠 You are at '+petName(guestAt)+'’s home','🏠 Du bist bei '+petName(guestAt)+' zu Hause'):L3('🏠 你在自己家','🏠 You are at your own home','🏠 Du bist zu Hause')));
+  info.appendChild(el('div','st',n?L3('在场 '+n+' 位朋友：','Here: ','Anwesend: ')+MATCH.members.map(x=>allFriends.find(f=>f.peer===x.peer)).filter(f=>f&&f.peer!==myPeer).map(f=>petName(f)).join(L3('、',', ',', ')):L3('还没有朋友在这里','No friends here yet','Noch keine Freunde hier')));
+  card.appendChild(info);box.appendChild(card);
+  allFriends.filter(p=>isFriend(p)&&!p.isMe&&!BLOCK[p.by]&&p.presence?.vis!==false&&!inRoom.has(p.peer)).slice(0,5).forEach(p=>{const at=whereIs(p),out=p.presence?.out,line=el('div','note');
+    line.appendChild(document.createTextNode(petName(p)+' · '+(out?(out==='plaza'?L3('在广场','at the plaza','auf dem Platz'):L3('在赶海','out beachcombing','am Strand')):at?L3('在 '+petName(at)+' 家'+(isFriend(at)?'':'（朋友的朋友）'),'at '+petName(at)+'’s home'+(isFriend(at)?'':' (friend of a friend)'),'bei '+petName(at)+(isFriend(at)?'':' (Freund eines Freundes)')):L3('在自己家','at their own home','zu Hause'))+' '));
+    if(!out){const b=el('button','hb',at?L3('去那边','Join them','Hingehen'):(MATCH?.host===myPeer?L3('请 TA 来','Invite','Einladen'):L3('去 TA 家','Visit','Besuchen')));b.type='button';
+      b.onclick=()=>{if(at)matchVisit(at,true);else if(MATCH?.host===myPeer)setHost(p,true);else matchVisit(p)};line.appendChild(b)}
+    box.appendChild(line)})}
 function hereOf(p){const h=p?.presence?.here;return Array.isArray(h)?h.filter(x=>Array.isArray(x)&&typeof x[0]==='string').slice(0,6):[]}
+let FOF=store.get('clawd-fof',1),matchAskT=null;
+function setFof(v){FOF=v;store.set('clawd-fof',v);matchQueue();say(v===0?L3('朋友的朋友不能来你家','Friends of friends cannot visit','Freunde von Freunden dürfen nicht kommen'):v===1?L3('朋友的朋友来之前会先问你','You will be asked first','Du wirst vorher gefragt'):L3('朋友的朋友可以直接来','Friends of friends may come right in','Freunde von Freunden dürfen direkt kommen'),2600)}
 let MATCH=null,matchSent='',matchBusy=false,matchTimer=null,homeReady=false,homeOpening=false,homePeer='';
 function regularVisitors(){const seen=new Set();return visOn?allFriends.filter(p=>{const k=p.isMe?p.peer:(p.by||p.peer);if(seen.has(k)||!isFriend(p)||p.presence?.vis===false||!wantHere(p))return false;seen.add(k);return true}):[]}
-function matchData(){const valid=by=>/^[a-z0-9]{8,40}$/i.test(by);return{blocked:Object.keys(BLOCK).filter(valid).slice(0,500),allowed:Object.keys(FRIENDS).filter(by=>valid(by)&&!BLOCK[by]&&(VMODE==='pick'?HOSTP[by]==='in':HOSTP[by]!=='out')).slice(0,500),auto:VMODE==='auto'&&visOn?1:0}}
+function matchData(){const valid=by=>/^[a-z0-9]{8,40}$/i.test(by);return{blocked:Object.keys(BLOCK).filter(valid).slice(0,500),allowed:Object.keys(FRIENDS).filter(by=>valid(by)&&!BLOCK[by]&&(VMODE==='pick'?HOSTP[by]==='in':HOSTP[by]!=='out')).slice(0,500),auto:VMODE==='auto'&&visOn?1:0,fof:FOF}}
 function matchQueue(){if(!MATCH)return;clearTimeout(matchTimer);matchTimer=setTimeout(matchSync,300)}
 async function matchSync(){if(!MATCH||!room?._request)return;if(matchBusy){matchQueue();return}const data=matchData(),key=JSON.stringify(data);if(key===matchSent)return;matchBusy=true;
   try{const r=await room._request({t:'matchUpdate',...data},8000);if(!r?.ok)throw new Error(r?.err||'offline');matchSent=key;if(!r.active)matchApply(r)}
@@ -3211,12 +3229,13 @@ async function matchStart(){if(!room?._request){if(AIV&&villMatch())return;say(L
 async function matchStop(){try{const r=await room._request({t:'matchStop'},8000);if(!r?.ok)throw new Error(r?.err||'offline');matchApply(r)}catch(e){console.warn('停止匹配失败：',e);say(L3('暂时无法停止匹配，请稍后重试','Could not stop matching; try again','Suche konnte nicht beendet werden'),3000)}}
 async function matchExit(goHome=true){if(!MATCH)return;try{const r=await room?._request?.({t:'matchLeave',home:goHome?1:0},8000);if(!r?.ok)throw new Error(r?.err||'offline');matchApply(r)}
   catch(e){console.warn('退出串门失败：',e);if(MATCH)say(L3('暂时没能退出串门，请检查网络后重试','Could not leave the visit; check your connection and retry','Besuch konnte nicht beendet werden; prüfe die Verbindung und versuche es erneut'),3500)}}
-async function matchVisit(p){if(!p?.by||!FRIENDS[p.by])return;if(!MATCH&&!await matchEnsure()){say(L3('共同房间暂不可用','Shared homes are unavailable','Gemeinsame Räume sind nicht verfügbar'),2800);return}
+async function matchVisit(p,viaFriend){clearTimeout(matchAskT);if(!p?.by||!(FRIENDS[p.by]||viaFriend))return;if(!MATCH&&!await matchEnsure()){say(L3('共同房间暂不可用','Shared homes are unavailable','Gemeinsame Räume sind nicht verfügbar'),2800);return}
   if(!await matchDepartOK())return;try{const r=await room._request({t:'matchVisit',by:p.by},8000);if(!r?.ok)throw new Error(r?.err||'offline');matchApply(r);say(L3('去朋友家玩啦 🏠','Visiting your friend 🏠','Zu Besuch bei deinem Freund 🏠'),2200)}
-  catch(e){console.warn('去朋友家失败：',e);say(L3('暂时去不了，可能房间已满、关门或朋友还没更新','The home may be full, closed, or not updated yet','Das Zuhause ist möglicherweise voll, geschlossen oder noch nicht aktualisiert'),3500)}}
+  catch(e){console.warn('去朋友家失败：',e);if(e?.message==='asked'){say(L3('已经问过 TA 啦，等 TA 同意 🙏','Asked them; waiting for a yes 🙏','Gefragt; warte auf die Zusage 🙏'),3000);matchAskT=setTimeout(()=>say(L3('对方没有回应','No reply from them','Keine Antwort'),2600),65000);return}if(e?.message==='cool'){say(L3('刚申请过，10 分钟后再试','You just asked; try again in 10 minutes','Gerade erst gefragt; versuche es in 10 Minuten erneut'),3000);return}say(L3('暂时去不了，可能房间已满、主人没开门或朋友还没更新','The home may be full, closed, or not updated yet','Das Zuhause ist möglicherweise voll, geschlossen oder noch nicht aktualisiert'),3500)}}
 function pickFriends(){const regular=regularVisitors();
   if(!MATCH){eligible=homeReady?[]:regular;friends=eligible.slice(0,6)}
   else{const ids=new Set(MATCH.members.map(x=>x.peer)),matched=allFriends.filter(p=>ids.has(p.peer)&&!p.sameTab&&!BLOCK[p.by]);
+    const ord=new Map(MATCH.members.map((x,i)=>[x.peer,i]));matched.sort((a,b)=>ord.get(a.peer)-ord.get(b.peer)); // 房间里的先后顺序：所有人看到的左右顺序一致（房主在最前，然后是进来的先后）
     eligible=matched;
     friends=eligible.slice(0,10);matchQueue()}
   {const vp=villPeer();if(vp){eligible=[...eligible,vp];friends=[...friends,vp].slice(0,10)}}
@@ -3673,6 +3692,10 @@ async function startRoom(){
     $('tGroup').disabled=false;grpLabel();if(mode==='chat'&&(tab==='solo'||tab==='group'||tab==='dm'))setTab(tab);
   },()=>{room=null;friends=[];renderFriends()});
   room.on('matchRoom',m=>matchApply(m.data));
+  room.on('matchReq',async m=>{const d=m?.data;if(!d?.by||!visOn||BLOCK[d.by])return;const p=allPeers.find(x=>x.by===d.by),nm=p?petName(p):L3('有人','Someone','Jemand');
+    const v=await choose(L3(nm+' 想来你家（是你朋友的朋友）','Friend of a friend wants to visit: '+nm,nm+' (Freund eines Freundes) möchte zu Besuch kommen'),[{label:L3('拒绝','Decline','Ablehnen'),value:0},{label:L3('同意','Allow','Erlauben'),value:1,go:true}],false,55000);
+    try{await room._request({t:'matchAnswer',by:d.by,yes:v===1?1:0},8000)}catch(e){console.warn('回复串门申请失败：',e)}});
+  room.on('matchReqRes',m=>{clearTimeout(matchAskT);say(m?.data?.ok?L3('TA 同意啦，去玩吧 🏠','They said yes 🏠','Zugesagt 🏠'):L3('对方没有同意','They declined','Abgelehnt'),2800)});
   room.on('shopEdit',m=>{const x=m.data;if(!x||typeof x.id!=='string')return;
     const old=SHOP.find(v=>v.id===x.id)||SHOP.find(v=>v.k===x.oldK&&v.u===x.oldU);
     if(old){old.n=x.n||old.n;old.k=x.k||old.k;old.u=x.u||old.u;old.oldU=x.oldU||old.oldU;old.z=validSize(x.z);old.sleep=typeof x.sleep==='string'&&UOK.test(x.sleep)?x.sleep:'';store.set('clawd-shop',SHOP)}

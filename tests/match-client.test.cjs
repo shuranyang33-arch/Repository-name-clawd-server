@@ -14,7 +14,7 @@ assert.ok(hereStart >= 0 && hereEnd > hereStart);
 function createClient() {
   const context = vm.createContext({ setTimeout: () => 1, clearTimeout: () => {}, console });
   vm.runInContext(`
-    let allFriends=[],friends=[],eligible=[],myPeer='host',visOn=true,BLOCK={},FRIENDS={},VMODE='auto',HOSTP={},hereKey='',hereT=null,room=null,OUT=null,tab='',mode='',requestData=null;
+    let allFriends=[],friends=[],eligible=[],myPeer='host',visOn=true,BLOCK={},FRIENDS={},VMODE='auto',FOF=1,HOSTP={},hereKey='',hereT=null,room=null,OUT=null,tab='',mode='',requestData=null;
     const isFriend=p=>!!p.friend,wantHere=()=>true,pushMe=()=>{},petName=p=>'pet',nameOf=p=>p.by;
     const refreshYard=()=>{},buildHome=()=>{},say=()=>{},L3=x=>x,villPeer=()=>null;
     ${source.slice(start,end)}
@@ -83,4 +83,32 @@ test('only an open automatic-mode client requests automatic gathering on connect
   const reopen = createClient(); reopen.configure('auto', true);
   await reopen.ensure();
   assert.equal(reopen.request().autoJoin, 0);
+});
+
+test('inside a shared room friends keep the room order, whatever order the peer list arrives in', () => {
+  const c = createClient();
+  c.setPeers([peer(1, true), peer(2, true), peer(3, true)]);
+  c.setMatch({ host: 'p3', matching: false, members: [
+    { peer: 'p3', by: 'user00000003' }, { peer: 'host', by: 'host00000001' }, { peer: 'p1', by: 'user00000001' }, { peer: 'p2', by: 'user00000002' }] });
+  assert.deepEqual(Array.from(c.pick()), ['p3', 'p1', 'p2']);
+  c.setPeers([peer(2, true), peer(1, true), peer(3, true)]);   // same room, peer list in another order
+  assert.deepEqual(Array.from(c.pick()), ['p3', 'p1', 'p2']);
+});
+
+test('whereIs finds the home a friend is standing in from the hosts\u2019 here-lists', () => {
+  const start2 = source.indexOf('function whereIs('), end2 = source.indexOf('function placeRel(', start2);
+  assert.ok(start2 >= 0 && end2 > start2);
+  const ctx = vm.createContext({});
+  vm.runInContext(`
+    let allFriends=[];
+    const hereOf=p=>Array.isArray(p?.presence?.here)?p.presence.here:[];
+    ${source.slice(start2, end2)}
+    globalThis.set=x=>{allFriends=x};globalThis.where=whereIs;
+  `, ctx);
+  const a = { by: 'aaaaaaaa', peer: 'pa', presence: { here: [['b', 'b', 'bbbbbbbb']] } };
+  const b = { by: 'bbbbbbbb', peer: 'pb', presence: {} };
+  const d = { by: 'dddddddd', peer: 'pd', presence: { here: [] } };
+  ctx.set([a, b, d]);
+  assert.equal(ctx.where(b).peer, 'pa');      // b is a guest at a's home
+  assert.equal(ctx.where(d), null);            // d is alone at their own home
 });

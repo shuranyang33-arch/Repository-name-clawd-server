@@ -14,7 +14,7 @@ function createServer() {
     const send=(ws,message)=>ws.messages.push(message);
     ${source.slice(start,end)}
     globalThis.open=(c,blocks=[],allowed=[],auto=false,autoJoin=false)=>matchOpen(c,new Set(blocks),new Set(allowed),auto,autoJoin);
-    globalThis.join=matchJoin;globalThis.visit=matchVisit;
+    globalThis.join=matchJoin;globalThis.visit=matchVisit;globalThis.answer=matchAnswer;
     globalThis.update=(c,blocks=[],allowed=[],auto=false)=>matchUpdate(c,new Set(blocks),new Set(allowed),auto);
     globalThis.leave=matchLeave;globalThis.state=matchState;globalThis.ids=matchIds;
   `, context);
@@ -122,4 +122,31 @@ test('automatic visits skip full and blocked homes and never move their occupant
   s.leave(guest, 'left'); s.update(available, [guest.by], [guest.by], true);
   assert.equal(s.open(guest, [], [full.by, available.by], true, true).host, guest.peer);
   assert.equal(s.state(available).members.length, 1);
+});
+
+test('friend of a friend: mode 2 enters directly, mode 0 refuses, mode 1 asks the host and waits for a yes', () => {
+  const mk = fof => { const s = createServer(), a = person(1), b = person(2), c = person(3);
+    c.matchFof = fof; s.open(c, [], [b.by], false); s.open(b, [], [c.by, a.by], false); s.open(a, [], [b.by], false);
+    assert.equal(s.visit(b, c.by).ok, true); return { s, a, b, c }; };
+  { const { s, a, c } = mk(2); assert.equal(s.visit(a, c.by).ok, true); assert.equal(s.state(c).members.length, 3); }
+  { const { s, a, c } = mk(0); assert.equal(s.visit(a, c.by).err, 'closed'); }
+  { const { s, a, c } = mk(1);
+    assert.equal(s.visit(a, c.by).err, 'asked');
+    assert.equal(c.ws.messages.at(-1).topic, 'matchReq');
+    assert.equal(s.visit(a, c.by).err, 'cool');              // cannot spam the host
+    assert.equal(s.state(c).members.length, 2);              // still not inside
+    assert.equal(s.answer(c, a.by, true).ok, true);
+    assert.equal(s.state(c).members.length, 3);
+    assert.equal(a.ws.messages.at(-1).data.ok, true); }
+  { const { s, a, c } = mk(1); s.visit(a, c.by); s.answer(c, a.by, false);
+    assert.equal(s.state(c).members.length, 2); assert.equal(a.ws.messages.at(-1).data.ok, false);
+    assert.equal(s.answer(c, a.by, true).err, 'gone'); }     // a request can only be answered once
+});
+
+test('a friend of a friend who is blocked by the host is never asked about', () => {
+  const s = createServer(), a = person(1), b = person(2), c = person(3);
+  s.open(c, [a.by], [b.by], false); s.open(b, [], [c.by, a.by], false); s.open(a, [], [b.by], false);
+  s.visit(b, c.by);
+  assert.notEqual(s.visit(a, c.by).err, 'asked');
+  assert.equal(c.ws.messages.some(m => m.topic === 'matchReq'), false);
 });
