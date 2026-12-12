@@ -131,7 +131,7 @@ test('sell-all button sells the whole holding in one click, and is disabled with
   context.LIFE.market.pos.kelp = { n: 7, c: 60 };
   ui = stock();
   assert.equal(ui.sellAll.disabled, false);
-  assert.match(ui.sellAll.textContent, /全部卖出（7 股）/);
+  assert.match(ui.sellAll.textContent, /^全部卖出$/);
   ui.sellAll.onclick();
   assert.equal(context.HM.coins, 70);
   assert.equal(context.LIFE.market.pos.kelp.n, 0);
