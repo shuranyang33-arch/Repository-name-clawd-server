@@ -165,7 +165,7 @@ footer{max-width:1080px;margin:56px auto 0;padding:28px 24px 48px;border-top:1px
     <b>⚠️ 如果 Windows 说「Windows 已保护你的电脑」</b>
     点 <b>更多信息</b> → <b>仍要运行</b> 就行。这是因为小钳是个人做的，没有花钱买数字签名，不是病毒。
   </div>
-  <div class="note" data-t="winFallback">如果安装后桌面图标打不开，可以下载 <a href="https://github.com/shuranyang33-arch/Repository-name-clawd-server/releases/download/v1.3.3/xiaoqian-win.zip">Windows 免安装版</a>，解压整个文件夹后双击里面的 <kbd>Clawd.exe</kbd>（这是小钳目前的程序文件名）。</div>
+  <div class="note" data-t="winFallback">如果安装后桌面图标打不开，可以下载 <a href="https://github.com/shuranyang33-arch/Repository-name-clawd-server/releases/download/v1.3.4/xiaoqian-win.zip">Windows 免安装版</a>，解压整个文件夹后双击里面的 <kbd>Xiaoqian.exe</kbd>（这是小钳目前的程序文件名）。</div>
   </section>
 
   <section class="sec narrow" id="mac-install" hidden>
@@ -222,7 +222,7 @@ en:{title:'Xiaoqian · a little desktop crab that visits friends',crab:'Xiaoqian
  i2:'Double-click the downloaded file. No folders to pick, no Next buttons: it installs in a few seconds.',
  i3:'Xiaoqian appears in the bottom-right corner of your desktop. There is also a “小钳” icon on your desktop: double-click it to open Xiaoqian later.',
  warn:'<b>⚠️ If Windows says “Windows protected your PC”</b> Click <b>More info</b> → <b>Run anyway</b>. Xiaoqian is a one-person project without a paid code-signing certificate. It isn\'t a virus.',
- winFallback:'If the desktop shortcut does not open after installation, download the <a href="https://github.com/shuranyang33-arch/Repository-name-clawd-server/releases/download/v1.3.3/xiaoqian-win.zip">portable Windows version</a>, extract the entire folder, and double-click <kbd>Clawd.exe</kbd> inside (Xiaoqian\'s current executable name).',
+ winFallback:'If the desktop shortcut does not open after installation, download the <a href="https://github.com/shuranyang33-arch/Repository-name-clawd-server/releases/download/v1.3.4/xiaoqian-win.zip">portable Windows version</a>, extract the entire folder, and double-click <kbd>Xiaoqian.exe</kbd> inside (Xiaoqian\'s current executable name).',
  fr:'Play with friends',fr1:'Send this page to a friend so they can install it too.',fr2:'Right-click Xiaoqian → <b>Friends → Add friend…</b> and add each other.',fr3:'When both computers are on, your crabs visit each other.',
  ph:'📱 Works on your phone too',p1:'Install Xiaoqian on your computer first, then right-click it → <b>Phone 📱</b> → <b>Open on phone (scan)</b>.',
  p2:'Scan the QR code with your phone camera to see friends, reply in group chat and pass notes from your phone.',
@@ -255,7 +255,7 @@ de:{title:'Xiaoqian · eine kleine Desktop-Krabbe, die Freunde besucht',crab:'Xi
  i2:'Doppelklick auf die heruntergeladene Datei. Kein Ordner, kein „Weiter“: in ein paar Sekunden ist es installiert.',
  i3:'Xiaoqian erscheint unten rechts auf deinem Desktop. Auf dem Desktop gibt es jetzt auch ein „小钳“-Symbol: Doppelklick darauf öffnet Xiaoqian später wieder.',
  warn:'<b>⚠️ Wenn Windows sagt „Der Computer wurde durch Windows geschützt“</b> Klick auf <b>Weitere Informationen</b> → <b>Trotzdem ausführen</b>. Xiaoqian ist ein Ein-Personen-Projekt ohne gekauftes Signaturzertifikat. Es ist kein Virus.',
- winFallback:'Falls sich die Desktop-Verknüpfung nach der Installation nicht öffnet, lade die <a href="https://github.com/shuranyang33-arch/Repository-name-clawd-server/releases/download/v1.3.3/xiaoqian-win.zip">portable Windows-Version</a> herunter, entpacke den gesamten Ordner und öffne <kbd>Clawd.exe</kbd> darin per Doppelklick (der aktuelle Dateiname von Xiaoqian).',
+ winFallback:'Falls sich die Desktop-Verknüpfung nach der Installation nicht öffnet, lade die <a href="https://github.com/shuranyang33-arch/Repository-name-clawd-server/releases/download/v1.3.4/xiaoqian-win.zip">portable Windows-Version</a> herunter, entpacke den gesamten Ordner und öffne <kbd>Xiaoqian.exe</kbd> darin per Doppelklick (der aktuelle Dateiname von Xiaoqian).',
  fr:'Mit Freunden spielen',fr1:'Schick diese Seite an Freunde, damit sie es auch installieren.',fr2:'Rechtsklick auf Xiaoqian → <b>Freunde → Freund hinzufügen…</b> und fügt euch gegenseitig hinzu.',fr3:'Wenn beide Computer an sind, besuchen sich eure Krabben.',
  ph:'📱 Auch auf dem Handy',p1:'Installier Xiaoqian zuerst auf dem Computer, dann Rechtsklick → <b>Handy 📱</b> → <b>Auf dem Handy öffnen (scannen)</b>.',
  p2:'Scann den QR-Code mit der Handykamera. Dann siehst du Freunde, antwortest im Gruppenchat und schickst Zettel vom Handy aus.',
@@ -302,7 +302,7 @@ document.querySelectorAll('.langs a').forEach(a=>{if(a.dataset.l===LANG)a.setAtt
 const oth=document.getElementById('other');
 if(win&&!phone){
   const portable=document.createElement('a');
-  portable.href='https://github.com/shuranyang33-arch/Repository-name-clawd-server/releases/download/v1.3.3/xiaoqian-win.zip';
+  portable.href='https://github.com/shuranyang33-arch/Repository-name-clawd-server/releases/download/v1.3.4/xiaoqian-win.zip';
   portable.textContent=LANG==='zh'?'下载 Windows 免安装版（v1.3.3）':LANG==='de'?'Portable Windows-Version herunterladen (v1.3.3)':'Download portable Windows version (v1.3.3)';
   oth.append(portable,document.createElement('br'));oth.insertAdjacentHTML('beforeend',D.other);oth.hidden=false;return}
 const dl=document.getElementById('dl'),send=document.getElementById('send'),note=document.getElementById('note'),meta=document.getElementById('meta');

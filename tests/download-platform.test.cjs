@@ -68,7 +68,7 @@ test('Windows keeps its installer and Linux does not offer a Windows download', 
   const windows = render('Mozilla/5.0 (Windows NT 10.0; Win64; x64)');
   assert.equal(windows.dl.hidden, false);
   assert.equal(windows['mac-install'].hidden, true);
-  assert.match(windows.other.children[0].href, /v1\.3\.3\/xiaoqian-win\.zip$/);
+  assert.match(windows.other.children[0].href, /v1\.3\.4\/xiaoqian-win\.zip$/);
   const linux = render('Mozilla/5.0 (X11; Linux x86_64)');
   assert.equal(linux.dl.hidden, true);
   assert.equal(linux.meta.hidden, true);
