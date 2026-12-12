@@ -141,6 +141,7 @@ textarea:focus{outline:2px solid var(--c);outline-offset:0}
 .home-tabs button[data-view=market].on{background:var(--c);border-color:var(--c);color:#fff}
 .plaza-entry{display:flex;align-items:center;gap:8px;padding:8px 10px;margin-bottom:8px;border:1px solid color-mix(in srgb,var(--c) 32%,transparent);border-radius:14px;background:color-mix(in srgb,var(--c) 8%,var(--paper))}.plaza-copy{display:flex;flex-direction:column;flex:1;min-width:0}.plaza-entry .hb{max-width:100%;white-space:normal;overflow-wrap:anywhere}
 .market-board{display:flex;flex-direction:column;gap:8px;padding-bottom:8px}
+.market-news{display:flex;flex-direction:column;gap:3px;padding:6px 10px;border-radius:10px;background:var(--soft);font-size:12px;opacity:.85}.market-sync{font-size:11px;opacity:.55;text-align:center}
 .market-hero{padding:12px;border:1px solid color-mix(in srgb,var(--c) 28%,var(--line));border-radius:14px;background:linear-gradient(135deg,color-mix(in srgb,var(--c) 11%,var(--paper)),var(--paper));box-shadow:0 2px 8px rgba(0,0,0,.06)}
 .market-hero-top,.market-stock-top,.market-price-row,.market-axis{display:flex;align-items:center;justify-content:space-between;gap:8px}
 .market-hero h4{margin:0;font-size:16px}.market-hero .sub{font-size:12px;opacity:.72}
@@ -1542,16 +1543,39 @@ function lifeEnsureReports(){const day=new Date().toDateString();if(LIFE.rd===da
   LIFE.rd=day;LIFE.reports=Array.from({length:count},(_,i)=>{const j=Math.random()*pool.length|0,text=pool.splice(j,1)[0];return{id:now.toString(36)+i,text,at:first+i*step,sent:false,replied:false}});
   saveLife()}
 lifeEnsureReports();
+setInterval(()=>{if($('lifeMarket'))lifeMarketTick(true)},30000); // 打开着交易所时，行情每 2 分钟的新一档会自己刷出来
 function lifeDeliverReports(){lifeEnsureReports();const r=LIFE.reports.find(x=>!x.sent&&x.at<=Date.now());if(!r)return;r.sent=true;r.sentAt=Date.now();lifeRemember('report',r.text);say(r.text,5200);saveLife()}
 function lifeReplyReport(id,reply){const r=LIFE.reports.find(x=>x.id===id);if(!r||!r.sent||r.replied)return;r.replied=true;lifeRemember('reply',reply);saveLife();say(hasTr('talk')||hasTr('social')?L3('嘿嘿，收到你的回复啦！','Hehe, got your reply!','Hehe, ich hab deine Antwort bekommen!'):hasTr('tsun')?L3('我知道啦……才不是特意等你回复。','Got it… it’s not like I was waiting for your reply.','Verstanden… ich habe natürlich nicht auf deine Antwort gewartet.'):L3('嗯嗯，谢谢你听我说。','Thanks for listening to me.','Danke, dass du mir zugehört hast.'),3000)}
 const LIFE_STOCKS=[['kelp',['海藻科技','KelpTech','AlgenTech'],12,.18],['pearl',['珍珠重工','Pearl Works','Perlenwerke'],18,.11],['coral',['珊瑚地产','Coral Estates','Korallen-Immobilien'],24,.08],['mail',['深海邮局','Deep-Sea Post','Tiefsee-Post'],8,.25]];
+/*LIFE_PRICE*/
+/* 全服同价：价格是「时间」的固定函数（每 2 分钟一档），所有人算出来都一样，不需要服务器。
+   组成：小抖动 + 几小时的顺风/逆风 + 半天的趋势 + 全市场的大盘风向 + 偶尔的突发行情（带模糊的小道消息）
+   + 每只股票各自约 3 天一轮的「泡沫」：一路慢慢涨高，然后某个时刻突然大跌，再慢慢缓过来。 */
+const LIFE_SLOT=120000,LIFE_CY=2160;
+const LPH=(k,i)=>{let h=2166136261;for(let c=0;c<k.length;c++){h^=k.charCodeAt(c);h=Math.imul(h,16777619)}h^=i|0;h=Math.imul(h^h>>>15,2246822507);h=Math.imul(h^h>>>13,3266489909);h^=h>>>16;return(h>>>0)/4294967296};
+const lpN=(k,x)=>{const i=Math.floor(x),f=x-i,u=f*f*(3-2*f);return(LPH(k,i)*(1-u)+LPH(k,i+1)*u)*2-1};
+function lifeEvents(id,s){const w=Math.floor(s/180),out=[];for(let k=w-4;k<=w;k++){if(LPH(id+'e',k)<.16){let size=(LPH(id+'z',k)*2-1)*.3;if(Math.abs(size)<.08)size=size<0?-.08:.08;out.push({w:k,t0:k*180+Math.floor(LPH(id+'t',k)*180),size,lead:6+Math.floor(LPH(id+'l',k)*24),real:LPH(id+'r',k)<.6})}}return out}
+/* 泡沫周期 c：从 c*LIFE_CY+偏移 开始，涨到 tc 时突然崩盘（涨幅 A，崩后跌到 -0.4A 再慢慢回到 0） */
+function lifeCycle(id,c){const off=Math.floor(LPH(id+'o',0)*LIFE_CY),st=c*LIFE_CY-off,A=.45+.45*LPH(id+'A',c),pc=.55+.35*LPH(id+'p',c);return{st,A,tc:st+Math.floor(pc*LIFE_CY),pc,warn:LPH(id+'W',c)<.65,lead:20+Math.floor(LPH(id+'L',c)*40)}}
+function lifeBubble(id,s){const off=Math.floor(LPH(id+'o',0)*LIFE_CY),c=Math.floor((s+off)/LIFE_CY);let x=0;
+  for(let k=c-1;k<=c;k++){const y=lifeCycle(id,k),dt=s-y.tc;if(s<y.st)continue;x+=dt<0?y.A*Math.pow((s-y.st)/(y.tc-y.st),1.8):-.4*y.A*Math.exp(-dt/240)}return x}
+function lifeStockPrice(id,s){const row=LIFE_STOCKS.find(x=>x[0]===id);if(!row)return 1;const base=row[2],vol=row[3];
+  let x=vol*(.18*(LPH(id+'w',s)*2-1)+.4*lpN(id+'a',s/4)+.7*lpN(id+'b',s/36)+.8*lpN(id+'c',s/400)+.3*lpN('mkt',s/60))+lifeBubble(id,s)*(.55+vol);
+  lifeEvents(id,s).forEach(e=>{if(s>=e.t0)x+=e.size*Math.exp(-(s-e.t0)/240)});
+  return Math.max(Math.max(1,Math.ceil(base*.3)),Math.min(base*4,Math.round(base*Math.exp(x))))}
+const LIFE_NEWS={up:[['听说{n}最近订单多了起来','Word is {n} has been getting more orders','Man hört, {n} bekomme mehr Aufträge'],['有人看见{n}的仓库灯亮到很晚','Someone saw the lights on late at {n}’s warehouse','Jemand sah bei {n} spät noch Licht im Lager'],['{n}门口好像排起了小队','A little queue seems to have formed outside {n}','Vor {n} bildet sich wohl eine kleine Schlange']],
+  down:[['听说{n}的一位老师傅要退休了','Rumor: a veteran worker at {n} is retiring','Gerüchte: Ein erfahrener Mitarbeiter bei {n} geht in Rente'],['有人说{n}最近的账本有点乱','Someone says the books at {n} look messy lately','Jemand sagt, die Bücher bei {n} seien zuletzt unordentlich'],['{n}门口的招牌好像歪了','The sign outside {n} looks a bit crooked','Das Schild vor {n} hängt wohl schief']],
+  top:[['有人看到{n}的几位大户在悄悄打包行李','Someone saw a few big holders of {n} quietly packing','Jemand sah einige Großanleger von {n} heimlich packen'],['{n}涨得这么快，连摊贩都开始议论了','{n} is rising so fast even the street vendors are talking','{n} steigt so schnell, dass sogar die Händler reden']]};
+function lifeNews(s){const out=[];LIFE_STOCKS.forEach(([id,n])=>{lifeEvents(id,s).forEach(e=>{if(s>=e.t0-e.lead&&s<=e.t0+60){const up=(e.size>0)===e.real,pool=LIFE_NEWS[up?'up':'down'];out.push({id,at:e.t0-e.lead,text:pool[Math.floor(LPH(id+'n',e.w)*pool.length)],name:n})}});
+    const off=Math.floor(LPH(id+'o',0)*LIFE_CY),c=Math.floor((s+off)/LIFE_CY);for(let k=c-1;k<=c;k++){const y=lifeCycle(id,k);if(y.warn&&s>=y.tc-y.lead&&s<=y.tc+30)out.push({id,at:y.tc-y.lead,text:LIFE_NEWS.top[Math.floor(LPH(id+'N',k)*LIFE_NEWS.top.length)],name:n})}});return out.sort((a,b)=>b.at-a.at)}
+/*/LIFE_PRICE*/
 function lifeMarketEnsure(){if(!LIFE.market||typeof LIFE.market!=='object')LIFE.market={p:{},h:{},pos:{},at:Date.now()};
   const m=LIFE.market;if(!m.p||typeof m.p!=='object')m.p={};if(!m.h||typeof m.h!=='object')m.h={};if(!m.pos||typeof m.pos!=='object')m.pos={};
   LIFE_STOCKS.forEach(([id,,base])=>{if(!Number.isSafeInteger(m.p[id])||m.p[id]<1||m.p[id]>1000000)m.p[id]=base;if(!Array.isArray(m.h[id]))m.h[id]=[];m.h[id]=m.h[id].filter(v=>Number.isSafeInteger(v)&&v>0&&v<=1000000).slice(-12);if(!m.h[id].length)m.h[id]=[m.p[id]];if(!m.pos[id]||typeof m.pos[id]!=='object')m.pos[id]={n:0,c:0};m.pos[id].n=Number.isSafeInteger(m.pos[id].n)?Math.max(0,m.pos[id].n):0;m.pos[id].c=Number.isFinite(m.pos[id].c)?Math.max(0,m.pos[id].c):0});
   if(!Number.isFinite(m.at))m.at=Date.now()}
-function lifeMarketTick(refresh=true){if(!LIFE.on)return;lifeMarketEnsure();const m=LIFE.market,now=Date.now();if(now-m.at<120000)return;
-  LIFE_STOCKS.forEach(([id,,,vol])=>{const old=m.p[id],r=Math.random(),next=old*vol<=1?old+(r<.5?-1:1):Math.round(old*(1+(r-.5)*vol));m.p[id]=Math.max(1,Math.min(1000000,next));m.h[id].push(m.p[id]);m.h[id]=m.h[id].slice(-12)});
-  m.at=now;saveLife();if(refresh)lifeRefreshMarketUI()}
+function lifeMarketTick(refresh=true){if(!LIFE.on)return;lifeMarketEnsure();const m=LIFE.market,now=Date.now(),s=Math.floor(now/LIFE_SLOT);if(m.s===s)return;
+  LIFE_STOCKS.forEach(([id])=>{m.p[id]=lifeStockPrice(id,s);m.h[id]=Array.from({length:12},(_,k)=>lifeStockPrice(id,s-11+k))});
+  m.s=s;m.at=now;saveLife();if(refresh)lifeRefreshMarketUI()}
 function lifeMarketTrade(id,side,count=1){if(!LIFE.on){say(L3('先开启小钳自己的生活，交易所才会继续运作。','Turn on Xiaoqian’s life first to resume trading.','Aktiviere zuerst Xiaoqians eigenes Leben, um den Handel fortzusetzen.'),2400);return}lifeMarketEnsure();const spec=LIFE_STOCKS.find(x=>x[0]===id);if(!spec)return;const m=LIFE.market,p=m.p[id],pos=m.pos[id];let profit=0;
   if(side==='buy'){if(!Number.isSafeInteger(count)||count<1||count>Math.floor(HM.coins/p)||!Number.isSafeInteger(pos.n+count)){say(L3('购买数量无效或贝壳不够啦，请重新选择。','Invalid quantity or not enough shells. Please choose again.','Ungültige Menge oder nicht genug Muscheln. Bitte erneut wählen.'),2600);lifeRefreshMarketUI();return}
     HM.coins-=p*count;pos.c+=p*count;pos.n+=count}else{if(!Number.isSafeInteger(count)||count<1||count>pos.n){say(L3('卖出数量无效或持有的股票不够，请重新选择。','Invalid quantity or not enough shares. Please choose again.','Ungültige Menge oder nicht genug Aktien. Bitte erneut wählen.'),2600);lifeRefreshMarketUI();return}
@@ -1578,6 +1602,7 @@ function lifeMarketView(d){lifeMarketEnsure();lifeMarketTick(false);const m=LIFE
   const hero=el('div','market-hero'),ht=el('div','market-hero-top');ht.append(el('h4',null,L3('📈 海产交易所','📈 Undersea Exchange','📈 Unterwasser-Börse')),el('span','market-balance','🐚 '+HM.coins));
   const total=el('div','market-total'),totalLabel=el('span','market-total-label',L3('总盈亏','Total P/L','Gesamt-G/V')),totalValue=el('strong','market-total-value '+totalClass,totalText);total.title=L3('按当前持仓市值减去成本计算，不含已经卖出的交易。','Current holdings value minus cost; excludes shares already sold.','Aktueller Bestandswert abzüglich Kosten; bereits verkaufte Anteile sind nicht enthalten.');total.append(totalLabel,totalValue);
   hero.append(ht,el('div','sub',L3('虚拟贝壳玩法 · 近 12 次报价（约 24 分钟）','Virtual shells · latest 12 quotes (about 24 min)','Virtuelle Muscheln · letzte 12 Kurse (ca. 24 Min.)')),total);panel.appendChild(hero);
+  {const ns=lifeNews(Math.floor(Date.now()/LIFE_SLOT)).slice(0,2);if(ns.length){const nb=el('div','market-news');ns.forEach(x=>nb.appendChild(el('div',null,'📰 '+L3(...x.text).replace('{n}',L3(...x.name)))));panel.appendChild(nb)}panel.appendChild(el('div','market-sync',L3('全服同价：所有小钳看到的行情一样','Shared prices: every crab sees the same market','Gleiche Kurse: alle Krabben sehen denselben Markt')))}
   if(!LIFE.on){const paused=el('div','market-paused'),enable=el('button','hb go',L3('开启小钳的生活','Turn on Xiaoqian’s life','Xiaoqians eigenes Leben starten'));enable.type='button';enable.onclick=()=>lifeMarketSetEnabled(true);paused.append(el('span',null,L3('生活玩法暂停中，行情暂不更新。','Life mode is paused; prices are not updating.','Der Lebensmodus ist pausiert; Kurse werden nicht aktualisiert.')),enable);panel.appendChild(paused)}
   const symbols={kelp:'KELP',pearl:'PEARL',coral:'CORAL',mail:'DEEP'};
   LIFE_STOCKS.forEach(([id,n])=>{const price=m.p[id],hist=m.h[id],start=hist[0]||price,change=price-start,pct=start?(change/start*100):0,pos=m.pos[id],profit=Math.round((pos.n*price-pos.c)*100)/100,trend=change>0?'up':change<0?'down':'flat',color=trend==='up'?'#c74350':trend==='down'?'#238361':'#9a8f84',stock=el('section','market-stock '+trend);
