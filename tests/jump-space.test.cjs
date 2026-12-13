@@ -4,7 +4,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const vm = require('node:vm');
 const html = fs.readFileSync(path.join(__dirname, '..', 'clawd2', 'index.html'), 'utf8').replace(/\r\n/g, '\n');
-const a = html.indexOf('function shoveX(e,dx)');
+const a = html.indexOf('let petJx=0;');
 const b = html.indexOf('function jumpBeside(');
 assert.ok(a > 0 && b > a, 'openSpace helpers must exist');
 

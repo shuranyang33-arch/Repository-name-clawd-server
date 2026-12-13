@@ -1306,7 +1306,7 @@ function renderFriends(){
   const box=$('friends');box.innerHTML='';
   const oi=p=>{const i=yardOrder.indexOf(p.peer);return i<0?1e9:i};const row=MATCH&&!meeting?friends.slice():friends.map((p,k)=>[p,k]).sort((a,b)=>oi(a[0])-oi(b[0])||a[1]-b[1]).map(x=>x[0]);yardOrder=row.map(p=>p.peer);
   row.forEach(p=>{const el=document.createElement('div');el.className='fr';el.dataset.peer=p.peer;el.setAttribute('aria-label',petName(p)+T('（')+nameOf(p)+T(' 的）· 单击戳，右键发纸条'));
-    el.innerHTML='<svg viewBox="0 0 14 10"><g></g></svg>';const st=frState[p.peer]||(frState[p.peer]={ox:0,tx:null,f:0,walk:0,key:''});st.key='';el._st=st;el._p=p;{const m=frPad(p);el.style.margin=m?'0 '+m+'px':''}drawFr(el);
+    el.innerHTML='<svg viewBox="0 0 14 10"><g></g></svg>';const st=frState[p.peer]||(frState[p.peer]={ox:0,tx:null,f:0,walk:0,key:''});st.key='';el._st=st;el._p=p;if(st.jx){el.style.translate=st.jx+'px 0';el._jx=1}{const m=frPad(p);el.style.margin=m?'0 '+m+'px':''}drawFr(el);
     el.onclick=()=>{const q=frNow(el)||p;if(q.presence?.out){say(petName(q)+(q.presence.out==='plaza'?T(' 去广场玩了，一会儿回来'):T(' 去赶海了，一会儿回来')),2000);return}poke(p)};el.oncontextmenu=e=>{e.preventDefault();e.stopPropagation();friendMenu(p)};
     el.onpointerenter=()=>say(petName(p)+(persOf(p)?'·'+PERS[persOf(p)].n:'')+T('（')+nameOf(p)+T('）♥ ')+fond(p)+(typeof p.presence?.st==='string'?'\n'+stView(p.presence.st,LANG).slice(0,30):''),2000);box.appendChild(el)});
   if(castleOn())box.appendChild(castleEl());
@@ -1382,7 +1382,10 @@ function toBack(el,idx){const els=frEls(),st=el._st;if(!st||idx<=0||els[0]!==el)
 /* 取「真正画出来的轮廓」：自己画得很大的作品会画到方块外面，只看方块的话落下去会被大螃蟹压住 */
 function paintRect(el){const g=el.querySelector('svg g'),r=g?.getBoundingClientRect?.(),b=el.getBoundingClientRect();return r&&r.width>0?{left:Math.min(r.left,b.left),right:Math.max(r.right,b.right),top:r.top,bottom:r.bottom,width:Math.max(r.right,b.right)-Math.min(r.left,b.left),height:r.height}:b}
 /* 跳到对方身边：落脚的那一格先腾出来（谁挡着谁往外让），再跳，落地后再检查一遍，保证不叠在别人身上 */
-function shoveX(e,dx){if(Math.abs(dx)<.5)return;e.style.transition='translate .3s ease';e.style.translate=((parseFloat(e.style.translate)||0)+dx).toFixed(1)+'px 0';e._jx=1;setTimeout(()=>{e.style.transition=''},400)}
+/* 位置偏移记在持久状态里（朋友的元素每次刷新列表都会重建，只记在元素上一刷新就弹回原位）：朋友记在 frState[peer].jx，我自己是 petJx */
+let petJx=0;
+function jxPut(e,v){e.style.translate=v.toFixed(1)+'px 0';e._jx=1;if(e===pet)petJx=v;else if(e._st)e._st.jx=v}
+function shoveX(e,dx){if(Math.abs(dx)<.5)return;e.style.transition='translate .3s ease';jxPut(e,(parseFloat(e.style.translate)||0)+dx);setTimeout(()=>{e.style.transition=''},400)}
 function openSpace(box,skip){const GAPPX=4,mid=box.left+box.right,all=[pet,...frEls()].filter(e=>e&&!skip.includes(e)&&!e.classList.contains('out')).map(e=>({e,r:paintRect(e)})).filter(o=>o.r.width>0);
   let edge=box.right+GAPPX;all.filter(o=>o.r.left+o.r.right>=mid).sort((x,y)=>x.r.left-y.r.left).forEach(o=>{if(o.r.left<edge){const sh=edge-o.r.left;shoveX(o.e,sh);edge=o.r.right+sh+GAPPX}else edge=o.r.right+GAPPX});
   edge=box.left-GAPPX;all.filter(o=>o.r.left+o.r.right<mid).sort((x,y)=>y.r.right-x.r.right).forEach(o=>{if(o.r.right>edge){const sh=o.r.right-edge;shoveX(o.e,-sh);edge=o.r.left-sh-GAPPX}else edge=o.r.left-GAPPX})}
@@ -1391,11 +1394,12 @@ function jumpBeside(actor,target,done){const ar=paintRect(actor),tr=paintRect(ta
   const right=(tr.left+tr.right)>(ar.left+ar.right),dx=right?tr.left-4-ar.right:tr.right+4-ar.left,fr=[],H=ar.height*.8+Math.min(28,Math.abs(dx)*.05);
   openSpace({left:ar.left+dx,right:ar.right+dx},[actor,target]);
   for(let i=0;i<=8;i++){const q=i/8;fr.push({transform:`translate(${(dx*q).toFixed(1)}px,${(-4*H*q*(1-q)).toFixed(1)}px) rotate(${(-(right?1:-1)*9*(1-2*q)).toFixed(1)}deg)`})}
-  try{const an=actor.animate(fr,{duration:520,easing:'linear',composite:'add'});an.onfinish=()=>{actor._jx=1;actor.style.translate=((parseFloat(actor.style.translate)||0)+dx).toFixed(1)+'px 0';openSpace(paintRect(actor),[actor,target]);done(true)}}catch(e){done(null)}}
-function settleJump(){[pet,...frEls()].forEach(e=>{if(e&&e._jx){e._jx=0;e.style.translate=''}})}
+  try{const an=actor.animate(fr,{duration:520,easing:'linear',composite:'add'});let fin=false;const land=()=>{if(fin)return;fin=true;jxPut(actor,(parseFloat(actor.style.translate)||0)+dx);openSpace(paintRect(actor),[actor,target]);done(true)};an.onfinish=land;an.oncancel=land}catch(e){done(null)}}
+function settleJump(){petJx=0;Object.values(frState).forEach(q=>{q.jx=0});[pet,...frEls()].forEach(e=>{if(e&&e._jx){e._jx=0;e.style.translate=''}})}
 /* 和朋友互动：我戳 TA → TA 排到最前面、我走到 TA 面前，演完就留在旁边；TA 戳我 → TA 排到最前面、走过来，演完回自己的位置 */
+let meetGen=0;
 function meet(p,act,mine,after){if(sleeping){wake();draw()}let el=frEl(p);if(!el||meeting){if(el&&act==='poke'){hopEl(el);fxAt(el,'emo','❗')} /* 上一次互动还没收尾：这下也要有反应，不能白按 */ after&&after();return}
-  meeting=true;stopWalk();el.style.zIndex=3;const st=el._st,remote=!!MATCH,idx0=0,g0=yGap; // 串门房间里：大家站位固定，互动是「隔空」的，谁也不挪位置
+  meeting=true;const gen=++meetGen;setTimeout(()=>{if(meeting&&gen===meetGen){meeting=false;resetFacing()}},6000); /* 保险：互动万一没收尾，6 秒后一定解锁，不然之后怎么戳都没反应 */ stopWalk();el.style.zIndex=3;const st=el._st,remote=!!MATCH,idx0=0,g0=yGap; // 串门房间里：大家站位固定，互动是「隔空」的，谁也不挪位置
   const canWalk=!remote&&mine&&desktop?.window&&P&&mode==='pet'&&!d;
   let fired=false;const safety=setTimeout(()=>arrive(),9000);
   if(remote)setTimeout(arrive,0);
