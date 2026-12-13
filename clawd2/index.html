@@ -764,13 +764,16 @@ const PZS=[[T('小一点'),.9],[T('正常'),1],[T('大一点'),1.15],[T('特别�
 var panL=0;let PSZ=store.get('clawd-psz',null);if(!(PSZ&&PSZ.w>0&&PSZ.h>0))PSZ=null;else PSZ.l=Math.max(0,+PSZ.l||0);let gripping=false;
 function setPZ(v){PZM=v;PSZ=null;store.set('clawd-psz',null);store.set('clawd-pz',v);document.documentElement.style.setProperty('--pz',v);lastSize='';fit()}
 /* 安装包版：平时窗口不抢焦点（点小钳不会打断别的软件里的直播 / 全屏视频 / 游戏），只有聊天或输入框打开时才允许获得焦点打字 */
-let focOn=null,typing=false;const isTyper=t=>!!t&&t.matches&&t.matches('input,textarea,select,[contenteditable=""],[contenteditable="true"]');
+let focOn=null,typing=false,hoverTyper=false,hoverTyperT=null;const isTyper=t=>!!t&&t.matches&&t.matches('input,textarea,select,[contenteditable=""],[contenteditable="true"]');
 /* 只有点进输入框（或弹出需要输入的询问）才允许窗口拿焦点；光是点小钳、打开聊天面板不抢，正在看的视频 / 直播就不会被打断 */
+/* 鼠标一移到下拉框 / 输入框上就先把窗口设成可聚焦：原生下拉框要在「点下去」的那一刻就弹出，等点下去再切换就来不及了 */
+document.addEventListener('pointerover',e=>{const t=e.target;if(t&&t.closest&&t.closest('select,input,textarea')){clearTimeout(hoverTyperT);if(!hoverTyper){hoverTyper=true;syncFocus()}}},true);
+document.addEventListener('pointerout',e=>{const t=e.target;if(t&&t.closest&&t.closest('select,input,textarea')){clearTimeout(hoverTyperT);hoverTyperT=setTimeout(()=>{hoverTyper=false;syncFocus()},700)}},true);
 document.addEventListener('pointerdown',e=>{if(isTyper(e.target)){typing=true;syncFocus()}},true);
 document.addEventListener('focusin',e=>{if(isTyper(e.target)){typing=true;syncFocus()}});
 document.addEventListener('focusout',()=>setTimeout(()=>{typing=isTyper(document.activeElement);syncFocus()},200));
 window.addEventListener('blur',()=>{typing=false;setTimeout(syncFocus,0)});
-function syncFocus(){const need=(typing&&(mode==='chat'||!!asking))||asking==='in';if(need===focOn)return;focOn=need;try{const r=desktop?.window?.setFocusable?.(need);r&&r.catch&&r.catch(()=>{})}catch(e){}}
+function syncFocus(){const need=((typing||hoverTyper)&&(mode==='chat'||!!asking))||asking==='in';if(need===focOn)return;focOn=need;try{const r=desktop?.window?.setFocusable?.(need);r&&r.catch&&r.catch(()=>{})}catch(e){}}
 setInterval(syncFocus,400);
 function fit(){syncFocus();pwClamp();
   const hp=hatPx();document.documentElement.style.setProperty('--hat',hp+'px');document.documentElement.style.setProperty('--pex',petPad()+'px');
