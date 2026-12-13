@@ -554,9 +554,26 @@ function matchLeave(c, reason, returnHome = false) {
     matchBroadcast(r);
   }
 }
+// 断线宽限：连接掉了不立刻拆房间（网络抖一下、服务器重连、手机息屏都会掉线），25 秒内同一个人重连回来就接着待在原来的房间里
+const MATCH_GRACE = 25000;
+function matchDetach(c) {
+  const r = MATCH_USERS.get(c.by);
+  if (c.bye || !r || !r.members.has(c) || r.members.size < 2) { matchLeave(c, 'disconnected'); return; }
+  c.ghost = setTimeout(() => { c.ghost = null; matchLeave(c, 'disconnected'); }, MATCH_GRACE);
+  if (c.ghost.unref) c.ghost.unref();
+}
+function matchResume(c, r, old, blocked, allowed, auto) {
+  clearTimeout(old.ghost); old.ghost = null;
+  r.members.delete(old); r.members.add(c);
+  if (r.host === old) { MATCH_ROOMS.delete(old.peer); r.host = c; MATCH_ROOMS.set(c.peer, r); }
+  c.matchBlocked = blocked; c.matchAllowed = allowed; c.matchAuto = auto;
+  MATCH_USERS.set(c.by, r); matchBroadcast(r);
+  return { ok: true, ...matchState(c) };
+}
 function matchOpen(c, blocked, allowed, auto = false, autoJoin = false) {
   if (c.mob || c.presence?.out) return { ok: false, err: 'closed' };
   const existing = MATCH_USERS.get(c.by);
+  if (existing) { const old = [...existing.members].find(x => x !== c && x.by === c.by && x.ghost); if (old) return matchResume(c, existing, old, blocked, allowed, auto); }
   if (existing) {
     if (existing.host !== c || !existing.members.has(c)) return { ok: false, err: 'active' };
     const res = matchUpdate(c, blocked, allowed, auto);
@@ -680,7 +697,7 @@ wss.on('connection', (ws, req) => {
     if (m.canvas2 === 1) c.canvas2 = true;
     if (m.t === 'presence') {
       if (!m.data || typeof m.data !== 'object' || JSON.stringify(m.data).length > 1500000) return;
-      if (m.data.offline) { rooms.get(room)?.delete(c); toRoom(room, { t: 'peers', left: [c.peer] }); try { c.ws.close(1000, 'offline'); } catch {} return; }
+      if (m.data.offline) { c.bye = true; rooms.get(room)?.delete(c); toRoom(room, { t: 'peers', left: [c.peer] }); try { c.ws.close(1000, 'offline'); } catch {} return; }
       c.presence = c.mob ? { ...m.data, mob: 1, vis: false } : m.data;
       if (c.presence.vis === false || c.presence.out) matchLeave(c, 'closed');
       toRoom(room, { t: 'peers', updated: [info(c)] });
@@ -1057,7 +1074,7 @@ wss.on('connection', (ws, req) => {
     }
   });
   ws.on('close', () => {
-    matchLeave(c, 'disconnected');
+    matchDetach(c);
     rooms.get(room)?.delete(c);
     toRoom(room, { t: 'peers', left: [c.peer] });
   });

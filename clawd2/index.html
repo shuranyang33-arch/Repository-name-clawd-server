@@ -754,7 +754,10 @@ const PZS=[[T('小一点'),.9],[T('正常'),1],[T('大一点'),1.15],[T('特别�
 /* 拖角改大小：面板的宽和高（窗口像素），存在 clawd-psz；选档位时清掉 */
 var panL=0;let PSZ=store.get('clawd-psz',null);if(!(PSZ&&PSZ.w>0&&PSZ.h>0))PSZ=null;else PSZ.l=Math.max(0,+PSZ.l||0);let gripping=false;
 function setPZ(v){PZM=v;PSZ=null;store.set('clawd-psz',null);store.set('clawd-pz',v);document.documentElement.style.setProperty('--pz',v);lastSize='';fit()}
-function fit(){pwClamp();
+/* 安装包版：平时窗口不抢焦点（点小钳不会打断别的软件里的直播 / 全屏视频 / 游戏），只有聊天或输入框打开时才允许获得焦点打字 */
+let focOn=null;function syncFocus(){const need=mode==='chat'||asking==='in';if(need===focOn)return;focOn=need;try{const r=desktop?.window?.setFocusable?.(need);r&&r.catch&&r.catch(()=>{})}catch(e){}}
+setInterval(syncFocus,400);
+function fit(){syncFocus();pwClamp();
   const hp=hatPx();document.documentElement.style.setProperty('--hat',hp+'px');document.documentElement.style.setProperty('--pex',petPad()+'px');
   if(!desktop?.window||!P)return;
   if(wsViewMode&&desktop.window.virtual&&mode==='chat'){
@@ -1374,9 +1377,11 @@ function toBack(el,idx){const els=frEls(),st=el._st;if(!st||idx<=0||els[0]!==el)
   $('friends').insertBefore(el,ref.nextSibling);yardOrder=friends.map(q=>q.peer);st.ox-=idx*sw*ySide;st.tx=0;st.sp=3;st.done=null;
   els.slice(1,idx+1).forEach(o=>{const so=o._st;if(!so)return;so.ox+=sw*ySide;so.tx=0;so.sp=3;so.done=null})}
 /* 跳到对方身边：一道抛物线（和「从别的螃蟹头上跳过去」同一种姿势），落在对方挨着的一侧，落地后就留在那儿（位置记在独立的 translate 上，不和别的动画抢 transform）。换了房间 / 点地面走开时 settleJump 才放回原位 */
-function jumpBeside(actor,target,done){const ar=actor.getBoundingClientRect(),tr=target.getBoundingClientRect();
+/* 取「真正画出来的轮廓」：自己画得很大的作品会画到方块外面，只看方块的话落下去会被大螃蟹压住 */
+function paintRect(el){const g=el.querySelector('svg g'),r=g?.getBoundingClientRect?.(),b=el.getBoundingClientRect();return r&&r.width>0?{left:Math.min(r.left,b.left),right:Math.max(r.right,b.right),top:r.top,bottom:r.bottom,width:Math.max(r.right,b.right)-Math.min(r.left,b.left),height:r.height}:b}
+function jumpBeside(actor,target,done){const ar=paintRect(actor),tr=paintRect(target);
   if(!ar.width||!tr.width||typeof actor.animate!=='function'){done(null);return}
-  const right=(tr.left+tr.right)>(ar.left+ar.right),dx=right?Math.max(0,tr.left-ar.right-1):Math.min(0,tr.right-ar.left+1),H=ar.height*.8+Math.min(28,Math.abs(dx)*.05),fr=[];
+  const right=(tr.left+tr.right)>(ar.left+ar.right),dx=right?Math.max(0,tr.left-ar.right-4):Math.min(0,tr.right-ar.left+4),H=ar.height*.8+Math.min(28,Math.abs(dx)*.05),fr=[];
   for(let i=0;i<=8;i++){const q=i/8;fr.push({transform:`translate(${(dx*q).toFixed(1)}px,${(-4*H*q*(1-q)).toFixed(1)}px) rotate(${(-(right?1:-1)*9*(1-2*q)).toFixed(1)}deg)`})}
   try{const a=actor.animate(fr,{duration:520,easing:'linear',composite:'add'});a.onfinish=()=>{const tx=(parseFloat(actor.style.translate)||0)+dx;actor._jx=1;actor.style.translate=tx.toFixed(1)+'px 0';done(true)}}catch(e){done(null)}}
 function settleJump(){[pet,...frEls()].forEach(e=>{if(e&&e._jx){e._jx=0;e.style.translate=''}})}
@@ -2412,9 +2417,10 @@ function stView(s,lang){if(typeof s!=='string'||!s)return s;const to=ST_L[lang]?
   const m=s.match(/^🏠 和 (.+) 一起玩$/)||s.match(/^🏠 Playing with (.+)$/)||s.match(/^🏠 Spielt mit (.+)$/);if(!m)return s;const names=m[1].split(/、|, /).filter(Boolean).slice(0,2);return to==='zh'?'🏠 和 '+names.join('、')+' 一起玩':(to==='en'?'🏠 Playing with ':'🏠 Spielt mit ')+names.join(', ')}
 let stNow='',stPushed=0;
 setInterval(()=>{const s2=curStatus();if(s2===stNow)return;stNow=s2;petTip=PNAME+' · '+s2+(desktop?.Menu?T('\n右键有更多玩法和设置'):'');pet.setAttribute('aria-label',petTip.replace(/\n/g,' '));if(Date.now()-stPushed>8000){stPushed=Date.now();pushMe()}else setTimeout(()=>{if(Date.now()-stPushed>7000){stPushed=Date.now();pushMe()}},8500);if(tab==='rel'&&mode==='chat')buildRel()},3000);
+const LOG_MAX=5000; // 动态 / 见闻不再只留 40 条：实际不设上限（5000 条只是防止存储被撑爆的保险，几年都攒不满）
 let MOM=store.get('clawd-mom',[]);if(!Array.isArray(MOM))MOM=[];const momSeen={};
 let PLPUB=!!store.get('clawd-plpub',false); // 交易动态要不要让朋友看到（默认不让）
-function moment(t,k){MOM.unshift({t:String(t).slice(0,80),at:Date.now(),...(k?{k}:{})});MOM=MOM.slice(0,40);store.set('clawd-mom',MOM);pushMe();cloudSave();if(tab==='rel'&&mode==='chat')buildRel()}
+function moment(t,k){MOM.unshift({t:String(t).slice(0,80),at:Date.now(),...(k?{k}:{})});MOM=MOM.slice(0,LOG_MAX);store.set('clawd-mom',MOM);pushMe();cloudSave();if(tab==='rel'&&mode==='chat')buildRel()}
 function momentOnce(k,t){if(Date.now()-(momSeen[k]||0)<3600000)return;momSeen[k]=Date.now();moment(t)}
 const today=()=>new Date().toDateString();
 /* 随性模式：开着时每天早上自己挑当天的性格 */
@@ -2488,7 +2494,9 @@ function buildRel(){const box=$('rel');const top=box.scrollTop;box.innerHTML='';
     [[false,L3('🔒 只有我','🔒 Only me','🔒 Nur ich')],[true,L3('👀 朋友也能看','👀 Friends too','👀 Auch Freunde')]].forEach(([v,label])=>{const bt=el('button',PLPUB===v?'on':null,label);bt.type='button';bt.setAttribute('aria-pressed',String(PLPUB===v));bt.onclick=()=>{if(PLPUB===v)return;PLPUB=v;store.set('clawd-plpub',PLPUB);pushMe();buildRel()};row.appendChild(bt)});box.appendChild(row);
     box.appendChild(el('div','note',L3('朋友只会在你的名片上看到最近一条动态。','Friends only see your latest update on your card.','Freunde sehen nur dein neuestes Update auf deiner Karte.')))}
   if(!MOM.length)box.appendChild(el('div','note',PNAME+T(' 还没发过动态，过一阵子再来看看')));
-  else{const ul=el('ul');MOM.slice(0,20).forEach(m=>{const li=el('li');li.append(el('time',null,ago(m.at)),document.createTextNode(m.t+(m.k==='trade'&&!PLPUB?' 🔒':'')));ul.appendChild(li)});box.appendChild(ul)}
+  else{const row=m=>{const li=el('li');li.append(el('time',null,ago(m.at)),document.createTextNode(m.t+(m.k==='trade'&&!PLPUB?' 🔒':'')));return li};const ul=el('ul');MOM.slice(0,20).forEach(m=>ul.appendChild(row(m)));box.appendChild(ul);
+    /* 更早的动态全都留着，折叠起来，点开才一次画出来（记录很多时不拖慢界面） */
+    if(MOM.length>20){const det=document.createElement('details');det.className='ws-fold';const sm=document.createElement('summary');sm.textContent=L3('更早的动态（'+(MOM.length-20)+'）','Earlier updates ('+(MOM.length-20)+')','Frühere Updates ('+(MOM.length-20)+')');det.appendChild(sm);const bd=el('div','ws-fold-body'),ul2=el('ul');bd.appendChild(ul2);det.appendChild(bd);det.addEventListener('toggle',()=>{if(det.open&&!ul2.childNodes.length)MOM.slice(20).forEach(m=>ul2.appendChild(row(m)))});box.appendChild(det)}}
   box.appendChild(el('div','note',cloudOK?T('☁️ 聊天记录和动态已同步到云端，换台电脑也在'):T('聊天记录存在这台电脑上')));
   plazaRel(box);refRel(box);box.scrollTop=top}
 /* ---------- 云端保存聊天记录 ---------- */
@@ -2500,7 +2508,7 @@ async function cloudInit(uid){try{cdb=await claude.use('db');if(!cdb)return;cref
   if(snap.exists){const v=snap.data();if((v.t|0)>local){
       if(Array.isArray(v.hist))hist=v.hist.filter(h=>h&&typeof h.content==='string').slice(-100).map(h=>({...h}));
       if(Array.isArray(v.glog))glog=v.glog.filter(x=>x&&typeof x.t==='string').slice(-60).map(x=>({...x}));
-      if(Array.isArray(v.mom))MOM=v.mom.filter(x=>x&&typeof x.t==='string').slice(0,40).map(x=>({...x}));
+      if(Array.isArray(v.mom))MOM=v.mom.filter(x=>x&&typeof x.t==='string').slice(0,LOG_MAX).map(x=>({...x}));
       store.set('clawd-hist',hist);store.set('clawd-glog',glog);store.set('clawd-mom',MOM);store.set('clawd-ct',v.t|0);if(mode==='chat')render()}
     if(Array.isArray(v.items)){let add=0;v.items.forEach(x=>{if(!x||typeof x.u!=='string'||!UOK.test(x.u))return;const k=ARTK.includes(x.k)?x.k:'u',z=validSize(x.z),sleep=k==='b'&&typeof x.sleep==='string'&&UOK.test(x.sleep)?x.sleep:'',n=cleanName(x.n)||T('装扮'),fit=cleanItemFit(x.fit),existing=ITEMS.find(y=>y.u===x.u&&y.k===k);if(existing){if(fit&&JSON.stringify(existing.fit||null)!==JSON.stringify(fit)){existing.fit=fit;add++}return}ITEMS.push({id:Date.now().toString(36)+Math.random().toString(36).slice(2,5),n,u:x.u,k,z,sleep,code:typeof x.code==='string'&&x.code&&!/^CLAWD-/i.test(x.code)?x.code:longCode(n,x.u,k,z,sleep),mine:!!x.mine,got:!!x.got,...(fit?{fit}:{})});add++});if(add){store.set('clawd-items',ITEMS);if(tab==='dress'&&!wsLook)buildDress()}}}
   cloudOK=true;cloudLoaded=true;if(cloudDirty||!snap.exists||(snap.data().t|0)<local){cloudDirty=false;cloudSave()}}catch(e){cdb=null;cref=null;customRef=null;cloudLoaded=false;if(e?.code!=='invalid_argument'){console.warn('读取云端作品失败：',e);if(!cloudWarned){cloudWarned=true;say(T('云端同步失败，请检查网络'),4000)}}}}
@@ -2577,7 +2585,7 @@ const FINDS=[['🐚',T('贝壳'),30],['⭐',T('海星'),18],['🪨',T('漂亮石
 function pickFind(){let r=Math.random()*FINDS.reduce((a,x)=>a+x[2],0);for(const f of FINDS){r-=f[2];if(r<0)return f}return FINDS[0]}
 // ===广场现场===
 let PLAZALOG=store.get('clawd-plazalog',[]);if(!Array.isArray(PLAZALOG))PLAZALOG=[];
-PLAZALOG=PLAZALOG.filter(x=>x&&typeof x.t==='string'&&Number.isFinite(x.at)).slice(0,40);
+PLAZALOG=PLAZALOG.filter(x=>x&&typeof x.t==='string'&&Number.isFinite(x.at)).slice(0,LOG_MAX);
 const RESIDENTS=[
  {id:'sha',n:['阿沙','Sandy','Sandy'],ps:'genki',c:'#f2c14e',rate:3,job:['每天在沙滩练飞盘','Practices flying-disc every day on the beach','Übt jeden Tag Frisbee am Strand'],
   story:[['阿沙从小就是沙滩上跑得最快的螃蟹，只要有风，她就觉得自己能飞。','Sandy has always been the fastest crab on the beach. Whenever there is wind, she feels she could fly.','Sandy war schon immer die schnellste Krabbe am Strand. Bei Wind fühlt sie sich, als könnte sie fliegen.'],['她的飞盘是用一片扇贝壳磨成的，掉进海里三次，每次都被好心的海浪送回来。','Her disc is a polished scallop shell. It fell into the sea three times and the waves brought it back each time.','Ihre Scheibe ist eine geschliffene Jakobsmuschel. Sie fiel dreimal ins Meer, jedes Mal brachten die Wellen sie zurück.'],['她想在潮汐节上投出全广场最远的一掷。如果你来看，她会紧张得手心出汗。','She wants to make the farthest throw on the plaza at the Tide Festival. If you come watch, her claws will sweat.','Sie will beim Gezeitenfest den weitesten Wurf des Platzes schaffen. Wenn du zusiehst, werden ihre Scheren schwitzen.']],
@@ -2632,7 +2640,7 @@ function villLookSpec(i){const r=RESIDENTS[i],o=vs(i),l={c:r.c,...(r.c2?{c2:r.c2
   for(let k=0;k<o.bought;k++){const[s,g]=r.wish[k];l[s]=g}if(o.worn){delete l[o.worn.k];l.cx={[o.worn.k]:o.worn.u};l.cxZ={[o.worn.k]:o.worn.z}}return l}
 function villWear(i,g,now=Date.now()){const o=vs(i,now);if(!villGiftOK(g)||o.worn)return false;o.worn={k:g.k,u:g.u,z:g.z,n:String(g.n||'').slice(0,30),until:now+3*864e5};store.set('clawd-vill',VS);return true}
 function villOnPlaza(now=Date.now()){const h=Math.floor(now/3600000);return RESIDENTS.map((r,i)=>i).filter(i=>(h+i*3)%5<3)}
-function plazaLogAdd(k,t){t=String(t||'').replace(/\s*\n+\s*/g,' · ').trim().slice(0,140);if(!t)return;PLAZALOG.unshift({k,t,at:Date.now()});PLAZALOG=PLAZALOG.slice(0,40);store.set('clawd-plazalog',PLAZALOG)}
+function plazaLogAdd(k,t){t=String(t||'').replace(/\s*\n+\s*/g,' · ').trim().slice(0,140);if(!t)return;PLAZALOG.unshift({k,t,at:Date.now()});PLAZALOG=PLAZALOG.slice(0,LOG_MAX);store.set('clawd-plazalog',PLAZALOG)}
 function plazaAgo(at,now=Date.now()){const s=Math.max(0,(now-at)/1000);if(s<60)return L3('刚刚','just now','gerade eben');const m=Math.floor(s/60);if(m<60)return L3(m+' 分钟前',m+' min ago','vor '+m+' Min.');const h=Math.floor(m/60);if(h<24)return L3(h+' 小时前',h+' h ago','vor '+h+' Std.');const d=Math.floor(h/24);return L3(d+' 天前',d+' d ago','vor '+d+' T.')}
 function plazaSlots(n){return Array.from({length:n},(_,i)=>({x:Math.round(12+76*(n===1?.5:i/(n-1))),row:i%2}))}
 // ===/广场现场===
@@ -2701,7 +2709,7 @@ function buildPlazaLive(){const box=el('div','plaza-live');
     const log=el('div','pl-log');log.appendChild(el('h4',null,L3('📮 广场见闻','📮 Plaza postcards','📮 Plaza-Postkarten')));
     if(!PLAZALOG.length)log.appendChild(el('div','sub',PLAZA?L3('小钳出门回来后，见闻会放在这里','When your crab returns from the plaza, its stories show up here','Wenn deine Krabbe zurückkommt, erscheinen die Geschichten hier'):L3('开启广场交友后，小钳的见闻会放在这里','Turn on plaza friends and your crab\'s stories will show up here','Schalte Plaza-Freunde ein, dann erscheinen hier die Geschichten')));
     else{const card=x=>{const c=el('div','pl-card');c.append(el('span','pl-ago',plazaAgo(x.at)),el('span','pl-text',x.t));return c};PLAZALOG.slice(0,3).forEach(x=>log.appendChild(card(x)));
-      if(PLAZALOG.length>3){const det=document.createElement('details');det.className='ws-fold';const sm=document.createElement('summary');sm.textContent=L3('更早的见闻（'+(PLAZALOG.length-3)+'）','Earlier ('+(PLAZALOG.length-3)+')','Früher ('+(PLAZALOG.length-3)+')');det.appendChild(sm);const bd=el('div','ws-fold-body');PLAZALOG.slice(3,20).forEach(x=>bd.appendChild(card(x)));det.appendChild(bd);log.appendChild(det)}}
+      if(PLAZALOG.length>3){const det=document.createElement('details');det.className='ws-fold';const sm=document.createElement('summary');sm.textContent=L3('更早的见闻（'+(PLAZALOG.length-3)+'）','Earlier ('+(PLAZALOG.length-3)+')','Früher ('+(PLAZALOG.length-3)+')');det.appendChild(sm);const bd=el('div','ws-fold-body');det.addEventListener('toggle',()=>{if(det.open&&!bd.childNodes.length)PLAZALOG.slice(3).forEach(x=>bd.appendChild(card(x)))});det.appendChild(bd);log.appendChild(det)}}
     box.appendChild(log)};
   fill();const tm=setInterval(()=>{if(!box.isConnected){clearInterval(tm);return}fill()},15000);return box}
 function plazaRel(box){box.appendChild(el('h4',null,T('🏖️ 螃蟹在广场认识的')));
@@ -3357,13 +3365,15 @@ function placeRel(box){if(!room)return;const inRoom=new Set((MATCH?.members||[])
 function hereOf(p){const h=p?.presence?.here;return Array.isArray(h)?h.filter(x=>Array.isArray(x)&&typeof x[0]==='string').slice(0,6):[]}
 let FOF=store.get('clawd-fof',1),matchAskT=null;
 function setFof(v){FOF=v;store.set('clawd-fof',v);matchQueue();say(v===0?L3('朋友的朋友不能来你家','Friends of friends cannot visit','Freunde von Freunden dürfen nicht kommen'):v===1?L3('朋友的朋友来之前会先问你','You will be asked first','Du wirst vorher gefragt'):L3('朋友的朋友可以直接来','Friends of friends may come right in','Freunde von Freunden dürfen direkt kommen'),2600)}
+let matchFail=0;
 let MATCH=null,matchSent='',matchBusy=false,matchTimer=null,homeReady=false,homeOpening=false,homePeer='';
 function regularVisitors(){const seen=new Set();return visOn?allFriends.filter(p=>{const k=p.isMe?p.peer:(p.by||p.peer);if(seen.has(k)||!isFriend(p)||p.presence?.vis===false||!wantHere(p))return false;seen.add(k);return true}):[]}
 function matchData(){const valid=by=>/^[a-z0-9]{8,40}$/i.test(by);return{blocked:Object.keys(BLOCK).filter(valid).slice(0,500),allowed:Object.keys(FRIENDS).filter(by=>valid(by)&&!BLOCK[by]&&(VMODE==='pick'?HOSTP[by]==='in':true)).slice(0,500),auto:VMODE==='auto'&&visOn?1:0,fof:FOF}}
 function matchQueue(){if(!MATCH)return;clearTimeout(matchTimer);matchTimer=setTimeout(matchSync,300)}
 async function matchSync(){if(!MATCH||!room?._request)return;if(matchBusy){matchQueue();return}const data=matchData(),key=JSON.stringify(data);if(key===matchSent)return;matchBusy=true;
-  try{const r=await room._request({t:'matchUpdate',...data},8000);if(!r?.ok)throw new Error(r?.err||'offline');matchSent=key;if(!r.active)matchApply(r)}
-  catch(e){console.warn('更新串门屏蔽名单失败：',e);say(L3('房间设置同步失败，正在关门','Could not update room settings; closing the room','Raumeinstellungen konnten nicht aktualisiert werden; der Raum wird geschlossen'),3000);await matchExit(false)}
+  try{const r=await room._request({t:'matchUpdate',...data},8000);if(!r?.ok)throw new Error(r?.err||'offline');matchSent=key;matchFail=0;if(!r.active)matchApply(r)}
+  catch(e){console.warn('更新串门屏蔽名单失败：',e);matchFail=(matchFail|0)+1;if(matchFail<4){setTimeout(matchSync,5000*matchFail)} // 网慢超时一次不能就把大家请出去：隔几秒再试，连着失败 4 次才放弃
+    else{matchFail=0;say(L3('房间设置同步失败，正在关门','Could not update room settings; closing the room','Raumeinstellungen konnten nicht aktualisiert werden; der Raum wird geschlossen'),3000);await matchExit(false)}}
   finally{matchBusy=false}}
 function matchApply(x){const old=MATCH;if(old?.host!==(x?.active?x.host:undefined))settleJump();if(!x?.active){MATCH=null;matchSent='';if(old&&x?.reason==='disconnected')say(L3('连接断开，串门结束了','Disconnected; the visit ended','Verbindung getrennt; der Besuch ist beendet'),3000)}
   else{if(typeof x.host!=='string'||!Array.isArray(x.members)||x.members.length>11||x.members.some(p=>!p||typeof p.peer!=='string'||typeof p.by!=='string')){console.warn('串门房间数据不正确');return}

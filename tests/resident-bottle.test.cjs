@@ -14,6 +14,7 @@ const pb = html.indexOf('// ===/广场现场===');
 function setup(stored) {
   const saved = {};
   const ctx = vm.createContext({
+    LOG_MAX: 5000,
     L3: (zh) => zh,
     store: { get: (k, d) => (k in (stored || {}) ? stored[k] : d), set: (k, v) => { saved[k] = JSON.parse(JSON.stringify(v)); return true; } },
   });

@@ -137,7 +137,8 @@
       setOptions: async o => { if ('alwaysOnTop' in o) await inv('setTop', o.alwaysOnTop); return { applied: 'now' }; },
       getBounds: async () => ({ ...vb }),
       setBounds: async b => { vb = { ...vb, ...b }; applyVB(); },
-      setIgnoreMouseEvents: (v, o) => inv('ignore', v, o)
+      setIgnoreMouseEvents: (v, o) => inv('ignore', v, o),
+      setFocusable: v => inv('focusable', v)
     },
     screen: { getCursorScreenPoint: () => inv('cursor') },
     Menu: {

@@ -12,6 +12,7 @@ assert.ok(a > 0 && b > a, 'plaza live helpers must exist');
 function setup(stored) {
   const saved = {};
   const ctx = vm.createContext({
+    LOG_MAX: 5000,
     L3: (zh) => zh,
     store: { get: (k, d) => (k in (stored || {}) ? stored[k] : d), set: (k, v) => { saved[k] = v; return true; } },
   });
@@ -20,14 +21,15 @@ function setup(stored) {
 }
 const get = (ctx, e) => vm.runInContext(e, ctx);
 
-test('postcards are stored newest first, trimmed, capped at 40, and saved', () => {
+test('postcards are stored newest first and saved, with no 40-item limit', () => {
   const { ctx, saved } = setup();
   for (let i = 0; i < 45; i++) vm.runInContext(`plazaLogAdd('pal','第${i}次\\n遇到了小钳')`, ctx);
-  assert.equal(get(ctx, 'PLAZALOG.length'), 40);
+  assert.equal(get(ctx, 'PLAZALOG.length'), 45, 'older postcards are kept, not dropped');
   assert.equal(get(ctx, 'PLAZALOG[0].t'), '第44次 · 遇到了小钳');
-  assert.equal(saved['clawd-plazalog'].length, 40);
+  assert.equal(get(ctx, 'PLAZALOG[44].t'), '第0次 · 遇到了小钳');
+  assert.equal(saved['clawd-plazalog'].length, 45);
   vm.runInContext(`plazaLogAdd('pal','   ')`, ctx);
-  assert.equal(get(ctx, 'PLAZALOG.length'), 40, 'blank text is ignored');
+  assert.equal(get(ctx, 'PLAZALOG.length'), 45, 'blank text is ignored');
   vm.runInContext(`plazaLogAdd('pal','x'.repeat(500))`, ctx);
   assert.equal(get(ctx, 'PLAZALOG[0].t.length'), 140);
 });
