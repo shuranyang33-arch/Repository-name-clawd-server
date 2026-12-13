@@ -17,7 +17,7 @@ function createClient() {
     const saved={},store={set(k,v){if(k===fail)return false;saved[k]=JSON.parse(JSON.stringify(v));return true}};
     const cleanName=x=>String(x||''),T=x=>x,HI={chair:{f:true,e:'🪑'}},HN=x=>x;
     const ARTK=['h','d','q'],CXN={h:'帽子',d:'家具',q:'食物'},UOK={test:x=>x==='art'};
-    const validSize=x=>x||'m',customHomeId=(k,it)=>k+'_'+it.id,cloudSave=()=>{};
+    const longCode=()=>'CLAWD-x',validSize=x=>x||'m',customHomeId=(k,it)=>k+'_'+it.id,cloudSave=()=>{};
     const pkParse=u=>u==='pack'?[{l:'笑',u:'image'}]:null,pkLbl=x=>x,pkStr=p=>p.s.map(x=>x.u).join('|');
     const allPacks=()=>PACKS,pkSave=()=>store.set('clawd-epk',PACKS);
     let room=null,tab='solo',mode='pet',wsLook=null,refT=0;
@@ -103,4 +103,28 @@ test('logging a received gift into the chat never blocks the acknowledgement', a
   await client.poll();
   assert.equal(ackCount, 1);
   assert.equal(client.state().HM.coins, 17);
+});
+
+test('artwork synced from the phone lands in My artwork, not in received items', () => {
+  const client = createClient();
+  client.receive({ rid, receiptOnly: true, mob: 1, f: '📱手机', o: { k: 'h', u: 'art', n: '帽子' } });
+  const it = client.state().ITEMS[0];
+  assert.equal(it.mine, true);
+  assert.equal(it.got, undefined);
+  assert.equal(it.code, 'CLAWD-x');
+});
+
+test('re-sending earlier phone artwork turns the received copy into My artwork without granting furniture twice', () => {
+  const client = createClient(), r2 = 'b'.repeat(32), r3 = 'c'.repeat(32);
+  client.receive({ rid, receiptOnly: true, mob: 1, f: '📱手机', o: { k: 'd', u: 'art', n: '椅子' } });
+  const first = client.state();
+  assert.equal(first.HM.inv['d_gift' + rid], 1);
+  // simulate the older behaviour: the copy had been stored as a received item
+  vm.runInContext("ITEMS[0].mine=false;ITEMS[0].got=true", client);
+  client.receive({ rid: r2, receiptOnly: true, mob: 1, o: { k: 'd', u: 'art', n: '椅子' } });
+  const s = client.state();
+  assert.equal(s.ITEMS.length, 1);
+  assert.equal(s.ITEMS[0].mine, true);
+  assert.equal(s.ITEMS[0].got, undefined);
+  assert.equal(s.HM.inv['d_gift' + rid], 1, 'no extra furniture for a re-sent phone artwork');
 });

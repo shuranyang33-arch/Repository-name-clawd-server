@@ -167,7 +167,7 @@ const MB_MAX_CHARS = 900000, MB_MAX_ARTS = 100;
 const MSYNC = new PMap('msync');
 function mobMarkDelivered(by, aid) {
   const sy = MSYNC.get(by); if (!sy || !sy.ids || !(aid in sy.ids)) return;
-  MSYNC.set(by, { ids: { ...sy.ids, [aid]: 1 } });
+  MSYNC.set(by, { ids: { ...sy.ids, [aid]: 1 }, v: sy.v });
 }
 function mobCleanArts(v) {
   if (!Array.isArray(v) || v.length > MB_MAX_ARTS) return null;
@@ -1011,11 +1011,11 @@ wss.on('connection', (ws, req) => {
       if (!arts.length && !look) MART.delete(by); else MART.set(by, { t: nowB, arts, look });
       while (MART.size > 20000) MART.delete(MART.keys().next().value);
       // 新作品排队送到电脑（每件只送一次；恢复备份、重复上传不会重复送）
-      const sy = MSYNC.get(by) || { ids: {} }, ids = { ...sy.ids }, fresh = arts.filter(a => a.id && !(a.id in ids));
+      const sy0 = MSYNC.get(by) || { ids: {} }, sy = sy0.v === 2 ? sy0 : { ids: {} }, ids = { ...sy.ids }, fresh = arts.filter(a => a.id && !(a.id in ids));
       for (const a of fresh) { giftPush(by, { f: '📱手机', mob: 1, aid: a.id, o: { k: a.k, u: a.u, z: a.z, n: a.n } }, c); ids[a.id] = 0; }
       for (const key of Object.keys(ids).slice(0, Math.max(0, Object.keys(ids).length - 400))) delete ids[key];
-      if (fresh.length) MSYNC.set(by, { ids });
-      Promise.all([persistRecord('mart', by), fresh.length ? persistRecord('gift', by) : null, fresh.length ? persistRecord('msync', by) : null])
+      if (fresh.length || sy0.v !== 2) MSYNC.set(by, { ids, v: 2 });
+      Promise.all([persistRecord('mart', by), fresh.length ? persistRecord('gift', by) : null, (fresh.length || sy0.v !== 2) ? persistRecord('msync', by) : null])
         .then(() => send(ws, { t: 'res', id: m.id, ok: true, persist: PERSIST, st: ids })).catch(e => { console.warn('存手机作品备份失败：', e.message); no('storage'); });
     } else if (m.t === 'giftCaps') {
       send(ws, { t: 'res', id: m.id, ok: true, receipt: 1 });

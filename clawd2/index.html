@@ -2966,10 +2966,11 @@ function receiveSafeGift(x,fee=0){if(!x||typeof x.rid!=='string'||!/^[a-f0-9]{32
   const addHome=(id,n)=>{const count=(next.inv[id]||0)+n;if(!Number.isSafeInteger(count)||count<=0)throw new Error('家具数量超出限制');next.inv[id]=count};
   if(x.o&&typeof x.o==='object'){const o=x.o;
     if(o.fi){if(!HI[o.fi]?.f)throw new Error('不认识这件家具');addHome(o.fi,Math.max(1,Math.min(9,o.c|0||1)));text=HI[o.fi].e+HN(o.fi)}
-    else if(o.k==='e'){const s=pkParse(o.u);if(!s)throw new Error('表情包格式错误');const n=cleanName(o.n)||T('表情包');if(!allPacks().some(p=>pkStr(p)===o.u)){const old=PACKS;PACKS=[{id:'gift'+x.rid,n,a:who,s:s.map(y=>({l:pkLbl(y.l)||'贴纸',u:y.u})),got:true},...PACKS];if(!pkSave()){PACKS=old;throw new Error('表情包保存失败')}}text=T('表情包「')+n+T('」')}
-    else if(ARTK.includes(o.k)&&typeof o.u==='string'&&UOK.test(o.u)){const n=cleanName(o.n)||T('装扮');let it=ITEMS.find(i=>i.u===o.u&&i.k===o.k);
-      if(!it){it={id:'gift'+x.rid,n,u:o.u,k:o.k,z:validSize(o.z),sleep:o.k==='b'&&UOK.test(String(o.sleep||''))?o.sleep:'',code:'',got:true,mine:false};const old=ITEMS;ITEMS=[it,...ITEMS];if(!store.set('clawd-items',ITEMS)){ITEMS=old;throw new Error('作品保存失败')}cloudSave()}
-      if(o.k==='d'||o.k==='q')addHome(customHomeId(o.k,it),1);text=CXN[o.k]+T('「')+n+T('」')}
+    else if(o.k==='e'){const s=pkParse(o.u);if(!s)throw new Error('表情包格式错误');const n=cleanName(o.n)||T('表情包');if(!allPacks().some(p=>pkStr(p)===o.u)){const old=PACKS;PACKS=[{id:'gift'+x.rid,n,a:who,s:s.map(y=>({l:pkLbl(y.l)||'贴纸',u:y.u})),...(x.mob?{mine:true}:{got:true})},...PACKS];if(!pkSave()){PACKS=old;throw new Error('表情包保存失败')}}text=T('表情包「')+n+T('」')}
+    else if(ARTK.includes(o.k)&&typeof o.u==='string'&&UOK.test(o.u)){const n=cleanName(o.n)||T('装扮');let it=ITEMS.find(i=>i.u===o.u&&i.k===o.k);const had=!!it;
+      if(!it){it={id:'gift'+x.rid,n,u:o.u,k:o.k,z:validSize(o.z),sleep:o.k==='b'&&UOK.test(String(o.sleep||''))?o.sleep:'',code:x.mob?longCode(n,o.u,o.k,validSize(o.z),''):'',...(x.mob?{mine:true}:{got:true,mine:false})};const old=ITEMS;ITEMS=[it,...ITEMS];if(!store.set('clawd-items',ITEMS)){ITEMS=old;throw new Error('作品保存失败')}cloudSave()}
+      else if(x.mob&&!it.mine){it.mine=true;delete it.got;if(!it.code)it.code=longCode(it.n||n,it.u,it.k,validSize(it.z),it.sleep||'');if(!store.set('clawd-items',ITEMS))throw new Error('作品保存失败');cloudSave()}
+      if((o.k==='d'||o.k==='q')&&!(x.mob&&had))addHome(customHomeId(o.k,it),1);text=CXN[o.k]+T('「')+n+T('」')}
     else throw new Error('不认识这份礼物')
   }else if(Number.isSafeInteger(x.c)&&x.c>0){const coins=next.coins+x.c;if(!Number.isSafeInteger(coins))throw new Error('贝壳数量超出限制');next.coins=coins;text='🐚 '+x.c}
   else if(typeof x.n==='string'&&x.n){text=T('「')+cleanName(x.n)+T('」');shop=true}
