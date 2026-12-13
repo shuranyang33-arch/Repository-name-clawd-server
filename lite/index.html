@@ -754,7 +754,13 @@ const PZS=[[T('小一点'),.9],[T('正常'),1],[T('大一点'),1.15],[T('特别�
 var panL=0;let PSZ=store.get('clawd-psz',null);if(!(PSZ&&PSZ.w>0&&PSZ.h>0))PSZ=null;else PSZ.l=Math.max(0,+PSZ.l||0);let gripping=false;
 function setPZ(v){PZM=v;PSZ=null;store.set('clawd-psz',null);store.set('clawd-pz',v);document.documentElement.style.setProperty('--pz',v);lastSize='';fit()}
 /* 安装包版：平时窗口不抢焦点（点小钳不会打断别的软件里的直播 / 全屏视频 / 游戏），只有聊天或输入框打开时才允许获得焦点打字 */
-let focOn=null;function syncFocus(){const need=mode==='chat'||asking==='in';if(need===focOn)return;focOn=need;try{const r=desktop?.window?.setFocusable?.(need);r&&r.catch&&r.catch(()=>{})}catch(e){}}
+let focOn=null,typing=false;const isTyper=t=>!!t&&t.matches&&t.matches('input,textarea,select,[contenteditable=""],[contenteditable="true"]');
+/* 只有点进输入框（或弹出需要输入的询问）才允许窗口拿焦点；光是点小钳、打开聊天面板不抢，正在看的视频 / 直播就不会被打断 */
+document.addEventListener('pointerdown',e=>{if(isTyper(e.target)){typing=true;syncFocus()}},true);
+document.addEventListener('focusin',e=>{if(isTyper(e.target)){typing=true;syncFocus()}});
+document.addEventListener('focusout',()=>setTimeout(()=>{typing=isTyper(document.activeElement);syncFocus()},200));
+window.addEventListener('blur',()=>{typing=false;setTimeout(syncFocus,0)});
+function syncFocus(){const need=(typing&&(mode==='chat'||!!asking))||asking==='in';if(need===focOn)return;focOn=need;try{const r=desktop?.window?.setFocusable?.(need);r&&r.catch&&r.catch(()=>{})}catch(e){}}
 setInterval(syncFocus,400);
 function fit(){syncFocus();pwClamp();
   const hp=hatPx();document.documentElement.style.setProperty('--hat',hp+'px');document.documentElement.style.setProperty('--pex',petPad()+'px');
@@ -855,7 +861,7 @@ function walkLoop(step){const L={on:true,last:performance.now(),acc:0};
   L.iv=setInterval(()=>{const n=performance.now();if(n-L.last>200)go(n)},250);return L}
 function walkStop(L){if(!L)return;L.on=false;clearInterval(L.iv)}
 let bumped=false;
-function startWalk(ms){if(!P||OUT||walking||meeting||TOWER||mode!=='pet'||d||asking||sleeping)return;const a=WA();
+function startWalk(ms){if(!P||OUT||walking||meeting||TOWER||mode!=='pet'||d||asking||sleeping)return;settleJump(); /* 跳到朋友旁边留下的偏移先归位，不然走路时会从偏移处接着走、压到别人身上 */ const a=WA();
   walkDir=P.x<a.x+PW*2?1:P.x>a.x+a.w-PW*3?-1:((friends.length||castleOn())&&Math.random()<.4?ySide:(Math.random()<.5?-1:1));walking=true;bumped=false;dayInc('walk');walkEnd=Date.now()+ms;face();pet.classList.remove('bob');
   walkT=walkLoop(k=>{if(!walking)return false;const a=WA(),v=2.4*k;P.x+=walkDir*v;
     if(friends.length||castleOn()){yGap-=walkDir*v*ySide;
@@ -1390,11 +1396,12 @@ function openSpace(box,skip){const GAPPX=4,mid=box.left+box.right,all=[pet,...fr
   edge=box.left-GAPPX;all.filter(o=>o.r.left+o.r.right<mid).sort((x,y)=>y.r.right-x.r.right).forEach(o=>{if(o.r.right>edge){const sh=o.r.right-edge;shoveX(o.e,-sh);edge=o.r.left-sh-GAPPX}else edge=o.r.left-GAPPX})}
 function jumpBeside(actor,target,done){const ar=paintRect(actor),tr=paintRect(target);
   if(!ar.width||!tr.width||typeof actor.animate!=='function'){done(null);return}
+  if(Math.abs((tr.left+tr.right)/2-(ar.left+ar.right)/2)<(ar.width+tr.width)/2+8){done(null);return} /* 已经挨着了：不用再跳，直接戳 */
   const right=(tr.left+tr.right)>(ar.left+ar.right),dx=right?tr.left-4-ar.right:tr.right+4-ar.left,fr=[],H=ar.height*.8+Math.min(28,Math.abs(dx)*.05);
   openSpace({left:ar.left+dx,right:ar.right+dx},[actor,target]);
   for(let i=0;i<=8;i++){const q=i/8;fr.push({transform:`translate(${(dx*q).toFixed(1)}px,${(-4*H*q*(1-q)).toFixed(1)}px) rotate(${(-(right?1:-1)*9*(1-2*q)).toFixed(1)}deg)`})}
-  try{const an=actor.animate(fr,{duration:520,easing:'linear',composite:'add'});let fin=false;const land=()=>{if(fin)return;fin=true;jxPut(actor,(parseFloat(actor.style.translate)||0)+dx);openSpace(paintRect(actor),[actor,target]);done(true)};an.onfinish=land;an.oncancel=land}catch(e){done(null)}}
-function settleJump(){petJx=0;Object.values(frState).forEach(q=>{q.jx=0});[pet,...frEls()].forEach(e=>{if(e&&e._jx){e._jx=0;e.style.translate=''}})}
+  try{const an=actor.animate(fr,{duration:340,easing:'linear',composite:'add'});let fin=false;const land=()=>{if(fin)return;fin=true;jxPut(actor,(parseFloat(actor.style.translate)||0)+dx);openSpace(paintRect(actor),[actor,target]);done(true)};an.onfinish=land;an.oncancel=land}catch(e){done(null)}}
+function settleJump(){petJx=0;Object.values(frState).forEach(q=>{q.jx=0});[pet,...frEls()].forEach(e=>{if(e&&e._jx){e._jx=0;e.style.transition='translate .25s ease';e.style.translate='';setTimeout(()=>{e.style.transition=''},300)}})}
 /* 和朋友互动：我戳 TA → TA 排到最前面、我走到 TA 面前，演完就留在旁边；TA 戳我 → TA 排到最前面、走过来，演完回自己的位置 */
 let meetGen=0;
 function meet(p,act,mine,after){if(sleeping){wake();draw()}let el=frEl(p);if(!el||meeting){if(el&&act==='poke'){hopEl(el);fxAt(el,'emo','❗')} /* 上一次互动还没收尾：这下也要有反应，不能白按 */ after&&after();return}
@@ -1427,7 +1434,7 @@ function groundClick(e){if(OUT||meeting||mode!=='pet'||d||asking||!P)return;sett
     const go=()=>{if(--pend>0)return;meeting=false;pet.classList.add('bob');const p=t._p;if(p&&Math.random()<.5)say([T('嗨 ')+petName(p)+'～',T('来找你玩啦'),T('我站这儿啦')][Math.random()*3|0],1500)};
     toFront(t,go);walkGap(7,go);setTimeout(()=>{if(meeting&&pend>0){pend=0;meeting=false}},9000);return}
   walkGap(yGap-ySide*(x-(r.left+r.width/2)),()=>{pet.classList.add('bob')})}
-function interact(p,act){if(p?.isVillager)return villInteract(p,act);if(!room||Date.now()-pokeT<350)return;pokeT=Date.now();if(sleeping){wake();draw()}sfx('poke');
+function interact(p,act){if(p?.isVillager)return villInteract(p,act);if(!room)return;if(meeting){meetGen++;meeting=false} /* 想戳谁就戳谁：没有间隔，上一次没演完也直接打断重来 */if(sleeping){wake();draw()}sfx('poke');
   room.emit('poke',{to:p.peer,act}).catch(()=>say(T('碰不到，可能没有互动权限'),2200));
   meet(p,act,true,()=>{bump(p,act==='hug'?2:1);if(act==='hug'||Math.random()<.3)momentOnce('act'+fkey(p),ACTS[act].me.includes('{}')?ACTS[act].me.replace('{}',petName(p)):ACTS[act].me+petName(p));if(act!=='poke'||Math.random()<.3)say((ACTS[act].me.includes('{}')?ACTS[act].me.replace('{}',petName(p)):ACTS[act].me+petName(p))+(act==='hug'?' ♥':''),1500)})}
 /* 散步时撞上朋友 */
@@ -3131,7 +3138,7 @@ async function villTick(){if(!VISIT||villBusy)return;const now=Date.now();
     if(now-VISIT.last>=10*60000){VISIT.last=now;villBump(VISIT.i,'vis');vs(VISIT.i).acc+=2;store.set('clawd-vill',VS);if(d.v<10){const n=1+Math.floor(Math.random()*2);d.v+=n;HM.coins+=n;saveHome();VISIT.earn+=n;store.set('clawd-rbd',RBD)}homeRefresh()}
     if(Math.random()<.12&&mode==='pet'&&!sleeping){const r=RESIDENTS[VISIT.i];let line='';if(d.a<6&&Math.random()<.5){d.a++;store.set('clawd-rbd',RBD);line=await rbAI(r,'你正在朋友家做客，两个人一起挂机发呆。说一句闲聊的话。',40)}if(!line)line=PERS[r.ps].tap[Math.floor(Math.random()*PERS[r.ps].tap.length)];plazaTell(rName(r)+'：'+line,5000)}
     villSaveVisit()}catch(e){}finally{villBusy=false}}
-function villInteract(p,act){if(Date.now()-pokeT<900)return;pokeT=Date.now();if(sleeping){wake();draw()}sfx('poke');meet(p,act,true,async()=>{const x=await villGreet(p.ri);say(petName(p)+'：'+x.line+(x.g?'  ♥+'+x.g:''),2600)})}
+function villInteract(p,act){if(meeting){meetGen++;meeting=false}if(sleeping){wake();draw()}sfx('poke');meet(p,act,true,async()=>{const x=await villGreet(p.ri);say(petName(p)+'：'+x.line+(x.g?'  ♥+'+x.g:''),2600)})}
 async function villMenu(p){const v=await choose(petName(p)+L3('（广场居民 · AI 角色）',' (plaza resident · AI character)',' (Plaza-Bewohner · KI-Figur)')+'\n♥ '+villLevelName(vs(p.ri).aff)+' · '+vs(p.ri).aff+'/100',[{label:L3('送 TA 回广场','Send back to the plaza','Zurück zum Platz schicken'),value:'go'},{label:T('算了'),value:null,go:true}]);if(v==='go')villLeave('sent')}
 function toggleAIV(){AIV=!AIV;store.set('clawd-aivisit',AIV);if(!AIV&&VISIT)villLeave('off');say(AIV?L3('好，AI 居民可以来串门啦','OK, AI residents may visit','OK, KI-Bewohner dürfen zu Besuch kommen'):L3('好，不会有 AI 居民来串门了','OK, no AI residents will visit','OK, es kommen keine KI-Bewohner zu Besuch'),2400);homeRefresh()}
 function buildVillCard(){const c=el('div','plaza-entry'),copy=el('div','plaza-copy');
