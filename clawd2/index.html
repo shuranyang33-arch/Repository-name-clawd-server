@@ -1313,7 +1313,9 @@ function renderFriends(){
   const oi=p=>{const i=yardOrder.indexOf(p.peer);return i<0?1e9:i};const row=MATCH&&!meeting?friends.slice():friends.map((p,k)=>[p,k]).sort((a,b)=>oi(a[0])-oi(b[0])||a[1]-b[1]).map(x=>x[0]);yardOrder=row.map(p=>p.peer);
   row.forEach(p=>{const el=document.createElement('div');el.className='fr';el.dataset.peer=p.peer;el.setAttribute('aria-label',petName(p)+T('（')+nameOf(p)+T(' 的）· 单击戳，右键发纸条'));
     el.innerHTML='<svg viewBox="0 0 14 10"><g></g></svg>';const st=frState[p.peer]||(frState[p.peer]={ox:0,tx:null,f:0,walk:0,key:''});st.key='';el._st=st;el._p=p;if(st.jx){el.style.translate=st.jx+'px 0';el._jx=1}{const m=frPad(p);el.style.margin=m?'0 '+m+'px':''}drawFr(el);
-    el.onclick=()=>{const q=frNow(el)||p;if(q.presence?.out){say(petName(q)+(q.presence.out==='plaza'?T(' 去广场玩了，一会儿回来'):T(' 去赶海了，一会儿回来')),2000);return}poke(p)};el.oncontextmenu=e=>{e.preventDefault();e.stopPropagation();friendMenu(p)};
+    const hit=()=>{const q=frNow(el)||p;if(q.presence?.out){say(petName(q)+(q.presence.out==='plaza'?T(' 去广场玩了，一会儿回来'):T(' 去赶海了，一会儿回来')),2000);return}poke(p)};
+    /* 按下去就戳，不等松开：螃蟹在走动时，按下和松开之间它已经挪走了，浏览器就不算一次点击，所以老是「按了没反应」。click 只留给键盘 / 读屏 */
+    el.onpointerdown=e=>{if(e.button!==0)return;el._pd=Date.now();hit()};el.onclick=()=>{if(Date.now()-(el._pd||0)<700)return;hit()};el.oncontextmenu=e=>{e.preventDefault();e.stopPropagation();friendMenu(p)};
     el.onpointerenter=()=>say(petName(p)+(persOf(p)?'·'+PERS[persOf(p)].n:'')+T('（')+nameOf(p)+T('）♥ ')+fond(p)+(typeof p.presence?.st==='string'?'\n'+stView(p.presence.st,LANG).slice(0,30):''),2000);box.appendChild(el)});
   if(castleOn())box.appendChild(castleEl());
   const uniq=eligible.length;
@@ -4030,7 +4032,7 @@ if(LITE){const trip=store.get('clawd-update-trip',null);if(trip&&Number.isFinite
       if(!same&&n<2){try{sessionStorage.setItem('clawd-re',n+1)}catch(e){}const r=await desktop.window.setOptions(w);if(r?.applied==='next_open')needRestart=true}else{try{sessionStorage.setItem('clawd-re',0)}catch(e){}if(!same)needRestart=true}
     }catch(e){}
     if(!P||typeof P.x!=='number'){try{const b=await desktop.window.getBounds();const ph=Math.round(PW*.6875);P={x:b.x+10,y:b.y+b.height-8-ph}}catch(e){const a=WA();P={x:a.x+a.w-PW-40,y:a.y+a.h-120}}}
-    lastSize='';fit();setInterval(watchdog,1500);setInterval(poll,250);autoState().then(()=>setTimeout(autoDefault,8000));setTimeout(abkRun,30000);setInterval(abkRun,3*3600e3);
+    lastSize='';fit();setInterval(watchdog,1500);setInterval(poll,250);setInterval(()=>{if(walking||meeting||Date.now()<yardMoveUntil||frEls().some(e=>e._st&&(e._st.tx!=null||e._st.walk>Date.now())))poll()},70); /* 有螃蟹在动的时候，鼠标穿透要跟得上，不然走到鼠标底下的那一下点不到 */autoState().then(()=>setTimeout(autoDefault,8000));setTimeout(abkRun,30000);setInterval(abkRun,3*3600e3);
     if(LITE&&window.claudeLite&&!window.claudeLite.getNick())setTimeout(()=>askNick(true),2500);
     /* 「总在最上层」时不时会被 Windows 弄丢（显示桌面、别的置顶软件…），点一下才回来：
        安装包版每 4 秒重新置顶一次（先取消再设上，Windows 才会真的把它放回最上面；不会抢焦点） */
