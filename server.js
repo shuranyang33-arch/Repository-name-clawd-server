@@ -485,14 +485,18 @@ function adminApi(req, res) {
   });
 }
 const fileOr = f => { try { return fs.readFileSync(path.join(__dirname, f)); } catch { return null; } };
+// 手机页的版本号（内容的指纹）：手机页开着的时候靠它发现有新版并自己刷新
+const pageVer = b => crypto.createHash('sha1').update(b).digest('hex').slice(0, 12);
 const server = http.createServer((req, res) => {
   const p = (req.url || '/').split(/[?#]/)[0];
   const out = (type, body, cache) => { res.writeHead(200, { 'content-type': type, 'cache-control': cache || 'no-cache' }); res.end(body); };
+  if (p === '/m/ver') { const b = fileOr('mobile.html'); if (b) return out('text/plain; charset=utf-8', pageVer(b), 'no-store'); }
   if (p === '/m' || p === '/m/') {
     const b = fileOr('mobile.html');
     if (b) {
       const q = cleanQ((req.url || '').split('?')[1]?.split('#')[0]);
-      const html = q ? b.toString('utf8').replace('href="/manifest.webmanifest"', 'href="/manifest.webmanifest?h=' + encodeURIComponent(q) + '"') : b;
+      let html = b.toString('utf8').replace('<meta charset="utf-8">', '<meta charset="utf-8"><meta name="m-ver" content="' + pageVer(b) + '">');
+      if (q) html = html.replace('href="/manifest.webmanifest"', 'href="/manifest.webmanifest?h=' + encodeURIComponent(q) + '"');
       res.setHeader('referrer-policy', 'no-referrer');
       return out('text/html; charset=utf-8', html, 'no-store');
     }
