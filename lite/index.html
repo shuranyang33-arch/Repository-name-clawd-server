@@ -1380,21 +1380,17 @@ function toBack(el,idx){const els=frEls(),st=el._st;if(!st||idx<=0||els[0]!==el)
 /* 跳到对方身边：一道抛物线（和「从别的螃蟹头上跳过去」同一种姿势），落在对方挨着的一侧，落地后就留在那儿（位置记在独立的 translate 上，不和别的动画抢 transform）。换了房间 / 点地面走开时 settleJump 才放回原位 */
 /* 取「真正画出来的轮廓」：自己画得很大的作品会画到方块外面，只看方块的话落下去会被大螃蟹压住 */
 function paintRect(el){const g=el.querySelector('svg g'),r=g?.getBoundingClientRect?.(),b=el.getBoundingClientRect();return r&&r.width>0?{left:Math.min(r.left,b.left),right:Math.max(r.right,b.right),top:r.top,bottom:r.bottom,width:Math.max(r.right,b.right)-Math.min(r.left,b.left),height:r.height}:b}
+/* 跳到对方身边：落脚的那一格先腾出来（谁挡着谁往外让），再跳，落地后再检查一遍，保证不叠在别人身上 */
+function shoveX(e,dx){if(Math.abs(dx)<.5)return;e.style.transition='translate .3s ease';e.style.translate=((parseFloat(e.style.translate)||0)+dx).toFixed(1)+'px 0';e._jx=1;setTimeout(()=>{e.style.transition=''},400)}
+function openSpace(box,skip){const GAPPX=4,mid=box.left+box.right,all=[pet,...frEls()].filter(e=>e&&!skip.includes(e)&&!e.classList.contains('out')).map(e=>({e,r:paintRect(e)})).filter(o=>o.r.width>0);
+  let edge=box.right+GAPPX;all.filter(o=>o.r.left+o.r.right>=mid).sort((x,y)=>x.r.left-y.r.left).forEach(o=>{if(o.r.left<edge){const sh=edge-o.r.left;shoveX(o.e,sh);edge=o.r.right+sh+GAPPX}else edge=o.r.right+GAPPX});
+  edge=box.left-GAPPX;all.filter(o=>o.r.left+o.r.right<mid).sort((x,y)=>y.r.right-x.r.right).forEach(o=>{if(o.r.right>edge){const sh=o.r.right-edge;shoveX(o.e,-sh);edge=o.r.left-sh-GAPPX}else edge=o.r.left-GAPPX})}
 function jumpBeside(actor,target,done){const ar=paintRect(actor),tr=paintRect(target);
   if(!ar.width||!tr.width||typeof actor.animate!=='function'){done(null);return}
-  const right=(tr.left+tr.right)>(ar.left+ar.right),gap=right?tr.left-ar.right:ar.left-tr.right;let dx=right?Math.max(0,tr.left-ar.right-4):Math.min(0,tr.right-ar.left+4);
-  /* 已经挨得太近 / 叠在一起（对方画得大、或本来就贴着）：不能站到对方身上，要空出一格给我站。我去找朋友 → 朋友往外让出这一格；朋友来找我 → 朋友自己往后退一点 */
-  if(gap<4){const away=(4-gap)*(right?1:-1);
-    if(actor===pet&&target!==pet){target.style.transition='translate .3s ease';target.style.translate=((parseFloat(target.style.translate)||0)+away).toFixed(1)+'px 0';target._jx=1;setTimeout(()=>{target.style.transition=''},400)}
-    else if(target===pet)dx=-away}
-  /* 让开：落脚的地方如果被别的朋友挡着，他们先一个接一个往旁边让出位置（朝我这一侧推开），我再跳过去 */
-  {const shove=(e,sh)=>{if(Math.abs(sh)<.5)return;e.style.transition='translate .3s ease';e.style.translate=((parseFloat(e.style.translate)||0)+sh).toFixed(1)+'px 0';e._jx=1;setTimeout(()=>{e.style.transition=''},400)};
-    const others=frEls().filter(e=>e!==actor&&e!==target&&!e.classList.contains('out')).map(e=>({e,r:paintRect(e)})).filter(o=>o.r.width>0),lw=ar.width;
-    if(right){let lim=tr.left-4-lw-4;others.filter(o=>o.r.left<tr.left).sort((a,b)=>b.r.right-a.r.right).forEach(o=>{if(o.r.right>lim){const sh=lim-o.r.right;shove(o.e,sh);lim=o.r.left+sh-4}})}
-    else{let lim=tr.right+4+lw+4;others.filter(o=>o.r.right>tr.right).sort((a,b)=>a.r.left-b.r.left).forEach(o=>{if(o.r.left<lim){const sh=lim-o.r.left;shove(o.e,sh);lim=o.r.right+sh+4}})}}
-  const H=ar.height*.8+Math.min(28,Math.abs(dx)*.05+(gap<4?8:0)),fr=[];
+  const right=(tr.left+tr.right)>(ar.left+ar.right),dx=right?tr.left-4-ar.right:tr.right+4-ar.left,fr=[],H=ar.height*.8+Math.min(28,Math.abs(dx)*.05);
+  openSpace({left:ar.left+dx,right:ar.right+dx},[actor,target]);
   for(let i=0;i<=8;i++){const q=i/8;fr.push({transform:`translate(${(dx*q).toFixed(1)}px,${(-4*H*q*(1-q)).toFixed(1)}px) rotate(${(-(right?1:-1)*9*(1-2*q)).toFixed(1)}deg)`})}
-  try{const a=actor.animate(fr,{duration:520,easing:'linear',composite:'add'});a.onfinish=()=>{const tx=(parseFloat(actor.style.translate)||0)+dx;actor._jx=1;actor.style.translate=tx.toFixed(1)+'px 0';done(true)}}catch(e){done(null)}}
+  try{const an=actor.animate(fr,{duration:520,easing:'linear',composite:'add'});an.onfinish=()=>{actor._jx=1;actor.style.translate=((parseFloat(actor.style.translate)||0)+dx).toFixed(1)+'px 0';openSpace(paintRect(actor),[actor,target]);done(true)}}catch(e){done(null)}}
 function settleJump(){[pet,...frEls()].forEach(e=>{if(e&&e._jx){e._jx=0;e.style.translate=''}})}
 /* 和朋友互动：我戳 TA → TA 排到最前面、我走到 TA 面前，演完就留在旁边；TA 戳我 → TA 排到最前面、走过来，演完回自己的位置 */
 function meet(p,act,mine,after){if(sleeping){wake();draw()}let el=frEl(p);if(!el||meeting){if(el&&act==='poke'){hopEl(el);fxAt(el,'emo','❗')} /* 上一次互动还没收尾：这下也要有反应，不能白按 */ after&&after();return}
