@@ -166,7 +166,25 @@ const weekId = (t = Date.now()) => String(Math.floor((t + 8 * 3600e3 - 4 * 86400
 const okBy = v => typeof v === 'string' && /^[a-z0-9]{8,40}$/i.test(v);
 function addEarn(author, nick, c) { const w = weekId(), o = SHOP_W.get(w) || {}; const e = o[author] || { c: 0, nick: '' }; e.c += c; if (nick) e.nick = nick; o[author] = e; SHOP_W.set(w, o); }
 function shopKing() { const top = o => Object.entries(o || {}).sort((a, b) => b[1].c - a[1].c)[0]; const last = top(SHOP_W.get(String(+weekId() - 1))); const now = top(SHOP_W.get(weekId())); return (last || now || [''])[0]; }
-function giftPush(to, x) { const l = GIFT.get(to) || []; l.push({ ...x, t: Date.now() }); GIFT.set(to, l); while (GIFT.size > 20000) GIFT.delete(GIFT.keys().next().value); }
+function giftPush(to, x, from) {
+  const l = GIFT.get(to) || [], entry = { ...x, t: Date.now() }; l.push(entry); GIFT.set(to, l);
+  while (GIFT.size > 20000) GIFT.delete(GIFT.keys().next().value);
+  giftNotify(to, from);
+  return entry;
+}
+// 收礼的人在线就由服务器直接喊他去领（不再只靠送礼人电脑发的戳戳，对方不在同一个房间也能收到）
+function giftNotify(to, from) {
+  try { for (const set of rooms.values()) for (const x of set) if (x.by === to && !x.mob) send(x.ws, { t: 'msg', topic: 'poke', data: { to: x.peer, gf: 1 }, peer: (from && from.peer) || '', by: (from && from.by) || '' }); } catch (e) {}
+}
+// 礼物先写进数据库再告诉送的人「送出去了」；写不进去就撤回，送的人不扣贝壳
+function giftPushSafe(to, x, from) {
+  const entry = giftPush(to, x, from);
+  return persistGift(to).catch(e => {
+    const cur = GIFT.get(to) || [], i = cur.indexOf(entry);
+    if (i >= 0) { const next = cur.filter((_, j) => j !== i); if (next.length) GIFT.set(to, next); else GIFT.delete(to); }
+    throw e;
+  });
+}
 const GIFT_CLAIMS = new Map(), GIFT_CLAIM_MS = 60000;
 const canReceiveGift = (x, m) => (!x.o || m.o) && (m.canvas2 === 1 || (!x.canvas2 && !needsCustomCanvas(x.o)));
 function giftTakeLegacy(by, m) {
@@ -931,7 +949,7 @@ wss.on('connection', (ws, req) => {
         console.log('打赏作者：', v.n, cc);
       } else {
         const to = String(m.to || ''); if (!okBy(to) || to === by) return no('bad');
-        giftPush(to, { f: nick, c: cc }); console.log('送贝壳：', cc);
+        return giftPushSafe(to, { f: nick, c: cc }, c).then(() => { console.log('送贝壳：', cc); send(ws, { t: 'res', id: m.id, ok: true }); }).catch(e => { console.warn('存礼物失败：', e.message); no('storage'); });
       }
       send(ws, { t: 'res', id: m.id, ok: true });
     } else if (m.t === 'giftObj') {
@@ -950,8 +968,7 @@ wss.on('connection', (ws, req) => {
         for (const v of SHOP.values()) if (v.k === k && v.u === u && v.by !== by) return no('shop');
         o = { k, u, z: m.z || 'm', sleep: m.sleep, n };
       }
-      giftPush(to, { f: nick, o }); console.log('送朋友东西：', o.fi || o.k);
-      send(ws, { t: 'res', id: m.id, ok: true });
+      return giftPushSafe(to, { f: nick, o }, c).then(() => { console.log('送朋友东西：', o.fi || o.k); send(ws, { t: 'res', id: m.id, ok: true }); }).catch(e => { console.warn('存礼物失败：', e.message); no('storage'); });
     } else if (m.t === 'giftCaps') {
       send(ws, { t: 'res', id: m.id, ok: true, receipt: 1 });
     } else if (m.t === 'giftGet') {
@@ -1015,7 +1032,7 @@ wss.on('connection', (ws, req) => {
       SHOP.set(id, { ...v, s: (v.s || 0) + 1 });
       const nick = String((c.presence && c.presence.nick) || '').replace(/[\u0000-\u001f]/g, '').trim().slice(0, 20);
       const e = SHOP_E.get(v.by) || { c: 0, l: [] }; e.c = (Number.isSafeInteger(e.c) ? e.c : 0) + p; e.l.push({ n: v.n, b: nick, p, g: tgt !== by ? 1 : undefined }); while (e.l.length > 20) e.l.shift(); SHOP_E.set(v.by, e); addEarn(v.by, v.nick, p);
-      if (tgt !== by) giftPush(tgt, { f: nick, n: v.n, k: v.k, z: v.z || 'm', sleep: v.sleep, canvas2: needsCustomCanvas(v) ? 1 : undefined });
+      if (tgt !== by) giftPush(tgt, { f: nick, n: v.n, k: v.k, z: v.z || 'm', sleep: v.sleep, canvas2: needsCustomCanvas(v) ? 1 : undefined }, c);
       console.log('商店卖出：', v.n, p);
       send(ws, { t: 'res', id: m.id, ok: true, p });
     } else if (m.t === 'shopSub') {
