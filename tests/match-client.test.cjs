@@ -12,7 +12,7 @@ const hereEnd = source.indexOf(';', hereStart) + 1;
 assert.ok(start >= 0 && end > start);
 assert.ok(hereStart >= 0 && hereEnd > hereStart);
 function createClient() {
-  const context = vm.createContext({ setTimeout: () => 1, clearTimeout: () => {}, console });
+  const context = vm.createContext({ setTimeout: () => 1, clearTimeout: () => {}, setInterval: () => 1, console });
   vm.runInContext(`
     let allFriends=[],friends=[],eligible=[],myPeer='host',visOn=true,BLOCK={},FRIENDS={},VMODE='auto',FOF=1,HOSTP={},hereKey='',hereT=null,room=null,OUT=null,tab='',mode='',requestData=null;
     const isFriend=p=>!!p.friend,wantHere=()=>true,pushMe=()=>{},petName=p=>'pet',nameOf=p=>p.by;
@@ -27,6 +27,7 @@ function createClient() {
     globalThis.here=()=>hereList();
     globalThis.configure=(mode,visible)=>{VMODE=mode;visOn=visible;room={_request:async data=>{requestData=data;return {ok:true,active:true,host:'host',members:[{peer:'host',by:'host00000001'}]}}}};
     globalThis.ensure=matchEnsure;
+    globalThis.gather=matchGather;
     globalThis.request=()=>requestData;
   `, context);
   return context;
@@ -111,4 +112,33 @@ test('whereIs finds the home a friend is standing in from the hosts\u2019 here-l
   ctx.set([a, b, d]);
   assert.equal(ctx.where(b).peer, 'pa');      // b is a guest at a's home
   assert.equal(ctx.where(d), null);            // d is alone at their own home
+});
+
+test('an idle solo host keeps looking for friends to gather with; a guest or a host with guests does not', async () => {
+  const solo = createClient(); solo.configure('auto', true);
+  solo.setMatch({ host: 'host', matching: false, members: [{ peer: 'host', by: 'host00000001' }] });
+  await solo.gather();
+  assert.equal(solo.request().t, 'matchOpen');
+  assert.equal(solo.request().autoJoin, 1);
+  const guest = createClient(); guest.configure('auto', true);
+  guest.setMatch({ host: 'other', matching: false, members: [{ peer: 'other', by: 'other0000001' }, { peer: 'host', by: 'host00000001' }] });
+  await guest.gather();
+  assert.equal(guest.request(), null);
+  const busy = createClient(); busy.configure('auto', true);
+  busy.setMatch({ host: 'host', matching: false, members: [{ peer: 'host', by: 'host00000001' }, { peer: 'p2', by: 'user00000002' }] });
+  await busy.gather();
+  assert.equal(busy.request(), null);
+  const manual = createClient(); manual.configure('pick', true);
+  manual.setMatch({ host: 'host', matching: false, members: [{ peer: 'host', by: 'host00000001' }] });
+  await manual.gather();
+  assert.equal(manual.request(), null);
+});
+
+test('gathering opens the home with automatic joining when there is no home yet, and does nothing while the door is closed', async () => {
+  const open = createClient(); open.configure('auto', true);
+  await open.gather();
+  assert.equal(open.request().autoJoin, 1);
+  const closed = createClient(); closed.configure('auto', false);
+  await closed.gather();
+  assert.equal(closed.request(), null);
 });

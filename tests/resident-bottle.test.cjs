@@ -141,7 +141,8 @@ test('villagers earn by the hour, buy wished items in order and look different a
   const t0 = 1_800_000_000_000;
   run(ctx, `villAdvance(${t0})`); // first run only starts the clock
   assert.deepEqual(JSON.parse(JSON.stringify(run(ctx, `villAdvance(${t0 + 3600000})`))), []);
-  assert.equal(run(ctx, 'Object.keys(villLookSpec(0)).join()'), 'c');
+  assert.equal(run(ctx, 'Object.keys(villLookSpec(0)).join()'), 'c,e,g,f', 'a new villager arrives with body colour, eye colour and a starter outfit (not bare)');
+  assert.equal(run(ctx, 'RESIDENTS.every((r,i)=>Object.keys(r.base||{}).length>0&&villLookSpec(i).c===r.c)'), true, 'every villager has a starter outfit');
   const ev = JSON.parse(JSON.stringify(run(ctx, `villAdvance(${t0 + 3600000 * 14})`))); // 阿沙 earns 3/h, first wish costs 40
   assert.ok(ev.some(e => e.i === 0 && e.w[1] === 'sun'));
   assert.equal(run(ctx, 'vs(0).bought'), 1);

@@ -150,3 +150,22 @@ test('a friend of a friend who is blocked by the host is never asked about', () 
   assert.notEqual(s.visit(a, c.by).err, 'asked');
   assert.equal(c.ws.messages.some(m => m.topic === 'matchReq'), false);
 });
+
+test('a solo host who opened first still joins a friend home that opened later, but a host with guests never moves', () => {
+  const s = createServer(), a = person(0), b = person(1), g = person(2);
+  s.open(a, [], [b.by], true, true);
+  s.open(b, [], [a.by], true, false);
+  assert.equal(s.state(a).host, a.peer);
+  assert.equal(s.open(a, [], [b.by], true, true).host, b.peer, 'asking again from an empty home moves in with the friend');
+  assert.equal(s.state(b).members.length, 2);
+  s.open(g, [], [b.by], true, false);
+  s.open(b, [], [g.by, a.by], true, true);
+  assert.equal(s.state(b).host, b.peer, 'a host who has a guest stays home');
+});
+
+test('automatic gathering does not depend on presence having arrived before the home was opened', () => {
+  const s = createServer(), host = person(0), guest = person(1);
+  guest.presence = {};
+  s.open(host, [], [guest.by], true);
+  assert.equal(s.open(guest, [], [host.by], true, true).host, host.peer);
+});

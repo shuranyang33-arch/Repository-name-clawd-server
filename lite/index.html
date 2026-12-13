@@ -2569,34 +2569,34 @@ PLAZALOG=PLAZALOG.filter(x=>x&&typeof x.t==='string'&&Number.isFinite(x.at)).sli
 const RESIDENTS=[
  {id:'sha',n:['阿沙','Sandy','Sandy'],ps:'genki',c:'#f2c14e',rate:3,job:['每天在沙滩练飞盘','Practices flying-disc every day on the beach','Übt jeden Tag Frisbee am Strand'],
   story:[['阿沙从小就是沙滩上跑得最快的螃蟹，只要有风，她就觉得自己能飞。','Sandy has always been the fastest crab on the beach. Whenever there is wind, she feels she could fly.','Sandy war schon immer die schnellste Krabbe am Strand. Bei Wind fühlt sie sich, als könnte sie fliegen.'],['她的飞盘是用一片扇贝壳磨成的，掉进海里三次，每次都被好心的海浪送回来。','Her disc is a polished scallop shell. It fell into the sea three times and the waves brought it back each time.','Ihre Scheibe ist eine geschliffene Jakobsmuschel. Sie fiel dreimal ins Meer, jedes Mal brachten die Wellen sie zurück.'],['她想在潮汐节上投出全广场最远的一掷。如果你来看，她会紧张得手心出汗。','She wants to make the farthest throw on the plaza at the Tide Festival. If you come watch, her claws will sweat.','Sie will beim Gezeitenfest den weitesten Wurf des Platzes schaffen. Wenn du zusiehst, werden ihre Scheren schwitzen.']],
-  wish:[['x','sun',40],['s','red',60],['f','white',90]]},
+  e:'#2f6fd6',base:{g:'white',f:'red'},wish:[['x','sun',40],['s','red',60],['f','white',90]]},
  {id:'lang',n:['小浪','Wavey','Wellchen'],ps:'genki',c:'#8fcf8f',rate:3,job:['跟老海龟学冲浪','Learning to surf from an old turtle','Lernt Surfen bei einer alten Schildkröte'],
   story:[['小浪是冲浪学徒，到现在还没成功站稳过，但摔进水里的姿势一天比一天好看。','Wavey is a surf apprentice who has never quite stood up, but falls into the water more gracefully every day.','Wellchen ist Surf-Lehrling und stand noch nie sicher, aber die Stürze werden täglich eleganter.'],['他的师父是一只会说"浪不等人"的老海龟，其实老海龟自己也怕水。','His teacher is an old turtle who says "waves wait for no one", though the turtle is secretly afraid of water.','Sein Lehrer ist eine alte Schildkröte, die sagt "Wellen warten nicht", aber insgeheim Angst vor Wasser hat.'],['小浪攒钱想买一副墨镜，因为他觉得，成功冲上浪的那一刻一定要戴着才帅。','Wavey is saving for sunglasses, because the moment he finally rides a wave he wants to look cool.','Wellchen spart auf eine Sonnenbrille, denn im Moment seiner ersten Welle will er cool aussehen.']],
-  wish:[['x','sun',50],['h','beanie',70],['g','box',90]]},
+  e:'#2f6fd6',c2:'#7fb8e6',base:{s:'stripe'},wish:[['x','sun',50],['h','beanie',70],['g','box',90]]},
  {id:'chao',n:['小潮','Tide','Gezeit'],ps:'poet',c:'#7fb8e6',rate:2,job:['在礁石边写诗','Writes poems by the rocks','Schreibt Gedichte am Felsen'],
   story:[['小潮每天傍晚在礁石上写一句诗，写完就让海浪带走，从不留底稿。','Tide writes one line of poetry on the rocks each evening and lets the waves take it, never keeping a draft.','Gezeit schreibt jeden Abend eine Gedichtzeile auf den Felsen und lässt sie von den Wellen holen, ohne Entwurf.'],['有人问她为什么不留下来，她说：被海读过的诗，才算发表过。','Asked why she keeps nothing, she says: a poem the sea has read is a published poem.','Gefragt, warum sie nichts aufhebt, sagt sie: Ein vom Meer gelesenes Gedicht ist veröffentlicht.'],['其实她偷偷留下了一首，写给第一个回她瓶子的陌生人。','But she secretly kept one, written for the first stranger who answers her bottle.','Doch eines hat sie heimlich behalten, für den ersten Fremden, der auf ihre Flasche antwortet.']],
-  wish:[['s','stripe',50],['x','round',70],['h','top',100]]},
+  e:'#7a4fc4',base:{h:'bow'},wish:[['s','stripe',50],['x','round',70],['h','top',100]]},
  {id:'deng',n:['灯灯','Lamp','Lämpchen'],ps:'poet',c:'#b49be0',rate:2,job:['在灯塔里守夜','Keeps watch at the lighthouse','Hält Nachtwache im Leuchtturm'],
   story:[['灯灯的家是广场尽头那座灯塔，夜里她负责把灯擦得亮亮的，让迷路的船找到路。','Lamp lives in the lighthouse at the end of the plaza and polishes its light at night so lost boats can find the way.','Lämpchen wohnt im Leuchtturm am Ende des Platzes und putzt nachts das Licht, damit verirrte Boote heimfinden.'],['她收集每一艘路过的船发来的"谢谢"灯光，记在一本很厚的小本子里。','She collects the "thank you" flashes from every passing boat in a thick little notebook.','Sie sammelt die "Danke"-Lichtsignale jedes vorbeifahrenden Boots in einem dicken Heft.'],['有一页永远空着，她说，那是留给最晚到家的那一艘的。','One page stays blank forever. She says it is for the boat that comes home last.','Eine Seite bleibt immer leer, für das Boot, das als letztes heimkommt.']],
-  wish:[['g','mitten',45],['s','red',65],['h','beanie',95]]},
+  e:'#d9a21b',base:{x:'round'},wish:[['g','mitten',45],['s','red',65],['h','beanie',95]]},
  {id:'ke',n:['壳壳','Shelly','Muschel'],ps:'dumb',c:'#e8a3b5',rate:2,job:['数贝壳（经常数错）','Counts shells (often wrongly)','Zählt Muscheln (oft falsch)'],
   story:[['壳壳想数清楚广场上一共有多少贝壳，已经从头数了四十七次。','Shelly wants to count every shell on the plaza and has started over forty-seven times.','Muschel will alle Muscheln auf dem Platz zählen und hat schon siebenundvierzigmal von vorn begonnen.'],['她的秘诀是给每个贝壳起名字，所以数着数着就开始聊天了。','Her trick is naming every shell, so counting always turns into a chat.','Ihr Trick: jede Muschel bekommt einen Namen, also wird Zählen immer zum Plausch.'],['最近她终于数完一遍，结果是"很多"。她觉得这个答案已经很准确了。','Recently she finished one count. The result: "a lot". She thinks that is quite accurate.','Neulich hat sie fertig gezählt: "viele". Sie findet das ziemlich genau.']],
-  wish:[['h','bow',35],['f','red',55],['x','star',80]]},
+  e:'#7a4fc4',base:{s:'green'},wish:[['h','santa',35],['f','red',55],['x','star',80]]},
  {id:'hu',n:['糊糊','Fuzzy','Wuschel'],ps:'dumb',c:'#d9a066',rate:3,job:['送快递（经常迷路）','Delivers parcels (often lost)','Liefert Pakete (verläuft sich oft)'],
   story:[['糊糊是广场唯一的快递员，认路全靠"大概往那边"，居然从没真的丢过包裹。','Fuzzy is the plaza\'s only courier. He navigates by "somewhere that way" and has never actually lost a parcel.','Wuschel ist der einzige Paketbote des Platzes, navigiert nach "irgendwie da lang" und hat noch nie ein Paket verloren.'],['就是有时候，会把包裹送到收件人昨天住的地方。','Sometimes he just delivers to where the recipient lived yesterday.','Manchmal liefert er nur dorthin, wo der Empfänger gestern wohnte.'],['他想攒钱买双好鞋，这样迷路的时候至少走得舒服。','He is saving for good shoes so that when he gets lost, at least it is comfortable.','Er spart für gute Schuhe, damit das Verlaufen wenigstens bequem ist.']],
-  wish:[['f','boot',50],['h','frog',75],['s','green',95]]},
+  base:{g:'white'},wish:[['f','boot',50],['h','frog',75],['s','green',95]]},
  {id:'jiao',n:['老礁','Old Reef','Alter Fels'],ps:'cool',c:'#8d8d99',rate:2,job:['在礁石上钓鱼，不怎么说话','Fishes on the rocks, speaks little','Angelt am Felsen, spricht wenig'],
   story:[['老礁在同一块礁石上钓了很多年，鱼钩上从来没挂过饵。','Old Reef has fished from the same rock for years, and the hook has never had bait.','Alter Fels angelt seit Jahren vom selben Felsen, und am Haken hing nie ein Köder.'],['有人好奇，他说：我不是来钓鱼的，是来等海说话。','Asked why, he says: I am not here for fish. I am here to wait for the sea to speak.','Gefragt sagt er: Ich bin nicht wegen der Fische hier, ich warte, bis das Meer spricht.'],['他偶尔会把一个小小的漂流瓶放进海里，从不说里面写了什么。','Now and then he sets a small bottle adrift and never says what is inside.','Hin und wieder lässt er eine kleine Flasche treiben und verrät nie, was drinsteht.']],
-  wish:[['h','top',60],['s','stripe',80],['g','white',100]]},
+  e:'#d9a21b',base:{f:'boot'},wish:[['h','top',60],['s','stripe',80],['g','white',100]]},
  {id:'ao',n:['阿傲','Proud','Stolz'],ps:'tsun',c:'#d97757',rate:4,job:['开一个什么都卖一点的小摊','Runs a little stall that sells a bit of everything','Führt einen kleinen Stand mit allem ein bisschen'],
   story:[['阿傲的小摊招牌写着"不二价，不讲价，不解释"，生意却一直不错。','Proud\'s stall sign reads "fixed price, no haggling, no explanations", yet business is good.','Stolz\' Schild lautet "Festpreis, kein Handeln, keine Erklärung", und trotzdem läuft das Geschäft.'],['其实她会偷偷给没带够贝壳的客人少收两个，然后嘴硬说是找零。','She secretly charges customers two shells less when they are short, and claims it is change.','Sie nimmt Kunden mit zu wenig Muscheln heimlich zwei weniger ab und behauptet, es sei Wechselgeld.'],['她攒钱想换一顶王冠挂在摊位上，"这样看起来比较可靠，才不是想戴"。','She is saving for a crown to hang over the stall: "to look reliable, not because I want to wear it".','Sie spart auf eine Krone für den Stand: "wirkt seriöser, nicht dass ich sie tragen will".']],
-  wish:[['x','round',45],['h','crown',130],['f','gold',150]]},
+  c2:'#f2c14e',base:{s:'green'},wish:[['x','round',45],['h','crown',130],['f','gold',150]]},
  {id:'ci',n:['小刺','Spike','Stachel'],ps:'sharp',c:'#5c5c66',rate:3,job:['写广场美食点评','Writes plaza food reviews','Schreibt Restaurantkritiken für den Platz'],
   story:[['小刺的美食点评专栏被广场全体居民吐槽过，也被全体居民每期追着看。','Spike\'s food column is complained about by every resident and read by every resident every issue.','Stachels Gastro-Kolumne wird von allen Bewohnern bemeckert und von allen jede Ausgabe gelesen.'],['他的最高评价只有一句："还行，明天还来。"至今只给过两家。','His highest praise is one line: "Fine, I will be back tomorrow." Only two stalls have ever got it.','Sein höchstes Lob ist ein Satz: "Passt, ich komme morgen wieder." Erst zwei Stände bekamen es.'],['其中一家是暖暖的海草面包房。他坚持说那是因为面包硬度合适。','One of them is Warm\'s seaweed bakery. He insists it is because of the bread\'s firmness.','Eines davon ist Wärmchens Algenbäckerei. Er besteht darauf, es liege an der Festigkeit des Brots.']],
-  wish:[['x','sun',50],['s','red',70],['h','top',110]]},
+  e:'#ffffff',base:{g:'white'},wish:[['x','star',50],['s','red',70],['h','top',110]]},
  {id:'nuan',n:['暖暖','Warm','Wärmchen'],ps:'friendly',c:'#f2c14e',rate:3,job:['开一家海草面包房','Runs a seaweed bakery','Führt eine Algenbäckerei'],
   story:[['暖暖每天四点起床烤海草面包，第一炉永远留给路过的第一位客人。','Warm bakes seaweed bread from four every morning and always saves the first loaf for the first passer-by.','Wärmchen backt ab vier Uhr Algenbrot und hebt den ersten Laib für den ersten Vorbeikommenden auf.'],['她记得每位常客的口味，包括那个从不承认自己是常客的小刺。','She remembers every regular\'s taste, including Spike\'s, who never admits he is a regular.','Sie kennt den Geschmack jedes Stammgasts, auch den von Stachel, der nie zugibt, einer zu sein.'],['她想攒钱买一条新围巾，送给每年冬天最怕冷的那只小螃蟹——你猜是谁。','She is saving for a new scarf for the crab who feels the cold most each winter. Guess who.','Sie spart für einen neuen Schal für die Krabbe, die im Winter am meisten friert. Rate mal, wer.']],
-  wish:[['s','green',45],['h','beanie',70],['g','mitten',95]]}];
+  e:'#2e9e6a',base:{s:'red'},wish:[['s','green',45],['h','beanie',70],['g','mitten',95]]}];
 const rName=r=>L3(...r.n);
 const VLEVELS=[[0,['陌生','Stranger','Fremd']],[10,['眼熟','Familiar','Bekannt']],[30,['熟人','Acquaintance','Vertraut']],[60,['好朋友','Good friend','Gute Freunde']],[90,['挚友','Best friend','Beste Freunde']]];
 const VCHAP=[0,25,60];
@@ -2616,7 +2616,8 @@ function villGain(i,kind,now=Date.now()){const o=vs(i,now),cap=VCAP[kind];if(!ca
 function villAdvance(now=Date.now()){const ev=[];RESIDENTS.forEach((r,i)=>{const o=vs(i,now);const hrs=Math.max(0,Math.min(24,(now-o.last)/3600000));o.last=now;o.acc+=r.rate*hrs;
     while(o.bought<r.wish.length&&o.acc>=r.wish[o.bought][2]){o.acc-=r.wish[o.bought][2];ev.push({i,w:r.wish[o.bought]});o.bought++}
     if(o.bought>=r.wish.length)o.acc=Math.min(o.acc,999)});store.set('clawd-vill',VS);return ev}
-function villLookSpec(i){const r=RESIDENTS[i],o=vs(i),l={c:r.c};for(let k=0;k<o.bought;k++){const[s,g]=r.wish[k];l[s]=g}if(o.worn){delete l[o.worn.k];l.cx={[o.worn.k]:o.worn.u};l.cxZ={[o.worn.k]:o.worn.z}}return l}
+function villLookSpec(i){const r=RESIDENTS[i],o=vs(i),l={c:r.c,...(r.c2?{c2:r.c2}:{}),...(r.e?{e:r.e}:{}),...r.base}; // 一来就有起始穿搭 + 眼睛颜色，心愿买到的装备再覆盖同一格
+  for(let k=0;k<o.bought;k++){const[s,g]=r.wish[k];l[s]=g}if(o.worn){delete l[o.worn.k];l.cx={[o.worn.k]:o.worn.u};l.cxZ={[o.worn.k]:o.worn.z}}return l}
 function villWear(i,g,now=Date.now()){const o=vs(i,now);if(!villGiftOK(g)||o.worn)return false;o.worn={k:g.k,u:g.u,z:g.z,n:String(g.n||'').slice(0,30),until:now+3*864e5};store.set('clawd-vill',VS);return true}
 function villOnPlaza(now=Date.now()){const h=Math.floor(now/3600000);return RESIDENTS.map((r,i)=>i).filter(i=>(h+i*3)%5<3)}
 function plazaLogAdd(k,t){t=String(t||'').replace(/\s*\n+\s*/g,' · ').trim().slice(0,140);if(!t)return;PLAZALOG.unshift({k,t,at:Date.now()});PLAZALOG=PLAZALOG.slice(0,40);store.set('clawd-plazalog',PLAZALOG)}
@@ -2646,7 +2647,7 @@ function combJoin(m,p){if(!COMB||OUT||mode!=='pet'||asking||d||Date.now()-lastJo
   OUT={t:Date.now(),dur:ms,with:{...palSnap(p),by:p.by}};outVisual(LIFE.on?lifeLeavingLine('plaza'):petName(p)+T('（')+nameOf(p)+T('家的）喊我去赶海！走～ 🌊'),'🌊 '+T('和 ')+petName(p)+T(' 赶海中'));
   OUT.tm=setTimeout(()=>plazaBack(false),ms)}
 function combOk(p){if(OUT&&OUT.inv?.by===p.by&&!OUT.with){OUT.with={...palSnap(p),by:p.by};$('outsign').textContent=OUT.sign='🌊 '+T('和 ')+petName(p)+T(' 赶海中');if(idle<60000)say(petName(p)+T(' 也来啦，一起赶海 🦀🦀'),2000)}}
-async function plazaBack(early){if(!OUT)return;const o=OUT;OUT=null;clearTimeout(o.tm);pet.classList.remove('out');hop();pushMe();if(room?._request)matchEnsure();const z=pz();let t;
+async function plazaBack(early){if(!OUT)return;const o=OUT;OUT=null;clearTimeout(o.tm);pet.classList.remove('out');hop();pushMe();if(room?._request)matchEnsure(true);const z=pz();let t;
   if(o.job){plazaTell(lifeJobBack(o,early),7000);plazaNext=Date.now()+(4+Math.random()*4)*60000;homeRefresh();return}
   if(o.p){const p=allFriends.find(x=>x.by===o.p.by)||{by:o.p.by,peer:o.p.peer,presence:{pn:o.p.pn,nick:o.p.name,ps:o.p.ps,look:{c:o.p.c}}};const pal=bumpPal(p);heart(2);
     plazaLogAdd('pal',z.met(z.pl[o.pi],z.who(pal.pn,pal.name),z.ac[o.ai])+z.lv(pal.n));t=z.met(z.pl[o.pi],z.who(pal.pn,pal.name),z.ac[o.ai])+z.lv(pal.n)+(LIFE.on?lifeMeet(o.p.by):'')+(COMB?'\n'+await homeHaul(false):'');if(early)t=z.early+t;plazaTell(t,7000);if(pal.n>=(pal.ask||3)&&!FRIENDS[o.p.by])setTimeout(()=>introPal(o.p.by),early||idle<60000?7000:0)}
@@ -3058,7 +3059,7 @@ setTimeout(rbTick,30000);setInterval(rbTick,60000);
 
 // ===村民===
 const gearName=(s,k)=>{try{return SLOTS.find(x=>x[0]===s)[2][k][0]}catch(e){return k}};
-let AIV=store.get('clawd-aivisit',true)!==false; // 允许 AI 居民来串门
+let AIV=store.get('clawd-aivisit',false)===true; // 允许 AI 居民来串门：默认关；以前存过「开」的老用户保持开
 let VISIT=store.get('clawd-visit',null),lastVisitor=store.get('clawd-lastvis',-1);
 if(!VISIT||typeof VISIT!=='object'||!RESIDENTS[VISIT.i]||!Number.isFinite(VISIT.until)||!Number.isFinite(VISIT.t0)||VISIT.until<Date.now())VISIT=null;
 const villName=i=>rName(RESIDENTS[i]);
@@ -3322,7 +3323,7 @@ async function setHost(p,v){if(!p?.by)return;if(v&&!visOn){say(T('先打开「�
     if(!v){try{const r=await room._request({t:'matchKick',by:p.by},8000);if(!r?.ok)throw new Error(r?.err||'offline');say(T('回家啦 👋'),2000)}catch(e){console.warn('送访客回家失败：',e);say(L3('暂时送不回去，请稍后再试','Could not send the visitor home','Gast konnte nicht nach Hause geschickt werden'),2800)}return}
     HOSTP[p.by]='in';store.set('clawd-hostp',HOSTP);try{const data=matchData(),r=await room._request({t:'matchUpdate',...data},8000);if(!r?.ok)throw new Error(r?.err||'offline');matchSent=JSON.stringify(data);await room.emit('poke',{to:p.peer,fr:'inv'});say(L3('邀请发出啦，等朋友答应','Invitation sent; waiting for your friend','Einladung gesendet'),2500)}catch(e){console.warn('邀请失败：',e);say(T('发不出去，可能没有互动权限'),2400)}return}
   HOSTP[p.by]=v?'in':'out';store.set('clawd-hostp',HOSTP);if(v&&room)room.emit('poke',{to:p.peer,fr:'inv'}).catch(()=>{});refreshYard();if(tab==='rel'&&mode==='chat')buildRel();say(petName(p)+T(v?'来玩啦 🏠':'回家啦 👋'),2000)}
-function setVMode(m){VMODE=m;store.set('clawd-vmode',m);refreshYard();say(MATCH?(m==='auto'?L3('好友上线后可以自动聚会','Friends can gather automatically when online','Freunde können sich online automatisch treffen'):L3('只有你允许的好友可以来','Only allowed friends can visit','Nur erlaubte Freunde können dich besuchen')):m==='auto'?T('好，以后好友上线就自动来串门'):T('好，想见谁就去「关系」里请 TA 来玩'),2600)}
+function setVMode(m){VMODE=m;store.set('clawd-vmode',m);refreshYard();if(m==='auto')setTimeout(matchGather,500);say(MATCH?(m==='auto'?L3('好友上线后可以自动聚会','Friends can gather automatically when online','Freunde können sich online automatisch treffen'):L3('只有你允许的好友可以来','Only allowed friends can visit','Nur erlaubte Freunde können dich besuchen')):m==='auto'?T('好，以后好友上线就自动来串门'):T('好，想见谁就去「关系」里请 TA 来玩'),2600)}
 const hereList=()=>homeReady&&MATCH?.host!==myPeer?[]:friends.filter(p=>!p.isMe&&isFriend(p)&&!BLOCK[p.by]).slice(0,6).map(p=>[petName(p).slice(0,12),nameOf(p).slice(0,20),String(p.by||'').slice(0,40)]);
 let hereKey='',hereT=null;const myBy=()=>room?.peers?.().find(x=>x.sameTab)?.by||'';
 /* 串门现场：只靠大家广播的「我家现在有谁」推出某位朋友在哪个家；推不出来就当 TA 在自己家 */
@@ -3359,12 +3360,20 @@ function matchApply(x){const old=MATCH;if(!x?.active){MATCH=null;matchSent='';if
   refreshYard();if(tab==='home'&&mode==='chat')buildHome()}
 async function matchEnsure(autoJoin=false){if(!room?._request||OUT||homeOpening)return false;if(MATCH)return true;homeOpening=true;
   try{const r=await room._request({t:'matchOpen',...matchData(),autoJoin:autoJoin?1:0},8000);if(!r?.ok)throw new Error(r?.err||'offline');homeReady=true;matchApply(r);pushMe();if(autoJoin&&MATCH?.host!==myPeer)say(L3('好友在线，自动去家里玩啦 🏠','A friend is online; visiting automatically 🏠','Ein Freund ist online; du bist zu Besuch 🏠'),3000);return true}
-  catch(e){console.warn('共同房间暂不可用：',e);return false}finally{homeOpening=false}}
+  catch(e){console.warn('共同房间暂不可用：',e);if(autoJoin&&!MATCH){clearTimeout(gatherT);gatherT=setTimeout(()=>matchEnsure(true),15000)} // 开门失败（服务器刚醒、超时…）不能就此不管：15 秒后再开一次
+    return false}finally{homeOpening=false}}
+let gatherT=null;
+/* 自动聚会不只在刚连上时做一次：回家、开门、切到自动、好友上线、每 90 秒都再看一眼。我家没有别人、好友已经开门，就过去 */
+async function matchGather(){if(!room?._request||OUT||!visOn||VMODE!=='auto'||homeOpening)return;if(!MATCH){matchEnsure(true);return}
+  if(MATCH.host!==myPeer||MATCH.members.length>1||matchBusy)return;homeOpening=true;
+  try{const r=await room._request({t:'matchOpen',...matchData(),autoJoin:1},8000);if(r?.ok){matchApply(r);if(MATCH&&MATCH.host!==myPeer){pushMe();say(L3('好友在线，自动去家里玩啦 🏠','A friend is online; visiting automatically 🏠','Ein Freund ist online; du bist zu Besuch 🏠'),3000)}}}
+  catch(e){console.warn('自动聚会检查失败：',e)}finally{homeOpening=false}}
+setInterval(matchGather,90000);
 async function matchDepartOK(){if(!MATCH||MATCH.host!==myPeer||MATCH.members.length<=1)return true;
   const v=await choose(L3('你出门后，家里的客人会先回家。','Your visitors will return home when you leave.','Deine Gäste gehen nach Hause, wenn du gehst.'),[{label:T('算了'),value:0},{label:L3('出发','Leave','Losgehen'),value:1,go:true}]);return v===1}
-async function matchStart(){if(!room?._request){if(AIV&&villMatch())return;say(L3('请先连接联机服务器','Connect to the server first','Verbinde dich zuerst mit dem Server'),2600);return}
+async function matchStart(){if(!room?._request){say(L3('请先连接联机服务器','Connect to the server first','Verbinde dich zuerst mit dem Server'),2600);return}
   if(OUT){say(L3('先等小钳回家再串门','Wait until Xiaoqian gets home','Warte, bis Xiaoqian wieder zu Hause ist'),2600);return}
-  if(!MATCH&&!await matchEnsure()){if(AIV&&villMatch())return;say(L3('共同房间暂不可用，请稍后再试','Shared homes are unavailable; try again','Gemeinsame Räume sind nicht verfügbar'),3000);return}
+  if(!MATCH&&!await matchEnsure()){say(L3('共同房间暂不可用，请稍后再试','Shared homes are unavailable; try again','Gemeinsame Räume sind nicht verfügbar'),3000);return}
   if(!await matchDepartOK())return;
   try{const r=await room._request({t:'matchJoin'},8000);if(!r?.ok)throw new Error(r?.err||'offline');matchApply(r);
     if(MATCH?.host===myPeer&&AIV)setTimeout(()=>{if(MATCH&&MATCH.host===myPeer&&MATCH.members.length<=1)villMatch()},6000);
@@ -3497,7 +3506,7 @@ async function dropRel(k,by,p){const wasF=!!(by&&FRIENDS[by]);if(by){delete FRIE
   if(wasF&&p&&room)room.emit('poke',{to:p.peer,fr:'del'}).catch(()=>{});refreshYard();buildRel();say(wasF?T('删掉了，TA 的螃蟹不会再来串门'):T('删掉了'),2000)}
 async function unfriend(p){const v=await choose(T('真的要删掉 ')+nameOf(p)+T(' 吗？'),[{label:T('算了'),value:0},{label:T('删除'),value:1}]);if(v!==1)return;
   delete FRIENDS[p.by];delete sentProfiles[p.by];saveFriends();room?.emit('poke',{to:p.peer,fr:'del'}).catch(()=>{});refreshYard();say(T('删掉了'),1500)}
-function setVis(v){visOn=v;store.set('clawd-vis',v);if(!v&&MATCH)matchExit(false);pushMe();if(v&&room?._request)matchEnsure();refreshYard();say(v?T('开门！朋友可以来串门啦 🏠'):T('关门啦，不串门也不接客 🚪'),2200)}
+function setVis(v){visOn=v;store.set('clawd-vis',v);if(!v&&MATCH)matchExit(false);pushMe();if(v&&room?._request)matchEnsure(true);refreshYard();say(v?T('开门！朋友可以来串门啦 🏠'):T('关门啦，不串门也不接客 🚪'),2200)}
 function setGIn(v){if(v===gIn)return;
   if(!v&&room)room.emit('gchat',{t:PNAME+T('（')+(myName||T('朋友'))+T('）退出了群聊'),k:'s',g:GRP.id}).catch(()=>{});
   gIn=v;store.set('clawd-gin',v);pushMe();if(v&&room)setTimeout(()=>room.emit('gchat',{t:PNAME+T('（')+(myName||T('朋友'))+T('）加入了群聊'),k:'s',g:GRP.id}).catch(()=>{}),200);
@@ -3830,7 +3839,7 @@ async function startRoom(){
     const mine=ch.peers.find(p=>p.sameTab);if(MATCH&&(!mine||myPeer&&mine.peer!==myPeer))matchApply({active:false,reason:'disconnected'});if(mine){myPeer=mine.peer;if(homePeer!==mine.peer){homePeer=mine.peer;homeReady=false;setTimeout(()=>matchEnsure(true),300)}}crownMe();
     const before=new Set(friends.map(p=>p.peer));
     allFriends=ch.peers.filter(p=>!p.sameTab&&p.kind==='viewer'&&!p.presence?.mob&&!BLOCK[p.by]);allPeers=ch.peers.filter(p=>!p.sameTab&&p.kind==='viewer'&&!BLOCK[p.by]);pickFriends();
-    loadNames(allFriends).then(renderFriends);renderFriends();renderFriendTitles();showGTalk();if(tab==='rel'&&mode==='chat')buildRel();if(memOpen&&grpMgr)showMembers();
+    if((ch.joined||[]).some(p=>!p.isMe&&isFriend(p)&&p.presence?.vis!==false))setTimeout(matchGather,2500);loadNames(allFriends).then(renderFriends);renderFriends();renderFriendTitles();showGTalk();if(tab==='rel'&&mode==='chat')buildRel();if(memOpen&&grpMgr)showMembers();
     ch.joined.forEach(p=>{if(friends.some(f=>f.peer===p.peer)&&!before.has(p.peer)){if(p.by)onlSeen[p.by]=Date.now();setTimeout(()=>{const q=allFriends.find(x=>x.peer===p.peer)||p;say(nameOf(q)+T(' 家的')+petName(q)+T('来串门啦！'),2600)},1500);return}
       if(onlAlert&&!p.isMe&&p.by&&!p.presence?.mob&&isFriend(p)&&Date.now()-(onlSeen[p.by]||0)>3600000){onlSeen[p.by]=Date.now();setTimeout(()=>{const q=allFriends.find(x=>x.peer===p.peer)||p;phone('onl',nameOf(q)+' '+T('上线啦 👋'));wake();hop();say(nameOf(q)+' '+T('上线啦 👋'),2600)},1500)}});
     $('tGroup').disabled=false;grpLabel();if(mode==='chat'&&(tab==='solo'||tab==='group'||tab==='dm'))setTab(tab);

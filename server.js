@@ -265,6 +265,8 @@ function btlAckSafe(by, bid) {
 const btlTxt = v => String(v || '').replace(/[\u0000-\u0008\u000b-\u001f]/g, '').trim().slice(0, 120);
 const btlName = v => String(v || '').replace(/[\u0000-\u001f]/g, '').trim().slice(0, 12);
 const seaKey = (k, u) => crypto.createHash('sha1').update(k + ':' + u).digest('hex').slice(0, 16);
+// 按内容找商店/投稿里的条目：shopEdit 改过作品后条目仍在旧 key 下，只靠 seaKey 会漏掉
+const shopFind = (col, k, u) => { for (const [id, v] of col.entries()) if (v && v.k === k && v.u === u) return id; return null; };
 fs.mkdirSync(DATA_DIR, { recursive: true });
 const CODES_FILE = path.join(DATA_DIR, 'codes.json');
 let codes = {};
@@ -557,17 +559,23 @@ function matchOpen(c, blocked, allowed, auto = false, autoJoin = false) {
   const existing = MATCH_USERS.get(c.by);
   if (existing) {
     if (existing.host !== c || !existing.members.has(c)) return { ok: false, err: 'active' };
-    return matchUpdate(c, blocked, allowed, auto);
+    const res = matchUpdate(c, blocked, allowed, auto);
+    // 已经在自己家、家里还没有别人：再请求一次自动聚会，去找已经开门的好友（以前只有刚连上的那一次，错过就再也不会去）
+    if (autoJoin && auto && existing.members.size === 1 && MATCH_USERS.get(c.by) === existing) { const joined = matchAutoJoin(c, allowed); if (joined) return joined; }
+    return res;
   }
   c.matchBlocked = blocked; c.matchAllowed = allowed; c.matchAuto = auto;
   matchHome(c);
-  if (auto && autoJoin && c.presence?.vis === true) {
-    const candidates = [...MATCH_ROOMS.values()].filter(r => r.host.matchAuto && allowed.has(r.host.by) &&
-      r.host.matchAllowed.has(c.by) && matchCanEnter(c, r));
-    candidates.sort((a, b) => b.members.size - a.members.size);
-    if (candidates.length) return matchEnter(c, candidates[0]);
-  }
+  if (auto && autoJoin) { const joined = matchAutoJoin(c, allowed); if (joined) return joined; }
   return { ok: true, ...matchState(c) };
+}
+// 自动聚会：找一个互相允许、已开门且开着自动聚会的好友家，进去（人多的优先）。vis 没发过（刚连上 presence 还没到）也算开门，只有明确关门才不去
+function matchAutoJoin(c, allowed) {
+  if (c.presence?.vis === false || c.presence?.out) return null;
+  const candidates = [...MATCH_ROOMS.values()].filter(r => r.host.matchAuto && allowed.has(r.host.by) &&
+    r.host.matchAllowed.has(c.by) && matchCanEnter(c, r));
+  candidates.sort((a, b) => b.members.size - a.members.size);
+  return candidates.length ? matchEnter(c, candidates[0]) : null;
 }
 function matchCanEnter(c, r) {
   return r && r.host !== c && r.host.room === c.room && r.host.ws.readyState === 1 && r.host.presence?.vis !== false && !r.host.presence?.out && r.members.size < 11 &&
@@ -947,6 +955,7 @@ wss.on('connection', (ws, req) => {
       const oldKey=seaKey(oldK,oldU);
       const listed=SHOP.get(oldKey),pending=SUBQ.get(oldKey),v=listed||pending;
       if(!v||v.by!==by)return no('bad');
+      {const nk=seaKey(k,u),dupKey=[SHOP,SUBQ].map(c=>c.has(nk)?nk:shopFind(c,k,u)).find(x=>x&&x!==oldKey);if(dupKey)return no('dup')} // 改成已经上架/投稿过的同一作品：拒绝，免得出现两份
       const nv={...v,n,k,u,z:m.z||'m',sleep:m.sleep,oldU:oldU,t:Date.now()};
       if(listed)SHOP.set(oldKey,nv);else SUBQ.set(oldKey,nv);
       toRoom(room,{t:'msg',topic:'shopEdit',data:{id:oldKey,n,k,u,oldK,oldU,z:m.z||'m',sleep:m.sleep||''}},c);
@@ -956,11 +965,12 @@ wss.on('connection', (ws, req) => {
       if (c.mob || !by) return no('bad');
       const k = String(m.k || ''), u = String(m.u || '');
       if (!itemOK(k, u) || !itemMetaOK(k, m)) return no('bad');
-      const key = seaKey(k, u), listed = SHOP.get(key), pending = SUBQ.get(key);
+      const key = seaKey(k, u), lk = SHOP.has(key) ? key : shopFind(SHOP, k, u), pk = SUBQ.has(key) ? key : shopFind(SUBQ, k, u); // 改过作品的条目还挂在旧 key 下，按内容也找一遍
+      const listed = lk && SHOP.get(lk), pending = pk && SUBQ.get(pk);
       if ((listed && listed.by !== by) || (pending && pending.by !== by)) return no('bad');
       if (!listed && !pending) return no('gone');
-      if (listed) SHOP.delete(key);
-      if (pending) SUBQ.delete(key);
+      if (listed) SHOP.delete(lk);
+      if (pending) SUBQ.delete(pk);
       console.log(listed ? '作者下架：' : '作者撤回：', (listed || pending).n);
       send(ws, { t: 'res', id: m.id, ok: true, where: listed ? 'shop' : 'pending' });
     } else if (m.t === 'shopBuy') {
@@ -986,7 +996,7 @@ wss.on('connection', (ws, req) => {
       const k = String(m.k || ''), u = String(m.u || ''), n = btlName(m.n);
       if (!itemOK(k, u) || !itemMetaOK(k, m)) return no('bad');
       if (!n || BAD.test(n.replace(/\s/g, ''))) return no('word');
-      const key = seaKey(k, u); if (SHOP.has(key)) return no('dup'); if (SUBQ.has(key)) return no('wait');
+      const key = seaKey(k, u); if (SHOP.has(key) || shopFind(SHOP, k, u)) return no('dup'); if (SUBQ.has(key) || shopFind(SUBQ, k, u)) return no('wait');
       if (SUBQ.size >= 300) return no('full');
       const nick = String((c.presence && c.presence.nick) || '').replace(/[\u0000-\u001f]/g, '').trim().slice(0, 20);
       SUBQ.set(key, { n, k, u, z: m.z || 'm', sleep: m.sleep, by, nick, p: shopP({ p: m.p }), t: Date.now() }); console.log('新投稿：', n);
