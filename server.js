@@ -160,6 +160,26 @@ const gcKey = s => String(s || '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice
 const REF_C = 50, REF_WEEK = 10;
 const FIRST = new PMap('first'), REFK = new PMap('refk'), REFM = new PMap('refm'), REFU = new PMap('refu'), REFN = new PMap('refn');
 const GIFT = new PMap('gift');
+// 手机作品备份：by（和电脑同一个身份，扫电脑上的二维码就是同一个 by 和钥匙）-> { t, arts, look }
+const MART = new PMap('mart'); const mbRate = new Map();
+const MB_MAX_CHARS = 900000, MB_MAX_ARTS = 100;
+// 手机作品同步到电脑：每件新作品作为一份「礼物」排队（电脑上线领取，沿用有回执的礼物通道）；MSYNC 记每件的状态 0 = 已排队 1 = 电脑已收到
+const MSYNC = new PMap('msync');
+function mobMarkDelivered(by, aid) {
+  const sy = MSYNC.get(by); if (!sy || !sy.ids || !(aid in sy.ids)) return;
+  MSYNC.set(by, { ids: { ...sy.ids, [aid]: 1 } });
+}
+function mobCleanArts(v) {
+  if (!Array.isArray(v) || v.length > MB_MAX_ARTS) return null;
+  const out = [];
+  for (const x of v) {
+    if (!x || typeof x !== 'object') return null;
+    const k = String(x.k || ''), u = String(x.u || '');
+    if (!itemOK(k, u) || !sizeOK(x.z)) return null;
+    out.push({ id: String(x.id || '').replace(/[^\w-]/g, '').slice(0, 24), n: String(x.n || '').replace(/[\u0000-\u001f]/g, '').trim().slice(0, 12), k, z: x.z || 'm', u });
+  }
+  return out;
+}
 // 作者收入榜：SHOP_W 每周一份（周一开始，北京时间），{ by: { c, nick } }，卖出 + 打赏都算
 const SHOP_W = new PMap('shopw');
 const weekId = (t = Date.now()) => String(Math.floor((t + 8 * 3600e3 - 4 * 86400e3) / (7 * 86400e3)));
@@ -213,6 +233,7 @@ function giftAcknowledge(by, rid) {
   const all = GIFT.get(by) || [], index = all.findIndex(x => x.receiptOnly && x.rid === rid);
   if (index >= 0) {
     const gift = all[index], next = all.filter((_, i) => i !== index);
+    if (gift.mob && gift.aid && typeof mobMarkDelivered === 'function') mobMarkDelivered(by, gift.aid);
     if (next.length) GIFT.set(by, next); else GIFT.delete(by);
     GIFT_CLAIMS.delete(rid);
     return { gift, index };
@@ -973,6 +994,29 @@ wss.on('connection', (ws, req) => {
         o = { k, u, z: m.z || 'm', sleep: m.sleep, n };
       }
       return giftPushSafe(to, { f: nick, o }, c).then(() => { console.log('送朋友东西：', o.fi || o.k); send(ws, { t: 'res', id: m.id, ok: true }); }).catch(e => { console.warn('存礼物失败：', e.message); no('storage'); });
+    } else if (m.t === 'mobBackup' || m.t === 'mobGet') {
+      // 手机网页版作品备份：只有手机连接（c.mob）能用，按身份限速，大小和条数有上限
+      const no = err => send(ws, { t: 'res', id: m.id, ok: false, err });
+      if (!c.mob || !by) return no('bad');
+      if (m.t === 'mobGet') { const v = MART.get(by); return send(ws, { t: 'res', id: m.id, ok: true, persist: PERSIST, arts: v ? v.arts : [], look: v ? v.look : null, at: v ? v.t : 0, st: (MSYNC.get(by) || {}).ids || {} }); }
+      const nowB = Date.now(), rb = mbRate.get(by) || { t: nowB, n: 0, last: 0 };
+      if (nowB - rb.t > 3600e3) { rb.t = nowB; rb.n = 0; }
+      if (nowB - rb.last < 2000) return no('slow');
+      if (++rb.n > 60) return no('limit');
+      rb.last = nowB; mbRate.set(by, rb);
+      const arts = mobCleanArts(m.arts); if (!arts) return no('bad');
+      let look = m.look == null ? null : m.look;
+      if (look !== null && (typeof look !== 'object' || Array.isArray(look) || JSON.stringify(look).length > 20000)) return no('bad');
+      if (JSON.stringify({ arts, look }).length > MB_MAX_CHARS) return no('big');
+      if (!arts.length && !look) MART.delete(by); else MART.set(by, { t: nowB, arts, look });
+      while (MART.size > 20000) MART.delete(MART.keys().next().value);
+      // 新作品排队送到电脑（每件只送一次；恢复备份、重复上传不会重复送）
+      const sy = MSYNC.get(by) || { ids: {} }, ids = { ...sy.ids }, fresh = arts.filter(a => a.id && !(a.id in ids));
+      for (const a of fresh) { giftPush(by, { f: '📱手机', mob: 1, aid: a.id, o: { k: a.k, u: a.u, z: a.z, n: a.n } }, c); ids[a.id] = 0; }
+      for (const key of Object.keys(ids).slice(0, Math.max(0, Object.keys(ids).length - 400))) delete ids[key];
+      if (fresh.length) MSYNC.set(by, { ids });
+      Promise.all([persistRecord('mart', by), fresh.length ? persistRecord('gift', by) : null, fresh.length ? persistRecord('msync', by) : null])
+        .then(() => send(ws, { t: 'res', id: m.id, ok: true, persist: PERSIST, st: ids })).catch(e => { console.warn('存手机作品备份失败：', e.message); no('storage'); });
     } else if (m.t === 'giftCaps') {
       send(ws, { t: 'res', id: m.id, ok: true, receipt: 1 });
     } else if (m.t === 'giftGet') {

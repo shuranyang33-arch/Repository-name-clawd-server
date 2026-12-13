@@ -2966,16 +2966,17 @@ function receiveSafeGift(x,fee=0){if(!x||typeof x.rid!=='string'||!/^[a-f0-9]{32
   }else if(Number.isSafeInteger(x.c)&&x.c>0){const coins=next.coins+x.c;if(!Number.isSafeInteger(coins))throw new Error('贝壳数量超出限制');next.coins=coins;text='🐚 '+x.c}
   else if(typeof x.n==='string'&&x.n){text=T('「')+cleanName(x.n)+T('」');shop=true}
   else throw new Error('不认识这份礼物');
-  if(!store.set('clawd-home',next))throw new Error('礼物保存失败');HM=next;return{who,text,shop,ref:!!x.r}}
+  if(!store.set('clawd-home',next))throw new Error('礼物保存失败');HM=next;return{who,text,shop,ref:!!x.r,mob:!!x.mob}}
 let giftBusy=false,giftAgain=false,giftRetryTimer=null;
 function giftRetry(ms){if(giftRetryTimer)clearTimeout(giftRetryTimer);giftRetryTimer=setTimeout(()=>{giftRetryTimer=null;giftGet()},Math.max(1000,Math.min(65000,ms)))}
 async function giftGet(){if(!btlOK())return;if(giftBusy){giftAgain=true;return}giftBusy=true;giftAgain=false;let claimed=false;try{
   const cap=await room._request({t:'giftCaps'},3000);if(!cap?.ok||cap.receipt!==1)throw new Error('服务器暂不支持安全领取礼物');
-  let count=0;for(;count<30;count++){const r=await room._request({t:'giftGet',o:1,canvas2:1,receipt:1},8000);if(!r?.ok||r.receipt!==1||!Array.isArray(r.l))throw new Error('无法安全领取礼物');
+  let count=0,mobN=0;for(;count<30;count++){const r=await room._request({t:'giftGet',o:1,canvas2:1,receipt:1},8000);if(!r?.ok||r.receipt!==1||!Array.isArray(r.l))throw new Error('无法安全领取礼物');
     const x=r.l[0];if(!x){if(r.retry>0)giftRetry(r.retry+500);break}claimed=true;
-    const result=receiveSafeGift(x);if(!result.duplicate){if(result.shop)shopSync();if(result.ref)refT=0;
+    const result=receiveSafeGift(x);if(!result.duplicate&&result.mob){mobN++}else if(!result.duplicate){if(result.shop)shopSync();if(result.ref)refT=0;
       if(tab==='dress'&&mode==='chat'&&!wsLook)buildDress();homeRefresh?.();wake();hop();heart(4);sfx('msg');moment(result.who+(result.ref?T(' 用了你的推荐码 🎉 '):T(' 送了我 '))+result.text);say('🎁 '+result.who+(result.ref?T(' 用了你的推荐码，你得到 '):T(' 送了你 '))+result.text,5000);if(!result.ref){try{const gb=friendByNick(result.who);if(gb)dmAdd(gb,false,'🎁 '+L3('送了你 ','Sent you ','Schenkte dir ')+result.text)}catch(_){}}}
     const ack=await room._request({t:'giftAck',rid:x.rid},8000);if(!ack?.ok)throw new Error('礼物确认失败');claimed=false}
+  if(mobN){homeRefresh?.();if(tab==='dress'&&mode==='chat'&&!wsLook)buildDress();wake();hop();heart(2);sfx('msg');moment(L3('手机上画的 '+mobN+' 件作品同步过来了','Synced '+mobN+' artworks from the phone','Vom Handy synchronisiert: '+mobN+' Werke'));say(L3('📱 手机上画的 '+mobN+' 件作品已经同步到「我的作品」','📱 '+mobN+' artworks drawn on your phone are now in My artwork','📱 '+mobN+' am Handy gemalte Werke sind jetzt in „Meine Werke“'),5000)}
   if(count===30)giftRetry(1000);
 }catch(e){console.warn('领取礼物失败：',e);if(claimed)giftRetry(60000);say(L3('礼物暂未完成领取或确认，请检查网络和本机存储空间；已存好的东西会保留。','Could not finish receiving or confirming the gift. Saved items remain; check the connection and storage.','Geschenk konnte nicht vollständig empfangen oder bestätigt werden. Gespeichertes bleibt erhalten; prüfe Verbindung und Speicherplatz.'),4000)}finally{giftBusy=false;if(giftAgain){giftAgain=false;setTimeout(giftGet,500)}}}
 /* 商店卡片上的 🎁：买下送朋友 / 打赏作者 */
