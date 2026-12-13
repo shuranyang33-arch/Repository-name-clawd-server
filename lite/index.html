@@ -35,7 +35,7 @@ body.web .wrap{width:min(380px,94vw);height:min(600px,calc(100vh - 24px));height
 html.lite .head{cursor:grab}html.lite .head:active{cursor:grabbing}
 #pet:focus-visible{outline:3px solid var(--c);outline-offset:3px;border-radius:8px}
 #pet svg{width:100%;height:100%;display:block;shape-rendering:crispEdges;overflow:visible;filter:drop-shadow(0 3px 2px rgba(0,0,0,.25))}
-#pet.bob svg{animation:bob 2.6s ease-in-out infinite}
+#pet.bob svg{animation:bob 2.6s steps(2,end) infinite}
 @keyframes bob{50%{transform:translateY(-2px)}}
 #pet.hop svg{animation:hop .58s linear}
 @keyframes hop{0%{transform:none;animation-timing-function:ease-out}14%{transform:scale(1.14,.82);animation-timing-function:cubic-bezier(.2,.75,.35,1)}46%{transform:translateY(-15px) scale(.93,1.09);animation-timing-function:cubic-bezier(.55,0,.85,.4)}76%{transform:scale(1.16,.8);animation-timing-function:ease-out}89%{transform:scale(.96,1.05);animation-timing-function:ease-in-out}100%{transform:none}}@keyframes land{0%{transform:scale(1.15,.8)}60%{transform:scale(.97,1.04)}100%{transform:none}}.fr.land svg{animation:land .26s ease-out}
@@ -113,7 +113,7 @@ textarea:focus{outline:2px solid var(--c);outline-offset:0}
 .fr.out svg{opacity:.12;animation:none}.fr .frsign{display:none;position:absolute;left:50%;bottom:2px;transform:translateX(-50%);font-size:calc(var(--pw)*.22)}.fr.out .frsign{display:block}
 .fr{width:calc(var(--pw)*.8);height:calc(var(--pw)*.55);cursor:pointer;position:relative}
 .fr .fbub{position:absolute;left:50%;bottom:calc(100% + 6px);transform:translateX(-50%);background:var(--paper);color:var(--ink);padding:3px 9px;border-radius:14px;width:max-content;max-width:150px;font-size:13px;line-height:1.35;box-shadow:0 2px 8px rgba(0,0,0,.2);white-space:pre-line;pointer-events:none;z-index:5;opacity:0;transition:opacity .2s}.fr .fbub.on{opacity:1}.vflip .fr .fbub{bottom:auto;top:calc(100% + 6px)}
-.fr svg{width:100%;height:100%;display:block;shape-rendering:crispEdges;overflow:visible;filter:drop-shadow(0 2px 2px rgba(0,0,0,.22));animation:bob 3s ease-in-out infinite}
+.fr svg{width:100%;height:100%;display:block;shape-rendering:crispEdges;overflow:visible;filter:drop-shadow(0 2px 2px rgba(0,0,0,.22));animation:bob 3s steps(2,end) infinite}
 .fr.hop svg{animation:hop .58s linear}
 .fr{transition:none;will-change:transform}
 #pet svg,.fr svg{transform-origin:50% 100%}
@@ -886,7 +886,7 @@ function stopWalk(){if(!walking)return;walking=false;walkStop(walkT);walkT=null;
 setInterval(()=>{if(walkOn&&desktop?.window&&!walking&&mode==='pet'&&!sleeping&&!d&&Math.random()<.4){startWalk(3000+Math.random()*6000);if(Math.random()<.3)say([T('溜达溜达～'),T('出去走走'),T('巡逻中 🦀'),T('看看你在干嘛')][Math.random()*4|0],1600)}},25000);
 
 /* ---------- 隐形框不挡路：空白处点击穿透 ---------- */
-let through=null,overlayOK=true,polling=false,dragOS=false,hdrag=false;
+let through=null,overlayOK=true,polling=false,dragOS=false,hdrag=false,pLX=-1,pLY=-1,pLT=0;
 let picking=0;const isPicking=()=>picking&&Date.now()-picking<120000;
 /* 自选颜色：不用 Windows 自带的调色盘（安装包里它常常弹不出来，或者被置顶的透明窗口压到底下），
    直接在面板里放一个小调色器：色相 / 鲜艳 / 明暗三条滑杆 + 颜色代码 */
@@ -918,6 +918,8 @@ async function poll(){
   try{const b=want||await desktop.window.getBounds();let c=null;
     if(desktop.screen)c=await desktop.screen.getCursorScreenPoint().catch(()=>null);
     if(!c){polling=false;return}
+    /* 鼠标没动、也没过半秒就不用再查一遍（新外壳不再转发鼠标事件，穿透时靠这里每 40ms 问一次鼠标在哪） */
+    const nowT=performance.now();if(through===true&&c.x===pLX&&c.y===pLY&&nowT-pLT<400)return;pLX=c.x;pLY=c.y;pLT=nowT;
     if(desktop.window.virtual){/* 无 AI 版：真窗口铺满屏幕，"窗口"只是页面里的一块 */
       const a=WA(),inside=c.x>=b.x&&c.y>=b.y&&c.x<=b.x+b.width&&c.y<=b.y+b.height;setThrough(!inside||!hitAt(c.x-a.x,c.y-a.y))}
     else{const x=c.x-b.x,y=c.y-b.y;
@@ -1357,8 +1359,8 @@ function drawFr(el){const out=frNow(el)?.presence?.out;if(el.classList.contains(
   if(cxA&&typeof cxA==='object'){let s='';for(const k in cxA){const u=cxA[k];if(typeof u==='string'&&u.includes('^'))s+=animIx(cxFr(u).length,lkA.cxFps?.[k])+'.'}an=s}
   const dir=st.dir||(-ySide),leg=moving&&Math.floor(st.f)%8>=4?1:0,key=dir+':'+leg+':'+zz+':'+an;if(key===st.key)return;st.key=key;
   const g=el.querySelector('g');g.setAttribute('transform',dir<0?'translate(14,0) scale(-1,1)':'');g.innerHTML=rects(pixels(zz,false,lookOf(frNow(el)),leg?4:0,true))}
-var frK=1,frT0=0;
-function frTick(now){let k=frT0?(now-frT0)/70:1;if(k<.2)return;frT0=now;frK=k=Math.min(k,4); // k：过了几个 70ms 拍
+var frK=1,frT0=0,frMv=1,frMoving=true;
+function frTick(now){let k=frT0?(now-frT0)/70:1;if(k<.2)return;frT0=now;frK=k=Math.min(k,4);frMv=0; // k：过了几个 70ms 拍
   frEls().forEach(el=>{const st=el._st;if(!st)return;
   if(st.tx!=null){const dd=st.tx-st.ox,jumping=st.jump!=null;let sp=st.sp||1.4;
     if(jumping)sp=Math.max(sp,(Math.abs(st.tx-st.jump)||1)/8); // 跳过去：大约半秒落地
@@ -1368,8 +1370,10 @@ function frTick(now){let k=frT0?(now-frT0)/70:1;if(k<.2)return;frT0=now;frK=k=Ma
   if(st.stk){const a=st.stk,p=Math.min(1,Math.max(0,(now-a.t0)/a.dur)),e=p<.5?2*p*p:1-Math.pow(-2*p+2,2)/2;st.ox=a.x0+(a.x1-a.x0)*e;st.oy=a.y0+(a.y1-a.y0)*e-a.h*4*p*(1-p);if(Math.abs(a.x1-a.x0)>1)st.dir=Math.sign(a.x1-a.x0);st.walk=Date.now()+150;rot=-(st.dir||0)*9*(1-2*p);
     if(p>=1){st.stk=null;st.ox=a.x1;st.oy=a.y1;st.dir=0;rot=0;cls(el,'land',270);const fd=a.done;a.done=null;fd&&fd()}}
   if(st.wob)rot+=Math.sin(now/130)*(1.2+(st.lvl||1)*1.3);
-  const oy=(st.oy||0)+jy;el.style.transform=st.ox||oy||rot?`translate(${(st.ox||0).toFixed(1)}px,${oy.toFixed(1)}px)`+(rot?` rotate(${rot.toFixed(1)}deg)`:''):'';drawFr(el)})}
-(function frLoop(t){requestAnimationFrame(frLoop);frTick(t)})(performance.now());
+  const oy=(st.oy||0)+jy;el.style.transform=st.ox||oy||rot?`translate(${(st.ox||0).toFixed(1)}px,${oy.toFixed(1)}px)`+(rot?` rotate(${rot.toFixed(1)}deg)`:''):'';if(st.tx!=null||st.stk||st.wob||st.walk>Date.now())frMv=1;drawFr(el)})}
+/* 朋友们都站着不动时不用每个屏幕刷新都跑一遍（100Hz 的屏幕一秒近百次，整个透明全屏窗口都要跟着合成，别的程序也跟着卡）：
+   静止时每 90ms 看一次就够，有人在走、跳、晃才恢复逐帧 */
+(function frLoop(t){if(frMoving)requestAnimationFrame(frLoop);else setTimeout(()=>requestAnimationFrame(frLoop),90);frTick(t);frMoving=!!frMv})(performance.now());
 setInterval(()=>{const n=performance.now();if(n-frT0>200)frTick(n)},250); // 看不见时浏览器会停掉逐帧，用这个兜底，互动不会卡住
 function fxAt(el,cls,txt){if(!el)return;const w=wrap.getBoundingClientRect(),b=el.getBoundingClientRect();fx(cls,txt,b.left-w.left+b.width*(.3+Math.random()*.3),b.top-w.top-4)}
 function fxBetween(a,b,txt){const w=wrap.getBoundingClientRect(),r1=a.getBoundingClientRect(),r2=b.getBoundingClientRect();
@@ -4084,7 +4088,7 @@ if(LITE){const trip=store.get('clawd-update-trip',null);if(trip&&Number.isFinite
       if(!same&&n<2){try{sessionStorage.setItem('clawd-re',n+1)}catch(e){}const r=await desktop.window.setOptions(w);if(r?.applied==='next_open')needRestart=true}else{try{sessionStorage.setItem('clawd-re',0)}catch(e){}if(!same)needRestart=true}
     }catch(e){}
     if(!P||typeof P.x!=='number'){try{const b=await desktop.window.getBounds();const ph=Math.round(PW*.6875);P={x:b.x+10,y:b.y+b.height-8-ph}}catch(e){const a=WA();P={x:a.x+a.w-PW-40,y:a.y+a.h-120}}}
-    lastSize='';fit();setInterval(watchdog,1500);setInterval(poll,250);setInterval(()=>{if(walking||meeting||Date.now()<yardMoveUntil||frEls().some(e=>e._st&&(e._st.tx!=null||e._st.walk>Date.now())))poll()},70); /* 有螃蟹在动的时候，鼠标穿透要跟得上，不然走到鼠标底下的那一下点不到 */autoState().then(()=>setTimeout(autoDefault,8000));setTimeout(abkRun,30000);setInterval(abkRun,3*3600e3);
+    lastSize='';fit();setInterval(watchdog,1500);setInterval(poll,250);setInterval(()=>{if(through===true)poll()},40);setInterval(()=>{if(walking||meeting||Date.now()<yardMoveUntil||frEls().some(e=>e._st&&(e._st.tx!=null||e._st.walk>Date.now())))poll()},70); /* 有螃蟹在动的时候，鼠标穿透要跟得上，不然走到鼠标底下的那一下点不到 */autoState().then(()=>setTimeout(autoDefault,8000));setTimeout(abkRun,30000);setInterval(abkRun,3*3600e3);
     if(LITE&&window.claudeLite&&!window.claudeLite.getNick())setTimeout(()=>askNick(true),2500);
     /* 「总在最上层」时不时会被 Windows 弄丢（显示桌面、别的置顶软件…），点一下才回来：
        安装包版每 4 秒重新置顶一次（先取消再设上，Windows 才会真的把它放回最上面；不会抢焦点） */
