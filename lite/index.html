@@ -988,7 +988,11 @@ for(const k of ['hf vf','hn vf','hf vn']){const gp=document.createElement('div')
     gp.addEventListener('pointermove',mv);addEventListener('pointerup',end,true);addEventListener('blur',end);gp.addEventListener('lostpointercapture',end)})}
 pet.addEventListener('pointerenter',()=>stopWalk());
 /* 不再用系统原生 title 提示：透明窗口里它会在状态刷新时卡住不消失；改成自己的气泡 */
-let petTip='',petHoverT=0;pet.addEventListener('pointerenter',()=>{clearTimeout(petHoverT);petHoverT=setTimeout(()=>{if(mode==='pet'&&petTip&&!busy&&!meeting)say(petTip,2600)},700)});pet.addEventListener('pointerleave',()=>clearTimeout(petHoverT));
+/* 悬停气泡：鼠标停住一小会儿才弹，移开就取消，同一个对象 12 秒内最多弹一次。鼠标穿透一刷新，「进入」事件会被反复触发，不限一下就会连着弹黑色气泡 */
+const hoverLast={},hoverTimers={};
+function hoverSay(key,fn,delay=700,cool=12000){clearTimeout(hoverTimers[key]);hoverTimers[key]=setTimeout(()=>{const now=Date.now();if(now-(hoverLast[key]||0)<cool)return;const t=fn();if(t)hoverLast[key]=now},delay)}
+function hoverCancel(key){clearTimeout(hoverTimers[key])}
+let petTip='';pet.addEventListener('pointerenter',()=>hoverSay('pet',()=>{if(mode==='pet'&&petTip&&!busy&&!meeting){say(petTip,2600);return true}}));pet.addEventListener('pointerleave',()=>hoverCancel('pet'));
 pet.addEventListener('pointerup',()=>{if(!d)return;const m=d.moved;d=null;if(m){savePos();lastSize='';fit();return}if(OUT)return;
   taps++;clearTimeout(tapT);if(taps>=2){taps=0;setChat(mode!=='chat');return}
   tapT=setTimeout(()=>{taps=0;sfx('poke');hop();love(1,true)},250)});
@@ -1317,7 +1321,7 @@ function renderFriends(){
     const hit=()=>{const q=frNow(el)||p;if(q.presence?.out){say(petName(q)+(q.presence.out==='plaza'?T(' 去广场玩了，一会儿回来'):T(' 去赶海了，一会儿回来')),2000);return}poke(p)};
     /* 按下去就戳，不等松开：螃蟹在走动时，按下和松开之间它已经挪走了，浏览器就不算一次点击，所以老是「按了没反应」。click 只留给键盘 / 读屏 */
     el.onpointerdown=e=>{if(e.button!==0)return;el._pd=Date.now();hit()};el.onclick=()=>{if(Date.now()-(el._pd||0)<700)return;hit()};el.oncontextmenu=e=>{e.preventDefault();e.stopPropagation();friendMenu(p)};
-    el.onpointerenter=()=>say(petName(p)+(persOf(p)?'·'+PERS[persOf(p)].n:'')+T('（')+nameOf(p)+T('）♥ ')+fond(p)+(typeof p.presence?.st==='string'?'\n'+stView(p.presence.st,LANG).slice(0,30):''),2000);box.appendChild(el)});
+    el.onpointerenter=()=>hoverSay('fr:'+p.peer,()=>{if(mode!=='pet'||meeting)return;say(petName(p)+(persOf(p)?'·'+PERS[persOf(p)].n:'')+T('（')+nameOf(p)+T('）♥ ')+fond(p)+(typeof p.presence?.st==='string'?'\n'+stView(p.presence.st,LANG).slice(0,30):''),2000);return true},500);el.onpointerleave=()=>hoverCancel('fr:'+p.peer);box.appendChild(el)});
   if(castleOn())box.appendChild(castleEl());
   const uniq=eligible.length;
   if(uniq>friends.length){const m=document.createElement('div');m.className='more';m.textContent='+'+(uniq-friends.length);m.title=T('还有 ')+(uniq-friends.length)+T(' 位在线');box.appendChild(m)}
@@ -3288,7 +3292,7 @@ function castleMini(DC=HM.deco,umb=HM.slots.includes('umb'),lit0=friends.length>
   if(umb){R(36,6,1,10,O);R(33,5,7,1,'#e06b4a');R(34,4,5,1,'#ffffff')}
   return `<svg viewBox="0 0 32 16" style="overflow:visible">${o.join('')}</svg>`}
 function castleEl(){const c=document.createElement('div');c.className='castle';c.innerHTML=castleMini()+'<div class="cbadge">🐚 '+HM.coins+'</div>';const n=HM.slots.filter(Boolean).length;c.title=T('我的沙堡 🏰（点开看看）');
-  c.onclick=()=>{HMVIEW='castle';store.set('clawd-home-view',HMVIEW);setChat(true);setTab('home')};c.onpointerenter=()=>say(T('我的沙堡 🏰 摆了 ')+n+T(' 件家具')+(friends.length?T('，朋友在里面玩'):''),1800);return c}
+  c.onclick=()=>{HMVIEW='castle';store.set('clawd-home-view',HMVIEW);setChat(true);setTab('home')};c.onpointerenter=()=>hoverSay('castle',()=>{if(mode!=='pet')return;say(T('我的沙堡 🏰 摆了 ')+n+T(' 件家具')+(friends.length?T('，朋友在里面玩'):''),1800);return true},500);c.onpointerleave=()=>hoverCancel('castle');return c}
 function buildHomeLegacy(){const box=$('home');const top=box.scrollTop;box.innerHTML='';
   const hd=el('div','hhd');hd.append(el('b','big','🐚 '+HM.coins),el('span',null,T(' 个贝壳')));
   {const cb=el('button','hb'+(CASTLE?' go':''),CASTLE?T('🏰 桌面上显示着'):T('🏰 桌面上收起了'));cb.type='button';cb.style.marginLeft='auto';cb.title=T('沙堡只在螃蟹待机（面板收起）时摆在桌面上');cb.onclick=()=>{CASTLE=!CASTLE;store.set('clawd-castle',CASTLE);renderFriends();fit();buildHome()};hd.append(cb)}
