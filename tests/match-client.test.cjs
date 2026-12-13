@@ -15,7 +15,7 @@ function createClient() {
   const context = vm.createContext({ setTimeout: () => 1, clearTimeout: () => {}, setInterval: () => 1, console });
   vm.runInContext(`
     let allFriends=[],friends=[],eligible=[],myPeer='host',visOn=true,BLOCK={},FRIENDS={},VMODE='auto',FOF=1,HOSTP={},hereKey='',hereT=null,room=null,OUT=null,tab='',mode='',requestData=null;
-    const isFriend=p=>!!p.friend,wantHere=()=>true,pushMe=()=>{},petName=p=>'pet',nameOf=p=>p.by;
+    const settleJump=()=>{},rawName=p=>'public-'+p.by,isFriend=p=>!!p.friend,wantHere=()=>true,pushMe=()=>{},petName=p=>'pet',nameOf=p=>p.by;
     const refreshYard=()=>{},buildHome=()=>{},say=()=>{},L3=x=>x,villPeer=()=>null;
     ${source.slice(start,end)}
     ${source.slice(hereStart,hereEnd)}
@@ -27,6 +27,8 @@ function createClient() {
     globalThis.here=()=>hereList();
     globalThis.configure=(mode,visible)=>{VMODE=mode;visOn=visible;room={_request:async data=>{requestData=data;return {ok:true,active:true,host:'host',members:[{peer:'host',by:'host00000001'}]}}}};
     globalThis.ensure=matchEnsure;
+    globalThis.allowedNow=()=>matchData().allowed;
+    globalThis.setFriends=x=>{FRIENDS=x};
     globalThis.gather=matchGather;
     globalThis.request=()=>requestData;
   `, context);
@@ -141,4 +143,14 @@ test('gathering opens the home with automatic joining when there is no home yet,
   const closed = createClient(); closed.configure('auto', false);
   await closed.gather();
   assert.equal(closed.request(), null);
+});
+
+test('the visitors list sent to other people uses each friend\u2019s public name, never my private nickname for them', () => {
+  const c = createClient(), friend = peer(1, true);
+  c.enableHome(); c.setPeers([friend]);
+  c.setMatch({ host: 'host', members: [{ peer: 'host', by: 'host00000001' }, friend] });
+  c.pick();
+  const entry = c.here()[0];
+  assert.equal(entry[1], 'public-' + friend.by);
+  assert.notEqual(entry[1], friend.by, 'nameOf (which returns my remark) must not be what is broadcast');
 });

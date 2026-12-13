@@ -1373,6 +1373,13 @@ function walkGap(g,done){stopWalk();const MAXG=Math.round(PW*(friends.length?1.5
 function toBack(el,idx){const els=frEls(),st=el._st;if(!st||idx<=0||els[0]!==el)return;const sw=FRW()+GAP(),ref=els[Math.min(idx,els.length-1)];
   $('friends').insertBefore(el,ref.nextSibling);yardOrder=friends.map(q=>q.peer);st.ox-=idx*sw*ySide;st.tx=0;st.sp=3;st.done=null;
   els.slice(1,idx+1).forEach(o=>{const so=o._st;if(!so)return;so.ox+=sw*ySide;so.tx=0;so.sp=3;so.done=null})}
+/* 跳到对方身边：一道抛物线（和「从别的螃蟹头上跳过去」同一种姿势），落在对方挨着的一侧，落地后就留在那儿（位置记在独立的 translate 上，不和别的动画抢 transform）。换了房间 / 点地面走开时 settleJump 才放回原位 */
+function jumpBeside(actor,target,done){const ar=actor.getBoundingClientRect(),tr=target.getBoundingClientRect();
+  if(!ar.width||!tr.width||typeof actor.animate!=='function'){done(null);return}
+  const right=(tr.left+tr.right)>(ar.left+ar.right),dx=right?Math.max(0,tr.left-ar.right-1):Math.min(0,tr.right-ar.left+1),H=ar.height*.8+Math.min(28,Math.abs(dx)*.05),fr=[];
+  for(let i=0;i<=8;i++){const q=i/8;fr.push({transform:`translate(${(dx*q).toFixed(1)}px,${(-4*H*q*(1-q)).toFixed(1)}px) rotate(${(-(right?1:-1)*9*(1-2*q)).toFixed(1)}deg)`})}
+  try{const a=actor.animate(fr,{duration:520,easing:'linear',composite:'add'});a.onfinish=()=>{const tx=(parseFloat(actor.style.translate)||0)+dx;actor._jx=1;actor.style.translate=tx.toFixed(1)+'px 0';done(true)}}catch(e){done(null)}}
+function settleJump(){[pet,...frEls()].forEach(e=>{if(e&&e._jx){e._jx=0;e.style.translate=''}})}
 /* 和朋友互动：我戳 TA → TA 排到最前面、我走到 TA 面前，演完就留在旁边；TA 戳我 → TA 排到最前面、走过来，演完回自己的位置 */
 function meet(p,act,mine,after){if(sleeping){wake();draw()}let el=frEl(p);if(!el||meeting){after&&after();return}
   meeting=true;stopWalk();el.style.zIndex=3;const st=el._st,remote=!!MATCH,idx0=0,g0=yGap; // 串门房间里：大家站位固定，互动是「隔空」的，谁也不挪位置
@@ -1382,17 +1389,21 @@ function meet(p,act,mine,after){if(sleeping){wake();draw()}let el=frEl(p);if(!el
   else if(mine){let pend=canWalk?2:1;const go=()=>{if(--pend<=0)arrive()};toFront(el,go);if(canWalk)walkGap(act==='hug'?4:7,go)}
   else toFront(el,()=>{const reach=Math.max(0,yGap-(act==='hug'?4:7));if(!reach||mode!=='pet'){arrive();return}st.sp=2.2;st.tx=-ySide*reach;st.done=arrive});
   function arrive(){if(fired)return;fired=true;clearTimeout(safety);el=frEl(p)||el;tall(2000);const actor=mine?pet:el,target=mine?el:pet;
-    if(act==='poke'){const ar=actor.getBoundingClientRect(),tr=target.getBoundingClientRect(),right=(tr.left+tr.right)>(ar.left+ar.right); // 指向对方：对方在左边就是 👈、向左扑
+    /* 没有真的走过去的时候（串门房间里站位固定、或者没有窗口权限）：跳到对方身边演，演完两个就站在一起，头顶冒个「研究」 */
+    const jumpOK=mode==='pet'&&!matchMedia('(prefers-reduced-motion: reduce)').matches&&((mine&&!canWalk)||(!mine&&remote));let jumped=false;
+    const run=()=>{if(act==='poke'){const ar=actor.getBoundingClientRect(),tr=target.getBoundingClientRect(),right=(tr.left+tr.right)>(ar.left+ar.right); // 指向对方：对方在左边就是 👈、向左扑
       actor.style.setProperty('--ld',right?1:-1);cls(actor,'lunge',400);setTimeout(()=>{target===pet?hop():hopEl(target);fxAt(target,'emo','❗')},180);fxBetween(pet,el,right?'👉':'👈')}
     else if(act==='bump'){cls(pet,'squish',500);cls(el,'squish',500);fxBetween(pet,el,'💥')}
     else if(act==='hi5'){hop();hopEl(el);setTimeout(()=>fxBetween(pet,el,'✋'),150)}
     else if(act==='hug'){heart(2);fxAt(el,'heart','♥');setTimeout(()=>fxAt(el,'heart','♥'),200);fxBetween(pet,el,'🤗')}
-    after&&after();
-    setTimeout(()=>{const s2=(frEl(p)||el)._st;if(!mine&&s2){s2.sp=2.2;s2.tx=0}el.style.zIndex='';meeting=false;resetFacing();
+    after&&after();if(jumped)setTimeout(()=>fxBetween(pet,el,'🤔'),700);
+    setTimeout(clean,1200)};
+    const clean=()=>{const s2=(frEl(p)||el)._st;if(!mine&&s2){s2.sp=2.2;s2.tx=0}el.style.zIndex='';meeting=false;resetFacing();
       if(MATCH&&idx0>0)toBack(frEl(p)||el,idx0);
-      if(canWalk){if(MATCH&&Math.abs(yGap-g0)>2){meeting=true;walkGap(g0,()=>{meeting=false;pet.classList.add('bob')})}else pet.classList.add('bob')}},1200)}}
+      if(canWalk){if(MATCH&&Math.abs(yGap-g0)>2){meeting=true;walkGap(g0,()=>{meeting=false;pet.classList.add('bob')})}else pet.classList.add('bob')}};
+    if(jumpOK)jumpBeside(actor,target,ok=>{jumped=!!ok;run()});else run()}}
 /* 点地面：我的螃蟹走过去（点到朋友那边就走到队伍最前面） */
-function groundClick(e){if(OUT||meeting||mode!=='pet'||d||asking||!P)return;wake();const r=pet.getBoundingClientRect(),x=e.clientX;
+function groundClick(e){if(OUT||meeting||mode!=='pet'||d||asking||!P)return;settleJump();wake();const r=pet.getBoundingClientRect(),x=e.clientX;
   // 点在朋友们站的那一片：走到离点的位置最近的那位旁边（TA 排到最前面）
   const fr=frEls().filter(el=>!el.classList.contains('out')).map(el=>{const b=el.getBoundingClientRect();return {el,c:(b.left+b.right)/2,l:b.left,r:b.right}});
   const lo=Math.min(...fr.map(f=>f.l)),hi=Math.max(...fr.map(f=>f.r));
@@ -2462,7 +2473,7 @@ function buildRel(){const box=$('rel');const top=box.scrollTop;box.innerHTML='';
       dd.appendChild(el('div','sub',info));const profile=isF?FRIENDS[by]?.profile:null;if(profile){const cardLine=[profile.country,profile.city].filter(Boolean).join(' · ');const langs=profile.l?.filter(x=>LNM[x]).map(x=>LNM[x]).join('/');const detail=[cardLine,langs].filter(Boolean).join(' · ');if(detail)dd.appendChild(el('div','sub',T('🪪 名片：')+detail))}
       if(p&&Array.isArray(p.presence?.cs)){const fc=el('div','fcastle');fc.innerHTML=castleMini(p.presence.cs.filter(x=>HD[x]),!!p.presence.cs.includes('umb'),true);fc.append(el('span',null,T('🏰 TA 的沙堡')+(p.presence.cs.filter(x=>HD[x]).length?T('：')+p.presence.cs.filter(x=>HD[x]).map(x=>HD[x].e).join(''):'')));dd.appendChild(fc)}const ac=el('div','ra');const B=(txt,fn,cls)=>{const x=el('button','hostb'+(cls?' '+cls:''),txt);x.type='button';x.onclick=fn;ac.appendChild(x);return x};
       if(p&&isF&&!p.isMe){const here=friends.some(x=>x.peer===p.peer),atHome=MATCH?.host===myPeer;
-        if(!homeReady||atHome)B(here?T('送回家'):T('请来玩'),()=>setHost(p,!here),here?'':'on');
+        if((!homeReady||atHome)&&(!here||atHome||VMODE==='pick'))B(here?T('送回家'):T('请来玩'),()=>setHost(p,!here),here?'':'on');
         else if(MATCH&&p.presence?.vis!==false&&visOn)B(L3('🏠 回家请 TA 来','Go home & invite','Heim & einladen'),()=>inviteFromHome(p),'on');
         if(homeReady){if(MATCH?.host!==p.peer&&p.presence?.homeRoom===1&&p.presence?.vis!==false)B(L3('去 TA 家','Visit','Besuchen'),()=>matchVisit(p))}
         else{const hs=hereOf(p),me=myBy();if(!(me&&hs.some(x=>x[2]===me))&&p.presence?.vis!==false)B(knockT[p.by]?T('已敲门'):T('求邀请'),()=>knock(p))}
@@ -3318,14 +3329,15 @@ async function askPush(){const t=await ask(T('手机提醒：你不在电脑前�
   PUSH=v;store.set('clawd-push',v);if(!v){say(T('手机提醒关掉啦'),2000);return}
   say(T('发一条测试消息…'),3000);sendPush(T('🦀 测试成功！以后有朋友找你，我会在这里喊你')).then(()=>say(T('发好啦，看看手机 📱'),3000)).catch(e=>say(T('没发出去：')+String(e?.message||e).slice(0,80),5000))}
 if(!HOSTP||typeof HOSTP!=='object')HOSTP={};
-const wantHere=p=>p.isMe||(VMODE==='pick'?HOSTP[p.by]==='in':HOSTP[p.by]!=='out');
+/* 没有「屏蔽」这回事：自动模式好友都能来；只请我邀请的人模式只有 HOSTP[by]==='in' 的来。以前存下的 'out' 不再起作用 */
+const wantHere=p=>p.isMe||(VMODE!=='pick'||HOSTP[p.by]==='in');
 async function setHost(p,v){if(!p?.by)return;if(v&&!visOn){say(T('先打开「开门迎客」才能请朋友来哦'),2400);return}if(v&&p.presence?.vis===false){say(T('TA 已经关门了，来不了 🚪'),2400);return}
   if(MATCH){if(MATCH.host!==myPeer){say(L3('先回自己家再邀请朋友','Return home before inviting a friend','Kehre vor einer Einladung nach Hause zurück'),2500);return}
     if(!v){try{const r=await room._request({t:'matchKick',by:p.by},8000);if(!r?.ok)throw new Error(r?.err||'offline');say(T('回家啦 👋'),2000)}catch(e){console.warn('送访客回家失败：',e);say(L3('暂时送不回去，请稍后再试','Could not send the visitor home','Gast konnte nicht nach Hause geschickt werden'),2800)}return}
     HOSTP[p.by]='in';store.set('clawd-hostp',HOSTP);try{const data=matchData(),r=await room._request({t:'matchUpdate',...data},8000);if(!r?.ok)throw new Error(r?.err||'offline');matchSent=JSON.stringify(data);await room.emit('poke',{to:p.peer,fr:'inv'});say(L3('邀请发出啦，等朋友答应','Invitation sent; waiting for your friend','Einladung gesendet'),2500)}catch(e){console.warn('邀请失败：',e);say(T('发不出去，可能没有互动权限'),2400)}return}
-  HOSTP[p.by]=v?'in':'out';store.set('clawd-hostp',HOSTP);if(v&&room)room.emit('poke',{to:p.peer,fr:'inv'}).catch(()=>{});refreshYard();if(tab==='rel'&&mode==='chat')buildRel();say(petName(p)+T(v?'来玩啦 🏠':'回家啦 👋'),2000)}
+  if(v)HOSTP[p.by]='in';else delete HOSTP[p.by];store.set('clawd-hostp',HOSTP);if(!v)matchQueue();if(v&&room)room.emit('poke',{to:p.peer,fr:'inv'}).catch(()=>{});refreshYard();if(tab==='rel'&&mode==='chat')buildRel();say(petName(p)+T(v?'来玩啦 🏠':'回家啦 👋'),2000)}
 function setVMode(m){VMODE=m;store.set('clawd-vmode',m);refreshYard();if(m==='auto')setTimeout(matchGather,500);say(MATCH?(m==='auto'?L3('好友上线后可以自动聚会','Friends can gather automatically when online','Freunde können sich online automatisch treffen'):L3('只有你允许的好友可以来','Only allowed friends can visit','Nur erlaubte Freunde können dich besuchen')):m==='auto'?T('好，以后好友上线就自动来串门'):T('好，想见谁就去「关系」里请 TA 来玩'),2600)}
-const hereList=()=>homeReady&&MATCH?.host!==myPeer?[]:friends.filter(p=>!p.isMe&&isFriend(p)&&!BLOCK[p.by]).slice(0,6).map(p=>[petName(p).slice(0,12),nameOf(p).slice(0,20),String(p.by||'').slice(0,40)]);
+const hereList=()=>homeReady&&MATCH?.host!==myPeer?[]:friends.filter(p=>!p.isMe&&isFriend(p)&&!BLOCK[p.by]).slice(0,6).map(p=>[petName(p).slice(0,12),rawName(p).slice(0,20),String(p.by||'').slice(0,40)]);
 let hereKey='',hereT=null;const myBy=()=>room?.peers?.().find(x=>x.sameTab)?.by||'';
 /* 串门现场：只靠大家广播的「我家现在有谁」推出某位朋友在哪个家；推不出来就当 TA 在自己家 */
 async function inviteFromHome(p){if(MATCH&&MATCH.host!==myPeer)await matchExit(true);if(!MATCH||MATCH.host===myPeer)setHost(p,true)}
@@ -3347,25 +3359,25 @@ let FOF=store.get('clawd-fof',1),matchAskT=null;
 function setFof(v){FOF=v;store.set('clawd-fof',v);matchQueue();say(v===0?L3('朋友的朋友不能来你家','Friends of friends cannot visit','Freunde von Freunden dürfen nicht kommen'):v===1?L3('朋友的朋友来之前会先问你','You will be asked first','Du wirst vorher gefragt'):L3('朋友的朋友可以直接来','Friends of friends may come right in','Freunde von Freunden dürfen direkt kommen'),2600)}
 let MATCH=null,matchSent='',matchBusy=false,matchTimer=null,homeReady=false,homeOpening=false,homePeer='';
 function regularVisitors(){const seen=new Set();return visOn?allFriends.filter(p=>{const k=p.isMe?p.peer:(p.by||p.peer);if(seen.has(k)||!isFriend(p)||p.presence?.vis===false||!wantHere(p))return false;seen.add(k);return true}):[]}
-function matchData(){const valid=by=>/^[a-z0-9]{8,40}$/i.test(by);return{blocked:Object.keys(BLOCK).filter(valid).slice(0,500),allowed:Object.keys(FRIENDS).filter(by=>valid(by)&&!BLOCK[by]&&(VMODE==='pick'?HOSTP[by]==='in':HOSTP[by]!=='out')).slice(0,500),auto:VMODE==='auto'&&visOn?1:0,fof:FOF}}
+function matchData(){const valid=by=>/^[a-z0-9]{8,40}$/i.test(by);return{blocked:Object.keys(BLOCK).filter(valid).slice(0,500),allowed:Object.keys(FRIENDS).filter(by=>valid(by)&&!BLOCK[by]&&(VMODE==='pick'?HOSTP[by]==='in':true)).slice(0,500),auto:VMODE==='auto'&&visOn?1:0,fof:FOF}}
 function matchQueue(){if(!MATCH)return;clearTimeout(matchTimer);matchTimer=setTimeout(matchSync,300)}
 async function matchSync(){if(!MATCH||!room?._request)return;if(matchBusy){matchQueue();return}const data=matchData(),key=JSON.stringify(data);if(key===matchSent)return;matchBusy=true;
   try{const r=await room._request({t:'matchUpdate',...data},8000);if(!r?.ok)throw new Error(r?.err||'offline');matchSent=key;if(!r.active)matchApply(r)}
   catch(e){console.warn('更新串门屏蔽名单失败：',e);say(L3('房间设置同步失败，正在关门','Could not update room settings; closing the room','Raumeinstellungen konnten nicht aktualisiert werden; der Raum wird geschlossen'),3000);await matchExit(false)}
   finally{matchBusy=false}}
-function matchApply(x){const old=MATCH;if(!x?.active){MATCH=null;matchSent='';if(old&&x?.reason==='disconnected')say(L3('连接断开，串门结束了','Disconnected; the visit ended','Verbindung getrennt; der Besuch ist beendet'),3000)}
+function matchApply(x){const old=MATCH;if(old?.host!==(x?.active?x.host:undefined))settleJump();if(!x?.active){MATCH=null;matchSent='';if(old&&x?.reason==='disconnected')say(L3('连接断开，串门结束了','Disconnected; the visit ended','Verbindung getrennt; der Besuch ist beendet'),3000)}
   else{if(typeof x.host!=='string'||!Array.isArray(x.members)||x.members.length>11||x.members.some(p=>!p||typeof p.peer!=='string'||typeof p.by!=='string')){console.warn('串门房间数据不正确');return}
     MATCH={host:x.host,matching:!!x.matching,members:x.members};if(!old)matchSent='';
     if(x.reason==='host-left')say(L3('主人关门了，你回家啦','The host closed the room; you returned home','Der Gastgeber hat geschlossen; du bist zu Hause'),3000);
-    else if(x.reason==='blocked'||x.reason==='removed')say(L3('串门结束，你回家啦','The visit ended; you returned home','Der Besuch ist beendet; du bist zu Hause'),3000)}
+    else if(x.reason==='blocked'||x.reason==='removed'){if(x.reason==='removed')gatherPause=Date.now()+10*60e3;say(L3('串门结束，你回家啦','The visit ended; you returned home','Der Besuch ist beendet; du bist zu Hause'),3000)}}
   refreshYard();if(tab==='home'&&mode==='chat')buildHome()}
 async function matchEnsure(autoJoin=false){if(!room?._request||OUT||homeOpening)return false;if(MATCH)return true;homeOpening=true;
   try{const r=await room._request({t:'matchOpen',...matchData(),autoJoin:autoJoin?1:0},8000);if(!r?.ok)throw new Error(r?.err||'offline');homeReady=true;matchApply(r);pushMe();if(autoJoin&&MATCH?.host!==myPeer)say(L3('好友在线，自动去家里玩啦 🏠','A friend is online; visiting automatically 🏠','Ein Freund ist online; du bist zu Besuch 🏠'),3000);return true}
   catch(e){console.warn('共同房间暂不可用：',e);if(autoJoin&&!MATCH){clearTimeout(gatherT);gatherT=setTimeout(()=>matchEnsure(true),15000)} // 开门失败（服务器刚醒、超时…）不能就此不管：15 秒后再开一次
     return false}finally{homeOpening=false}}
-let gatherT=null;
+let gatherT=null,gatherPause=0;
 /* 自动聚会不只在刚连上时做一次：回家、开门、切到自动、好友上线、每 90 秒都再看一眼。我家没有别人、好友已经开门，就过去 */
-async function matchGather(){if(!room?._request||OUT||!visOn||VMODE!=='auto'||homeOpening)return;if(!MATCH){matchEnsure(true);return}
+async function matchGather(){if(!room?._request||OUT||!visOn||VMODE!=='auto'||homeOpening||Date.now()<gatherPause)return;if(!MATCH){matchEnsure(true);return}
   if(MATCH.host!==myPeer||MATCH.members.length>1||matchBusy)return;homeOpening=true;
   try{const r=await room._request({t:'matchOpen',...matchData(),autoJoin:1},8000);if(r?.ok){matchApply(r);if(MATCH&&MATCH.host!==myPeer){pushMe();say(L3('好友在线，自动去家里玩啦 🏠','A friend is online; visiting automatically 🏠','Ein Freund ist online; du bist zu Besuch 🏠'),3000)}}}
   catch(e){console.warn('自动聚会检查失败：',e)}finally{homeOpening=false}}
