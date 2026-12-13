@@ -37,7 +37,7 @@ for (const [name, src] of [['desktop', page], ['mobile', mobile]]) {
   });
   test(name + ': colAlpha snaps to 100/70/40', () => {
     const c = load(src);
-    assert.equal(c.colAlpha('#aabbcc'), 100); assert.equal(c.colAlpha('#aabbccb3'), 70); assert.equal(c.colAlpha('#aabbcc66'), 40); assert.equal(c.colAlpha('#aabbccff'), 100);
+    assert.equal(c.colAlpha('#aabbcc'), 100); assert.equal(c.colAlpha('#aabbccb3'), 70); assert.equal(c.colAlpha('#aabbcc66'), 40); assert.equal(c.colAlpha('#aabbccff'), 100); assert.equal(c.colAlpha('#aabbcc33'), 20); assert.equal(c.colAlpha('#aabbcc4c'), 20);
   });
 }
 test('desktop encoder: tail round-trips and avoids the sentinel', () => {
@@ -74,4 +74,16 @@ test('server accepts the new palette tail (old format, new format) without chang
   assert.equal(SEA_U.test(old24 + '~ff0000112233'), true, 'old art unchanged');
   const px = '@2x2d:' + 'AC.A';
   assert.equal(SEA_U.test(px + '~' + tail), true, 'new-format art with tail');
+});
+
+test('whole-character opacity: stored, validated and offered in the play menu', () => {
+  assert.match(page, /var POPA=\(v=>\[100,80,60,40,20\]\.includes\(v\)\?v:100\)\(\+store\.get\('clawd-popa',100\)\);pet\.style\.opacity=POPA\/100;/);
+  assert.match(page, /submenu:\[100,80,60,40,20\]\.map\(v=>\(\{label:v\+'%'/);
+  assert.match(page, /function setPetOpa\(v\)\{POPA=v;pet\.style\.opacity=v\/100;store\.set\('clawd-popa',v\)/);
+});
+test('the opacity button says what it is and the board shows transparency on a checkerboard', () => {
+  assert.match(page, /T\('◐ 透明度'\)\+' '\+wsAlphaLevel\(\)\+'%'/);
+  assert.match(page, /ctx\.fillStyle='#cfcfcf'/);
+  assert.match(mobile, /g\.fillStyle='#cfcfcf'/);
+  assert.match(mobile, /◐ 透明度 100%/);
 });
