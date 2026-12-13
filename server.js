@@ -382,6 +382,15 @@ function clientIp(req) {
 let ipNoted = false;
 const shortId = by => String(by).slice(0, 6);
 // 后台的在线名单：同一个人的电脑窗口和手机合成一行（不给 IP）
+/* 投稿审核提醒：只发给后台里标了「这是我自己的」的设备（ADMIN_IGN），别人收不到 */
+function notifyOwners(why, only) {
+  if (!SUBQ.size || !ADMIN_IGN.size) return;
+  for (const set of rooms.values()) for (const c of set) {
+    if (c.mob || (only && c !== only) || !c.by || !ADMIN_IGN.has(shortId(c.by))) continue;
+    send(c.ws, { t: 'msg', topic: 'ownerReview', data: { n: SUBQ.size, why }, peer: '', by: '' });
+  }
+}
+setInterval(() => notifyOwners('tick'), 6 * 3600e3).unref();
 function onlineList() {
   const s = (x, n) => typeof x === 'string' ? x.replace(/[\u0000-\u001f]/g, '').trim().slice(0, n) : '';
   const m = new Map();
@@ -683,6 +692,7 @@ wss.on('connection', (ws, req) => {
   rooms.get(room).add(c);
   send(ws, { t: 'welcome', persist: PERSIST, ai: !!AI_KEY, peer: c.peer, peers: [...rooms.get(room)].map(info) });
   toRoom(room, { t: 'peers', joined: [info(c)] }, c);
+  if (by && !c.mob) setTimeout(() => { if (ws.readyState === 1) notifyOwners('hello', c); }, 12000).unref();
 
   ws.on('error', err => console.warn('连接出错：', err.message));
   ws.on('pong', () => { c.alive = true; });
@@ -876,7 +886,8 @@ wss.on('connection', (ws, req) => {
       const n = (by && SHOP_N.get(by)) || []; if (n.length) SHOP_N.delete(by);
       const e = (by && SHOP_E.get(by)) || null; if (e) SHOP_E.delete(by);
       const o = (by && SHOP_O.get(by)) || [];
-      send(ws, { t: 'res', id: m.id, ok: true, l: [...SHOP].filter(([, v]) => m.canvas2 === 1 || !needsCustomCanvas(v)).map(([id, v]) => ({ id, n: v.n, k: v.k, u: v.u, oldU: v.oldU || undefined, z: v.z || 'm', sleep: v.sleep, a: v.nick || '', p: shopP(v), m: !!by && v.by === by })), n, o, e, king: shopKing() });
+      const q = by ? [...SUBQ.values()].filter(v => v.by === by).map(v => ({ k: v.k, u: v.u })) : []; // 我还在排队审核的投稿：客户端据此知道哪些「审核中」已经有结果了
+      send(ws, { t: 'res', id: m.id, ok: true, q, l: [...SHOP].filter(([, v]) => m.canvas2 === 1 || !needsCustomCanvas(v)).map(([id, v]) => ({ id, n: v.n, k: v.k, u: v.u, oldU: v.oldU || undefined, z: v.z || 'm', sleep: v.sleep, a: v.nick || '', p: shopP(v), m: !!by && v.by === by })), n, o, e, king: shopKing() });
     } else if (m.t === 'refMy') {
       if (!by || c.mob) return send(ws, { t: 'res', id: m.id, ok: false, err: 'bad' });
       let k = REFM.get(by);
@@ -1016,7 +1027,7 @@ wss.on('connection', (ws, req) => {
       const key = seaKey(k, u); if (SHOP.has(key) || shopFind(SHOP, k, u)) return no('dup'); if (SUBQ.has(key) || shopFind(SUBQ, k, u)) return no('wait');
       if (SUBQ.size >= 300) return no('full');
       const nick = String((c.presence && c.presence.nick) || '').replace(/[\u0000-\u001f]/g, '').trim().slice(0, 20);
-      SUBQ.set(key, { n, k, u, z: m.z || 'm', sleep: m.sleep, by, nick, p: shopP({ p: m.p }), t: Date.now() }); console.log('新投稿：', n);
+      SUBQ.set(key, { n, k, u, z: m.z || 'm', sleep: m.sleep, by, nick, p: shopP({ p: m.p }), t: Date.now() }); console.log('新投稿：', n); notifyOwners('new');
       send(ws, { t: 'res', id: m.id, ok: true });
     } else if (m.t === 'pushReg') {
       // 手机登记推送：返回加密后的推送地址，同时记在内存里方便电脑来取
