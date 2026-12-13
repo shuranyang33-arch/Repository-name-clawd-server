@@ -690,6 +690,15 @@ function pixels(sleep,mo,look=LOOK,fr=frame,an=false){
   return out;
 }
 const rect=([x,y,f,h,w,d])=>d?`<path d="${d}" fill="none" stroke="${f}" stroke-width=".62" stroke-linecap="round" shape-rendering="geometricPrecision"/>`:`<rect x="${x}" y="${y}" width="${w||1.02}" height="${h||1.02}" fill="${f}"/>`;
+/* 把同一行里相邻、同色、同尺寸的格子合并成一个矩形：大尺寸自定义小人元素数能降到原来的几分之一，画面不变（只合并相邻的，叠放顺序不变） */
+const rects=list=>{let o='',run=null;const flush=()=>{if(!run)return;o+=`<rect x="${run.x}" y="${run.y}" width="${run.x1-run.x+(run.w||1.02)}" height="${run.h||1.02}" fill="${run.f}"/>`;run=null};
+  for(const e of list){const[x,y,f,h,w,d]=e;if(d||!Number.isFinite(x)||!Number.isFinite(y)){flush();o+=rect(e);continue}
+    if(run&&run.y===y&&run.f===f&&run.h===h&&run.w===w&&Math.abs(x-(run.x1+(w||1)))<1e-6){run.x1=x;continue}
+    flush();run={x,y,f,h,w,x1:x}}
+  flush();return o};
+/* 这一帧和上一帧一样就不重建（innerHTML 要重新解析整张图，大尺寸小人每秒好几次会卡） */
+let petSvgLast='';
+function paintPet(){const s=rects(pixels(sleeping,mouth||(busy&&frame%2),LOOK,frame,true));if(s!==petSvgLast){petSvgLast=s;g.innerHTML=s}}
 /* ---------- 小钳贴纸（表情包）：用发的人自己的样子画；消息里只传「[贴纸:开心]」，旧版本看到的就是这几个字 ---------- */
 const STK=[['开心','hop'],['哭哭','sob'],['生气','mad'],['爱你','beat'],['晚安','zz'],['疑问','tilt'],['好耶','hop'],['震惊','mad']];
 const STKRE=/^\[贴纸:([^\]]{1,4})\]$/;
@@ -714,7 +723,7 @@ function stkPix(id,base,E,look){const own=ownFace(look),eL=look?.e||E,eR=look?.e
   if(id==='震惊')add([[4,1,E],[4,2,E],[4,3,E],[9,1,E],[9,2,E],[9,3,E],[6,4,E],[7,4,E],[6,5,E],[7,5,E],...stkGlyph(['X','X','X','.','X'],12.5,-6,RD),...stkGlyph(['X','X','.','X'],14,-5,RD)]);
   if(!own&&look){const g=GLASSES[look.x]?.[1];if(g)o=o.concat(g().map(([x,y,c])=>[x,y+(id==='晚安'?1:0),c]));const u=look.cx?.x;if(u){const D=cxDim(u),C=cxCol(u);[...cxPx(u)].forEach((ch,i)=>{const c=C(ch);if(c)o.push([(i%D.w)*D.s+D.x0,(i/D.w|0)*D.s+D.y0+(id==='晚安'?1:0),c,D.s,D.s])})}}
   return o}
-function draw(){g.innerHTML=pixels(sleeping,mouth||(busy&&frame%2),LOOK,frame,true).map(rect).join('');if(tab==='dress')drawPreview()}
+function draw(){paintPet();if(tab==='dress')drawPreview()}
 
 /* ---------- 窗口大小：平时贴身，说话时临时长高 ---------- */
 const SIZES=[[T('迷你'),52],[T('小'),76],[T('中'),100],[T('大'),128]];
@@ -846,7 +855,7 @@ setInterval(()=>{frame++;blink=!sleeping&&Math.random()<.08;idle+=300;if(mode===
   if(sleeping!==lastZz){lastZz=sleeping;pushMe()}
   if(frame%7===0){const wr=wrap.getBoundingClientRect();frEls().forEach(el=>{if(!frZz(el))return;const r=el.getBoundingClientRect();fx('z','z',r.left-wr.left+r.width*.6,r.top-wr.top+r.height*.3)})}
   draw()},300);let lastZz=false;
-setInterval(()=>{const f=Object.values((wsLook||LOOK).cxFps||{});if(f.some(v=>v<300)&&!sleeping){const l=wsLook||LOOK;g.innerHTML=pixels(sleeping,mouth||(busy&&frame%2),LOOK,frame,true).map(rect).join('');if(tab==='dress'&&l)drawPreview()}},50);
+setInterval(()=>{const f=Object.values((wsLook||LOOK).cxFps||{});if(f.some(v=>v<300)&&!sleeping){const l=wsLook||LOOK;paintPet();if(tab==='dress'&&l)drawPreview()}},50);
 
 /* ---------- 散步 ---------- */
 let walking=false,walkDir=1,walkEnd=0,walkOn=store.get('clawd-walk',true),walkT=null;
@@ -1339,7 +1348,7 @@ const frNow=el=>allFriends.find(x=>x.peer===el.dataset.peer)||el._p;const frZz=e
 function drawFr(el){const out=frNow(el)?.presence?.out;if(el.classList.contains('out')!==!!out){el.classList.toggle('out',!!out);let sg=el.querySelector('.frsign');if(!sg){sg=document.createElement('div');sg.className='frsign';el.appendChild(sg)}sg.textContent=out==='plaza'?'🏖️':'🌊'}
   const st=el._st,zz=frZz(el),moving=!zz&&(st.walk>Date.now()||Date.now()<yardMoveUntil);if(moving)st.f+=frK;
   const pcx=frNow(el)?.presence?.look?.cx,an=!zz&&pcx&&typeof pcx==='object'&&Object.values(pcx).some(u=>typeof u==='string'&&u.includes('^'))?Math.floor(Date.now()/60):0,dir=st.dir||(-ySide),leg=moving&&Math.floor(st.f)%8>=4?1:0,key=dir+':'+leg+':'+zz+':'+an;if(key===st.key)return;st.key=key;
-  const g=el.querySelector('g');g.setAttribute('transform',dir<0?'translate(14,0) scale(-1,1)':'');g.innerHTML=pixels(zz,false,lookOf(frNow(el)),leg?4:0,true).map(rect).join('')}
+  const g=el.querySelector('g');g.setAttribute('transform',dir<0?'translate(14,0) scale(-1,1)':'');g.innerHTML=rects(pixels(zz,false,lookOf(frNow(el)),leg?4:0,true))}
 var frK=1,frT0=0;
 function frTick(now){let k=frT0?(now-frT0)/70:1;if(k<.2)return;frT0=now;frK=k=Math.min(k,4); // k：过了几个 70ms 拍
   frEls().forEach(el=>{const st=el._st;if(!st)return;
