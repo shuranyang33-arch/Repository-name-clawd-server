@@ -791,18 +791,19 @@ function fit(){syncFocus();pwClamp();
     for(let k=0;k<2;k++){L=Math.min(Lw,Math.max(0,ySide>0?P.x-10-pe-a.x:a.x+a.w-(P.x+PW+10+pe)));x=ySide>0?P.x-10-pe-L:P.x+PW+10+pe-w+L;
       if(ySide>0&&x+w>a.x+a.w){ySide=-1;continue}
       if(ySide<0&&x<a.x){ySide=1;continue}break}
-    hflip=ySide<0;
+    hflip=ySide<0;if(fitSide!==ySide){fitSide=ySide;try{settleJump()}catch(e){}}
     const fb=$('friends');fb.style.translate='';fb.style.width=fw+'px';const fbL=ySide>0?P.x+PW+pe+yGap-x:P.x-pe-yGap-fw-x;fb.style.left=fbL+'px';
     const gr=$('ground');if(gr){const pl=ySide>0?10+pe+L:w-10-pe-PW-L,gl=Math.min(pl,fbL),R=Math.max(pl+PW,fbL+fw);gr.style.left=gl+'px';gr.style.width=(R-gl)+'px';gr.hidden=false}
   }else{hflip=x+w>a.x+a.w; if(hflip){L=Math.min(Lw,Math.max(0,a.x+a.w-(P.x+PW+10+pe)));x=P.x+PW+10+pe-w+L}$('friends').style.translate=L?(hflip?-L:L)+'px 0':'';const gr=$('ground');if(gr)gr.hidden=true}
   wrap.classList.toggle('vflip',vflip);wrap.classList.toggle('hflip',hflip);
   document.documentElement.style.setProperty('--top',anyHat+'px');document.documentElement.style.setProperty('--pl',L+'px');panL=L;
+  if(w<=a.w){x=Math.max(a.x,Math.min(x,a.x+a.w-w))} /* 菜单 + 朋友一排太宽时，两边都放不下：整个窗口挪进屏幕里，菜单不会跑到屏幕外面 */
   want={x:Math.round(x),y:Math.round(y),width:Math.round(w),height:Math.round(h)};
   const k=JSON.stringify(want);if(k===lastSize)return;
   if(fitBusy&&Date.now()-fitBusy<600){fitAgain=true;return}lastSize=k;fitBusy=Date.now();
   desktop.window.setBounds(want).catch(()=>{lastSize=''}).finally(()=>{fitBusy=0;if(fitAgain){fitAgain=false;fit()}});
 }
-var fitBusy=0,fitAgain=false;
+var fitBusy=0,fitAgain=false,fitSide=1;
 let fixing=false;
 async function watchdog(){
   if(!desktop?.window||!want||fixing||d||walking)return;fixing=true;
@@ -995,7 +996,8 @@ pet.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();setCha
 addEventListener('keydown',e=>{if(e.isComposing||e.keyCode===229)return;if(e.key==='Escape'&&wsViewMode){e.preventDefault();wsSetView(0);return}if(e.key==='Escape'&&mode==='chat'&&!document.body.classList.contains('web'))setChat(false)});
 
 /* ---------- 聊天卡 ---------- */
-function setChat(v){wake();if(!v){$('tour').classList.remove('on');wsCloseView()}mode=v?'chat':'pet';if(v&&friends.length&&yGap>8){yGap=8;yardMoveUntil=Date.now()+400}wrap.classList.toggle('chat',v);fit();if(v){if(noAI()&&tab==='solo'){setTab(room?'group':'dress')}else render();setTimeout(()=>q.focus(),80)}}
+function setChat(v){wake();if(!v){$('tour').classList.remove('on');wsCloseView()}mode=v?'chat':'pet';if(v)try{settleJump()}catch(e){} /* 之前跳到朋友旁边留下的偏移先归位，不然窗口一变宽、朋友换边，几只螃蟹就叠在一起 */
+  if(v&&friends.length&&yGap>8){yGap=8;yardMoveUntil=Date.now()+400}wrap.classList.toggle('chat',v);fit();if(v){if(noAI()&&tab==='solo'){setTab(room?'group':'dress')}else render();setTimeout(()=>q.focus(),80)}}
 $('close').onclick=()=>setChat(false);
 let hist=store.get('clawd-hist',[]);if(!Array.isArray(hist))hist=[];
 function save(){hist=hist.slice(-100);store.set('clawd-hist',hist);cloudSave()}
