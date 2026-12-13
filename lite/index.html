@@ -1387,12 +1387,17 @@ function jumpBeside(actor,target,done){const ar=paintRect(actor),tr=paintRect(ta
   if(gap<4){const away=(4-gap)*(right?1:-1);
     if(actor===pet&&target!==pet){target.style.transition='translate .3s ease';target.style.translate=((parseFloat(target.style.translate)||0)+away).toFixed(1)+'px 0';target._jx=1;setTimeout(()=>{target.style.transition=''},400)}
     else if(target===pet)dx=-away}
+  /* 让开：落脚的地方如果被别的朋友挡着，他们先一个接一个往旁边让出位置（朝我这一侧推开），我再跳过去 */
+  {const shove=(e,sh)=>{if(Math.abs(sh)<.5)return;e.style.transition='translate .3s ease';e.style.translate=((parseFloat(e.style.translate)||0)+sh).toFixed(1)+'px 0';e._jx=1;setTimeout(()=>{e.style.transition=''},400)};
+    const others=frEls().filter(e=>e!==actor&&e!==target&&!e.classList.contains('out')).map(e=>({e,r:paintRect(e)})).filter(o=>o.r.width>0),lw=ar.width;
+    if(right){let lim=tr.left-4-lw-4;others.filter(o=>o.r.left<tr.left).sort((a,b)=>b.r.right-a.r.right).forEach(o=>{if(o.r.right>lim){const sh=lim-o.r.right;shove(o.e,sh);lim=o.r.left+sh-4}})}
+    else{let lim=tr.right+4+lw+4;others.filter(o=>o.r.right>tr.right).sort((a,b)=>a.r.left-b.r.left).forEach(o=>{if(o.r.left<lim){const sh=lim-o.r.left;shove(o.e,sh);lim=o.r.right+sh+4}})}}
   const H=ar.height*.8+Math.min(28,Math.abs(dx)*.05+(gap<4?8:0)),fr=[];
   for(let i=0;i<=8;i++){const q=i/8;fr.push({transform:`translate(${(dx*q).toFixed(1)}px,${(-4*H*q*(1-q)).toFixed(1)}px) rotate(${(-(right?1:-1)*9*(1-2*q)).toFixed(1)}deg)`})}
   try{const a=actor.animate(fr,{duration:520,easing:'linear',composite:'add'});a.onfinish=()=>{const tx=(parseFloat(actor.style.translate)||0)+dx;actor._jx=1;actor.style.translate=tx.toFixed(1)+'px 0';done(true)}}catch(e){done(null)}}
 function settleJump(){[pet,...frEls()].forEach(e=>{if(e&&e._jx){e._jx=0;e.style.translate=''}})}
 /* 和朋友互动：我戳 TA → TA 排到最前面、我走到 TA 面前，演完就留在旁边；TA 戳我 → TA 排到最前面、走过来，演完回自己的位置 */
-function meet(p,act,mine,after){if(sleeping){wake();draw()}let el=frEl(p);if(!el||meeting){after&&after();return}
+function meet(p,act,mine,after){if(sleeping){wake();draw()}let el=frEl(p);if(!el||meeting){if(el&&act==='poke'){hopEl(el);fxAt(el,'emo','❗')} /* 上一次互动还没收尾：这下也要有反应，不能白按 */ after&&after();return}
   meeting=true;stopWalk();el.style.zIndex=3;const st=el._st,remote=!!MATCH,idx0=0,g0=yGap; // 串门房间里：大家站位固定，互动是「隔空」的，谁也不挪位置
   const canWalk=!remote&&mine&&desktop?.window&&P&&mode==='pet'&&!d;
   let fired=false;const safety=setTimeout(()=>arrive(),9000);
@@ -1408,7 +1413,7 @@ function meet(p,act,mine,after){if(sleeping){wake();draw()}let el=frEl(p);if(!el
     else if(act==='hi5'){hop();hopEl(el);setTimeout(()=>fxBetween(pet,el,'✋'),150)}
     else if(act==='hug'){heart(2);fxAt(el,'heart','♥');setTimeout(()=>fxAt(el,'heart','♥'),200);fxBetween(pet,el,'🤗')}
     after&&after();if(jumped)setTimeout(()=>fxBetween(pet,el,'🤔'),700);
-    setTimeout(clean,1200)};
+    setTimeout(clean,jumped?650:1200)};
     const clean=()=>{const s2=(frEl(p)||el)._st;if(!mine&&s2){s2.sp=2.2;s2.tx=0}el.style.zIndex='';meeting=false;resetFacing();
       if(MATCH&&idx0>0)toBack(frEl(p)||el,idx0);
       if(canWalk){if(MATCH&&Math.abs(yGap-g0)>2){meeting=true;walkGap(g0,()=>{meeting=false;pet.classList.add('bob')})}else pet.classList.add('bob')}};
@@ -1422,7 +1427,7 @@ function groundClick(e){if(OUT||meeting||mode!=='pet'||d||asking||!P)return;sett
     const go=()=>{if(--pend>0)return;meeting=false;pet.classList.add('bob');const p=t._p;if(p&&Math.random()<.5)say([T('嗨 ')+petName(p)+'～',T('来找你玩啦'),T('我站这儿啦')][Math.random()*3|0],1500)};
     toFront(t,go);walkGap(7,go);setTimeout(()=>{if(meeting&&pend>0){pend=0;meeting=false}},9000);return}
   walkGap(yGap-ySide*(x-(r.left+r.width/2)),()=>{pet.classList.add('bob')})}
-function interact(p,act){if(p?.isVillager)return villInteract(p,act);if(!room||Date.now()-pokeT<900)return;pokeT=Date.now();if(sleeping){wake();draw()}sfx('poke');
+function interact(p,act){if(p?.isVillager)return villInteract(p,act);if(!room||Date.now()-pokeT<350)return;pokeT=Date.now();if(sleeping){wake();draw()}sfx('poke');
   room.emit('poke',{to:p.peer,act}).catch(()=>say(T('碰不到，可能没有互动权限'),2200));
   meet(p,act,true,()=>{bump(p,act==='hug'?2:1);if(act==='hug'||Math.random()<.3)momentOnce('act'+fkey(p),ACTS[act].me.includes('{}')?ACTS[act].me.replace('{}',petName(p)):ACTS[act].me+petName(p));if(act!=='poke'||Math.random()<.3)say((ACTS[act].me.includes('{}')?ACTS[act].me.replace('{}',petName(p)):ACTS[act].me+petName(p))+(act==='hug'?' ♥':''),1500)})}
 /* 散步时撞上朋友 */
