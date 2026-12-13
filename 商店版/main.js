@@ -204,6 +204,8 @@ function create() {
   win.on('blur', () => { if (wantTop) [100, 600, 1500].forEach(t => setTimeout(reTop, t)); });
   setInterval(reTop, 1500);
   win.setIgnoreMouseEvents(true, { forward: true });
+  // 平时点小钳不抢焦点：不然正在看的直播 / 全屏视频 / 游戏会因为窗口被激活而退出全屏或暂停。要打字（聊天、输入框）时页面再通知 focusable 打开
+  try { win.setFocusable(false); } catch {}
   screen.on('display-metrics-changed', () => { const a = screen.getPrimaryDisplay().workArea; win.setResizable(true); win.setBounds(a); win.setResizable(false); });
   loadPage();
   setTimeout(checkUpdate, 15000); setInterval(checkUpdate, 6 * 3600e3);
@@ -275,6 +277,7 @@ h('setBounds', b => {
   if (got.width !== nb.width || got.height !== nb.height) { win.setSize(nb.width, nb.height); win.setPosition(nb.x, nb.y); }
   win.setResizable(false);
 });
+h('focusable', v => { try { win.setFocusable(!!v); if (v) win.focus(); } catch {} });
 h('ignore', (v, o) => { win.setIgnoreMouseEvents(!!v, v ? { forward: true } : undefined); });
 h('cursor', () => screen.getCursorScreenPoint());
 h('isTop', () => win.isAlwaysOnTop());
