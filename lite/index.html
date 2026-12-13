@@ -1397,7 +1397,7 @@ function shoveX(e,dx){if(Math.abs(dx)<.5)return;e.style.transition='translate .3
 function pendLeft(e){const q=e._pend;return q?q.dx*Math.max(0,1-(performance.now()-q.t)/300):0}
 function crabRect(e){const r=paintRect(e),m=pendLeft(e);return m?{left:r.left+m,right:r.right+m,width:r.width,height:r.height}:r}
 /* 腾出落脚的那一格：落脚格在被戳朋友的哪一侧，就把那一侧挡着的螃蟹依次往外推（永远不往被戳的朋友那边推，不然会撞到 TA 身上） */
-function openSpace(box,skip,target){const GAPPX=4,all=[pet,...frEls()].filter(e=>e&&!skip.includes(e)&&!e.classList.contains('out')).map(e=>({e,r:crabRect(e)})).filter(o=>o.r.width>0);
+function openSpace(box,skip,target){const GAPPX=8,all=[pet,...frEls()].filter(e=>e&&!skip.includes(e)&&!e.classList.contains('out')).map(e=>({e,r:crabRect(e)})).filter(o=>o.r.width>0);
   const tr=target?crabRect(target):null,side=tr?((box.left+box.right>tr.left+tr.right)?1:-1):0;
   if(side>=0){let edge=box.right+GAPPX;all.filter(o=>o.r.right>box.left).sort((x,y)=>x.r.left-y.r.left).forEach(o=>{if(o.r.left<edge){const sh=edge-o.r.left;shoveX(o.e,sh);edge=o.r.right+sh+GAPPX}else edge=o.r.right+GAPPX})}
   else{let edge=box.left-GAPPX;all.filter(o=>o.r.left<box.right).sort((x,y)=>y.r.right-x.r.right).forEach(o=>{if(o.r.right>edge){const sh=o.r.right-edge;shoveX(o.e,-sh);edge=o.r.left-sh-GAPPX}else edge=o.r.left-GAPPX})}}
@@ -1405,10 +1405,10 @@ function jumpBeside(actor,target,done){const live=actor._jump;if(live){actor._ju
   const ar=paintRect(actor),tr=paintRect(target);
   if(!ar.width||!tr.width||typeof actor.animate!=='function'){done(null);return}
   if(Math.abs((tr.left+tr.right)/2-(ar.left+ar.right)/2)<(ar.width+tr.width)/2+8){done(null);return} /* 已经挨着了：不用再跳，直接戳 */
-  const right=(tr.left+tr.right)>(ar.left+ar.right),dx=right?tr.left-4-ar.right:tr.right+4-ar.left,fr=[],H=ar.height*.8+Math.min(28,Math.abs(dx)*.05);
+  const right=(tr.left+tr.right)>(ar.left+ar.right),dx=right?tr.left-8-ar.right:tr.right+8-ar.left,fr=[],H=ar.height*.8+Math.min(28,Math.abs(dx)*.05);
   openSpace({left:ar.left+dx,right:ar.right+dx},[actor,target],target);
   for(let i=0;i<=8;i++){const q=i/8;fr.push({transform:`translate(${(dx*q).toFixed(1)}px,${(-4*H*q*(1-q)).toFixed(1)}px) rotate(${(-(right?1:-1)*9*(1-2*q)).toFixed(1)}deg)`})}
-  try{const an=actor.animate(fr,{duration:340,easing:'linear',composite:'add'});let fin=false;const land=()=>{if(fin)return;fin=true;if(actor._jump&&actor._jump.land===land)actor._jump=null;jxPut(actor,(parseFloat(actor.style.translate)||0)+dx);openSpace(crabRect(actor),[actor,target],target);setTimeout(()=>{if(actor.isConnected&&!actor._jump)openSpace(crabRect(actor),[actor,target],target)},420);done(true)};an.onfinish=land;an.oncancel=land;actor._jump={an,land}}catch(e){done(null)}}
+  try{const an=actor.animate(fr,{duration:340,easing:'linear',composite:'add'});let fin=false;const land=()=>{if(fin)return;fin=true;if(actor._jump&&actor._jump.land===land)actor._jump=null;jxPut(actor,(parseFloat(actor.style.translate)||0)+dx);openSpace(crabRect(actor),[actor,target],target);[420,900,1500].forEach(ms=>setTimeout(()=>{if(actor.isConnected&&!actor._jump)openSpace(crabRect(actor),[actor,target],target)},ms)); /* 戳的时候会扑一下、弹一下，量到的位置会临时偏几个像素；动作都结束后再复查几次，蹭到邻居的就再推开 */done(true)};an.onfinish=land;an.oncancel=land;actor._jump={an,land}}catch(e){done(null)}}
 function settleJump(){petJx=0;Object.values(frState).forEach(q=>{q.jx=0});[pet,...frEls()].forEach(e=>{if(e&&e._jx){e._jx=0;e.style.transition='translate .25s ease';e.style.translate='';setTimeout(()=>{e.style.transition=''},300)}})}
 /* 和朋友互动：我戳 TA → TA 排到最前面、我走到 TA 面前，演完就留在旁边；TA 戳我 → TA 排到最前面、走过来，演完回自己的位置 */
 let meetGen=0;
