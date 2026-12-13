@@ -21,10 +21,11 @@ function render(userAgent, language = 'en', maxTouchPoints = 0) {
       insertAdjacentHTML(_, text) { this.innerHTML = (this.innerHTML || '') + text; }
     };
   }
-  for (const id of ['other', 'dl', 'send', 'note', 'meta', 'mac-install', 'mac-instructions', 'mac-install-title', 'windows-install', 'windows-install-title']) {
+  for (const id of ['other', 'dl', 'send', 'note', 'meta', 'mac-install', 'mac-instructions', 'mac-install-title', 'windows-install', 'windows-install-title', 'cn']) {
     elements[id] = element();
   }
   elements['mac-install'].hidden = true;
+  elements.cn.hidden = true;
   const context = {
     document: { getElementById: id => elements[id], createElement: element },
     navigator: { userAgent, maxTouchPoints }, location: { origin: 'https://example.test' },
@@ -68,9 +69,18 @@ test('Windows keeps its installer and Linux does not offer a Windows download', 
   const windows = render('Mozilla/5.0 (Windows NT 10.0; Win64; x64)');
   assert.equal(windows.dl.hidden, false);
   assert.equal(windows['mac-install'].hidden, true);
+  assert.equal(windows.cn.hidden, false);
   assert.match(windows.other.children[0].href, /v1\.3\.5\/xiaoqian-win\.zip$/);
   const linux = render('Mozilla/5.0 (X11; Linux x86_64)');
   assert.equal(linux.dl.hidden, true);
   assert.equal(linux.meta.hidden, true);
   assert.equal(linux.note.hidden, false);
+});
+
+test('China mirror link: Windows only, points at the real Gitee file, GitHub stays the default', () => {
+  assert.match(html, /<a class="cn" id="cn"[^>]*href="https:\/\/gitee\.com\/XIAOQIANhome\/xiaoqian-download\/releases\/download\/v1\.3\.5\/xiaoqian-setup\.exe" hidden>/);
+  assert.match(html, /<a class="dl" id="dl"[^>]*href="https:\/\/github\.com\/[^"]*\/v1\.3\.5\/xiaoqian-setup\.exe"/);
+  for (const ua of ['Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7)', 'Mozilla/5.0 (X11; Linux x86_64)']) assert.equal(render(ua).cn.hidden, true);
+  assert.match(translations, /cn:'Slow download in China\?/);
+  assert.match(translations, /cn:'In China zu langsam\?/);
 });
