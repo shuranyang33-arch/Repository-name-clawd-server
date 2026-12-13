@@ -113,7 +113,7 @@ async function checkUpdate() {
    服务器 /lite/app.json：{ appv, url, sha256, size, sig }，签名和页面更新用同一把钥匙。
    发现比自己新的：后台下载压缩包 → 核对大小和 sha256 → 解压到 userData/app-update/<appv> → 告诉页面「重启更新吗？」。
    用户点了就退出，由新版 Xiaoqian.exe（带 --clawd-swap）等我们退出后把自己盖到安装文件夹、再打开；没点的话，下次打开时先自动换好再启动。 */
-const APPV = 135; // 安装包版本号：v1.3.5 → 135。发新安装包时调大，再用 release-app.js 签名
+const APPV = 136; // 安装包版本号：v1.3.6 → 136。发新安装包时调大，再用 release-app.js 签名
 const SRV = () => { const s = String(bundledVer().server || '').replace(/\/+$/, ''); return /^https:\/\//.test(s) || /^http:\/\/localhost(:\d+)?$/.test(s) ? s : ''; };
 const APPUPD = () => path.join(app.getPath('userData'), 'app-update');
 const q = s => String(s).replace(/'/g, "''"); // PowerShell 单引号字符串转义
@@ -210,9 +210,18 @@ function expand(p) {
 }
 
 let wantTop = true;
+/* 诊断用启动参数（平时不用，给排查「开着小钳整台电脑卡」用）：Xiaoqian.exe --diag=small,noretop,nofocus
+   small：只开一个 560×380 的小窗口放在屏幕右下角（不铺满屏、不鼠标穿透）；noretop：不再每 1.5 秒把窗口顶到最上层；
+   nofocus：不切换「不抢焦点」（窗口按普通方式可聚焦）。三个可以单独用，也可以逗号连起来 */
+const DIAG = new Set(((process.argv.find(a => /^--diag=/.test(a)) || '').slice(7)).split(',').filter(Boolean));
+/* 鼠标穿透：以前用 setIgnoreMouseEvents(true, {forward:true})，Windows 上 Electron 为了「转发」会装一个全局低级鼠标钩子，
+   小钳一忙（互动、画朋友的小人）整台电脑的鼠标都跟着卡。现在不转发：页面自己每 40ms 问一次鼠标位置（poll），
+   鼠标走到小人身上就关掉穿透。想回到老办法做对比：--diag=fwd */
+const FWD = DIAG.has('fwd');
 function reTop() { if (!win || win.isDestroyed() || !wantTop) return; try { win.setAlwaysOnTop(true, 'screen-saver'); win.moveTop(); } catch {} }
 function create() {
-  const wa = screen.getPrimaryDisplay().workArea;
+  const wa0 = screen.getPrimaryDisplay().workArea;
+  const wa = DIAG.has('small') ? { x: wa0.x + wa0.width - 560, y: wa0.y + wa0.height - 380, width: 560, height: 380 } : wa0;
   win = new BrowserWindow({
     x: wa.x, y: wa.y, width: wa.width, height: wa.height, frame: false, transparent: true, alwaysOnTop: true,
     hasShadow: false, resizable: false, thickFrame: false, minWidth: 40, minHeight: 40, maximizable: false, fullscreenable: false,
@@ -239,14 +248,14 @@ function create() {
     if (p.isEditable) t.push({ label: labels[2], role: 'paste', enabled: !!f.canPaste }, { type: 'separator' }, { label: labels[3], role: 'selectAll' });
     Menu.buildFromTemplate(t).popup({ window: win });
   });
-  win.on('blur', () => { if (wantTop) [100, 600, 1500].forEach(t => setTimeout(reTop, t)); });
-  setInterval(reTop, 1500);
-  win.setIgnoreMouseEvents(true, { forward: true });
+  win.on('blur', () => { if (wantTop && !DIAG.has('noretop')) [100, 600, 1500].forEach(t => setTimeout(reTop, t)); });
+  if (!DIAG.has('noretop')) setInterval(reTop, 1500);
+  if (!DIAG.has('small')) win.setIgnoreMouseEvents(true, FWD ? { forward: true } : undefined);
   // 平时点小钳不抢焦点：不然正在看的直播 / 全屏视频 / 游戏会因为窗口被激活而退出全屏或暂停。要打字（聊天、输入框）时页面再通知 focusable 打开
-  try { win.setFocusable(false); } catch {}
+  if (!DIAG.has('nofocus')) { try { win.setFocusable(false); } catch {} }
   // Mac：每个桌面（空间）都显示，别的程序全屏时也浮在上面
   if (MAC) { try { win.setVisibleOnAllWorkspaces(true, { visibleOnFullScreen: true }); } catch {} }
-  screen.on('display-metrics-changed', () => { const a = screen.getPrimaryDisplay().workArea; win.setResizable(true); win.setBounds(a); win.setResizable(false); });
+  if (!DIAG.has('small')) screen.on('display-metrics-changed', () => { const a = screen.getPrimaryDisplay().workArea; win.setResizable(true); win.setBounds(a); win.setResizable(false); });
   loadPage();
   if (!STEAM) { setTimeout(checkUpdate, 15000); setInterval(checkUpdate, 6 * 3600e3); }
   win.webContents.setWindowOpenHandler(({ url }) => { if (/^https:\/\//.test(url)) shell.openExternal(url); return { action: 'deny' }; });
@@ -336,8 +345,8 @@ h('setBounds', b => {
   if (got.width !== nb.width || got.height !== nb.height) { win.setSize(nb.width, nb.height); win.setPosition(nb.x, nb.y); }
   win.setResizable(false);
 });
-h('focusable', v => { try { win.setFocusable(!!v); if (v) win.focus(); } catch {} });
-h('ignore', (v, o) => { win.setIgnoreMouseEvents(!!v, v ? { forward: true } : undefined); });
+h('focusable', v => { if (DIAG.has('nofocus')) return; try { win.setFocusable(!!v); if (v) win.focus(); } catch {} });
+h('ignore', (v, o) => { if (DIAG.has('small')) return; win.setIgnoreMouseEvents(!!v, v && FWD ? { forward: true } : undefined); });
 h('cursor', () => screen.getCursorScreenPoint());
 h('isTop', () => win.isAlwaysOnTop());
 h('setTop', v => { wantTop = !!v; win.setAlwaysOnTop(wantTop, 'screen-saver'); if (wantTop) win.moveTop(); });
