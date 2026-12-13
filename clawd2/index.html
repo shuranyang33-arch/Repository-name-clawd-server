@@ -994,7 +994,9 @@ function setChat(v){wake();if(!v){$('tour').classList.remove('on');wsCloseView()
 $('close').onclick=()=>setChat(false);
 let hist=store.get('clawd-hist',[]);if(!Array.isArray(hist))hist=[];
 function save(){hist=hist.slice(-100);store.set('clawd-hist',hist);cloudSave()}
-function aiRepBtn(box,text){const L=window.claudeLite;if(!L?.reportAI||!text)return;const b=document.createElement('button');b.type='button';b.className='airep';b.textContent='⚑';b.title=L3('举报这句话','Report this reply','Diese Antwort melden');b.onclick=async e=>{e.stopPropagation();b.disabled=true;b.textContent='✓';try{await L.reportAI(String(text).slice(0,500))}catch(_){}say(L3('已举报，谢谢你 🦀','Reported, thank you 🦀','Gemeldet, danke 🦀'),2200)};box.appendChild(b)}
+/* 举报 / 删除都要二次确认：按钮挨得近，误触一下就直接举报或删掉就糟了。默认选中「算了」 */
+async function confirmReport(del){const v=await choose(del?L3('删掉这个瓶子吗？','Delete this bottle?','Diese Flasche löschen?'):L3('确定要举报吗？举报后这个会被删掉，不能撤销。','Report this? It will be removed and this cannot be undone.','Wirklich melden? Der Inhalt wird entfernt, das lässt sich nicht rückgängig machen.'),[{label:T('算了'),value:false,go:true},{label:del?L3('删掉','Delete','Löschen'):L3('确定举报','Report','Melden'),value:true}]);return v===true}
+function aiRepBtn(box,text){const L=window.claudeLite;if(!L?.reportAI||!text)return;const b=document.createElement('button');b.type='button';b.className='airep';b.textContent='⚑';b.title=L3('举报这句话','Report this reply','Diese Antwort melden');b.onclick=async e=>{e.stopPropagation();if(!await confirmReport())return;b.disabled=true;b.textContent='✓';try{await L.reportAI(String(text).slice(0,500))}catch(_){}say(L3('已举报，谢谢你 🦀','Reported, thank you 🦀','Gemeldet, danke 🦀'),2200)};box.appendChild(b)}
 function bubble(role,text,names){const m=document.createElement('div');m.className='m '+role;if(names?.length){const f=document.createElement('span');f.className='f';f.textContent='📎 '+names.join(T('、'));m.appendChild(f)}m.appendChild(document.createTextNode(text));log.appendChild(m);log.scrollTop=log.scrollHeight;return m}
 function render(){if(tab==='group')return renderGroup();if(tab==='dm')return renderDM();log.innerHTML='';if(!hist.length){log.innerHTML=T('<div class="empty">想问什么就打字～<br>文件可以拖到我身上，我帮你看 📄</div>');return}hist.forEach(h=>bubble(h.role==='user'?'u':'a',h.show??h.content,h.files))}
 async function clearChat(){if(!hist.length){say(T('本来就没聊过呀'),1800);return}if(!await ask(T('清空和我的聊天记录？清掉后我也会忘了之前聊过的内容'),false,[T('算了'),T('清空')]))return;hist=[];save();render();say(T('好，重新认识一下吧 🦀'),2000)}
@@ -2409,7 +2411,7 @@ async function toSeaPk(pk){if(SEA_BAD.test(String(pk.n).replace(/\s/g,''))||pk.s
   try{const u=pkStr(pk);const r=await seaReq({t:'seaPut',n:pk.n||'我的表情包',k:'e',u});if(!r?.ok){say(r?.err==='banned'?T('这套表情包被举报下架了，扔不进去'):r?.err==='name'?T('名字里有不太好的词，换个名字再扔吧'):T('没扔进去，等会儿再试'),2600);return}
     pk.sea=true;pk.su=u;pkSave();say(T('扔进大海啦 🍾 说不定哪天会被谁捡到'),2600);openPack(pk)}catch(e){say(T('连不上大海…要连着联机服务器才行'),2800)}}
 function fromSeaPk(pk){pk.sea=false;seaReq({t:'seaDel',k:'e',u:pk.su||pkStr(pk)}).catch(()=>{});delete pk.su;pkSave();say(T('收回来啦'),1500);openPack(pk)}
-function reportPk(pk){SEABAN.push(pk.sk);SEABAN=SEABAN.slice(-200);store.set('clawd-seaban',SEABAN);seaReq({t:'seaRep',key:pk.sk}).catch(()=>{});PACKS=PACKS.filter(x=>x!==pk);pkSave();buildDress();say(T('已举报，这个不会再出现了'),2200)}
+async function reportPk(pk){if(!await confirmReport())return;SEABAN.push(pk.sk);SEABAN=SEABAN.slice(-200);store.set('clawd-seaban',SEABAN);seaReq({t:'seaRep',key:pk.sk}).catch(()=>{});PACKS=PACKS.filter(x=>x!==pk);pkSave();buildDress();say(T('已举报，这个不会再出现了'),2200)}
 /* ---------- 状态 · 动态 · 关系表 ---------- */
 const IDLE={friendly:T('😊 在等你'),tsun:T('😤 才没有在等你'),sharp:T('🙄 在看你摸鱼'),genki:T('✨ 精力过剩中'),cool:T('😶 在发呆'),dumb:T('🌀 在思考自己是谁'),poet:T('🌙 在看云')};
 function curStatus(){const fs=friends.filter(p=>!p.isMe);
@@ -3042,7 +3044,7 @@ async function btlReply(o){if(o.re)return;if(o.res!=null)return rbReplyTo(o);if(
   if(SEA_BAD.test(text.replace(/\s/g,''))){say(T('里面有不太好的词，换个说法吧'),2400);return}
   try{const r=await room._request({t:'btlRe',bid:o.id,text,pn:PNAME},8000);if(!r?.ok){say(r?.err==='word'?T('里面有不太好的词，换个说法吧'):T('回不了啦，这个瓶子可能太旧了'),2400);return}
     o.re=text;store.set('clawd-btls',BTLS);say(T('回信顺着海漂回去啦 🌊'),2200);homeRefresh()}catch(e){say(T('连不上大海…等会儿再试'),2400)}}
-function btlReport(o){if(o.res!=null){BTLS=BTLS.filter(x=>x!==o);store.set('clawd-btls',BTLS);say(L3('已删掉','Deleted','Gelöscht'),1600);homeRefresh();return}if(o.pendingAck){say(T('正在完成领取，请稍后再举报'),2000);return}room?._request?.({t:'btlRep',bid:o.id},6000).catch(()=>{});BTLS=BTLS.filter(x=>x!==o);store.set('clawd-btls',BTLS);say(T('已举报，谢谢你'),2000);homeRefresh()}
+async function btlReport(o){if(!await confirmReport(o.res!=null))return;if(o.res!=null){BTLS=BTLS.filter(x=>x!==o);store.set('clawd-btls',BTLS);say(L3('已删掉','Deleted','Gelöscht'),1600);homeRefresh();return}if(o.pendingAck){say(T('正在完成领取，请稍后再举报'),2000);return}room?._request?.({t:'btlRep',bid:o.id},6000).catch(()=>{});BTLS=BTLS.filter(x=>x!==o);store.set('clawd-btls',BTLS);say(T('已举报，谢谢你'),2000);homeRefresh()}
 async function btlCheck(){if(!btlOK())return;try{const r=await room._request({t:'btlMine'},8000);const l=Array.isArray(r?.l)?r.l:[];if(Number.isInteger(r?.n)&&r.n!==BTLN){BTLN=r.n;store.set('clawd-btln',BTLN);homeRefresh()}if(!l.length)return;
     l.forEach(x=>{if(typeof x?.text!=='string')return;BTLR.unshift({text:x.text.slice(0,120),nick:cleanName(x.nick)||T('某人'),pn:cleanName(x.pn)||'小钳',mine:BTLM[x.bid]||'',at:+x.at||Date.now()})});
     BTLR=BTLR.slice(0,30);store.set('clawd-btlr',BTLR);const x=BTLR[0];if(!x)return;
@@ -3209,7 +3211,7 @@ async function toSea(it){if(SEA_BAD.test(String(it.n).replace(/\s/g,''))){say(T(
   try{const r=await seaReq({t:'seaPut',n:it.n,k:it.k,u:it.u,z:it.z,sleep:it.sleep||undefined});if(!r?.ok){say(r?.err==='banned'?T('这个装扮被举报下架了，扔不进去'):r?.err==='name'?T('名字里有不太好的词，换个名字再扔吧'):T('没扔进去，等会儿再试'),2600);return}
     it.sea=true;store.set('clawd-items',ITEMS);say(T('扔进大海啦 🍾 说不定哪天会被谁捡到'),2600);buildDress()}catch(e){say(T('连不上大海…要连着联机服务器才行'),2800)}}
 function fromSea(it){it.sea=false;store.set('clawd-items',ITEMS);seaReq({t:'seaDel',k:it.k,u:it.u}).catch(()=>{});say(T('收回来啦'),1500);buildDress()}
-function reportSea(it){if(LOOK.cx?.[it.k]===it.u){const cx={...LOOK.cx};delete cx[it.k];LOOK={...LOOK,cx};LOOK=cleanLook(LOOK);store.set('clawd-look',LOOK);draw();pushMe()}
+async function reportSea(it){if(!await confirmReport())return;if(LOOK.cx?.[it.k]===it.u){const cx={...LOOK.cx};delete cx[it.k];LOOK={...LOOK,cx};LOOK=cleanLook(LOOK);store.set('clawd-look',LOOK);draw();pushMe()}
   SEABAN.push(it.sk);SEABAN=SEABAN.slice(-200);store.set('clawd-seaban',SEABAN);seaReq({t:'seaRep',key:it.sk}).catch(()=>{});ITEMS=ITEMS.filter(x=>x!==it);store.set('clawd-items',ITEMS);cloudSave();buildDress();say(T('已举报，这个不会再出现了'),2200)}
 async function seaFind(){try{const r=await seaReq({t:'seaGet',e:1,canvas2:1},6000);const x=r?.ok&&r.it;if(!x||SEABAN.includes(x.key)||ITEMS.some(i=>i.u===x.u&&i.k===x.k)||SEA_BAD.test(String(x.n)))return null;
   if(x.k==='e'){const s=pkParse(x.u);if(!s||allPacks().some(p=>pkStr(p)===x.u))return null;const n=cleanName(x.n)||T('无名表情包');PACKS.push({id:Date.now().toString(36)+Math.random().toString(36).slice(2,5),n,s:s.map(y=>({l:pkLbl(y.l)||'贴纸',u:y.u})),got:true,sk:x.key});
