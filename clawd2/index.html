@@ -1352,7 +1352,11 @@ const frEl=p=>p&&frEls().find(el=>el.dataset.peer===p.peer);
 const frNow=el=>allFriends.find(x=>x.peer===el.dataset.peer)||el._p;const frZz=el=>!!frNow(el)?.presence?.zz;
 function drawFr(el){const out=frNow(el)?.presence?.out;if(el.classList.contains('out')!==!!out){el.classList.toggle('out',!!out);let sg=el.querySelector('.frsign');if(!sg){sg=document.createElement('div');sg.className='frsign';el.appendChild(sg)}sg.textContent=out==='plaza'?'🏖️':'🌊'}
   const st=el._st,zz=frZz(el),moving=!zz&&(st.walk>Date.now()||Date.now()<yardMoveUntil);if(moving)st.f+=frK;
-  const pcx=frNow(el)?.presence?.look?.cx,an=!zz&&pcx&&typeof pcx==='object'&&Object.values(pcx).some(u=>typeof u==='string'&&u.includes('^'))?Math.floor(Date.now()/60):0,dir=st.dir||(-ySide),leg=moving&&Math.floor(st.f)%8>=4?1:0,key=dir+':'+leg+':'+zz+':'+an;if(key===st.key)return;st.key=key;
+  /* 朋友的小人带动画：以前每 60ms 就整张重建一次（innerHTML 重新解析几千个格子，几位朋友一来就把电脑拖死）。
+     现在只看「各个动画元素此刻播到第几帧」：帧没换就不重建，和 pixels() 里选帧的算法（animIx）一致 */
+  const lkA=!zz&&frNow(el)?.presence?.look?lookOf(frNow(el)):null,cxA=lkA&&lkA.cx;let an=0;
+  if(cxA&&typeof cxA==='object'){let s='';for(const k in cxA){const u=cxA[k];if(typeof u==='string'&&u.includes('^'))s+=animIx(cxFr(u).length,lkA.cxFps?.[k])+'.'}an=s}
+  const dir=st.dir||(-ySide),leg=moving&&Math.floor(st.f)%8>=4?1:0,key=dir+':'+leg+':'+zz+':'+an;if(key===st.key)return;st.key=key;
   const g=el.querySelector('g');g.setAttribute('transform',dir<0?'translate(14,0) scale(-1,1)':'');g.innerHTML=rects(pixels(zz,false,lookOf(frNow(el)),leg?4:0,true))}
 var frK=1,frT0=0;
 function frTick(now){let k=frT0?(now-frT0)/70:1;if(k<.2)return;frT0=now;frK=k=Math.min(k,4); // k：过了几个 70ms 拍
