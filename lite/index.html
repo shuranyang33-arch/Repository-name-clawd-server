@@ -1380,7 +1380,12 @@ function toBack(el,idx){const els=frEls(),st=el._st;if(!st||idx<=0||els[0]!==el)
 function paintRect(el){const g=el.querySelector('svg g'),r=g?.getBoundingClientRect?.(),b=el.getBoundingClientRect();return r&&r.width>0?{left:Math.min(r.left,b.left),right:Math.max(r.right,b.right),top:r.top,bottom:r.bottom,width:Math.max(r.right,b.right)-Math.min(r.left,b.left),height:r.height}:b}
 function jumpBeside(actor,target,done){const ar=paintRect(actor),tr=paintRect(target);
   if(!ar.width||!tr.width||typeof actor.animate!=='function'){done(null);return}
-  const right=(tr.left+tr.right)>(ar.left+ar.right),dx=right?Math.max(0,tr.left-ar.right-4):Math.min(0,tr.right-ar.left+4),H=ar.height*.8+Math.min(28,Math.abs(dx)*.05),fr=[];
+  const right=(tr.left+tr.right)>(ar.left+ar.right),gap=right?tr.left-ar.right:ar.left-tr.right;let dx=right?Math.max(0,tr.left-ar.right-4):Math.min(0,tr.right-ar.left+4);
+  /* 已经挨得太近 / 叠在一起（对方画得大、或本来就贴着）：不能站到对方身上，要空出一格给我站。我去找朋友 → 朋友往外让出这一格；朋友来找我 → 朋友自己往后退一点 */
+  if(gap<4){const away=(4-gap)*(right?1:-1);
+    if(actor===pet&&target!==pet){target.style.transition='translate .3s ease';target.style.translate=((parseFloat(target.style.translate)||0)+away).toFixed(1)+'px 0';target._jx=1;setTimeout(()=>{target.style.transition=''},400)}
+    else if(target===pet)dx=-away}
+  const H=ar.height*.8+Math.min(28,Math.abs(dx)*.05+(gap<4?8:0)),fr=[];
   for(let i=0;i<=8;i++){const q=i/8;fr.push({transform:`translate(${(dx*q).toFixed(1)}px,${(-4*H*q*(1-q)).toFixed(1)}px) rotate(${(-(right?1:-1)*9*(1-2*q)).toFixed(1)}deg)`})}
   try{const a=actor.animate(fr,{duration:520,easing:'linear',composite:'add'});a.onfinish=()=>{const tx=(parseFloat(actor.style.translate)||0)+dx;actor._jx=1;actor.style.translate=tx.toFixed(1)+'px 0';done(true)}}catch(e){done(null)}}
 function settleJump(){[pet,...frEls()].forEach(e=>{if(e&&e._jx){e._jx=0;e.style.translate=''}})}
