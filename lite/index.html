@@ -918,6 +918,7 @@ function setThrough(v){if(v&&isPicking())v=false;if(!overlayOK||!desktop?.window
 function hitAt(x,y){const el=document.elementFromPoint(x,y);if(!el)return false;return pet.contains(el)||!!el.closest('#ask,.fr,.more,.castle,#bub.invite,#ground,.pgrip')||(mode==='chat'&&$('panel').contains(el))}
 document.addEventListener('mousemove',e=>{if(!d&&!dragOS)setThrough(!hitAt(e.clientX,e.clientY))});
 async function poll(){
+  if(d&&Date.now()-(d.t||0)>30000)d=null;
   if(!desktop?.window||!overlayOK||polling||d||dragOS||hdrag||document.hidden)return;polling=true;
   try{const b=want||await desktop.window.getBounds();let c=null;
     if(desktop.screen)c=await desktop.screen.getCursorScreenPoint().catch(()=>null);
@@ -969,8 +970,10 @@ function love(n=1,talk){if(OUT)return;
 
 /* ---------- 戳、蹭、双击、拖着走 ---------- */
 let d=null,raf=0,taps=0,tapT,rub=0,lastRub=0;
-pet.addEventListener('pointerdown',e=>{if(e.button!==0)return;if(e.target.closest?.('#mailsign')){e.stopPropagation();openMail();return}if(OUT){if(!asking){const o=OUT,pr=choose(o.with?T('它正和 ')+o.with.pn+T(' 一起赶海呢，要叫它回来吗？'):o.p?T('螃蟹在外面玩呢，要叫它回来吗？'):T('螃蟹正在赶海，要叫它回来吗？'),[{label:T('让它玩吧'),value:0},{label:T('叫回来'),value:1,go:true}]),box=$('ask');box.classList.add('recall');pr.then(v=>{if(v===1&&OUT===o)plazaBack(true)}).finally(()=>box.classList.remove('recall'))}if($('ask').classList.contains('recall')){stopWalk();pet.setPointerCapture(e.pointerId);d={sx:e.screenX,sy:e.screenY,moved:false,p:P?{...P}:null}}return}stopWalk();pet.setPointerCapture(e.pointerId);d={sx:e.screenX,sy:e.screenY,moved:false,p:P?{...P}:null}});
+pet.addEventListener('pointerdown',e=>{if(e.button!==0)return;if(e.target.closest?.('#mailsign')){e.stopPropagation();openMail();return}if(OUT){if(!asking){const o=OUT,pr=choose(o.with?T('它正和 ')+o.with.pn+T(' 一起赶海呢，要叫它回来吗？'):o.p?T('螃蟹在外面玩呢，要叫它回来吗？'):T('螃蟹正在赶海，要叫它回来吗？'),[{label:T('让它玩吧'),value:0},{label:T('叫回来'),value:1,go:true}]),box=$('ask');box.classList.add('recall');pr.then(v=>{if(v===1&&OUT===o)plazaBack(true)}).finally(()=>box.classList.remove('recall'))}if($('ask').classList.contains('recall')){stopWalk();pet.setPointerCapture(e.pointerId);d={sx:e.screenX,sy:e.screenY,moved:false,t:Date.now(),p:P?{...P}:null}}return}stopWalk();pet.setPointerCapture(e.pointerId);d={sx:e.screenX,sy:e.screenY,moved:false,t:Date.now(),p:P?{...P}:null}});
 pet.addEventListener('pointermove',e=>{
+  if(d&&!(e.buttons&1)){endDrag();return} /* 鼠标早就松开了（松开事件丢了）：收尾，别让小人一直跟着鼠标跑 */
+  if(d)d.t=Date.now();
   if(!d){if(e.buttons)return;rub+=Math.min(40,Math.abs(e.movementX||0)+Math.abs(e.movementY||0));if(rub>120&&Date.now()-lastRub>350){rub=0;lastRub=Date.now();love(1,true)}return}
   const dx=e.screenX-d.sx,dy=e.screenY-d.sy;if(Math.abs(dx)+Math.abs(dy)>5)d.moved=true;
   if(d.moved&&d.p&&!raf)raf=requestAnimationFrame(()=>{raf=0;if(d&&d.p){P={x:d.p.x+dx,y:d.p.y+dy};fit()}});
@@ -1011,6 +1014,9 @@ const hoverLast={},hoverTimers={};
 function hoverSay(key,fn,delay=700,cool=12000){clearTimeout(hoverTimers[key]);hoverTimers[key]=setTimeout(()=>{const now=Date.now();if(now-(hoverLast[key]||0)<cool)return;const t=fn();if(t)hoverLast[key]=now},delay)}
 function hoverCancel(key){clearTimeout(hoverTimers[key])}
 let petTip='';pet.addEventListener('pointerenter',()=>hoverSay('pet',()=>{if(mode==='pet'&&petTip&&!busy&&!meeting){say(petTip,2600);return true}}));pet.addEventListener('pointerleave',()=>hoverCancel('pet'));
+/* 拖动被打断（系统取消指针、丢了捕获、窗口失焦）：和松手一样收尾，只是不算点一下 */
+function endDrag(){if(!d)return;const m=d.moved;d=null;cancelAnimationFrame(raf);raf=0;if(m){savePos();lastSize='';fit()}}
+pet.addEventListener('pointercancel',endDrag);pet.addEventListener('lostpointercapture',endDrag);addEventListener('blur',endDrag);
 pet.addEventListener('pointerup',()=>{if(!d)return;const m=d.moved;d=null;if(m){savePos();lastSize='';fit();return}if(OUT)return;
   taps++;clearTimeout(tapT);if(taps>=2){taps=0;setChat(mode!=='chat');return}
   tapT=setTimeout(()=>{taps=0;sfx('poke');hop();love(1,true)},250)});
