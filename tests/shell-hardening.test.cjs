@@ -56,6 +56,22 @@ test('改窗口样式的 PowerShell 只在创建窗口时跑一次，不放进�
   assert.equal(calls.length, 1, '只应该有一处调用：' + calls.join(' | '));
   assert.equal(/h\('focusable'.*fixAltTab/.test(src), false);
 });
+test('任务栏窗口样式修复失败会记日志', () => {
+  const start = src.indexOf('let appWinTimer = null;');
+  const end = src.indexOf('\nfunction create()', start);
+  assert.ok(start >= 0 && end > start);
+  const errors = [];
+  const ctx = vm.createContext({
+    process: { platform: 'win32' }, win: { isDestroyed: () => false, getNativeWindowHandle: () => Buffer.alloc(8) },
+    clearTimeout() {}, setTimeout: fn => fn(), SYS: (...parts) => parts.join('\\'),
+    execFile: (_cmd, _args, _options, callback) => callback(new Error('failed'), '', 'PowerShell failed'),
+    logErr: (...args) => errors.push(args),
+  });
+  vm.runInContext(src.slice(start, end) + '\nfixAltTab();', ctx);
+  assert.equal(errors.length, 1);
+  assert.equal(errors[0][0], 'fixAltTab');
+  assert.match(errors[0][2], /PowerShell failed/);
+});
 test('没抢到单实例锁的进程不再往下建窗口', () => {
   assert.match(src, /let GOT_LOCK = true;/);
   assert.match(src, /GOT_LOCK = false; app\.quit\(\)/);

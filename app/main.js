@@ -127,7 +127,7 @@ async function checkUpdate() {
    服务器 /lite/app.json：{ appv, url, sha256, size, sig }，签名和页面更新用同一把钥匙。
    发现比自己新的：后台下载压缩包 → 核对大小和 sha256 → 解压到 userData/app-update/<appv> → 告诉页面「重启更新吗？」。
    用户点了就退出，由新版 Xiaoqian.exe（带 --clawd-swap）等我们退出后把自己盖到安装文件夹、再打开；没点的话，下次打开时先自动换好再启动。 */
-const APPV = 142; // 安装包版本号：v1.3.12 → 142（v1.3.10 外壳加固 + 点击卡住/礼物修复的页面，安装向导可选安装位置）。发新安装包时调大，再用 release-app.js 签名
+const APPV = 143; // 安装包版本号：v1.3.13 → 143。发新安装包时调大，再用 release-app.js 签名
 const SRV = () => { const s = String(bundledVer().server || '').replace(/\/+$/, ''); return /^https:\/\//.test(s) || /^http:\/\/localhost(:\d+)?$/.test(s) ? s : ''; };
 const APPUPD = () => path.join(app.getPath('userData'), 'app-update');
 const q = s => String(s).replace(/'/g, "''"); // PowerShell 单引号字符串转义
@@ -255,11 +255,11 @@ function fixAltTab() {
     try {
       if (!win || win.isDestroyed()) return;
       const hb = win.getNativeWindowHandle(), hwnd = hb.length >= 8 ? hb.readBigUInt64LE(0).toString() : String(hb.readUInt32LE(0));
-      const ps = 'Add-Type -Name N -Namespace X -MemberDefinition \'[DllImport("user32.dll",EntryPoint="GetWindowLongPtrW")]public static extern IntPtr G(IntPtr h,int i);[DllImport("user32.dll",EntryPoint="SetWindowLongPtrW")]public static extern IntPtr S(IntPtr h,int i,IntPtr v);[DllImport("user32.dll")]public static extern bool SetWindowPos(IntPtr h,IntPtr a,int x,int y,int w,int c,uint f);\';'
+      const ps = '$ErrorActionPreference="Stop";Add-Type -Name N -Namespace X -MemberDefinition \'[DllImport("user32.dll",EntryPoint="GetWindowLongPtrW")]public static extern IntPtr G(IntPtr h,int i);[DllImport("user32.dll",EntryPoint="SetWindowLongPtrW")]public static extern IntPtr S(IntPtr h,int i,IntPtr v);[DllImport("user32.dll")]public static extern bool SetWindowPos(IntPtr h,IntPtr a,int x,int y,int w,int c,uint f);\';'
         + '$h=[IntPtr]' + hwnd + ';$e=[long]([X.N]::G($h,-20)).ToInt64();$n=($e -bor 0x40000) -band (-bnot 0x80);'
-        + 'if($n -ne $e){[void][X.N]::S($h,-20,[IntPtr]$n);[void][X.N]::SetWindowPos($h,[IntPtr]::Zero,0,0,0,0,0x37)}';
-      execFile('powershell.exe', ['-NoProfile', '-NonInteractive', '-WindowStyle', 'Hidden', '-Command', ps], { windowsHide: true, timeout: 15000 }, () => {});
-    } catch {}
+        + 'if($n -ne $e){[void][X.N]::S($h,-20,[IntPtr]$n);$actual=[long]([X.N]::G($h,-20)).ToInt64();if(($actual -band 0x40080) -ne 0x40000){throw "window style update failed"};if(-not [X.N]::SetWindowPos($h,[IntPtr]::Zero,0,0,0,0,0x37)){throw "window refresh failed"}}';
+      execFile(SYS('WindowsPowerShell', 'v1.0', 'powershell.exe'), ['-NoProfile', '-NonInteractive', '-WindowStyle', 'Hidden', '-Command', ps], { windowsHide: true, timeout: 15000 }, (e, _stdout, stderr) => { if (e) logErr('fixAltTab', e, String(stderr || '').trim()); });
+    } catch (e) { logErr('fixAltTab', e); }
   }, 300);
 }
 function create() {

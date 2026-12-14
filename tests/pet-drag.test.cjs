@@ -51,13 +51,14 @@ test('拖动状态长时间没动静：穿透轮询里自己清掉，轮询不�
 });
 
 // 切换"点击穿透"的 IPC 偶尔失败一次：以前会永久放弃管理（overlayOK=false），窗口若停在穿透状态就再也点不了、拖不动
-test('穿透切换失败一次：不会永久放弃，会恢复可点并在稍后重试', async () => {
-  const m2 = /let thruRetryAt=0;\nfunction setThrough[^\n]*/.exec(src);
+test('穿透切换失败一次：不会永久放弃，会按当前位置重试', async () => {
+  const m2 = /let thruRetryAt=0,thruSeq=0;\nfunction setThrough[^\n]*\n[^\n]*/.exec(src);
   assert.ok(m2, '找不到 setThrough');
-  const calls = [];
+  const calls = [], errors = [];
   let n = 0;
   const ctx = vm.createContext({
     through: null, overlayOK: true, isPicking: () => false, Date,
+    console: { error: (...args) => errors.push(args) },
     desktop: { window: { setIgnoreMouseEvents: (v) => { calls.push(v); return ++n === 1 ? Promise.reject(new Error('forbidden')) : Promise.resolve(); } } },
   });
   vm.runInContext(m2[0].replace('let thruRetryAt', 'var thruRetryAt'), ctx);
@@ -65,10 +66,66 @@ test('穿透切换失败一次：不会永久放弃，会恢复可点并在稍�
   await new Promise(r => setTimeout(r, 20));
   assert.equal(ctx.overlayOK, true, '失败后仍要继续管理窗口');
   assert.equal(ctx.through, null, '状态要重置，让下一次轮询重新设置');
-  assert.deepEqual(calls, [true, false], '失败后先尽量恢复成可点');
+  assert.equal(errors.length, 1);
+  assert.deepEqual(calls, [true]);
   vm.runInContext('setThrough(true)', ctx); // 退避期内不重复请求
-  assert.equal(calls.length, 2);
-  vm.runInContext('thruRetryAt=0;setThrough(true)', ctx);
-  assert.equal(calls.length, 3);
+  assert.equal(calls.length, 1);
+  vm.runInContext('thruRetryAt=0;setThrough(false)', ctx);
+  assert.deepEqual(calls, [true, false]);
+  assert.equal(ctx.through, false);
+});
+
+test('旧请求失败不会覆盖新的鼠标穿透状态', async () => {
+  const code = /let thruRetryAt=0,thruSeq=0;\nfunction setThrough[^\n]*\n[^\n]*/.exec(src);
+  assert.ok(code);
+  const calls = [];
+  let rejectOld;
+  const ctx = vm.createContext({
+    through: null, overlayOK: true, isPicking: () => false, Date, console: { error() {} },
+    desktop: { window: { setIgnoreMouseEvents: v => { calls.push(v); return calls.length === 1 ? new Promise((_, reject) => { rejectOld = reject; }) : Promise.resolve(); } } },
+  });
+  vm.runInContext(code[0], ctx);
+  vm.runInContext('setThrough(false);setThrough(true)', ctx);
+  rejectOld(new Error('late failure'));
+  await new Promise(r => setImmediate(r));
+  assert.deepEqual(calls, [false, true]);
   assert.equal(ctx.through, true);
+});
+
+test('鼠标位置请求超时后，迟到的结果不会干扰新的查询', async () => {
+  const start = src.indexOf('async function poll(){');
+  const end = src.indexOf('\n/* 输入自救', start);
+  assert.ok(start >= 0 && end > start);
+  const pending = [], calls = [];
+  const ctx = vm.createContext({
+    d: null, dragOS: false, hdrag: false, overlayOK: true, polling: false, pollT: 0, pollSeq: 0,
+    document: { hidden: false }, Date, performance: { now: () => 1000 },
+    want: { x: 0, y: 0, width: 100, height: 100 }, through: null, pLX: -1, pLY: -1, pLT: 0,
+    desktop: { window: { virtual: true }, screen: { getCursorScreenPoint: () => new Promise(resolve => pending.push(resolve)) } },
+    WA: () => ({ x: 0, y: 0 }), hitAt: () => true, setThrough: v => calls.push(v), console,
+  });
+  vm.runInContext(src.slice(start, end), ctx);
+  const old = vm.runInContext('poll()', ctx);
+  vm.runInContext('pollSeq++;polling=false', ctx);
+  const current = vm.runInContext('poll()', ctx);
+  pending[0]({ x: 10, y: 10 });
+  await old;
+  assert.equal(ctx.polling, true);
+  assert.deepEqual(calls, []);
+  pending[1]({ x: 10, y: 10 });
+  await current;
+  assert.equal(ctx.polling, false);
+  assert.deepEqual(calls, [false]);
+});
+
+// 小人按下时 setPointerCapture 对"不是活动指针"的事件（叠加层/VR/截图工具注入的鼠标）会抛 NotFoundError，
+// 没有 try/catch 就会让 d 永远设不上：双击、拖动全没反应，只有右键还能用。
+test('小人 pointerdown 的 setPointerCapture 必须有 try/catch 保护', () => {
+  const i = src.indexOf("pet.addEventListener('pointerdown'");
+  assert.ok(i > 0, '找不到小人的 pointerdown');
+  const seg = src.slice(i, src.indexOf("pet.addEventListener('pointermove'", i));
+  const all = seg.split('pet.setPointerCapture(').length - 1;
+  const guarded = seg.split('try{pet.setPointerCapture(e.pointerId)}catch(_){}').length - 1;
+  assert.ok(all >= 2);
+  assert.equal(guarded, all, '每一处 pet.setPointerCapture 都要被 try/catch 包住');
 });
