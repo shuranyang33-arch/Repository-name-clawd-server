@@ -27,3 +27,8 @@
   nsExec::Exec 'taskkill /F /IM Clawd.exe'
   Pop $0
 !macroend
+
+; 安装向导里不出现「为所有用户安装」：只装给当前用户（装到 Program Files 需要管理员权限，自动更新会写不进去）
+!macro customInstallMode
+  StrCpy $isForceCurrentInstall "1"
+!macroend
