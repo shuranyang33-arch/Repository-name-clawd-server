@@ -70,7 +70,7 @@ test('Windows keeps its installer and Linux does not offer a Windows download', 
   assert.equal(windows.dl.hidden, false);
   assert.equal(windows['mac-install'].hidden, true);
   assert.equal(windows.cn.hidden, false);
-  assert.match(windows.other.children[0].href, /v1\.3\.12\/xiaoqian-win\.zip$/);
+  assert.match(windows.other.children[0].href, /v1\.3\.13\/xiaoqian-win\.zip$/);
   const linux = render('Mozilla/5.0 (X11; Linux x86_64)');
   assert.equal(linux.dl.hidden, true);
   assert.equal(linux.meta.hidden, true);
@@ -79,7 +79,7 @@ test('Windows keeps its installer and Linux does not offer a Windows download', 
 
 test('China mirror link: Windows only, points at the real Gitee file, GitHub stays the default', () => {
   assert.match(html, /<a class="cn" id="cn"[^>]*href="https:\/\/gitee\.com\/XIAOQIANhome\/xiaoqian-download\/releases\/download\/v1\.3\.5\/xiaoqian-setup\.exe" hidden>/);
-  assert.match(html, /<a class="dl" id="dl"[^>]*href="https:\/\/github\.com\/[^"]*\/v1\.3\.12\/xiaoqian-setup\.exe"/);
+  assert.match(html, /<a class="dl" id="dl"[^>]*href="https:\/\/github\.com\/[^"]*\/v1\.3\.13\/xiaoqian-setup\.exe"/);
   for (const ua of ['Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7)', 'Mozilla/5.0 (X11; Linux x86_64)']) assert.equal(render(ua).cn.hidden, true);
   assert.match(translations, /cn:'Slow download in China\?/);
   assert.match(translations, /cn:'In China zu langsam\?/);
