@@ -1019,7 +1019,8 @@ pet.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();setCha
 addEventListener('keydown',e=>{if(e.isComposing||e.keyCode===229)return;if(e.key==='Escape'&&wsViewMode){e.preventDefault();wsSetView(0);return}if(e.key==='Escape'&&mode==='chat'&&!document.body.classList.contains('web'))setChat(false)});
 
 /* ---------- 聊天卡 ---------- */
-function setChat(v){wake();if(!v){$('tour').classList.remove('on');wsCloseView()}mode=v?'chat':'pet';if(v)try{settleJump()}catch(e){} /* 之前跳到朋友旁边留下的偏移先归位，不然窗口一变宽、朋友换边，几只螃蟹就叠在一起 */
+function setChat(v){setChat0(v);if(v){if(tab==='rel'&&!$('rel').firstChild)buildRel()}else{const b=$('rel');if(b.firstChild)b.textContent=''}}
+function setChat0(v){wake();if(!v){$('tour').classList.remove('on');wsCloseView()}mode=v?'chat':'pet';if(v)try{settleJump()}catch(e){} /* 之前跳到朋友旁边留下的偏移先归位，不然窗口一变宽、朋友换边，几只螃蟹就叠在一起 */
   if(v&&friends.length&&yGap>8){yGap=8;yardMoveUntil=Date.now()+400}wrap.classList.toggle('chat',v);fit();if(v){if(noAI()&&tab==='solo'){setTab(room?'group':'dress')}else render();setTimeout(()=>q.focus(),80)}}
 $('close').onclick=()=>setChat(false);
 let hist=store.get('clawd-hist',[]);if(!Array.isArray(hist))hist=[];
@@ -2524,7 +2525,9 @@ const flv=n=>{let i=0;FLV.forEach(([t],k)=>{if(n>=t)i=k});return i};
 function ago(t){const m=(Date.now()-t)/60000|0;return m<1?T('刚刚'):m<60?m+T(' 分钟前'):m<1440?(m/60|0)+T(' 小时前'):(m/1440|0)+T(' 天前')}
 function el(tag,cls,txt){const e=document.createElement(tag);if(cls)e.className=cls;if(txt!=null)e.textContent=txt;return e}
 let relOpen=null;
-function buildRel(){const box=$('rel');const top=box.scrollTop;box.innerHTML='';
+/* 「关系」页给每个朋友画像素头像，一页就两万多个 <rect>，约 300MB。面板没开着（或不在这一页）时别建，关掉聊天就清空 */
+function buildRel(){if(mode!=='chat'||tab!=='rel'){const b=$('rel');if(b.firstChild)b.textContent='';return}buildRel0()}
+function buildRel0(){const box=$('rel');const top=box.scrollTop;box.innerHTML='';
   const card=el('div','card');card.appendChild(avatar(LOOK));const info=el('div');info.append(el('div','rn',myCrownName()+' · '+(PERS[PKEY]?.n||'')),el('div','st',stNow||curStatus()));{const h=hereList();info.appendChild(el('div','st',T('🏠 我家现在有：')+(h.length?h.map(x=>x[0]+'（'+x[1]+'）').join(T('、')):T('没人来玩'))))}card.appendChild(info);box.appendChild(card);placeRel(box);
   buildPers(box,buildRel);
   const qq=el('div','qq-community');qq.append(el('span','qq-label',L3('QQ 交流群','QQ group','QQ-Gruppe')),el('code',null,'1080653715'));const qqCopy=el('button',null,L3('复制群号','Copy number','Nummer kopieren'));qqCopy.type='button';qqCopy.title=L3('复制小钳 QQ 群号','Copy Xiaoqian QQ group number','QQ-Gruppennummer von Xiaoqian kopieren');qqCopy.onclick=()=>copyText('1080653715',L3('QQ群号已复制','QQ group number copied','QQ-Gruppennummer kopiert'),qqCopy);qq.appendChild(qqCopy);box.appendChild(qq);
