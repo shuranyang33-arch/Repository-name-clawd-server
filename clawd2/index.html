@@ -657,8 +657,12 @@ const ANIM=300,FPSL=[[500,'慢','Slow','Langsam'],[300,'标准','Normal','Normal
 /* 自己画的装扮：旧格式 16×16、新格式 24×20、高清格式 48×40 */
 const cxDim=u=>{const m=cxHeader(u);if(m){const w=+m[1],h=+m[2],s=m[3]==='e'?.5:Math.min(24/w,20/h);return{w,x0:7-w*s/2,y0:-(h*s)/2,s}}return cxPx(u).length===1920?{w:48,x0:-5,y0:-10,s:.5}:cxPx(u).length===480?{w:24,x0:-5,y0:-10,s:1}:{w:16,x0:-1,y0:-6,s:1}};
 const cxTop=u=>{const D=cxDim(u);return cxPx(u).slice(0,D.w*Math.ceil(-D.y0/D.s))}; // 头顶以上那几行
-function cxHigh(l){let m=0;if(l?.cx)Object.entries(l.cx).forEach(([k,u])=>{const D=cxDim(u);cxFr(u).forEach(p=>{const i=p.search(/[^.]/);if(i>=0){const y=k==='b'?4+((Math.floor(i/D.w)*D.s+D.y0)-4):fitPoint(l,k,(i%D.w)*D.s+D.x0,(i/D.w|0)*D.s+D.y0)[1];m=Math.max(m,-y)}})});return m} // 画到头顶上几格
-function cxWide(l){let m=0;if(l?.cx)Object.entries(l.cx).forEach(([k,u])=>{const D=cxDim(u);cxFr(u).forEach(p=>{for(let i=0;i<p.length;i++)if(p[i]!=='.'){const x=k==='b'?6.5+(((i%D.w)*D.s+D.x0)-6.5):fitPoint(l,k,(i%D.w)*D.s+D.x0,(i/D.w|0)*D.s+D.y0)[0];if(-x>m)m=-x;if(x-13>m)m=x-13}})});return m} // 左右伸出身体几格
+const LKC=new WeakMap(),FRL=new WeakSet(),CHC=new WeakMap();
+function cxHigh(l){if(l&&FRL.has(l)){let v=CHC.get(l);if(v===undefined){v=cxHigh0(l);CHC.set(l,v)}return v}return cxHigh0(l)}
+function cxHigh0(l){let m=0;if(l?.cx)Object.entries(l.cx).forEach(([k,u])=>{const D=cxDim(u);cxFr(u).forEach(p=>{const i=p.search(/[^.]/);if(i>=0){const y=k==='b'?4+((Math.floor(i/D.w)*D.s+D.y0)-4):fitPoint(l,k,(i%D.w)*D.s+D.x0,(i/D.w|0)*D.s+D.y0)[1];m=Math.max(m,-y)}})});return m} // 画到头顶上几格
+const CWC=new WeakMap();
+function cxWide(l){if(l&&FRL.has(l)){let v=CWC.get(l);if(v===undefined){v=cxWide0(l);CWC.set(l,v)}return v}return cxWide0(l)}
+function cxWide0(l){let m=0;if(l?.cx)Object.entries(l.cx).forEach(([k,u])=>{const D=cxDim(u);cxFr(u).forEach(p=>{for(let i=0;i<p.length;i++)if(p[i]!=='.'){const x=k==='b'?6.5+(((i%D.w)*D.s+D.x0)-6.5):fitPoint(l,k,(i%D.w)*D.s+D.x0,(i/D.w|0)*D.s+D.y0)[0];if(-x>m)m=-x;if(x-13>m)m=x-13}})});return m} // 左右伸出身体几格
 function cxBig(a){if(!a)return null;a=[...a];if(a.length===480)return a;if(a.length!==256)return null;const o=Array(480).fill('.');a.forEach((ch,i)=>{o[((i/16|0)+4)*24+(i%16)+4]=ch});return o}
 function cxBig48(a){if(!a)return null;a=[...a];if(a.length===1920)return a;const p=cxBig(a);if(!p)return null;const o=Array(1920).fill('.');p.forEach((ch,i)=>{const x=i%24,y=i/24|0,j=y*2*48+x*2;o[j]=o[j+1]=o[j+48]=o[j+49]=ch});return o}
 function scalePixelArt(u,ratio){if(!UOK.test(String(u||''))||!Number.isFinite(ratio)||ratio<=0)return u;const pal=String(u).split('~')[1]||'',frames=cxFr(u),out=frames.map(p=>{const src=cxBig48([...p]);if(!src)return Array(1920).fill('.').join('');let x0=48,y0=40,x1=-1,y1=-1;for(let y=0;y<40;y++)for(let x=0;x<48;x++)if(src[y*48+x]!=='.'){x0=Math.min(x0,x);x1=Math.max(x1,x);y0=Math.min(y0,y);y1=Math.max(y1,y)}if(x1<0)return Array(1920).fill('.').join('');const bw=x1-x0+1,bh=y1-y0+1,nw=Math.max(1,Math.min(48,Math.round(bw*ratio))),nh=Math.max(1,Math.min(40,Math.round(bh*ratio))),ox=Math.floor((48-nw)/2),oy=Math.floor((40-nh)/2),dst=Array(1920).fill('.');for(let dy=0;dy<nh;dy++)for(let dx=0;dx<nw;dx++){const sx=x0+Math.floor(dx*bw/nw),sy=y0+Math.floor(dy*bh/nh),c=src[sy*48+sx];if(c!=='.')dst[(oy+dy)*48+ox+dx]=c}return dst.join('')});return out.join('^')+(pal?'~'+pal:'')}
@@ -1327,7 +1331,8 @@ async function setRmk(by,orig){if(!by)return;const cur=rmkOf(by);
 function nameOf(p){if(!(p.isMe&&!p.sameTab)){const r=rmkOf(p.by);if(r)return r}return rawName(p)}
 function rawName(p){if(p.isMe&&!p.sameTab)return p.presence?.mob?T('你（手机）'):T('你的另一个窗口');return (typeof p.presence?.nick==='string'&&p.presence.nick.trim()&&p.presence.nick.slice(0,20))||(p.by&&names[p.by])||T('朋友')}
 async function loadNames(list){if(!userCap?.profiles)return;const ids=list.map(p=>p.by).filter(Boolean);if(!ids.length)return;try{const ps=await userCap.profiles(ids);ids.forEach(id=>{if(ps?.[id]?.name)names[id]=ps[id].name})}catch(e){}}
-function lookOf(p){const l=cleanLook(p.presence?.look);if(!p.presence?.look)l.c=colOf(p),l.h='none';return l}
+/* 朋友的外观每次渲染都重新清洗 + 扫描像素很贵（大画的小人拖菜单就卡）：按外观对象缓存，朋友换装时 presence.look 是新对象，自然失效 */
+function lookOf(p){const src=p.presence?.look;if(src&&typeof src==='object'){let l=LKC.get(src);if(!l){l=cleanLook(src);LKC.set(src,l);FRL.add(l)}return l}const l=cleanLook(src);l.c=colOf(p),l.h='none';return l}
 function tinted(p){return pixels(false,false,lookOf(p),0).map(rect).join('')}
 function renderFriends(){
   const box=$('friends');box.innerHTML='';
