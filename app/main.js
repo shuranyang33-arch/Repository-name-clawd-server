@@ -113,7 +113,7 @@ async function checkUpdate() {
    服务器 /lite/app.json：{ appv, url, sha256, size, sig }，签名和页面更新用同一把钥匙。
    发现比自己新的：后台下载压缩包 → 核对大小和 sha256 → 解压到 userData/app-update/<appv> → 告诉页面「重启更新吗？」。
    用户点了就退出，由新版 Xiaoqian.exe（带 --clawd-swap）等我们退出后把自己盖到安装文件夹、再打开；没点的话，下次打开时先自动换好再启动。 */
-const APPV = 138; // 安装包版本号：v1.3.8 → 138。发新安装包时调大，再用 release-app.js 签名
+const APPV = 139; // 安装包版本号：v1.3.9 → 139。发新安装包时调大，再用 release-app.js 签名
 const SRV = () => { const s = String(bundledVer().server || '').replace(/\/+$/, ''); return /^https:\/\//.test(s) || /^http:\/\/localhost(:\d+)?$/.test(s) ? s : ''; };
 const APPUPD = () => path.join(app.getPath('userData'), 'app-update');
 const q = s => String(s).replace(/'/g, "''"); // PowerShell 单引号字符串转义
@@ -229,6 +229,24 @@ function nearTaskbarEdge() {
   return false;
 }
 function reTop() { if (!win || win.isDestroyed() || !wantTop || nearTaskbarEdge()) return; try { win.setAlwaysOnTop(true, 'screen-saver'); win.moveTop(); } catch {} }
+/* Windows：setFocusable(false) 会让窗口带上 NOACTIVATE / TOOLWINDOW 样式，于是 alt+tab 和任务管理器「应用」里都看不到小钳。
+   这里把 TOOLWINDOW 去掉、加上 APPWINDOW（保留 NOACTIVATE，所以仍然不抢焦点），再通知系统刷新样式。
+   不引入原生模块：起一个隐藏的 PowerShell 调 user32；每次 setFocusable 之后都要重做一遍（Electron 会把样式改回去） */
+let appWinTimer = null;
+function fixAltTab() {
+  if (process.platform !== 'win32' || !win || win.isDestroyed()) return;
+  clearTimeout(appWinTimer);
+  appWinTimer = setTimeout(() => {
+    try {
+      if (!win || win.isDestroyed()) return;
+      const hb = win.getNativeWindowHandle(), hwnd = hb.length >= 8 ? hb.readBigUInt64LE(0).toString() : String(hb.readUInt32LE(0));
+      const ps = 'Add-Type -Name N -Namespace X -MemberDefinition \'[DllImport("user32.dll",EntryPoint="GetWindowLongPtrW")]public static extern IntPtr G(IntPtr h,int i);[DllImport("user32.dll",EntryPoint="SetWindowLongPtrW")]public static extern IntPtr S(IntPtr h,int i,IntPtr v);[DllImport("user32.dll")]public static extern bool SetWindowPos(IntPtr h,IntPtr a,int x,int y,int w,int c,uint f);\';'
+        + '$h=[IntPtr]' + hwnd + ';$e=[long]([X.N]::G($h,-20)).ToInt64();$n=($e -bor 0x40000) -band (-bnot 0x80);'
+        + 'if($n -ne $e){[void][X.N]::S($h,-20,[IntPtr]$n);[void][X.N]::SetWindowPos($h,[IntPtr]::Zero,0,0,0,0,0x37)}';
+      execFile('powershell.exe', ['-NoProfile', '-NonInteractive', '-WindowStyle', 'Hidden', '-Command', ps], { windowsHide: true, timeout: 15000 }, () => {});
+    } catch {}
+  }, 300);
+}
 function create() {
   const wa0 = screen.getPrimaryDisplay().workArea;
   const wa = DIAG.has('small') ? { x: wa0.x + wa0.width - 560, y: wa0.y + wa0.height - 380, width: 560, height: 380 } : wa0;
@@ -262,7 +280,7 @@ function create() {
   if (!DIAG.has('noretop')) setInterval(reTop, 1500);
   if (!DIAG.has('small')) win.setIgnoreMouseEvents(true, FWD ? { forward: true } : undefined);
   // 平时点小钳不抢焦点：不然正在看的直播 / 全屏视频 / 游戏会因为窗口被激活而退出全屏或暂停。要打字（聊天、输入框）时页面再通知 focusable 打开
-  if (!DIAG.has('nofocus')) { try { win.setFocusable(false); win.setSkipTaskbar(false); } catch {} }
+  if (!DIAG.has('nofocus')) { try { win.setFocusable(false); win.setSkipTaskbar(false); fixAltTab(); } catch {} }
   // Mac：每个桌面（空间）都显示，别的程序全屏时也浮在上面
   if (MAC) { try { win.setVisibleOnAllWorkspaces(true, { visibleOnFullScreen: true }); } catch {} }
   if (!DIAG.has('small')) screen.on('display-metrics-changed', () => { const a = screen.getPrimaryDisplay().workArea; win.setResizable(true); win.setBounds(a); win.setResizable(false); });
@@ -355,7 +373,7 @@ h('setBounds', b => {
   if (got.width !== nb.width || got.height !== nb.height) { win.setSize(nb.width, nb.height); win.setPosition(nb.x, nb.y); }
   win.setResizable(false);
 });
-h('focusable', v => { if (DIAG.has('nofocus')) return; try { win.setFocusable(!!v); win.setSkipTaskbar(false); /* Electron 在 Windows 上 setFocusable(false) 会顺手把任务栏图标藏掉，这里补回来 */ if (v) win.focus(); } catch {} });
+h('focusable', v => { if (DIAG.has('nofocus')) return; try { win.setFocusable(!!v); win.setSkipTaskbar(false); /* Electron 在 Windows 上 setFocusable(false) 会顺手把任务栏图标藏掉，这里补回来 */ fixAltTab(); if (v) win.focus(); } catch {} });
 h('ignore', (v, o) => { if (DIAG.has('small')) return; win.setIgnoreMouseEvents(!!v, v && FWD ? { forward: true } : undefined); });
 h('cursor', () => screen.getCursorScreenPoint());
 h('isTop', () => win.isAlwaysOnTop());
