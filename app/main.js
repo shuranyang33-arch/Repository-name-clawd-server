@@ -113,7 +113,7 @@ async function checkUpdate() {
    服务器 /lite/app.json：{ appv, url, sha256, size, sig }，签名和页面更新用同一把钥匙。
    发现比自己新的：后台下载压缩包 → 核对大小和 sha256 → 解压到 userData/app-update/<appv> → 告诉页面「重启更新吗？」。
    用户点了就退出，由新版 Xiaoqian.exe（带 --clawd-swap）等我们退出后把自己盖到安装文件夹、再打开；没点的话，下次打开时先自动换好再启动。 */
-const APPV = 136; // 安装包版本号：v1.3.6 → 136。发新安装包时调大，再用 release-app.js 签名
+const APPV = 137; // 安装包版本号：v1.3.7 → 137。发新安装包时调大，再用 release-app.js 签名
 const SRV = () => { const s = String(bundledVer().server || '').replace(/\/+$/, ''); return /^https:\/\//.test(s) || /^http:\/\/localhost(:\d+)?$/.test(s) ? s : ''; };
 const APPUPD = () => path.join(app.getPath('userData'), 'app-update');
 const q = s => String(s).replace(/'/g, "''"); // PowerShell 单引号字符串转义
@@ -218,7 +218,17 @@ const DIAG = new Set(((process.argv.find(a => /^--diag=/.test(a)) || '').slice(7
    小钳一忙（互动、画朋友的小人）整台电脑的鼠标都跟着卡。现在不转发：页面自己每 40ms 问一次鼠标位置（poll），
    鼠标走到小人身上就关掉穿透。想回到老办法做对比：--diag=fwd */
 const FWD = DIAG.has('fwd');
-function reTop() { if (!win || win.isDestroyed() || !wantTop) return; try { win.setAlwaysOnTop(true, 'screen-saver'); win.moveTop(); } catch {} }
+/* 任务栏设成「自动隐藏」时，工作区就是整个屏幕，小钳铺满屏又总顶在最上面，会把从屏幕边缘弹出来的任务栏盖住（看起来像任务栏没了）。
+   鼠标贴着屏幕边缘时先不顶，让任务栏自己浮上来 */
+function nearTaskbarEdge() {
+  try {
+    const p = screen.getCursorScreenPoint(), d = screen.getDisplayNearestPoint(p), b = d.bounds, w = d.workArea, m = 90;
+    if (w.x === b.x && w.y === b.y && w.width === b.width && w.height === b.height)
+      return p.x - b.x < m || b.x + b.width - p.x < m || p.y - b.y < m || b.y + b.height - p.y < m;
+  } catch {}
+  return false;
+}
+function reTop() { if (!win || win.isDestroyed() || !wantTop || nearTaskbarEdge()) return; try { win.setAlwaysOnTop(true, 'screen-saver'); win.moveTop(); } catch {} }
 function create() {
   const wa0 = screen.getPrimaryDisplay().workArea;
   const wa = DIAG.has('small') ? { x: wa0.x + wa0.width - 560, y: wa0.y + wa0.height - 380, width: 560, height: 380 } : wa0;
