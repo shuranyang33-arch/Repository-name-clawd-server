@@ -19,9 +19,23 @@ else app.setPath('userData', path.join(app.getPath('appData'), 'Clawd')); // 保
 const exeIn = d => ['Xiaoqian.exe', 'Clawd.exe'].map(n => path.join(d, n)).find(f => fs.existsSync(f)) || null;
 // 换新安装包时，新版 Xiaoqian.exe 会带着 --clawd-swap <安装文件夹> <旧进程号> 被打开：只负责把自己盖过去，不开窗口
 const SWAPI = MAC ? -1 : process.argv.indexOf('--clawd-swap');
+let GOT_LOCK = true;
 if (SWAPI > 0) runSwap(process.argv[SWAPI + 1], Number(process.argv[SWAPI + 2]));
-else if (!app.requestSingleInstanceLock()) app.quit();
+else if (!app.requestSingleInstanceLock()) { GOT_LOCK = false; app.quit(); }
 let win;
+const W = () => (win && !win.isDestroyed() ? win : null); // 窗口还在的时候才返回它（退出过程中各种定时器 / 回调不要去碰已销毁的窗口）
+
+/* 出错只记日志、不弹 Electron 自带的「主进程出错」对话框（那个框会一直挡在屏幕上，程序也可能卡在那里）。日志超过 200 KB 就从头写 */
+function logErr(...a) {
+  try {
+    const p = path.join(app.getPath('userData'), 'error.log');
+    let big = false; try { big = fs.statSync(p).size > 200 * 1024; } catch {}
+    const line = new Date().toISOString() + ' ' + a.map(x => (x && x.stack) || String(x)).join(' ').slice(0, 2000) + '\n';
+    if (big) fs.writeFileSync(p, line); else fs.appendFileSync(p, line);
+  } catch {}
+}
+process.on('uncaughtException', e => logErr('uncaughtException', e));
+process.on('unhandledRejection', e => logErr('unhandledRejection', e));
 function runSwap(dst, pid) {
   process.noAsar = true; // app.asar 当普通文件复制
   const src = path.dirname(process.execPath), wait = ms => new Promise(r => setTimeout(r, ms));
@@ -113,7 +127,7 @@ async function checkUpdate() {
    服务器 /lite/app.json：{ appv, url, sha256, size, sig }，签名和页面更新用同一把钥匙。
    发现比自己新的：后台下载压缩包 → 核对大小和 sha256 → 解压到 userData/app-update/<appv> → 告诉页面「重启更新吗？」。
    用户点了就退出，由新版 Xiaoqian.exe（带 --clawd-swap）等我们退出后把自己盖到安装文件夹、再打开；没点的话，下次打开时先自动换好再启动。 */
-const APPV = 139; // 安装包版本号：v1.3.9 → 139。发新安装包时调大，再用 release-app.js 签名
+const APPV = 140; // 安装包版本号：v1.3.10 → 140。发新安装包时调大，再用 release-app.js 签名
 const SRV = () => { const s = String(bundledVer().server || '').replace(/\/+$/, ''); return /^https:\/\//.test(s) || /^http:\/\/localhost(:\d+)?$/.test(s) ? s : ''; };
 const APPUPD = () => path.join(app.getPath('userData'), 'app-update');
 const q = s => String(s).replace(/'/g, "''"); // PowerShell 单引号字符串转义
@@ -231,7 +245,8 @@ function nearTaskbarEdge() {
 function reTop() { if (!win || win.isDestroyed() || !wantTop || nearTaskbarEdge()) return; try { win.setAlwaysOnTop(true, 'screen-saver'); win.moveTop(); } catch {} }
 /* Windows：setFocusable(false) 会让窗口带上 NOACTIVATE / TOOLWINDOW 样式，于是 alt+tab 和任务管理器「应用」里都看不到小钳。
    这里把 TOOLWINDOW 去掉、加上 APPWINDOW（保留 NOACTIVATE，所以仍然不抢焦点），再通知系统刷新样式。
-   不引入原生模块：起一个隐藏的 PowerShell 调 user32；每次 setFocusable 之后都要重做一遍（Electron 会把样式改回去） */
+   不引入原生模块：起一个隐藏的 PowerShell 调 user32。只在窗口创建后做一次：Electron 之后切换「可聚焦」只会翻转 NOACTIVATE 这一位，
+   不会再动 TOOLWINDOW / APPWINDOW（实测过）。别放回每次切换里：鼠标悬停在下拉框上就会切换，会不停地起 PowerShell */
 let appWinTimer = null;
 function fixAltTab() {
   if (process.platform !== 'win32' || !win || win.isDestroyed()) return;
@@ -280,10 +295,29 @@ function create() {
   if (!DIAG.has('noretop')) setInterval(reTop, 1500);
   if (!DIAG.has('small')) win.setIgnoreMouseEvents(true, FWD ? { forward: true } : undefined);
   // 平时点小钳不抢焦点：不然正在看的直播 / 全屏视频 / 游戏会因为窗口被激活而退出全屏或暂停。要打字（聊天、输入框）时页面再通知 focusable 打开
-  if (!DIAG.has('nofocus')) { try { win.setFocusable(false); win.setSkipTaskbar(false); fixAltTab(); } catch {} }
+  if (!DIAG.has('nofocus')) { try { win.setFocusable(false); win.setSkipTaskbar(false); } catch {} }
   // Mac：每个桌面（空间）都显示，别的程序全屏时也浮在上面
   if (MAC) { try { win.setVisibleOnAllWorkspaces(true, { visibleOnFullScreen: true }); } catch {} }
-  if (!DIAG.has('small')) screen.on('display-metrics-changed', () => { const a = screen.getPrimaryDisplay().workArea; win.setResizable(true); win.setBounds(a); win.setResizable(false); });
+  if (!DIAG.has('small')) screen.on('display-metrics-changed', () => { const w = W(); if (!w) return; try { const a = screen.getPrimaryDisplay().workArea; w.setResizable(true); w.setBounds(a); w.setResizable(false); } catch (e) { logErr('display-metrics-changed', e); } });
+  let crashes = [], hangT = null;
+  win.webContents.on('render-process-gone', (_e, d) => {
+    logErr('render-process-gone', d && d.reason, d && d.exitCode);
+    if (!d || d.reason === 'clean-exit') return;
+    const now = Date.now(); crashes = crashes.filter(t => now - t < 120000); crashes.push(now);
+    if (crashes.length > 3) { // 两分钟内崩了三次以上：别再无限重载
+      if (cur > (bundledVer().v || 0)) { try { fs.writeFileSync(BAD(), JSON.stringify({ v: cur })); } catch {} crashes = []; loadPage(); }
+      return;
+    }
+    setTimeout(() => { if (W()) loadPage(); }, 800);
+  });
+  win.on('unresponsive', () => { clearTimeout(hangT); hangT = setTimeout(() => { if (W()) { logErr('unresponsive for 20s, reloading'); loadPage(); } }, 20000); });
+  win.on('responsive', () => clearTimeout(hangT));
+  /* 窗口只能显示自己的页面：不让页面（或被它打开的东西）跳到别的网址，https 的交给系统浏览器。
+     不然一旦外面的网页进了这个窗口，它就能通过 preload 调 trash / readdir 这些本机接口 */
+  const own = u => { try { const p = require('url').fileURLToPath(u).toLowerCase(); return [BUNDLED, UPD()].some(d => p.startsWith(path.resolve(d).toLowerCase() + path.sep)); } catch { return false; } };
+  const nav = (e, url) => { if (own(url)) return; e.preventDefault(); if (/^https:\/\//i.test(url)) shell.openExternal(url); };
+  win.webContents.on('will-navigate', nav); win.webContents.on('will-redirect', nav);
+  fixAltTab();
   loadPage();
   if (!STEAM) { setTimeout(checkUpdate, 15000); setInterval(checkUpdate, 6 * 3600e3); }
   win.webContents.setWindowOpenHandler(({ url }) => { if (/^https:\/\//.test(url)) shell.openExternal(url); return { action: 'deny' }; });
@@ -306,10 +340,10 @@ function steamInit() {
   }
 }
 
-app.on('second-instance', () => { if (win) { win.show(); win.focus(); } });
+app.on('second-instance', () => { const w = W(); if (!w) return; if (w.isMinimized()) w.restore(); w.show(); reTop(); });
 app.on('activate', () => { if (win && !win.isDestroyed()) win.show(); }); // Mac：点程序坞图标
 app.whenReady().then(() => {
-  if (SWAPI > 0) return;
+  if (SWAPI > 0 || !GOT_LOCK) return;
   if (STEAM && !steamInit()) return; // Steam 版：没通过 Steam 启动就提示并退出
   if (!STEAM && appPending() && applyApp()) return;
   const done = readJSON(path.join(APPUPD(), 'ready.json')); // 已经换好的：过一会儿把下载的旧文件清掉
@@ -317,7 +351,9 @@ app.whenReady().then(() => {
   create(); if (!STEAM) { setTimeout(checkApp, 20000); setInterval(checkApp, 6 * 3600e3); } });
 app.on('window-all-closed', () => app.quit());
 
-const h = (ch, fn) => ipcMain.handle(ch, (_e, ...a) => fn(...a));
+/* 只认来自我们自己页面（安装包自带的或签名更新下来的）的调用，别的网页即使进了窗口也调不了 trash / readdir 这些 */
+const trusted = e => { try { const p = require('url').fileURLToPath(e.senderFrame.url).toLowerCase(); return [BUNDLED, UPD()].some(d => p.startsWith(path.resolve(d).toLowerCase() + path.sep)); } catch { return false; } };
+const h = (ch, fn) => ipcMain.handle(ch, (e, ...a) => { if (!trusted(e)) throw new Error('forbidden'); return fn(...a); });
 const SCREEN_PS = [
   "$src = @'",
   "using System;",
@@ -362,7 +398,7 @@ h('screenContext', () => {
       });
   });
 });
-h('getBounds', () => win.getBounds());
+h('getBounds', () => { const w = W(); return w ? w.getBounds() : { x: 0, y: 0, width: 0, height: 0 }; });
 // Windows 上不可调大小的窗口，程序改尺寸会被挡住：改之前临时放开
 h('setBounds', b => {
   const nb = { x: Math.round(b.x), y: Math.round(b.y), width: Math.max(40, Math.round(b.width)), height: Math.max(40, Math.round(b.height)) };
@@ -373,11 +409,11 @@ h('setBounds', b => {
   if (got.width !== nb.width || got.height !== nb.height) { win.setSize(nb.width, nb.height); win.setPosition(nb.x, nb.y); }
   win.setResizable(false);
 });
-h('focusable', v => { if (DIAG.has('nofocus')) return; try { win.setFocusable(!!v); win.setSkipTaskbar(false); /* Electron 在 Windows 上 setFocusable(false) 会顺手把任务栏图标藏掉，这里补回来 */ fixAltTab(); if (v) win.focus(); } catch {} });
-h('ignore', (v, o) => { if (DIAG.has('small')) return; win.setIgnoreMouseEvents(!!v, v && FWD ? { forward: true } : undefined); });
+h('focusable', v => { const w = W(); if (!w || DIAG.has('nofocus')) return; try { w.setFocusable(!!v); w.setSkipTaskbar(false); /* Electron 在 Windows 上 setFocusable(false) 会顺手把任务栏图标藏掉，这里补回来 */ if (v) w.focus(); } catch {} });
+h('ignore', (v, o) => { const w = W(); if (!w || DIAG.has('small')) return; w.setIgnoreMouseEvents(!!v, v && FWD ? { forward: true } : undefined); });
 h('cursor', () => screen.getCursorScreenPoint());
-h('isTop', () => win.isAlwaysOnTop());
-h('setTop', v => { wantTop = !!v; win.setAlwaysOnTop(wantTop, 'screen-saver'); if (wantTop) win.moveTop(); });
+h('isTop', () => { const w = W(); return w ? w.isAlwaysOnTop() : true; });
+h('setTop', v => { const w = W(); wantTop = !!v; if (!w) return; w.setAlwaysOnTop(wantTop, 'screen-saver'); if (wantTop) w.moveTop(); });
 h('platform', () => process.platform);
 h('quit', () => app.quit());
 h('pageOK', () => { clearTimeout(okTimer); });
