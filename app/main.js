@@ -113,7 +113,7 @@ async function checkUpdate() {
    服务器 /lite/app.json：{ appv, url, sha256, size, sig }，签名和页面更新用同一把钥匙。
    发现比自己新的：后台下载压缩包 → 核对大小和 sha256 → 解压到 userData/app-update/<appv> → 告诉页面「重启更新吗？」。
    用户点了就退出，由新版 Xiaoqian.exe（带 --clawd-swap）等我们退出后把自己盖到安装文件夹、再打开；没点的话，下次打开时先自动换好再启动。 */
-const APPV = 137; // 安装包版本号：v1.3.7 → 137。发新安装包时调大，再用 release-app.js 签名
+const APPV = 138; // 安装包版本号：v1.3.8 → 138。发新安装包时调大，再用 release-app.js 签名
 const SRV = () => { const s = String(bundledVer().server || '').replace(/\/+$/, ''); return /^https:\/\//.test(s) || /^http:\/\/localhost(:\d+)?$/.test(s) ? s : ''; };
 const APPUPD = () => path.join(app.getPath('userData'), 'app-update');
 const q = s => String(s).replace(/'/g, "''"); // PowerShell 单引号字符串转义
@@ -262,7 +262,7 @@ function create() {
   if (!DIAG.has('noretop')) setInterval(reTop, 1500);
   if (!DIAG.has('small')) win.setIgnoreMouseEvents(true, FWD ? { forward: true } : undefined);
   // 平时点小钳不抢焦点：不然正在看的直播 / 全屏视频 / 游戏会因为窗口被激活而退出全屏或暂停。要打字（聊天、输入框）时页面再通知 focusable 打开
-  if (!DIAG.has('nofocus')) { try { win.setFocusable(false); } catch {} }
+  if (!DIAG.has('nofocus')) { try { win.setFocusable(false); win.setSkipTaskbar(false); } catch {} }
   // Mac：每个桌面（空间）都显示，别的程序全屏时也浮在上面
   if (MAC) { try { win.setVisibleOnAllWorkspaces(true, { visibleOnFullScreen: true }); } catch {} }
   if (!DIAG.has('small')) screen.on('display-metrics-changed', () => { const a = screen.getPrimaryDisplay().workArea; win.setResizable(true); win.setBounds(a); win.setResizable(false); });
@@ -355,7 +355,7 @@ h('setBounds', b => {
   if (got.width !== nb.width || got.height !== nb.height) { win.setSize(nb.width, nb.height); win.setPosition(nb.x, nb.y); }
   win.setResizable(false);
 });
-h('focusable', v => { if (DIAG.has('nofocus')) return; try { win.setFocusable(!!v); if (v) win.focus(); } catch {} });
+h('focusable', v => { if (DIAG.has('nofocus')) return; try { win.setFocusable(!!v); win.setSkipTaskbar(false); /* Electron 在 Windows 上 setFocusable(false) 会顺手把任务栏图标藏掉，这里补回来 */ if (v) win.focus(); } catch {} });
 h('ignore', (v, o) => { if (DIAG.has('small')) return; win.setIgnoreMouseEvents(!!v, v && FWD ? { forward: true } : undefined); });
 h('cursor', () => screen.getCursorScreenPoint());
 h('isTop', () => win.isAlwaysOnTop());
