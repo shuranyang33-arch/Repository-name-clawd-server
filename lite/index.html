@@ -3975,7 +3975,7 @@ async function startRoom(){
   room.on('poke',m=>{if(m.sameTab||BLOCK[m.by])return;const p=peerBy(m);
     if(m.data?.to==='*'){if(m.data?.tw){towerFrom(p,m.data.tw);return}if(EMOS[m.data?.emo])emoteEl(frEl(p),m.data.emo);return}
     if(m.data?.to!==myPeer)return;if(m.data?.gf){if(m.data.gf===2){wake();hop();sfx('msg');say('🍾 '+petName(p)+T('（')+nameOf(p)+T('）往海里扔了一个只给你的瓶子，去沙堡里捞捞看'),5000)}else giftGet();return}if(m.data?.fr){onFriendMsg(m,p);return}const act=ACTS[m.data?.act]?m.data.act:'poke';wake();
-    const react=()=>{love(1);bump(p,1);if(act==='hug')momentOnce('got'+fkey(p),T('被 ')+petName(p)+T(' 抱了一下 🤗'));say(petName(p)+T('（')+nameOf(p)+T('）')+ACTS[act].them,2400)};
+    /* 朋友戳/抱我的小钳，加的是我和这位朋友之间的好感（bump），不能再加到「我和我的小钳」的好感上：不然朋友连戳就能把我的好感刷满 */const react=()=>{happy=Date.now()+1500;heart(1);bump(p,1);if(act==='hug')momentOnce('got'+fkey(p),T('被 ')+petName(p)+T(' 抱了一下 🤗'));say(petName(p)+T('（')+nameOf(p)+T('）')+ACTS[act].them,2400)};
     if(frEl(p)&&mode==='pet')meet(p,act,false,react);else{hop();react()}});
   room.on('dmt',m=>{if(m.sameTab||!m.by||!FRIENDS[m.by]||BLOCK[m.by]||m.data?.to!==myPeer)return;dmTyping[m.by]=Date.now();dmTypeShow();setTimeout(dmTypeShow,5200)});
   room.on('dmr',m=>{if(m.sameTab||!m.by||!FRIENDS[m.by]||m.data?.to!==myPeer||typeof m.data?.mid!=='string')return;DMREAD[m.by]=m.data.mid.slice(0,24);store.set('clawd-dmread',DMREAD);if(mode==='chat'&&tab==='dm'&&dmWith===m.by)renderDM()});
