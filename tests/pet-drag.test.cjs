@@ -49,3 +49,26 @@ test('拖动状态长时间没动静：穿透轮询里自己清掉，轮询不�
   assert.match(src, /async function poll\(\)\{\n  if\(d&&Date\.now\(\)-\(d\.t\|\|0\)>30000\)d=null;/);
   assert.equal((src.match(/moved:false,t:Date\.now\(\),p:/g) || []).length, 2, '两处创建 d 的地方都要带时间戳');
 });
+
+// 切换"点击穿透"的 IPC 偶尔失败一次：以前会永久放弃管理（overlayOK=false），窗口若停在穿透状态就再也点不了、拖不动
+test('穿透切换失败一次：不会永久放弃，会恢复可点并在稍后重试', async () => {
+  const m2 = /let thruRetryAt=0;\nfunction setThrough[^\n]*/.exec(src);
+  assert.ok(m2, '找不到 setThrough');
+  const calls = [];
+  let n = 0;
+  const ctx = vm.createContext({
+    through: null, overlayOK: true, isPicking: () => false, Date,
+    desktop: { window: { setIgnoreMouseEvents: (v) => { calls.push(v); return ++n === 1 ? Promise.reject(new Error('forbidden')) : Promise.resolve(); } } },
+  });
+  vm.runInContext(m2[0].replace('let thruRetryAt', 'var thruRetryAt'), ctx);
+  vm.runInContext('setThrough(true)', ctx);
+  await new Promise(r => setTimeout(r, 20));
+  assert.equal(ctx.overlayOK, true, '失败后仍要继续管理窗口');
+  assert.equal(ctx.through, null, '状态要重置，让下一次轮询重新设置');
+  assert.deepEqual(calls, [true, false], '失败后先尽量恢复成可点');
+  vm.runInContext('setThrough(true)', ctx); // 退避期内不重复请求
+  assert.equal(calls.length, 2);
+  vm.runInContext('thruRetryAt=0;setThrough(true)', ctx);
+  assert.equal(calls.length, 3);
+  assert.equal(ctx.through, true);
+});

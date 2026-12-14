@@ -914,12 +914,15 @@ function colorBtn(val,onPick,title,cls){const b=el('button','cbtn'+(cls?' '+cls:
     const ok=el('button','go',T('就用这个'));ok.type='button';ok.onclick=()=>{p.remove();onPick(cur)};const no=el('button',null,T('取消'));no.type='button';no.onclick=()=>p.remove();
     const top=el('div','crow');top.append(sw,hx);const bot=el('div','crow');bot.append(ok,no);p.append(wh,vw,top,bot);(b.closest('.opts,.pal')||b).after(p);upd();p.scrollIntoView({block:'nearest'})};
   return b}
-function setThrough(v){if(v&&isPicking())v=false;if(!overlayOK||!desktop?.window||v===through)return;through=v;desktop.window.setIgnoreMouseEvents(v,v?{forward:true}:undefined).catch(()=>{overlayOK=false;through=null})}
+/* 切换"点击穿透"失败时不能永久放弃（以前 overlayOK=false 之后再也不管，窗口若停在穿透状态，小钳会动但点不了、拖不动）：
+   记下失败，1 秒后自动重试；同时先尽量把窗口恢复成"可点"。 */
+let thruRetryAt=0;
+function setThrough(v){if(v&&isPicking())v=false;if(!overlayOK||!desktop?.window||v===through)return;if(Date.now()<thruRetryAt)return;through=v;desktop.window.setIgnoreMouseEvents(v,v?{forward:true}:undefined).catch(()=>{through=null;thruRetryAt=Date.now()+1000;try{desktop.window.setIgnoreMouseEvents(false).catch(()=>{})}catch(_){}})}
 function hitAt(x,y){const el=document.elementFromPoint(x,y);if(!el)return false;return pet.contains(el)||!!el.closest('#ask,.fr,.more,.castle,#bub.invite,#ground,.pgrip')||(mode==='chat'&&$('panel').contains(el))}
 document.addEventListener('mousemove',e=>{if(!d&&!dragOS)setThrough(!hitAt(e.clientX,e.clientY))});
 async function poll(){
   if(d&&Date.now()-(d.t||0)>30000)d=null;
-  if(!desktop?.window||!overlayOK||polling||d||dragOS||hdrag||document.hidden)return;polling=true;
+  if(!desktop?.window||!overlayOK||polling||d||dragOS||hdrag||document.hidden)return;polling=true;pollT=Date.now();
   try{const b=want||await desktop.window.getBounds();let c=null;
     if(desktop.screen)c=await desktop.screen.getCursorScreenPoint().catch(()=>null);
     if(!c){polling=false;return}
@@ -931,6 +934,12 @@ async function poll(){
     if(x<0||y<0||x>b.width||y>b.height)setThrough(false);else setThrough(!hitAt(x,y))}
   }catch(e){}finally{polling=false}
 }
+/* 输入自救（防「画面会动、点不了也拖不动」）：
+   ① 轮询的 IPC 一直不回（polling 永远是 true）→ 3 秒后放行；② 拖动旗标 hdrag 没等到松开事件 → 鼠标没按着就清掉；
+   ③ 每 2 秒让窗口的穿透状态重新对一遍（through 清空，下一次轮询按鼠标位置重发，发的是同一个值，开销很小）。 */
+let pollT=0;
+document.addEventListener('mousemove',e=>{if(hdrag&&!(e.buttons&1)){hdrag=false;gripping=false}},true);
+setInterval(()=>{if(polling&&Date.now()-pollT>3000)polling=false;if(overlayOK&&!d&&!dragOS&&!hdrag&&!polling&&!document.hidden)through=null},2000);
 
 /* ---------- 好感度（每天无上限） ---------- */
 const isNonCrab=()=>!!LOOK.cx?.b;
