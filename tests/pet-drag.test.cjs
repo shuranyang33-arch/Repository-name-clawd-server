@@ -149,3 +149,30 @@ test('页面 hidden 时强制轮询仍会按鼠标位置更新穿透', async () 
   await vm.runInContext('poll(true)', ctx);
   assert.deepEqual(calls, [false], '强制轮询要把穿透关掉，让小人能点');
 });
+
+// 连着戳两个朋友、或朋友同时戳我，走位互相打断会让朋友偏离自己的格子（和别人叠在一起不分开）。
+// 兜底：全都静止 2.5 秒以后，偏离的朋友自己回格子；还在动、或还在互动 / 叠罗汉时不碰。
+test('朋友们静止后偏离格子的会被放回，互动中不动', () => {
+  const start = src.indexOf('function yardSettle(){');
+  const end = src.indexOf('\nsetInterval(yardSettle,1000);', start);
+  assert.ok(start >= 0 && end > start);
+  const mk = () => {
+    const a = { _st: { ox: 0, oy: 0, tx: null, walk: 0 } }, b = { _st: { ox: 40, oy: 0, tx: null, walk: 0, jump: 40, done: () => {} } };
+    const ctx = vm.createContext({ yardIdleT: 0, meeting: false, TOWER: 0, Date: { now: () => ctx.now }, now: 1000, frEls: () => [a, b] });
+    vm.runInContext(src.slice(start, end), ctx);
+    return { a, b, ctx };
+  };
+  let t = mk();
+  vm.runInContext('yardSettle()', t.ctx); t.ctx.now = 2000; vm.runInContext('yardSettle()', t.ctx);
+  assert.equal(t.b._st.tx, null, '才静止 1 秒，不动');
+  t.ctx.now = 4000; vm.runInContext('yardSettle()', t.ctx);
+  assert.equal(t.b._st.tx, 0, '静止超过 2.5 秒，偏离的放回格子');
+  assert.equal(t.b._st.jump, null);
+  assert.equal(t.a._st.tx, null, '没偏离的不碰');
+  t = mk(); t.ctx.meeting = true;
+  vm.runInContext('yardSettle()', t.ctx); t.ctx.now = 9000; vm.runInContext('yardSettle()', t.ctx);
+  assert.equal(t.b._st.tx, null, '互动中不动');
+  t = mk(); t.a._st.tx = 0;
+  vm.runInContext('yardSettle()', t.ctx); t.ctx.now = 9000; vm.runInContext('yardSettle()', t.ctx);
+  assert.equal(t.b._st.tx, null, '有人还在走时不动');
+});

@@ -776,7 +776,7 @@ document.addEventListener('pointerdown',e=>{if(isTyper(e.target)){typing=true;sy
 document.addEventListener('focusin',e=>{if(isTyper(e.target)){typing=true;syncFocus()}});
 document.addEventListener('focusout',()=>setTimeout(()=>{typing=isTyper(document.activeElement);syncFocus()},200));
 window.addEventListener('blur',()=>{typing=false;setTimeout(syncFocus,0)});
-function syncFocus(){const need=((typing||hoverTyper)&&(mode==='chat'||!!asking))||asking==='in';if(need===focOn)return;focOn=need;try{const r=desktop?.window?.setFocusable?.(need);r&&r.catch&&r.catch(()=>{})}catch(e){}}
+function syncFocus(){const need=((typing||hoverTyper)&&(mode==='chat'||!!asking))||asking==='in';window.__focOn=need;if(need===focOn)return;focOn=need;try{const r=desktop?.window?.setFocusable?.(need);r&&r.catch&&r.catch(()=>{})}catch(e){}}
 setInterval(syncFocus,400);
 function fit(){syncFocus();pwClamp();
   const hp=hatPx();document.documentElement.style.setProperty('--hat',hp+'px');document.documentElement.style.setProperty('--pex',petPad()+'px');
@@ -1416,6 +1416,14 @@ function frTick(now){let k=frT0?(now-frT0)/70:1;if(k<.2)return;frT0=now;frK=k=Ma
    静止时每 90ms 看一次就够，有人在走、跳、晃才恢复逐帧 */
 (function frLoop(t){if(frMoving)requestAnimationFrame(frLoop);else setTimeout(()=>requestAnimationFrame(frLoop),90);frTick(t);frMoving=!!frMv})(performance.now());
 setInterval(()=>{const n=performance.now();if(n-frT0>200)frTick(n)},250); // 看不见时浏览器会停掉逐帧，用这个兜底，互动不会卡住
+/* 兜底：互动都结束了、朋友们也都站定了（没人在走 / 跳 / 叠罗汉），但有人还偏离自己的格子（和别人叠在一起不分开）：
+   等 2.5 秒确认真的是静止的，再让 TA 们回到各自的格子。连着戳两个人、或者朋友同时戳我，两边的走位互相打断时会留下这种偏移 */
+var yardIdleT=0;
+function yardSettle(){const els=frEls();if(meeting||TOWER||!els.length){yardIdleT=0;return}
+  const now=Date.now();if(els.some(el=>{const q=el._st;return !q||q.tx!=null||q.stk||q.walk>now})){yardIdleT=0;return}
+  if(!yardIdleT){yardIdleT=now;return}if(now-yardIdleT<2500)return;yardIdleT=0;
+  els.forEach(el=>{const q=el._st;if(q&&(Math.abs(q.ox||0)>1||Math.abs(q.oy||0)>1||q.jump!=null)){q.jump=null;q.sp=2.2;q.tx=0;q.done=null}})}
+setInterval(yardSettle,1000);
 function fxAt(el,cls,txt){if(!el)return;const w=wrap.getBoundingClientRect(),b=el.getBoundingClientRect();fx(cls,txt,b.left-w.left+b.width*(.3+Math.random()*.3),b.top-w.top-4)}
 function fxBetween(a,b,txt){const w=wrap.getBoundingClientRect(),r1=a.getBoundingClientRect(),r2=b.getBoundingClientRect();
   const gap=Math.max(r1.left,r2.left)-Math.min(r1.right,r2.right); // 两者之间的空隙；离得远（中间隔着别的朋友）就贴着对方 b 出现，不飘到第三方旁边
