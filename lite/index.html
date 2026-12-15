@@ -3916,6 +3916,8 @@ function bsrv(){let s=String(store.get('clawd-bsrv','')||BSRV_DEF).trim();if(!/^
 function bKey(){let k=store.get('clawd-lkey','');if(!/^[a-z0-9]{24,64}$/.test(k)){k=Array.from(crypto.getRandomValues(new Uint8Array(18)),b=>b.toString(36).padStart(2,'0')).join('').slice(0,32);store.set('clawd-lkey',k)}return k}
 const myKey=()=>LITE?(window.claudeLite?.ukey||''):bKey();
 function bUid(){let u=store.get('clawd-luid','');if(!/^[a-z0-9]{16,}$/.test(u)){u=Array.from(crypto.getRandomValues(new Uint8Array(10)),b=>b.toString(36).padStart(2,'0')).join('').slice(0,20);store.set('clawd-luid',u)}return u}
+/* 窗口 id：重连/刷新不变，另开窗口才不同；服务器靠它立刻踢掉同一窗口的旧「幽灵连接」 */
+function bIid(){let u='';try{u=sessionStorage.getItem('clawd-iid')||''}catch(e){}if(!/^[a-z0-9]{8,32}$/.test(u)){u=Array.from(crypto.getRandomValues(new Uint8Array(8)),b=>b.toString(36).padStart(2,'0')).join('').slice(0,16);try{sessionStorage.setItem('clawd-iid',u)}catch(e){}}return u}
 const PS_BRIDGE=`$ErrorActionPreference='Stop'
 [Net.ServicePointManager]::SecurityProtocol=[Net.SecurityProtocolType]::Tls12
 $ct=[Threading.CancellationToken]::None
@@ -3956,7 +3958,7 @@ function makeBridgeRoom(dk,uid,nickFn){
     else if(m.t==='msg'){const f=handlers[m.topic];if(!f)return;try{f({topic:m.topic,data:m.data,peer:m.peer,by:m.by,isMe:m.by===uid,sameTab:m.peer===myP})}catch(e){console.error(e)}}}
   function down(why){if(!cp)return;cp=null;bridgeOK=false;if(why)bridgeSt=why;const gone=[...peers.values()].filter(p=>p.peer!==myP);welcomed=false;peers.clear();if(gone.length)fire({left:gone});if(!dead){setTimeout(connect,backoff);backoff=Math.min(60000,backoff*2)}}
   function connect(){if(dead)return;let c;
-    try{c=dk.childProcess.spawn('powershell.exe',['-NoProfile','-NonInteractive','-ExecutionPolicy','Bypass','-EncodedCommand',psEnc(PS_BRIDGE.replace('__URL__',(bsrv()+'/?room=clawd&uid='+uid+'&k='+bKey()).replace(/[^\w:\/.?=&%-]/g,'')))])}catch(e){bridgeSt=String(e?.message||e);return}
+    try{c=dk.childProcess.spawn('powershell.exe',['-NoProfile','-NonInteractive','-ExecutionPolicy','Bypass','-EncodedCommand',psEnc(PS_BRIDGE.replace('__URL__',(bsrv()+'/?room=clawd&uid='+uid+'&k='+bKey()+'&iid='+bIid()).replace(/[^\w:\/.?=&%-]/g,'')))])}catch(e){bridgeSt=String(e?.message||e);return}
     cp=c;let buf='',err='';
     c.stdout.on('data',ch=>{buf+=ch;let i;while((i=buf.indexOf('\n'))>=0){const l=buf.slice(0,i).trim();buf=buf.slice(i+1);if(l[0]==='M'){try{onMsg(JSON.parse(b64utf8(l.slice(1))))}catch(e){}}}});
     c.stderr.on('data',ch=>{err=(err+ch).slice(-400)});
