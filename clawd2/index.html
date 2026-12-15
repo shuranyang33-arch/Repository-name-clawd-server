@@ -33,7 +33,7 @@ body.web .wrap{width:min(380px,94vw);height:min(600px,calc(100vh - 24px));height
 #pet{position:absolute;left:calc(10px + var(--pex,0px) + var(--pl,0px));bottom:8px;width:var(--pw);height:var(--ph);cursor:grab;touch-action:none;outline:none;z-index:1}
 #log .m,.codebox b{user-select:text}
 .hostb{margin-top:4px;font:inherit;font-size:12px;padding:2px 8px;border-radius:999px;border:1px solid var(--c);background:transparent;color:var(--c);cursor:pointer;white-space:nowrap}.hostb.on{background:var(--c);color:#fff}#rel .sub{white-space:pre-line}
-html.lite .head{cursor:grab}html.lite .head:active{cursor:grabbing}
+html.lite .head{app-region:no-drag;cursor:grab}html.lite .head:active{cursor:grabbing}
 #pet:focus-visible{outline:3px solid var(--c);outline-offset:3px;border-radius:8px}
 #pet svg{width:100%;height:100%;display:block;shape-rendering:crispEdges;overflow:visible;filter:drop-shadow(0 3px 2px rgba(0,0,0,.25))}
 #pet.bob svg{animation:bob 2.6s steps(2,end) infinite}
@@ -918,7 +918,7 @@ function colorBtn(val,onPick,title,cls){const b=el('button','cbtn'+(cls?' '+cls:
 /* 旧请求迟到时不能覆盖新的穿透状态；失败后由鼠标轮询按当前位置重试。 */
 let thruRetryAt=0,thruSeq=0;
 function setThrough(v){if(v&&isPicking())v=false;if(!overlayOK||!desktop?.window||v===through||Date.now()<thruRetryAt)return;
-  through=v;const seq=++thruSeq;desktop.window.setIgnoreMouseEvents(v,v?{forward:true}:undefined).catch(e=>{console.error('切换鼠标穿透失败',e);if(typeof window!=='undefined')window.__dgFail=(window.__dgFail|0)+1;if(seq===thruSeq){through=null;thruRetryAt=Date.now()+1000}})}
+  through=v;try{if(window.__dgAdd&&window.__dgThru!==v){window.__dgThru=v;window.__dgAdd('setThrough '+v)}}catch(_){}const seq=++thruSeq;desktop.window.setIgnoreMouseEvents(v,v?{forward:true}:undefined).catch(e=>{console.error('切换鼠标穿透失败',e);if(typeof window!=='undefined')window.__dgFail=(window.__dgFail|0)+1;if(seq===thruSeq){through=null;thruRetryAt=Date.now()+1000}})}
 function hitAt(x,y){const el=document.elementFromPoint(x,y);if(!el)return false;return pet.contains(el)||!!el.closest('#ask,.fr,.more,.castle,#bub.invite,#ground,.pgrip')||(mode==='chat'&&$('panel').contains(el))}
 document.addEventListener('mousemove',e=>{if(!d&&!dragOS)setThrough(!hitAt(e.clientX,e.clientY))});
 async function poll(force){
@@ -950,7 +950,7 @@ if(LITE&&window.lite?.invoke){
   const DG=[];let dgLast=0,dgCap='',dgDown=0,dgMv=0;
   const dgDesc=t=>{try{return t&&t.tagName?t.tagName.toLowerCase()+(t.id?'#'+t.id:'')+(t.className&&typeof t.className==='string'?'.'+t.className.trim().split(/\s+/)[0]:''):String(t)}catch(_){return'?'}};
   const dgSt=()=>'through='+through+' focus='+document.hasFocus()+' hidden='+document.hidden+' polling='+polling+' d='+!!d+' hdrag='+hdrag+' dragOS='+dragOS+' cap='+dgCap+' thruFail='+(window.__dgFail|0);
-  const dgAdd=(type,e)=>{try{const r={t:new Date().toISOString().slice(11,23),e:type,st:dgSt()};if(e){if(e.pointerType)r.pt=e.pointerType;if(e.buttons!=null)r.b=e.buttons;if(e.button!=null)r.btn=e.button;if(e.clientX!=null)r.xy=Math.round(e.clientX)+','+Math.round(e.clientY);if(e.target&&e.target.tagName)r.tg=dgDesc(e.target)}DG.push(r);if(DG.length>120)DG.splice(0,DG.length-100)}catch(_){}};
+  const dgAdd=window.__dgAdd=(type,e)=>{try{const r={t:new Date().toISOString().slice(11,23),e:type,st:dgSt()};if(e){if(e.pointerType)r.pt=e.pointerType;if(e.buttons!=null)r.b=e.buttons;if(e.button!=null)r.btn=e.button;if(e.clientX!=null)r.xy=Math.round(e.clientX)+','+Math.round(e.clientY);if(e.target&&e.target.tagName)r.tg=dgDesc(e.target)}DG.push(r);if(DG.length>120)DG.splice(0,DG.length-100)}catch(_){}};
   const dgDump=why=>{const n=Date.now();if(n-dgLast<8000)return;dgLast=n;
     try{window.lite.invoke('bkWrite','小螃蟹备份-诊断.json',JSON.stringify({why,at:new Date().toISOString(),ua:navigator.userAgent,dpr:devicePixelRatio,screen:[screen.width,screen.height],state:dgSt(),log:DG.slice(-60)},null,1),0).catch(()=>{})}catch(_){}};
   for(const ev of ['pointerdown','pointerup','pointercancel','mousedown','mouseup','click','contextmenu','gotpointercapture','lostpointercapture'])addEventListener(ev,e=>{
