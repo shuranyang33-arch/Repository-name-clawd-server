@@ -46,7 +46,7 @@ test('鼠标早就松开却还在移动：当作松开收尾', () => {
   assert.match(src, /pet\.addEventListener\('pointermove',e=>\{\n  if\(d&&!\(e\.buttons&1\)\)\{endDrag\(\);return\}/);
 });
 test('拖动状态长时间没动静：穿透轮询里自己清掉，轮询不会被一直卡住', () => {
-  assert.match(src, /async function poll\(\)\{\n  if\(d&&Date\.now\(\)-\(d\.t\|\|0\)>30000\)d=null;/);
+  assert.match(src, /async function poll\(force\)\{\n  if\(d&&Date\.now\(\)-\(d\.t\|\|0\)>30000\)d=null;/);
   assert.equal((src.match(/moved:false,t:Date\.now\(\),p:/g) || []).length, 2, '两处创建 d 的地方都要带时间戳');
 });
 
@@ -93,7 +93,7 @@ test('旧请求失败不会覆盖新的鼠标穿透状态', async () => {
 });
 
 test('鼠标位置请求超时后，迟到的结果不会干扰新的查询', async () => {
-  const start = src.indexOf('async function poll(){');
+  const start = src.indexOf('async function poll(');
   const end = src.indexOf('\n/* 输入自救', start);
   assert.ok(start >= 0 && end > start);
   const pending = [], calls = [];
@@ -128,4 +128,24 @@ test('小人 pointerdown 的 setPointerCapture 必须有 try/catch 保护', () =
   const guarded = seg.split('try{pet.setPointerCapture(e.pointerId)}catch(_){}').length - 1;
   assert.ok(all >= 2);
   assert.equal(guarded, all, '每一处 pet.setPointerCapture 都要被 try/catch 包住');
+});
+
+// 页面被系统标成 hidden（被盖住 / 切走又切回来）时，穿透开着就收不到鼠标事件：界面看得见却点不动。
+// 普通轮询在 hidden 时跳过，但「强制」轮询（2 秒自救 / 切回来时）必须照样查鼠标并更新穿透。
+test('页面 hidden 时强制轮询仍会按鼠标位置更新穿透', async () => {
+  const start = src.indexOf('async function poll(');
+  const end = src.indexOf('\n/* 输入自救', start);
+  const calls = [];
+  const ctx = vm.createContext({
+    d: null, dragOS: false, hdrag: false, overlayOK: true, polling: false, pollT: 0, pollSeq: 0,
+    document: { hidden: true }, Date, performance: { now: () => 1000 },
+    want: { x: 0, y: 0, width: 100, height: 100 }, through: true, pLX: -1, pLY: -1, pLT: 0,
+    desktop: { window: { virtual: true }, screen: { getCursorScreenPoint: async () => ({ x: 10, y: 10 }) } },
+    WA: () => ({ x: 0, y: 0 }), hitAt: () => true, setThrough: v => calls.push(v), console,
+  });
+  vm.runInContext(src.slice(start, end), ctx);
+  await vm.runInContext('poll()', ctx);
+  assert.deepEqual(calls, [], '普通轮询在 hidden 时不查');
+  await vm.runInContext('poll(true)', ctx);
+  assert.deepEqual(calls, [false], '强制轮询要把穿透关掉，让小人能点');
 });
