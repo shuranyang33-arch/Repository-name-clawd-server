@@ -89,3 +89,16 @@ test('渲染进程崩溃、卡死会自己恢复；出错只写日志不弹框',
   assert.match(src, /will-navigate/);
   assert.match(src, /will-redirect/);
 });
+
+// Windows 上「不可聚焦」窗口会吞掉按下事件（界面看得见却点不动）：Windows 默认要让窗口可聚焦，--diag=stealth 才改回不抢焦点
+test('Windows 默认可聚焦，stealth 才不抢焦点；其他系统仍不抢焦点', () => {
+  const code = line('const FOCUSABLE =');
+  const run = (platform, flags) => vm.runInContext(code.trim().replace('const FOCUSABLE =', '(') .replace(/;\s*$/, '') + ')',
+    vm.createContext({ DIAG: new Set(flags), process: { platform } }));
+  assert.equal(run('win32', []), true);
+  assert.equal(run('win32', ['stealth']), false);
+  assert.equal(run('darwin', []), false);
+  assert.equal(run('darwin', ['nofocus']), true);
+  assert.match(src, /if \(!FOCUSABLE\) \{ try \{ win\.setFocusable\(false\)/);
+  assert.match(src, /h\('focusable', v => \{ const w = W\(\); if \(!w \|\| FOCUSABLE\) return;/);
+});

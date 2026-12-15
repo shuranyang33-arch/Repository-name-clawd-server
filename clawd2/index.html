@@ -777,7 +777,7 @@ document.addEventListener('pointerdown',e=>{if(isTyper(e.target)){typing=true;sy
 document.addEventListener('focusin',e=>{if(isTyper(e.target)){typing=true;syncFocus()}});
 document.addEventListener('focusout',()=>setTimeout(()=>{typing=isTyper(document.activeElement);syncFocus()},200));
 window.addEventListener('blur',()=>{typing=false;setTimeout(syncFocus,0)});
-function syncFocus(){const need=((typing||hoverTyper)&&(mode==='chat'||!!asking))||asking==='in';if(need===focOn)return;focOn=need;try{const r=desktop?.window?.setFocusable?.(need);r&&r.catch&&r.catch(()=>{})}catch(e){}}
+function syncFocus(){const need=((typing||hoverTyper)&&(mode==='chat'||!!asking))||asking==='in';window.__focOn=need;if(need===focOn)return;focOn=need;try{const r=desktop?.window?.setFocusable?.(need);r&&r.catch&&r.catch(()=>{})}catch(e){}}
 setInterval(syncFocus,400);
 function fit(){syncFocus();pwClamp();
   const hp=hatPx();document.documentElement.style.setProperty('--hat',hp+'px');document.documentElement.style.setProperty('--pex',petPad()+'px');

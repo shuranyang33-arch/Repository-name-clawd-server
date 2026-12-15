@@ -127,7 +127,7 @@ async function checkUpdate() {
    服务器 /lite/app.json：{ appv, url, sha256, size, sig }，签名和页面更新用同一把钥匙。
    发现比自己新的：后台下载压缩包 → 核对大小和 sha256 → 解压到 userData/app-update/<appv> → 告诉页面「重启更新吗？」。
    用户点了就退出，由新版 Xiaoqian.exe（带 --clawd-swap）等我们退出后把自己盖到安装文件夹、再打开；没点的话，下次打开时先自动换好再启动。 */
-const APPV = 143; // 安装包版本号：v1.3.13 → 143。发新安装包时调大，再用 release-app.js 签名
+const APPV = 144; // 安装包版本号：v1.3.14 → 144。发新安装包时调大，再用 release-app.js 签名
 const SRV = () => { const s = String(bundledVer().server || '').replace(/\/+$/, ''); return /^https:\/\//.test(s) || /^http:\/\/localhost(:\d+)?$/.test(s) ? s : ''; };
 const APPUPD = () => path.join(app.getPath('userData'), 'app-update');
 const q = s => String(s).replace(/'/g, "''"); // PowerShell 单引号字符串转义
@@ -226,12 +226,16 @@ function expand(p) {
 let wantTop = true;
 /* 诊断用启动参数（平时不用，给排查「开着小钳整台电脑卡」用）：Xiaoqian.exe --diag=small,noretop,nofocus
    small：只开一个 560×380 的小窗口放在屏幕右下角（不铺满屏、不鼠标穿透）；noretop：不再每 1.5 秒把窗口顶到最上层；
-   nofocus：不切换「不抢焦点」（窗口按普通方式可聚焦）。三个可以单独用，也可以逗号连起来 */
+   nofocus：不切换「不抢焦点」（窗口按普通方式可聚焦；Windows 现在默认就是这样）；stealth：Windows 上改回「不抢焦点」。可以单独用，也可以逗号连起来 */
 const DIAG = new Set(((process.argv.find(a => /^--diag=/.test(a)) || '').slice(7)).split(',').filter(Boolean));
 /* 鼠标穿透：以前用 setIgnoreMouseEvents(true, {forward:true})，Windows 上 Electron 为了「转发」会装一个全局低级鼠标钩子，
    小钳一忙（互动、画朋友的小人）整台电脑的鼠标都跟着卡。现在不转发：页面自己每 40ms 问一次鼠标位置（poll），
    鼠标走到小人身上就关掉穿透。想回到老办法做对比：--diag=fwd */
 const FWD = DIAG.has('fwd');
+/* 「不抢焦点」（窗口设成不可聚焦）：Windows 上有些电脑会出现「界面看得见、能悬停，但按下去的点击被吞掉（只收到松开），切走再切回来才好」，
+   连右键菜单都点不动（诊断日志显示按下事件根本没进页面）。关掉「不可聚焦」后实测恢复正常。所以 Windows 默认让窗口普通可聚焦；
+   代价是点小钳时可能让全屏视频 / 游戏退出全屏或暂停。想回到老办法：--diag=stealth。其他系统仍是不抢焦点（--diag=nofocus 也可以强制可聚焦）。 */
+const FOCUSABLE = DIAG.has('nofocus') || (process.platform === 'win32' && !DIAG.has('stealth'));
 /* 任务栏设成「自动隐藏」时，工作区就是整个屏幕，小钳铺满屏又总顶在最上面，会把从屏幕边缘弹出来的任务栏盖住（看起来像任务栏没了）。
    鼠标贴着屏幕边缘时先不顶，让任务栏自己浮上来 */
 function nearTaskbarEdge() {
@@ -295,7 +299,7 @@ function create() {
   if (!DIAG.has('noretop')) setInterval(reTop, 1500);
   if (!DIAG.has('small')) win.setIgnoreMouseEvents(true, FWD ? { forward: true } : undefined);
   // 平时点小钳不抢焦点：不然正在看的直播 / 全屏视频 / 游戏会因为窗口被激活而退出全屏或暂停。要打字（聊天、输入框）时页面再通知 focusable 打开
-  if (!DIAG.has('nofocus')) { try { win.setFocusable(false); win.setSkipTaskbar(false); } catch {} }
+  if (!FOCUSABLE) { try { win.setFocusable(false); win.setSkipTaskbar(false); } catch {} }
   // Mac：每个桌面（空间）都显示，别的程序全屏时也浮在上面
   if (MAC) { try { win.setVisibleOnAllWorkspaces(true, { visibleOnFullScreen: true }); } catch {} }
   if (!DIAG.has('small')) screen.on('display-metrics-changed', () => { const w = W(); if (!w) return; try { const a = screen.getPrimaryDisplay().workArea; w.setResizable(true); w.setBounds(a); w.setResizable(false); } catch (e) { logErr('display-metrics-changed', e); } });
@@ -409,7 +413,7 @@ h('setBounds', b => {
   if (got.width !== nb.width || got.height !== nb.height) { win.setSize(nb.width, nb.height); win.setPosition(nb.x, nb.y); }
   win.setResizable(false);
 });
-h('focusable', v => { const w = W(); if (!w || DIAG.has('nofocus')) return; try { w.setFocusable(!!v); w.setSkipTaskbar(false); /* Electron 在 Windows 上 setFocusable(false) 会顺手把任务栏图标藏掉，这里补回来 */ if (v) w.focus(); } catch {} });
+h('focusable', v => { const w = W(); if (!w || FOCUSABLE) return; try { w.setFocusable(!!v); w.setSkipTaskbar(false); /* Electron 在 Windows 上 setFocusable(false) 会顺手把任务栏图标藏掉，这里补回来 */ if (v) w.focus(); } catch {} });
 h('ignore', (v, o) => { const w = W(); if (!w || DIAG.has('small')) return; w.setIgnoreMouseEvents(!!v, v && FWD ? { forward: true } : undefined); });
 h('cursor', () => screen.getCursorScreenPoint());
 h('isTop', () => { const w = W(); return w ? w.isAlwaysOnTop() : true; });

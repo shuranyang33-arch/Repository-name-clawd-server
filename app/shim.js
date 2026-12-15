@@ -144,7 +144,12 @@
     Menu: {
       popup: async tpl => {
         const fns = []; const ser = items => items.map(it => { const o = { label: it.label, type: it.type, checked: it.checked, enabled: it.enabled }; if (it.submenu) o.submenu = ser(it.submenu); if (typeof it.click === 'function') { o.id = fns.length; fns.push(it.click); } return o; });
-        const id = await inv('menu', ser(tpl)); if (id != null && fns[id]) fns[id]();
+        /* Windows 的原生菜单要从「前台窗口」弹出：小钳平时是「不可聚焦」的窗口，菜单会出来、悬停有反应，但点不动（切走再切回来才好）。
+           弹菜单前先让窗口可聚焦并拿到前台，菜单关了再还原成页面原来要的状态（打字时才需要可聚焦） */
+        try { await inv('focusable', true); } catch {}
+        let id = null;
+        try { id = await inv('menu', ser(tpl)); } finally { try { await inv('focusable', !!window.__focOn); } catch {} }
+        if (id != null && fns[id]) fns[id]();
       }
     },
     app: { dock: { setIcon: async () => {} } },
