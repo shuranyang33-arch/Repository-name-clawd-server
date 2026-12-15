@@ -918,7 +918,7 @@ function colorBtn(val,onPick,title,cls){const b=el('button','cbtn'+(cls?' '+cls:
 /* 旧请求迟到时不能覆盖新的穿透状态；失败后由鼠标轮询按当前位置重试。 */
 let thruRetryAt=0,thruSeq=0;
 function setThrough(v){if(v&&isPicking())v=false;if(!overlayOK||!desktop?.window||v===through||Date.now()<thruRetryAt)return;
-  through=v;const seq=++thruSeq;desktop.window.setIgnoreMouseEvents(v,v?{forward:true}:undefined).catch(e=>{console.error('切换鼠标穿透失败',e);if(seq===thruSeq){through=null;thruRetryAt=Date.now()+1000}})}
+  through=v;const seq=++thruSeq;desktop.window.setIgnoreMouseEvents(v,v?{forward:true}:undefined).catch(e=>{console.error('切换鼠标穿透失败',e);if(typeof window!=='undefined')window.__dgFail=(window.__dgFail|0)+1;if(seq===thruSeq){through=null;thruRetryAt=Date.now()+1000}})}
 function hitAt(x,y){const el=document.elementFromPoint(x,y);if(!el)return false;return pet.contains(el)||!!el.closest('#ask,.fr,.more,.castle,#bub.invite,#ground,.pgrip')||(mode==='chat'&&$('panel').contains(el))}
 document.addEventListener('mousemove',e=>{if(!d&&!dragOS)setThrough(!hitAt(e.clientX,e.clientY))});
 async function poll(force){
@@ -943,6 +943,24 @@ let pollT=0,pollSeq=0;
 document.addEventListener('mousemove',e=>{if(hdrag&&!(e.buttons&1)){hdrag=false;gripping=false}},true);
 setInterval(()=>{if(polling&&Date.now()-pollT>3000){console.warn('读取鼠标位置超时，将重试');pollSeq++;polling=false}if(overlayOK&&!d&&!dragOS&&!hdrag&&!polling){through=null;/* 页面被系统标成「看不见」时（被盖住 / 刚切回来）这里也照样查一次：不然穿透开着、又收不到鼠标事件，就是「有界面但点不动，切走再切回来才好」 */if(document.hidden)poll(true)}},2000);
 for(const ev of ['visibilitychange','focus','pageshow'])addEventListener(ev,()=>{if(overlayOK&&!d&&!dragOS&&!hdrag){through=null;pLX=-1;pLY=-1;poll(true)}});
+/* 诊断日志：「点不动」只在个别电脑出现、自己复现不了。这里把最近的鼠标 / 焦点事件记在内存里，
+   窗口被切走 / 切回来时（正好是「点不动」被解开的那一刻）把最近 60 条写到「文档/小螃蟹备份/小螃蟹备份-诊断.json」。
+   只有这一个文件、每次覆盖、不上传；用外壳已有的 bkWrite，所以不用换安装包。 */
+if(LITE&&window.lite?.invoke){
+  const DG=[];let dgLast=0,dgCap='',dgDown=0,dgMv=0;
+  const dgDesc=t=>{try{return t&&t.tagName?t.tagName.toLowerCase()+(t.id?'#'+t.id:'')+(t.className&&typeof t.className==='string'?'.'+t.className.trim().split(/\s+/)[0]:''):String(t)}catch(_){return'?'}};
+  const dgSt=()=>'through='+through+' focus='+document.hasFocus()+' hidden='+document.hidden+' polling='+polling+' d='+!!d+' hdrag='+hdrag+' dragOS='+dragOS+' cap='+dgCap+' thruFail='+(window.__dgFail|0);
+  const dgAdd=(type,e)=>{try{const r={t:new Date().toISOString().slice(11,23),e:type,st:dgSt()};if(e){if(e.pointerType)r.pt=e.pointerType;if(e.buttons!=null)r.b=e.buttons;if(e.button!=null)r.btn=e.button;if(e.clientX!=null)r.xy=Math.round(e.clientX)+','+Math.round(e.clientY);if(e.target&&e.target.tagName)r.tg=dgDesc(e.target)}DG.push(r);if(DG.length>120)DG.splice(0,DG.length-100)}catch(_){}};
+  const dgDump=why=>{const n=Date.now();if(n-dgLast<8000)return;dgLast=n;
+    try{window.lite.invoke('bkWrite','小螃蟹备份-诊断.json',JSON.stringify({why,at:new Date().toISOString(),ua:navigator.userAgent,dpr:devicePixelRatio,screen:[screen.width,screen.height],state:dgSt(),log:DG.slice(-60)},null,1),0).catch(()=>{})}catch(_){}};
+  for(const ev of ['pointerdown','pointerup','pointercancel','mousedown','mouseup','click','contextmenu','gotpointercapture','lostpointercapture'])addEventListener(ev,e=>{
+    if(ev==='gotpointercapture')dgCap=dgDesc(e.target);else if(ev==='lostpointercapture')dgCap='';
+    if(ev==='pointerdown')dgDown=Date.now();else if(ev==='pointerup'||ev==='pointercancel')dgDown=0;
+    dgAdd(ev,e)},true);
+  /* 鼠标移动：每秒最多记一条（证明移动事件在到）；按下之后没收到松开、却已经在没按键地移动 = 松开事件丢了 */
+  addEventListener('pointermove',e=>{const n=Date.now();if(dgDown&&!(e.buttons&1)&&n-dgDown>800){dgAdd('LOST-POINTERUP',e);dgDown=0;dgDump('lost pointerup')}else if(n-dgMv>1000){dgMv=n;dgAdd('move',e)}},true);
+  for(const ev of ['blur','focus','visibilitychange'])addEventListener(ev,()=>{dgAdd(ev);dgDump(ev)});
+}
 
 /* ---------- 好感度（每天无上限） ---------- */
 const isNonCrab=()=>!!LOOK.cx?.b;
