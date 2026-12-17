@@ -182,12 +182,12 @@ textarea:focus{outline:2px solid var(--c);outline-offset:0}
 .lotto-num.on{background:var(--c);border-color:var(--c);color:#fff;font-weight:700}
 .lotto-ball{display:inline-flex;align-items:center;justify-content:center;width:26px;height:26px;border-radius:50%;background:var(--c);color:#fff;font-weight:700;font-size:13px;margin-right:4px;font-variant-numeric:tabular-nums}
 .scratch-card{position:relative;margin-top:8px;border-radius:14px;padding:10px;background:linear-gradient(135deg,color-mix(in srgb,#e9b44c 22%,var(--paper)),var(--paper) 55%,color-mix(in srgb,var(--c) 16%,var(--paper)));border:1.5px dashed #e9b44c;overflow:hidden}
-.scratch-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
-.scratch-cell{min-height:54px;border-radius:14px;background:var(--paper);border:1px solid var(--line);display:flex;align-items:center;justify-content:center;font-size:28px}
+.scratch-grid{display:grid;grid-template-columns:repeat(3,1fr);grid-template-rows:repeat(3,54px);gap:6px}
+.scratch-cell{height:54px;min-height:54px;border-radius:14px;background:var(--paper);border:1px solid var(--line);display:flex;align-items:center;justify-content:center;font-size:28px}
 .scratch-cell.win{background:color-mix(in srgb,#e9b44c 35%,var(--paper));border-color:#e9b44c;box-shadow:0 0 0 2px #e9b44c66}
-.scratch-coat{position:absolute;inset:0;width:100%;height:100%;touch-action:none;cursor:grab;border-radius:14px}
+.scratch-coat{position:absolute;inset:0;width:100%;height:100%;touch-action:none;cursor:grab;border-radius:14px;user-select:none;-webkit-user-select:none}
 .scratch-coat:active{cursor:grabbing}
-.scratch-bar{height:6px;border-radius:3px;background:var(--line);margin-top:8px;overflow:hidden}.scratch-bar i{display:block;height:100%;background:#e9b44c;transition:width .15s}
+.scratch-bar{height:6px;border-radius:3px;background:var(--line);margin-top:8px;overflow:hidden}.scratch-bar i{display:block;width:100%;height:100%;background:#e9b44c;transform:scaleX(0);transform-origin:0 50%;transition:transform .12s linear;will-change:transform}
 .market-paused{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:8px;padding:8px 10px;border-radius:14px;background:var(--soft);font-size:12px}
 .hgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(118px,1fr));gap:6px}.hit{background:var(--soft);border-radius:14px;padding:5px 6px;display:flex;flex-wrap:wrap;align-items:center;gap:2px 4px;font-size:12.5px}.hit.fur{outline:1px solid var(--c)}.hit .he{font-size:16px}.hit .hn{flex:1;min-width:0;overflow-wrap:anywhere;line-height:1.25}.hit .hc{opacity:.7;white-space:nowrap;margin-left:auto}.hit .ha{display:flex;gap:4px;width:100%}
 .hb{font:inherit;font-size:12px;padding:2px 8px;white-space:nowrap;border-radius:999px;border:1px solid var(--line);background:var(--paper);color:var(--ink);cursor:pointer}.hb.go{background:var(--c);border-color:var(--c);color:#fff}.hb:disabled{opacity:.5;cursor:default}
@@ -2043,7 +2043,7 @@ function gameErr(e){return {limit:L3('今天次数用完了，明天再来','Out
  early:L3('先开一个贝壳才能收手','Open one shell before cashing out','Erst eine Muschel öffnen'),
  bad:L3('没成功，等会儿再试','That did not work, try again later','Hat nicht geklappt, später erneut')}[e]||L3('没成功，等会儿再试','That did not work, try again later','Hat nicht geklappt, später erneut')}
 async function gameReq(o){if(typeof room==='undefined'||!room||typeof room._request!=='function')throw new Error('offline');return room._request(o,9000)}
-function gameRefresh(){const old=$('gameArea');if(!old)return;const holder=document.createElement('div');gameView(holder);const fresh=holder.firstElementChild;if(fresh)old.replaceWith(fresh)}
+function gameRefresh(){if(GAMEUI.scratchDown){setTimeout(gameRefresh,400);return}const old=$('gameArea');if(!old)return;const holder=document.createElement('div');gameView(holder);const fresh=holder.firstElementChild;if(fresh)old.replaceWith(fresh)}
 async function gameStateFetch(){if(GAMEUI.fetching)return;GAMEUI.fetching=true;
  try{const r=await gameReq({t:'gameState'});if(r?.ok){GAMEUI.loaded=true;GAMEUI.sess=r.sess;if(r.scratch!==undefined)GAMEUI.scratch=r.scratch;GAMEUI.lotto=r.lotto;gameRefresh()}}catch(e){}
  GAMEUI.fetching=false}
@@ -2153,45 +2153,55 @@ function gameRouletteView(b){const s=GAMEUI.sess?.kind==='roulette'?GAMEUI.sess:
   grid.appendChild(c)}
  b.appendChild(grid);
  if(!s.done){const row=el('div','game-row');row.append(gameCashBtn(b,s));b.appendChild(row)}}
-async function scratchClaim(){const sc=GAMEUI.scratch;if(!sc||sc.done||GAMEUI.busy)return;
+async function scratchClaim(){const sc=GAMEUI.scratch;if(!sc||sc.done||GAMEUI.busy)return;GAMEUI.scratchDown=false;GAMEUI.scratchCv=null;
  await gameAct(async()=>{const r=await gameReq({t:'scratchClaim',sid:sc.sid});if(!r?.ok){GAMEUI.msg=gameErr(r?.err);return}
   GAMEUI.scratch=r.scratch;GAMEUI.scratchPct=100;
   GAMEUI.msg=r.scratch.pay>0?L3('🎫 三个 '+r.scratch.win+'！中奖 🐚'+gameFmt(r.scratch.pay)+'，马上到账','🎫 Three '+r.scratch.win+'! Won 🐚'+gameFmt(r.scratch.pay)+', arriving now','🎫 Drei '+r.scratch.win+'! Gewonnen 🐚'+gameFmt(r.scratch.pay))
    :L3('🎫 没凑齐三个一样的，这张没中','🎫 No three of a kind, no win this time','🎫 Keine drei gleichen, diesmal nichts');
   moment(GAMEUI.msg,'trade');if(r.scratch.pay>0){hop();heart(3);setTimeout(()=>giftGet(),600)}})}
-function scratchCoatInit(cv,sc){const card=cv.parentElement;if(!card||!card.clientWidth)return;
- const dpr=Math.min(2,window.devicePixelRatio||1),w=card.clientWidth,h=card.clientHeight;
- cv.width=w*dpr;cv.height=h*dpr;const g=cv.getContext('2d');g.scale(dpr,dpr);
+function scratchCoatInit(cv,sc){if(cv.dataset.init)return;const card=cv.parentElement;if(!card||!card.clientWidth)return;
+ cv.dataset.init='1';cv.dataset.sid=String(sc.sid);GAMEUI.scratchCv=cv;
+ const dpr=Math.min(1.5,window.devicePixelRatio||1),w=card.clientWidth,h=card.clientHeight;
+ cv.width=Math.round(w*dpr);cv.height=Math.round(h*dpr);const g=cv.getContext('2d');g.scale(dpr,dpr);
  const grad=g.createLinearGradient(0,0,w,h);grad.addColorStop(0,'#c9ccd4');grad.addColorStop(.45,'#e8eaf0');grad.addColorStop(.55,'#b9bdc9');grad.addColorStop(1,'#d7dae2');
  g.fillStyle=grad;g.fillRect(0,0,w,h);
  g.fillStyle='#8a8f9d';for(let i=0;i<260;i++){g.globalAlpha=.25;g.fillRect(Math.random()*w,Math.random()*h,2,2)}g.globalAlpha=1;
  g.fillStyle='#6d7282';g.font='700 17px system-ui,sans-serif';g.textAlign='center';
  g.fillText(L3('✨ 按住涂抹，刮开我 ✨','✨ Hold and rub to scratch ✨','✨ Halten und rubbeln ✨'),w/2,h/2-4);
  g.font='12px system-ui,sans-serif';g.fillText(L3('刮出三个一样的图案就中奖','Three of a kind wins','Drei gleiche gewinnen'),w/2,h/2+18);
- let down=false,lastCheck=0;
- const pos=e=>{const r=cv.getBoundingClientRect();return[e.clientX-r.left,e.clientY-r.top]};
- const erase=(x,y)=>{g.globalCompositeOperation='destination-out';g.beginPath();g.arc(x,y,26,0,7);g.fill()};
- const check=()=>{const now=Date.now();if(now-lastCheck<160)return;lastCheck=now;
-  try{const img=g.getImageData(0,0,cv.width,cv.height).data;let clear=0,total=0;
-   for(let i=3;i<img.length;i+=16*4){total++;if(img[i]<40)clear++}
-   GAMEUI.scratchPct=Math.round(clear/total*100);
-   const bar=card.parentElement?.querySelector('.scratch-bar i');if(bar)bar.style.width=GAMEUI.scratchPct+'%';
-   if(GAMEUI.scratchPct>=55){cv.remove();scratchClaim()}}catch(e){}};
- cv.onpointerdown=e=>{down=true;try{cv.setPointerCapture(e.pointerId)}catch(err){}const[x,y]=pos(e);erase(x,y);check();e.preventDefault()};
- cv.onpointermove=e=>{if(!down)return;const[x,y]=pos(e);erase(x,y);check()};
- cv.onpointerup=cv.onpointercancel=()=>{down=false;check()}}
+ /* 进度用粗网格计数，不读像素：读回整张画布会同步卡住主线程，刮的时候一跳一跳 */
+ const R=26,CELL=10,cols=Math.ceil(w/CELL),rows=Math.ceil(h/CELL),mask=new Uint8Array(cols*rows);
+ let cleared=0,down=false,last=null,rect=null,raf=0,done=false;
+ const mark=(x,y)=>{const x0=Math.max(0,Math.floor((x-R)/CELL)),x1=Math.min(cols-1,Math.floor((x+R)/CELL)),y0=Math.max(0,Math.floor((y-R)/CELL)),y1=Math.min(rows-1,Math.floor((y+R)/CELL));
+  for(let cy=y0;cy<=y1;cy++)for(let cx=x0;cx<=x1;cx++){const i=cy*cols+cx;if(mask[i])continue;const dx=cx*CELL+CELL/2-x,dy=cy*CELL+CELL/2-y;if(dx*dx+dy*dy<=R*R){mask[i]=1;cleared++}}};
+ const paint=()=>{raf=0;if(done)return;GAMEUI.scratchPct=Math.round(cleared/(cols*rows)*100);
+  const bar=cv.closest('.blk-b')?.querySelector('.scratch-bar i');if(bar)bar.style.transform='scaleX('+(GAMEUI.scratchPct/100)+')';
+  if(GAMEUI.scratchPct>=55){done=true;down=false;GAMEUI.scratchDown=false;cv.remove();scratchClaim()}};
+ const queue=()=>{if(!raf)raf=requestAnimationFrame(paint)};
+ const stroke=(x,y)=>{g.globalCompositeOperation='destination-out';g.lineWidth=R*2;g.lineCap='round';g.lineJoin='round';
+  g.beginPath();g.moveTo(last?last[0]:x,last?last[1]:y);g.lineTo(x,y);g.stroke();
+  const steps=last?Math.max(1,Math.ceil(Math.hypot(x-last[0],y-last[1])/8)):1;
+  for(let i=0;i<=steps;i++)mark(last?last[0]+(x-last[0])*i/steps:x,last?last[1]+(y-last[1])*i/steps:y);
+  last=[x,y];queue()};
+ const pos=e=>[e.clientX-rect.left,e.clientY-rect.top];
+ cv.onpointerdown=e=>{down=true;GAMEUI.scratchDown=true;rect=cv.getBoundingClientRect();last=null;
+  try{cv.setPointerCapture(e.pointerId)}catch(err){}const[x,y]=pos(e);stroke(x,y);e.preventDefault()};
+ cv.onpointermove=e=>{if(!down)return;const evs=e.getCoalescedEvents?e.getCoalescedEvents():[e];
+  for(const ev of evs.length?evs:[e]){const[x,y]=pos(ev);stroke(x,y)}};
+ cv.onpointerup=cv.onpointercancel=cv.onlostpointercapture=()=>{down=false;GAMEUI.scratchDown=false;last=null;queue()}}
 function scratchBuyAct(){return gameAct(async()=>{if(HM.coins<50){GAMEUI.msg=gameErr('broke');return}
   const r=await gameReq({t:'scratchBuy'});if(!r?.ok){GAMEUI.msg=gameErr(r?.err);return}
-  gameDeduct(50);GAMEUI.scratch=r.scratch;
+  gameDeduct(50);GAMEUI.scratch=r.scratch;GAMEUI.scratchCv=null;
   GAMEUI.scratchPct=0;GAMEUI.open.scratch=true;GAMEUI.msg=''})}
 function gameScratchView(b){const sc=GAMEUI.scratch;
  b.append(el('div','game-sub',L3('一张 🐚50，刮开 9 个格子，三个一样的图案就中奖，当场派彩：🦀🦀🦀 🐚20,000 · ⭐⭐⭐ 🐚2,000 · 🐚🐚🐚 🐚500 · 🦐🦐🦐 🐚150 · 🐙🐙🐙 🐚100 · 🐟🐟🐟 🐚50。没凑齐就没奖。','🐚50 a card. Scratch the 9 squares — three of a kind wins, paid on the spot: 🦀🦀🦀 🐚20,000 · ⭐⭐⭐ 🐚2,000 · 🐚🐚🐚 🐚500 · 🦐🦐🦐 🐚150 · 🐙🐙🐙 🐚100 · 🐟🐟🐟 🐚50. No match, no prize.','🐚50 pro Los. 9 Felder freirubbeln — drei gleiche gewinnen, sofort ausgezahlt: 🦀🦀🦀 🐚20.000 · ⭐⭐⭐ 🐚2.000 · 🐚🐚🐚 🐚500 · 🦐🦐🦐 🐚150 · 🐙🐙🐙 🐚100 · 🐟🐟🐟 🐚50. Kein Treffer, kein Preis.')));
  if(sc){const card=el('div','scratch-card');const grid=el('div','scratch-grid');
   (sc.cells||[]).forEach(sym=>grid.appendChild(el('div','scratch-cell'+(sc.done&&sc.win&&sym===sc.win?' win':''),sym)));
   card.appendChild(grid);b.appendChild(card);
-  if(!sc.done){const cv=document.createElement('canvas');cv.className='scratch-coat';cv.setAttribute('aria-label',L3('刮刮乐涂层，按住涂抹刮开','Scratch coating, hold and rub','Rubbelbeschichtung'));
+  if(!sc.done){let cv=GAMEUI.scratchCv&&GAMEUI.scratchCv.dataset.sid===String(sc.sid)?GAMEUI.scratchCv:null;
+   if(!cv){cv=document.createElement('canvas');cv.className='scratch-coat';cv.setAttribute('aria-label',L3('刮刮乐涂层，按住涂抹刮开','Scratch coating, hold and rub','Rubbelbeschichtung'))}
    card.appendChild(cv);requestAnimationFrame(()=>scratchCoatInit(cv,sc));
-   const bar=el('div','scratch-bar');const fill=el('i');fill.style.width=(GAMEUI.scratchPct||0)+'%';bar.appendChild(fill);b.appendChild(bar);
+   const bar=el('div','scratch-bar');const fill=el('i');fill.style.transform='scaleX('+((GAMEUI.scratchPct||0)/100)+')';bar.appendChild(fill);b.appendChild(bar);
    const row=el('div','game-row');
    row.append(el('span','game-sub',L3('刮开大半自动揭晓','Scratch most of it to reveal','Größtenteils wegrubbeln zum Aufdecken')));
    const reveal=el('button','hb',L3('直接揭晓','Reveal now','Gleich aufdecken'));reveal.disabled=GAMEUI.busy;
@@ -2280,7 +2290,7 @@ function lifeMarketView(d){lifeMarketEnsure();lifeMarketTick(false);const m=LIFE
       const closeBtn=duoBtn('hb',L3('结束拿钱','End & take money','Beenden & Geld holen'),L3('平仓','Close','Schließen'));closeBtn.title=L3('把这单结束掉，拿回剩下的钱','End this trade and take back what is left','Diesen Handel beenden und den Rest zurücknehmen');closeBtn.onclick=()=>lifeLevClose(idx);row.appendChild(closeBtn);sbody.appendChild(row)});
     stockBody.appendChild(stock)});
   d.appendChild(panel)}
-function lifeRefreshMarketUI(){const old=$('lifeMarket');if(!old)return;const holder=document.createElement('div');lifeMarketView(holder);const fresh=holder.firstElementChild;if(fresh)old.replaceWith(fresh)}
+function lifeRefreshMarketUI(){if(GAMEUI.scratchDown){setTimeout(lifeRefreshMarketUI,400);return}const old=$('lifeMarket');if(!old)return;const holder=document.createElement('div');lifeMarketView(holder);const fresh=holder.firstElementChild;if(fresh)old.replaceWith(fresh)}
 setInterval(lifeMarketTick,15000);
 function lifeDay(){const d=new Date().toDateString();if(LIFE.d!==d){LIFE.d=d;LIFE.n=0}}
 function moodNow(){const m=LIFE.m;return m&&m.k&&Date.now()<(m.u||0)?m.k:''}
