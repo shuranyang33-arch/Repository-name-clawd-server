@@ -98,6 +98,8 @@ const AI_SAFE = '这个我不想聊，换个话题吧 🦀';
 const AI_CARE = '听起来你现在很不好受……我在这儿陪着你。能的话，找一个你信任的人说说，或者联系你所在地的求助热线，好吗？🦀';
 const aiRepUse = new Map(); setInterval(() => aiRepUse.clear(), 24 * 3600e3);
 const AI_REP = new PMap('airep'); // 玩家举报的 AI 话：key 是时间戳，最多留 200 条
+const FB = new PMap('feedback'); // 一键反馈：key 是时间戳，最多留 300 条
+const fbUse = new Map(); setInterval(() => fbUse.clear(), 24 * 3600e3);
 function aiReport(by, txt, ctx) {
   AI_REP.set(Date.now() + '-' + crypto.randomBytes(2).toString('hex'), { t: Date.now(), by, txt: String(txt || '').slice(0, 500), ctx: String(ctx || '').slice(0, 300) });
   const ks = [...AI_REP.keys()].sort(); while (ks.length > 200) AI_REP.delete(ks.shift());
@@ -491,6 +493,7 @@ function adminApi(req, res) {
       if (!GC.has(k) && GC.size < 500) { GC.set(k, { c: Math.max(1, Math.min(999, m.c | 0 || 20)), max: Math.max(1, Math.min(10000, m.max | 0 || 50)), used: 0, exp: (m.days | 0) > 0 ? Date.now() + Math.min(365, m.days | 0) * 864e5 : 0, note: String(m.note || '').replace(/[\u0000-\u001f]/g, '').slice(0, 40), t: Date.now() }); console.log('后台发了兑换码：', k); } }
     else if (m.act === 'gcDel') { const k = gcKey(m.code); if (GC.delete(k)) for (const k2 of [...GCU.keys()]) if (k2.startsWith(k + ':')) GCU.delete(k2); }
     else if (m.act === 'aiRepDel') { AI_REP.delete(key); }
+    else if (m.act === 'fbDel') { FB.delete(key); }
     else if (m.act === 'ign') { const who = String(m.who || '').slice(0, 6); if (/^[a-z0-9]{6}$/i.test(who) && ADMIN_IGN.size < 500) ADMIN_IGN.set(who, 1); }
     else if (m.act === 'unign') { ADMIN_IGN.delete(String(m.who || '').slice(0, 6)); }
     else if (m.act === 'unkey') { const who = String(m.who || ''); let n = 0; for (const k2 of [...AUTH.keys()]) if (shortId(k2) === who) { AUTH.delete(k2); n++; } console.log('后台清掉了身份钥匙：', n); }
@@ -501,7 +504,7 @@ function adminApi(req, res) {
     const au = allUsers();
     const sold = [...SHOP.values()].reduce((n, v) => n + ((v && v.s) | 0), 0);
     const stats = { users: au.total, sea: SEA.size, seaBan: SEA_BAN.size, btl: BTL.size, btlPicked: BTL_P.size, shop: SHOP.size, sub: SUBQ.size, sold };
-    json(200, { aiRep: [...AI_REP].sort((x, y) => y[1].t - x[1].t).map(([k2, v]) => ({ key: k2, t: v.t, who: shortId(v.by), txt: v.txt, ctx: v.ctx })), who: onlineList(), stats, users: au.rows, usersTotal: au.total, usersIgn: au.ignored, gc: [...GC].map(([k2, v]) => ({ k: k2, c: v.c, max: v.max, used: v.used | 0, exp: v.exp, note: v.note, t: v.t })).sort((x, y) => y.t - x.t), online, mob, ai: !!AI_KEY, sub: [...SUBQ].map(([k2, v]) => seaRow(k2, v)).sort((x, y) => x.t - y.t), shop: [...SHOP].map(([k2, v]) => seaRow(k2, v)).sort((x, y) => y.t - x.t), sea: [...SEA].map(([k2, v]) => seaRow(k2, v)).sort((x, y) => y.t - x.t), ban: [...SEA_BAN].map(([k2, v]) => seaRow(k2, v)).sort((x, y) => (y.bt || 0) - (x.bt || 0)) });
+    json(200, { fb: [...FB].sort((x, y) => y[1].t - x[1].t).map(([k2, v]) => ({ key: k2, t: v.t, who: shortId(v.by), text: v.text, lang: v.lang, plat: v.plat, kind: v.kind, ver: v.ver })), aiRep: [...AI_REP].sort((x, y) => y[1].t - x[1].t).map(([k2, v]) => ({ key: k2, t: v.t, who: shortId(v.by), txt: v.txt, ctx: v.ctx })), who: onlineList(), stats, users: au.rows, usersTotal: au.total, usersIgn: au.ignored, gc: [...GC].map(([k2, v]) => ({ k: k2, c: v.c, max: v.max, used: v.used | 0, exp: v.exp, note: v.note, t: v.t })).sort((x, y) => y.t - x.t), online, mob, ai: !!AI_KEY, sub: [...SUBQ].map(([k2, v]) => seaRow(k2, v)).sort((x, y) => x.t - y.t), shop: [...SHOP].map(([k2, v]) => seaRow(k2, v)).sort((x, y) => y.t - x.t), sea: [...SEA].map(([k2, v]) => seaRow(k2, v)).sort((x, y) => y.t - x.t), ban: [...SEA_BAN].map(([k2, v]) => seaRow(k2, v)).sort((x, y) => (y.bt || 0) - (x.bt || 0)) });
     } catch (e) { console.log('后台出错：', e && e.stack || e); if (!res.headersSent) json(500, { err: '服务器出错：' + String(e && e.message || e).slice(0, 200) }); }
   });
 }
@@ -837,6 +840,16 @@ wss.on('connection', (ws, req) => {
       send(ws, { t: 'res', id: m.id, ok: true, it: { key, n: v.n, k: v.k, u: v.u, z: v.z || 'm', sleep: v.sleep } });
     } else if (m.t === 'aiRep') { // 玩家举报某句 AI 的话；每人每天最多 20 条
       const n = (aiRepUse.get(by) || 0); if (n < 20) { aiRepUse.set(by, n + 1); aiReport(by, m.txt, m.ctx); }
+      send(ws, { t: 'res', id: m.id, ok: true });
+    } else if (m.t === 'fb') { // 一键反馈：每人每天最多 5 条，只存一句话 + 版本/平台/语言
+      const text = String(m.text || '').replace(/[\u0000-\u001f]/g, ' ').trim().slice(0, 500);
+      if (!text) return send(ws, { t: 'res', id: m.id, ok: false, err: 'bad' });
+      const n = fbUse.get(by) || 0; if (n >= 5) return send(ws, { t: 'res', id: m.id, ok: false, err: 'limit' });
+      fbUse.set(by, n + 1);
+      const clean = (v, len) => String(v || '').replace(/[^\w./-]/g, '').slice(0, len);
+      FB.set(Date.now() + '-' + crypto.randomBytes(2).toString('hex'), { t: Date.now(), by, text, lang: clean(m.lang, 8), plat: clean(m.plat, 16), kind: clean(m.kind, 8), ver: clean(m.ver, 40) });
+      const ks = [...FB.keys()].sort(); while (ks.length > 300) FB.delete(ks.shift());
+      console.log('收到反馈：', String(by).slice(0, 6), text.slice(0, 60));
       send(ws, { t: 'res', id: m.id, ok: true });
     } else if (m.t === 'seaRep') {
       const key = String(m.key || ''); const v = SEA.get(key);

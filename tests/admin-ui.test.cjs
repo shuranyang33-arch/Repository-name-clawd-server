@@ -33,9 +33,9 @@ test('three groups with top anchor nav, in order, no original block title lost',
   assert.ok(markup.indexOf('class="gnav"') < markup.indexOf('id="grp-data"'));
 });
 
-test('long blocks fold flat: 9 details, only stats open, counts stay in summaries', () => {
+test('long blocks fold flat: 10 details, only stats open, counts stay in summaries', () => {
   const opens = [...markup.matchAll(/<details\b[^>]*>/g)].map(m => m[0]);
-  assert.equal(opens.length, 9);
+  assert.equal(opens.length, 10);
   assert.equal(opens.filter(t => /\bopen\b/.test(t)).length, 1);
   assert.match(markup, /<details class="block" open>\s*<summary><h3>📊 统计<\/h3><\/summary>/);
   // no nested details (no 套娃)
@@ -47,7 +47,7 @@ test('long blocks fold flat: 9 details, only stats open, counts stay in summarie
   assert.equal(max, 1);
   assert.equal(depth, 0);
   // every count span the script fills is inside a summary, visible while folded
-  for (const id of ['ocnt', 'ucnt', 'scnt', 'pcnt', 'arcnt', 'cnt', 'bcnt', 'gcnt'])
+  for (const id of ['ocnt', 'ucnt', 'scnt', 'pcnt', 'fbcnt', 'arcnt', 'cnt', 'bcnt', 'gcnt'])
     assert.match(markup, new RegExp(`<summary><h3>[^<]*<span(?: class="m")? id="${id}"`), id);
 });
 
