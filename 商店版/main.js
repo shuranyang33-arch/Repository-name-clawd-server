@@ -1,4 +1,4 @@
-// Clawd 无 AI 版：Electron 主进程
+// 小钳 无 AI 版：Electron 主进程
 const { app, BrowserWindow, ipcMain, screen, Menu, shell } = require('electron');
 const { execFile, spawn } = require('child_process');
 const path = require('path');
@@ -11,6 +11,8 @@ const STORE = !!process.windowsStore;
 
 // 测试用：CLAWD_PROFILE 指定一个单独的数据文件夹（不碰正在用的那份）
 if (process.env.CLAWD_PROFILE) app.setPath('userData', process.env.CLAWD_PROFILE);
+else app.setPath('userData', path.join(app.getPath('appData'), 'Clawd')); // 保持旧版数据目录，不因显示名称改变而丢失本地数据
+const exeIn = d => ['Xiaoqian.exe', 'Clawd.exe'].map(n => path.join(d, n)).find(f => fs.existsSync(f)) || null;
 // 换新安装包时，新版 Clawd.exe 会带着 --clawd-swap <安装文件夹> <旧进程号> 被打开：只负责把自己盖过去，不开窗口
 const SWAPI = process.argv.indexOf('--clawd-swap');
 if (SWAPI > 0) runSwap(process.argv[SWAPI + 1], Number(process.argv[SWAPI + 2]));
@@ -22,12 +24,12 @@ function runSwap(dst, pid) {
   const alive = p => { try { process.kill(p, 0); return true; } catch (e) { return e && e.code === 'EPERM'; } };
   (async () => {
     let ok = false;
-    if (dst && fs.existsSync(path.join(dst, 'Clawd.exe')) && path.resolve(dst).toLowerCase() !== path.resolve(src).toLowerCase()) {
+    if (dst && exeIn(dst) && path.resolve(dst).toLowerCase() !== path.resolve(src).toLowerCase()) {
       for (let i = 0; i < 60 && pid > 0 && alive(pid); i++) await wait(500); // 等旧的退出
       await wait(1000);
       for (let i = 0; i < 15 && !ok; i++) { try { fs.cpSync(src, dst, { recursive: true, force: true }); ok = true; } catch { await wait(1000); } }
     }
-    try { spawn(path.join(dst, 'Clawd.exe'), [], { detached: true, stdio: 'ignore', cwd: dst }).unref(); } catch {}
+    try { spawn(exeIn(dst) || path.join(dst, 'Xiaoqian.exe'), [], { detached: true, stdio: 'ignore', cwd: dst }).unref(); } catch {}
     app.exit(0);
   })();
 }
@@ -121,7 +123,7 @@ function appPending() { // 已经下载解压好、还没换上的新安装包
   const r = readJSON(path.join(APPUPD(), 'ready.json'));
   if (!r || !Number.isInteger(r.appv) || r.appv <= APPV) return null;
   const dir = path.join(APPUPD(), String(r.appv));
-  return fs.existsSync(path.join(dir, 'Clawd.exe')) ? { ...r, dir } : null;
+  return exeIn(dir) ? { ...r, dir } : null;
 }
 function tellApp() { if (appReady && win && !win.isDestroyed()) win.webContents.send('lite-update', { app: appReady.appv }); }
 async function checkApp() {
@@ -147,7 +149,7 @@ async function checkApp() {
     await new Promise((res, rej) => execFile(SYS('tar.exe'), ['-xf', zip, '-C', dir], { windowsHide: true }, e => e ? rej(e) : res()))
       .catch(() => new Promise((res, rej) => execFile(SYS('WindowsPowerShell', 'v1.0', 'powershell.exe'), ['-NoProfile', '-NonInteractive', '-Command', `Expand-Archive -LiteralPath '${q(zip)}' -DestinationPath '${q(dir)}' -Force`], { windowsHide: true }, e => e ? rej(e) : res())));
     fs.rmSync(zip, { force: true });
-    if (!fs.existsSync(path.join(dir, 'Clawd.exe')) || !fs.existsSync(path.join(dir, 'resources', 'app.asar'))) return { st: 'bad' };
+    if (!exeIn(dir) || !fs.existsSync(path.join(dir, 'resources', 'app.asar'))) return { st: 'bad' };
     fs.writeFileSync(path.join(root, 'ready.json'), JSON.stringify({ appv: m.appv, tries: 0 }));
     appReady = { appv: m.appv, dir }; tellApp();
     return { st: 'ready' };
@@ -160,7 +162,7 @@ function applyApp() { // 退出，让新版自己把文件盖上去再打开
   const rf = path.join(APPUPD(), 'ready.json'), r = readJSON(rf) || {};
   if ((r.tries | 0) >= 3) { ofs.rmSync(APPUPD(), { recursive: true, force: true }); appReady = null; return false; } // 换了几次都没成功：放弃这个版本，别一直重启
   fs.writeFileSync(rf, JSON.stringify({ ...r, appv: pend.appv, tries: (r.tries | 0) + 1 }));
-  try { spawn(path.join(pend.dir, 'Clawd.exe'), ['--clawd-swap', path.dirname(process.execPath), String(process.pid)], { detached: true, stdio: 'ignore', cwd: pend.dir }).unref(); }
+  try { spawn(exeIn(pend.dir) || path.join(pend.dir, 'Xiaoqian.exe'), ['--clawd-swap', path.dirname(process.execPath), String(process.pid)], { detached: true, stdio: 'ignore', cwd: pend.dir }).unref(); }
   catch { return false; }
   app.quit(); return true;
 }
@@ -243,7 +245,7 @@ const SCREEN_PS = [
   "$name = $process.ProcessName.ToLowerInvariant()",
   "$caption = $title.ToString().ToLowerInvariant()",
   "$category = 'other'",
-  "if ($name -match '^(clawd|electron)$') { $category = 'desktop' }",
+  "if ($name -match '^(clawd|xiaoqian|electron)$') { $category = 'desktop' }",
   "elseif ($name -match '^(code|cursor|devenv|idea64|webstorm|pycharm|rider|notepad\\+\\+)$') { $category = 'coding' }",
   "elseif ($name -match '^(winword|wordpad|notepad|write|soffice)$') { $category = 'writing' }",
   "elseif ($name -match '^(photoshop|illustrator|figma|mspaint|blender)$') { $category = 'design' }",
@@ -292,7 +294,7 @@ h('pageVer', () => ({ v: cur, shell: SHELL, app: APPV }));
 // 手机提醒：只允许 https，发到 PushPlus / ntfy
 h('push', async (url, body) => {
   if (typeof url !== 'string' || !/^https:\/\//i.test(url) || url.length > 4000) throw new Error('bad url');
-  const o = body == null ? {} : { method: 'POST', body: String(body).slice(0, 1000), headers: { Title: 'Clawd', 'Content-Type': 'text/plain; charset=utf-8' } };
+  const o = body == null ? {} : { method: 'POST', body: String(body).slice(0, 1000), headers: { Title: '小钳', 'Content-Type': 'text/plain; charset=utf-8' } };
   const r = await fetch(url, { ...o, signal: AbortSignal.timeout(15000) });
   const t = (await r.text()).slice(0, 300);
   if (!r.ok) throw new Error('HTTP ' + r.status);
