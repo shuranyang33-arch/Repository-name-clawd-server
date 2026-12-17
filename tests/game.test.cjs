@@ -217,7 +217,12 @@ test('client: Shell Street folds (stocks/news/roulette/lotto), trilingual, not o
   assert.ok(admin.includes('lotto') && admin.includes('彩票中') && admin.includes('刮刮乐刮出三个'));
   assert.ok(!admin.includes('偷贝壳被抓'));
   const seg = page.slice(page.indexOf('/* ---------- 小游戏'), page.indexOf('function lifeMarketSetEnabled'));
-  assert.doesNotMatch(seg, /clawd/i);
+  assert.doesNotMatch(seg.replaceAll('clawd-fold', ''), /clawd/i); // clawd-fold 只是内部存档键，不可见
+  // 五块默认折叠、状态持久化、进行中自动展开
+  assert.ok(!page.includes("key==='stocks'||key==='news'"));
+  assert.ok(page.includes("saved['mkt-'+key]===true"));
+  assert.ok(page.includes("o['mkt-'+key]=d.open;store.set('clawd-fold',o)"));
+  assert.ok(page.includes("GAMEUI.open[key]??(active||"));
   for (const [p, n] of [['fit(', 40], ['setBounds', 2], ['through', 19], ['poll(', 5],
     ['setInterval', 50], ['resize', 9], ['unhandledrejection', 0]])
     assert.equal(page.split(p).length - 1, n, p);

@@ -15,6 +15,10 @@ const T0 = 1700000000000;
 test('fold defaults: common blocks open, uncommon closed; saved state wins', () => {
   for (const k of ['status', 'allow', 'castle', 'day', 'pals']) assert.equal(foldOpen({}, k), true, k);
   for (const k of ['out', 'bottle', 'fond', 'cardlife', 'other']) assert.equal(foldOpen({}, k), false, k);
+  // 贝壳街五块默认全部折叠，只露标题+关键一行
+  for (const k of ['mkt-stocks', 'mkt-news', 'mkt-roulette', 'mkt-lotto', 'mkt-scratch'])
+    assert.equal(foldOpen({}, k), false, k);
+  assert.equal(foldOpen({ 'mkt-stocks': true }, 'mkt-stocks'), true); // 记住展开
   assert.equal(foldOpen({ out: true }, 'out'), true);
   assert.equal(foldOpen({ status: false }, 'status'), false);
   assert.equal(foldOpen(null, 'day'), true);
