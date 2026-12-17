@@ -86,13 +86,13 @@ test('页面减负：去掉每 4 秒 reTop（外壳已有 1.5 秒 moveTop）', (
   assert.match(main, /setInterval\(reTop, 1500\)/);
 });
 
-test('版本号同步到 1.3.15 / APPV 145，SHELL 不动（心跳参数向后兼容）', () => {
-  assert.match(main, /const APPV = 145; \/\/ 安装包版本号：v1\.3\.15 → 145。/);
+test('版本号同步到 1.3.16 / APPV 146，SHELL 不动（心跳参数向后兼容）', () => {
+  assert.match(main, /const APPV = 146; \/\/ 安装包版本号：v1\.3\.16 → 146。/);
   assert.match(main, /const SHELL = 3;/);
   for (const f of ['app/package.json', 'app/installer/package.json']) {
-    assert.equal(JSON.parse(fs.readFileSync(path.join(__dirname, '..', f), 'utf8')).version, '1.3.15', f);
+    assert.equal(JSON.parse(fs.readFileSync(path.join(__dirname, '..', f), 'utf8')).version, '1.3.16', f);
   }
-  assert.match(fs.readFileSync(path.join(__dirname, '..', 'app', 'preload.js'), 'utf8'), /version: '1\.3\.15'/);
+  assert.match(fs.readFileSync(path.join(__dirname, '..', 'app', 'preload.js'), 'utf8'), /version: '1\.3\.16'/);
   const build = fs.readFileSync(path.join(__dirname, '..', 'app', 'build-page.js'), 'utf8');
   assert.match(build, /minShell: 3/);
 });

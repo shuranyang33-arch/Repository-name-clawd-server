@@ -154,7 +154,7 @@ async function checkUpdate() {
    服务器 /lite/app.json：{ appv, url, sha256, size, sig }，签名和页面更新用同一把钥匙。
    发现比自己新的：后台下载压缩包 → 核对大小和 sha256 → 解压到 userData/app-update/<appv> → 告诉页面「重启更新吗？」。
    用户点了就退出，由新版 Xiaoqian.exe（带 --clawd-swap）等我们退出后把自己盖到安装文件夹、再打开；没点的话，下次打开时先自动换好再启动。 */
-const APPV = 145; // 安装包版本号：v1.3.15 → 145。发新安装包时调大，再用 release-app.js 签名
+const APPV = 146; // 安装包版本号：v1.3.16 → 146。发新安装包时调大，再用 release-app.js 签名
 const SRV = () => { const s = String(bundledVer().server || '').replace(/\/+$/, ''); return /^https:\/\//.test(s) || /^http:\/\/localhost(:\d+)?$/.test(s) ? s : ''; };
 const APPUPD = () => path.join(app.getPath('userData'), 'app-update');
 const q = s => String(s).replace(/'/g, "''"); // PowerShell 单引号字符串转义
@@ -173,6 +173,10 @@ function appPending() { // 已经下载解压好、还没换上的新安装包
   return exeIn(dir) ? { ...r, dir } : null;
 }
 function tellApp() { if (appReady && win && !win.isDestroyed()) win.webContents.send('lite-update', { app: appReady.appv }); }
+let progAt = 0; // 下载进度节流：最多每 500ms 告诉页面一次，别刷屏
+function tellProg(appv, got, total, stage, force) { const now = Date.now(); if (!force && now - progAt < 500) return; progAt = now;
+  if (win && !win.isDestroyed()) win.webContents.send('lite-update', { prog: { appv, got, total, pct: total > 0 ? Math.min(100, Math.floor(got * 100 / total)) : 0, stage: stage || 'dl' } }); }
+function tellProgErr(appv) { if (win && !win.isDestroyed()) win.webContents.send('lite-update', { progErr: appv }); }
 async function checkApp() {
   if (STEAM) return { st: 'latest' };
   if (MAC) return checkAppMac();
@@ -188,20 +192,26 @@ async function checkApp() {
     if (m.appv <= APPV) return { st: 'latest' };
     const pend = appPending(); if (pend && pend.appv === m.appv) { appReady = pend; tellApp(); return { st: 'ready' }; }
     const root = APPUPD(); ofs.rmSync(root, { recursive: true, force: true }); fs.mkdirSync(root, { recursive: true });
+    tellProg(m.appv, 0, m.size, 'dl', true); // 开始下载就告诉页面，用户能看见进度而不是干等
     const zr = await fetch(m.url, { signal: AbortSignal.timeout(30 * 60000) });
-    if (!zr.ok) return { st: 'none' };
-    const buf = Buffer.from(await zr.arrayBuffer());
-    if (buf.length !== m.size || sha(buf) !== m.sha256) return { st: 'bad' };
+    if (!zr.ok) { tellProgErr(m.appv); return { st: 'none' }; }
+    let buf;
+    if (zr.body && zr.body.getReader) { const rd = zr.body.getReader(), chunks = []; let got = 0;
+      for (;;) { const { done, value } = await rd.read(); if (done) break; chunks.push(Buffer.from(value)); got += value.length; tellProg(m.appv, got, m.size); }
+      buf = Buffer.concat(chunks);
+    } else buf = Buffer.from(await zr.arrayBuffer());
+    if (buf.length !== m.size || sha(buf) !== m.sha256) { tellProgErr(m.appv); return { st: 'bad' }; }
+    tellProg(m.appv, m.size, m.size, 'unzip', true);
     const zip = path.join(root, 'app.zip'), dir = path.join(root, String(m.appv));
     fs.writeFileSync(zip, buf); fs.mkdirSync(dir, { recursive: true });
     await new Promise((res, rej) => execFile(SYS('tar.exe'), ['-xf', zip, '-C', dir], { windowsHide: true }, e => e ? rej(e) : res()))
       .catch(() => new Promise((res, rej) => execFile(SYS('WindowsPowerShell', 'v1.0', 'powershell.exe'), ['-NoProfile', '-NonInteractive', '-Command', `Expand-Archive -LiteralPath '${q(zip)}' -DestinationPath '${q(dir)}' -Force`], { windowsHide: true }, e => e ? rej(e) : res())));
     fs.rmSync(zip, { force: true });
-    if (!exeIn(dir) || !fs.existsSync(path.join(dir, 'resources', 'app.asar'))) return { st: 'bad' };
+    if (!exeIn(dir) || !fs.existsSync(path.join(dir, 'resources', 'app.asar'))) { tellProgErr(m.appv); return { st: 'bad' }; }
     fs.writeFileSync(path.join(root, 'ready.json'), JSON.stringify({ appv: m.appv, tries: 0 }));
     appReady = { appv: m.appv, dir }; tellApp();
     return { st: 'ready' };
-  } catch (e) { return { st: 'err', msg: String(e && e.message || e).slice(0, 200) }; }
+  } catch (e) { tellProgErr(0); return { st: 'err', msg: String(e && e.message || e).slice(0, 200) }; }
   finally { appChecking = false; }
 }
 /* Mac 第一版：不自己换外壳（没签名的 .app 自己改自己会被 Gatekeeper 拦），只看服务器 /lite/app-mac.json
