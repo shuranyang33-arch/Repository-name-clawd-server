@@ -13,7 +13,7 @@ function setup(coins, on = true) {
     return {
       tag, className, textContent: text, children: [],
       append(...children) { this.children.push(...children); },
-      appendChild(child) { this.children.push(child); return child; }
+      appendChild(child) { this.children.push(child); return child; }, addEventListener() {}, dataset: {}
     };
   }
   const context = {
@@ -22,14 +22,14 @@ function setup(coins, on = true) {
     document: { createElement: tag => element(tag) },
     lifeMarketChart: () => element('svg'), lifeRefreshMarketUI() {},
     saveLife() {}, saveHome() {}, homeRefresh() {}, lifeRemember() {}, moment() {},
-    hasTr: () => false, say: message => { context.message = message; }
+    hasTr: () => false, store: { get: (k, d) => d, set() {} }, say: message => { context.message = message; }
   };
   vm.createContext(context);
   vm.runInContext(market + view, context);
   function stock() {
     const root = element('div');
     context.lifeMarketView(root);
-    const card = root.children[0].children.find(child => child.className.startsWith('market-stock'));
+    const find=(n,c)=>{if((n.className||'').startsWith(c))return n;for(const k of n.children||[]){const r=find(k,c);if(r)return r}}; const card = find(root,'market-stock');
     const quantity = card.children.find(child => child.className === 'market-quantity');
     const actions = card.children.find(child => child.className === 'market-actions');
     return { label: quantity.children[0].children[1], range: quantity.children[1], buy: actions.children[0], sell: actions.children[1], allIn: actions.children[2], sellAll: actions.children[3] };

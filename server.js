@@ -144,6 +144,19 @@ function cleanFit(v) {
   return crab && person ? { crab, person } : null;
 }
 const BAD = /(傻逼|傻b|煞笔|sb|操你|草你|日你|cnm|nmsl|妈的|鸡巴|屌|逼|婊|贱人|去死|色情|黄图|约炮|裸|fuck|shit|bitch|cunt|dick|porn|sex|nigg|nazi|hitler)/i;
+// 海鲜小报：股票单笔或累计赚/亏满 🐚10000 才上小报；只存最近 20 条，全服广播
+const MKT_NEWS = new PMap('mktnews'); const mktNewsRate = new Map();
+const MKT_STOCKS = new Set(['kelp', 'pearl', 'coral', 'mail', 'xq']);
+function mktNewsClean(v) {
+  if (!v || typeof v !== 'object') return null;
+  const kind = ['win', 'loss', 'liq'].includes(v.kind) ? v.kind : '';
+  const amt = Math.floor(Number(v.amt));
+  if (!kind || !MKT_STOCKS.has(v.stock) || !Number.isSafeInteger(amt) || amt < 10000 || amt > 100000000) return null;
+  let name = String(v.name || '').replace(/[\u0000-\u001f\u007f-\u009f\u200b-\u200f\u202a-\u202e\u2060-\u206f]/g, '').trim().slice(0, 12);
+  if (BAD.test(name.replace(/\s/g, ''))) name = '';
+  return { t: Number.isFinite(v.t) ? v.t : Date.now(), name, kind, stock: v.stock, amt, cum: v.cum ? 1 : 0 };
+}
+function mktNewsList() { return [...MKT_NEWS.values()].map(mktNewsClean).filter(Boolean).sort((a, b) => b.t - a.t).slice(0, 20); }
 // 带话的漂流瓶：写一句话 + 必须放一样东西（贝壳 或 自己画的装扮）。一个瓶子只会被一个人捞到；捞到的人可以回一句，回信等扔瓶子的人上线来取
 // 投稿上架：玩家把自己画的装扮投上来，后台审核通过就进 SHOP，所有人上线都会拿到（常驻）。SHOP_N：给投稿人的「上架啦」提醒
 // 身份钥匙：id（by）会发给同房间所有人，光知道 id 不能冒充。新版客户端连上时带一把只有自己知道的钥匙（k），
@@ -841,6 +854,19 @@ wss.on('connection', (ws, req) => {
     } else if (m.t === 'aiRep') { // 玩家举报某句 AI 的话；每人每天最多 20 条
       const n = (aiRepUse.get(by) || 0); if (n < 20) { aiRepUse.set(by, n + 1); aiReport(by, m.txt, m.ctx); }
       send(ws, { t: 'res', id: m.id, ok: true });
+    } else if (m.t === 'mktNewsGet') { // 海鲜小报：上线/打开股票区时拿最近 20 条
+      send(ws, { t: 'res', id: m.id, ok: true, list: mktNewsList() });
+    } else if (m.t === 'mktNewsPut') { // 海鲜小报投稿：满 🐚10000 才收，每人 1 分钟最多 1 条、每天最多 10 条
+      const item = mktNewsClean({ ...m, name: (c.presence && c.presence.pn) || m.name, t: Date.now() });
+      if (!item) return send(ws, { t: 'res', id: m.id, ok: false, err: 'bad' });
+      const now = Date.now(), day = new Date(now).toDateString();
+      let r = mktNewsRate.get(by); if (!r || r.day !== day) { r = { day, n: 0, last: 0 }; mktNewsRate.set(by, r); }
+      if (r.n >= 10 || now - r.last < 60000) return send(ws, { t: 'res', id: m.id, ok: false, err: 'limit' });
+      r.n++; r.last = now;
+      MKT_NEWS.set(now + '-' + crypto.randomBytes(2).toString('hex'), item);
+      const ks = [...MKT_NEWS.keys()].sort(); while (ks.length > 20) MKT_NEWS.delete(ks.shift());
+      for (const client of wss.clients) send(client, { t: 'msg', topic: 'mktNews', data: item });
+      send(ws, { t: 'res', id: m.id, ok: true, item });
     } else if (m.t === 'fb') { // 一键反馈：每人每天最多 5 条，只存一句话 + 版本/平台/语言
       const text = String(m.text || '').replace(/[\u0000-\u001f]/g, ' ').trim().slice(0, 500);
       if (!text) return send(ws, { t: 'res', id: m.id, ok: false, err: 'bad' });
