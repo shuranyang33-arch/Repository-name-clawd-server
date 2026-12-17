@@ -67,7 +67,7 @@ test('market view shows the little paper at the top of expanded area',()=>{
 
 test('server stores last 20, cleans, rate-limits, broadcasts, serves list',()=>{
   assert.match(server,/const MKT_NEWS = new PMap\('mktnews'\)/);
-  assert.match(server,/amt < 10000/);
+  assert.match(server,/amt < min/);assert.match(server,/kind === 'steal' \|\| kind === 'caught'\) \? 1 : 10000/); // 股票/赌局满 10000，偷/被抓小额也上
   assert.match(server,/while \(ks\.length > 20\) MKT_NEWS\.delete/);
   assert.match(server,/r\.n >= 10 \|\| now - r\.last < 60000/);
   assert.match(server,/topic: 'mktNews', data: item/);

@@ -147,16 +147,295 @@ const BAD = /(傻逼|傻b|煞笔|sb|操你|草你|日你|cnm|nmsl|妈的|鸡巴|
 // 海鲜小报：股票单笔或累计赚/亏满 🐚10000 才上小报；只存最近 20 条，全服广播
 const MKT_NEWS = new PMap('mktnews'); const mktNewsRate = new Map();
 const MKT_STOCKS = new Set(['kelp', 'pearl', 'coral', 'mail', 'xq']);
+const MKT_GAME_KINDS = ['steal', 'caught', 'roulette', 'stack', 'duel'];
 function mktNewsClean(v) {
   if (!v || typeof v !== 'object') return null;
-  const kind = ['win', 'loss', 'liq'].includes(v.kind) ? v.kind : '';
+  const kind = ['win', 'loss', 'liq', ...MKT_GAME_KINDS].includes(v.kind) ? v.kind : '';
   const amt = Math.floor(Number(v.amt));
-  if (!kind || !MKT_STOCKS.has(v.stock) || !Number.isSafeInteger(amt) || amt < 10000 || amt > 100000000) return null;
+  const game = MKT_GAME_KINDS.includes(kind);
+  const min = (kind === 'steal' || kind === 'caught') ? 1 : 10000; // 偷/被抓金额小也上小报（丢人要全服知道）；赌局大额才上
+  if (!kind || (game ? v.stock !== 'game' : !MKT_STOCKS.has(v.stock)) || !Number.isSafeInteger(amt) || amt < min || amt > 100000000) return null;
   let name = String(v.name || '').replace(/[\u0000-\u001f\u007f-\u009f\u200b-\u200f\u202a-\u202e\u2060-\u206f]/g, '').trim().slice(0, 12);
   if (BAD.test(name.replace(/\s/g, ''))) name = '';
-  return { t: Number.isFinite(v.t) ? v.t : Date.now(), name, kind, stock: v.stock, amt, cum: v.cum ? 1 : 0 };
+  return { t: Number.isFinite(v.t) ? v.t : Date.now(), name, kind, stock: v.stock, amt, cum: v.cum ? 1 : 0, loss: v.loss ? 1 : 0 };
 }
 function mktNewsList() { return [...MKT_NEWS.values()].map(mktNewsClean).filter(Boolean).sort((a, b) => b.t - a.t).slice(0, 20); }
+
+/*GAME*/
+/* ---------- 小游戏：偷贝壳 / 轮盘开贝壳 / 叠叠乐赌 ----------
+   贝壳余额在玩家本地，服务器没有账本。能做到的最强结算：
+   - 结果（偷成没成、炸弹在哪、哪层塌）全由服务器定，客户端改不了；
+   - 赢的钱只由服务器经礼物通道发（giftPush），客户端自己加的不算数来源；
+   - 该扣的钱（被偷、被抓罚款）记进服务器扣款信箱 GAME_MAIL，玩家上线必领、领过有回执，关软件躲不掉；
+   - 余额口径用 admStat 上报值，服务器每次结算顺手调整影子余额，防同一分钟反复刷；
+   - 次数/金额/押注全在服务器限额。改客户端不扣本地贝壳仍是本地存档的老问题，这里不假装能根治。 */
+const GAME = new PMap('game'), GAME_SESS = new PMap('gamesess'), GAME_MAIL = new PMap('gamemail');
+const GAME_BET_MIN = 10, GAME_BET_MAX = 100000, GAME_PAY_CAP = 2000000, GAME_SESS_MS = 30 * 60000;
+const GAME_TRAP_COST = 2000, GAME_TRAP_DAYS = 7, GAME_STEAL_P = .6, GAME_TRAP_P = .25;
+const ROUL_MULT = [1.2, 1.6, 2.2, 3.3, 5.5, 11, 30]; // 开 1..7 个安全贝壳的倍数（约 95% 期望）
+const STACK_MAX = 12;
+const stackProb = i => Math.min(.5, .08 + .04 * (i - 1)); // 第 i 层塌的概率，越叠越危险
+function stackMult(k) { let p = 1; for (let i = 1; i <= k; i++) p *= 1 - stackProb(i); return Math.round(.95 / p * 100) / 100; }
+const gameDay = (now = Date.now()) => new Date(now).toISOString().slice(0, 10);
+const gameRand = () => crypto.randomInt(0, 1000000) / 1000000;
+function gameRec(by, now = Date.now()) {
+  const day = gameDay(now); let r = GAME.get(by);
+  if (!r || typeof r !== 'object') r = {};
+  if (r.day !== day) r = { day, stealN: 0, stealFrom: {}, stolenN: 0, betN: 0, trapUntil: r.trapUntil || 0 };
+  r.stealFrom = r.stealFrom && typeof r.stealFrom === 'object' ? r.stealFrom : {};
+  GAME.set(by, r); return r;
+}
+function gameCoins(by) { const a = ADMSTAT.get(by); return a && Number.isSafeInteger(a.coins) ? a.coins : null; }
+function gameShadow(by, delta) { const a = ADMSTAT.get(by); if (a) ADMSTAT.set(by, { ...a, coins: Math.max(0, a.coins + delta) }); }
+function gameName(c) { return String((c && c.presence && c.presence.pn) || '').replace(/[\u0000-\u001f]/g, '').trim().slice(0, 12); }
+function gameNews(kind, name, amt, loss) {
+  const item = mktNewsClean({ kind, stock: 'game', amt, name, loss: loss ? 1 : 0, t: Date.now() });
+  if (!item) return null;
+  MKT_NEWS.set(item.t + '-' + crypto.randomBytes(2).toString('hex'), item);
+  const ks = [...MKT_NEWS.keys()].sort(); while (ks.length > 20) MKT_NEWS.delete(ks.shift());
+  try { for (const client of wss.clients) send(client, { t: 'msg', topic: 'mktNews', data: item }); } catch (e) {}
+  return item;
+}
+function gameMailPush(to, entry) {
+  const l = GAME_MAIL.get(to) || [];
+  l.push({ id: crypto.randomBytes(8).toString('hex'), t: Date.now(), ...entry });
+  while (l.length > 50) l.shift();
+  GAME_MAIL.set(to, l);
+  try { for (const set of rooms.values()) for (const x of set) if (x.by === to && !x.mob) send(x.ws, { t: 'msg', topic: 'poke', data: { to: x.peer, gf: 3 }, peer: '', by: '' }); } catch (e) {}
+}
+function gamePay(by, amt) { if (amt > 0) { giftPush(by, { f: '🎲', c: amt, game: 1 }); gameShadow(by, amt); } }
+function gameMult(sess) {
+  if (sess.kind === 'roulette') return sess.opened.length ? ROUL_MULT[sess.opened.length - 1] : 0;
+  return sess.level ? stackMult(sess.level) : 0;
+}
+function gamePublic(sess) {
+  if (!sess) return null;
+  const out = { sid: sess.sid, kind: sess.kind, bet: sess.bet, opened: sess.opened || [], level: sess.level || 0,
+    mult: gameMult(sess), done: sess.done ? 1 : 0, pay: sess.pay || 0, bust: sess.bust ? 1 : 0, exp: sess.exp };
+  if (sess.kind === 'roulette') out.nextMult = sess.opened.length < 7 ? ROUL_MULT[sess.opened.length] : null;
+  else { out.nextMult = sess.level < STACK_MAX ? stackMult(sess.level + 1) : null; out.nextProb = sess.level < STACK_MAX ? Math.round(stackProb(sess.level + 1) * 100) : null; }
+  if (sess.done && sess.kind === 'roulette') out.bombs = sess.bombs;
+  return out;
+}
+function gameSettle(sess, pay, name) {
+  if (sess.done) return sess.pay || 0;
+  sess.done = 1; sess.pay = Math.max(0, Math.min(GAME_PAY_CAP, Math.floor(pay) || 0));
+  GAME_SESS.set(sess.sid, sess);
+  gamePay(sess.by, sess.pay);
+  const profit = sess.pay - sess.bet;
+  if (profit >= 10000) gameNews(sess.kind, name, profit);
+  else if (sess.bust && sess.bet >= 10000) gameNews(sess.kind, name, sess.bet, 1);
+  return sess.pay;
+}
+function gameActiveSess(by, now = Date.now()) {
+  for (const sess of GAME_SESS.values()) if (sess && sess.by === by && !sess.done) {
+    if (now > sess.exp) { // 过期自动结算：开过/叠过按当前倍数拿钱，没动过退押注，不让人白亏
+      const moved = sess.kind === 'roulette' ? sess.opened.length : sess.level;
+      gameSettle(sess, moved ? Math.floor(sess.bet * gameMult(sess)) : sess.bet, '');
+      continue;
+    }
+    return sess;
+  }
+  return null;
+}
+function gameSteal(by, to, name, now = Date.now()) {
+  if (!okBy(to) || to === by) return { ok: false, err: 'bad' };
+  const me = gameRec(by, now), victim = gameRec(to, now);
+  if (me.stealN >= 3) return { ok: false, err: 'limit' };
+  if (me.stealFrom[to]) return { ok: false, err: 'same' };
+  if (victim.stolenN >= 3) return { ok: false, err: 'protected' };
+  const vCoins = gameCoins(to), myCoins = gameCoins(by);
+  const vStat = ADMSTAT.get(to);
+  if (vCoins == null || !vStat || now - (vStat.t || 0) > 7 * 864e5) return { ok: false, err: 'unknown' };
+  if (vCoins < 1000) return { ok: false, err: 'poor' }; // 余额低保护：留 500 底，太穷不偷
+  const amt = Math.max(1, Math.min(5000, vCoins - 500, Math.round(vCoins * (.005 + gameRand() * .015))));
+  if (myCoins == null || myCoins < amt * 2) return { ok: false, err: 'broke' }; // 赔不起双倍就不许偷，防罚款变印钱
+  me.stealN++; me.stealFrom[to] = 1; GAME.set(by, me);
+  victim.stolenN++; GAME.set(to, victim);
+  const trap = (victim.trapUntil || 0) > now;
+  const win = gameRand() < GAME_STEAL_P - (trap ? GAME_TRAP_P : 0);
+  if (win) {
+    gameShadow(to, -amt); gamePay(by, amt);
+    gameMailPush(to, { kind: 'stolen', amt, fromName: name });
+    gameNews('steal', name, amt);
+    return { ok: true, win: true, amt, trap, left: 3 - me.stealN };
+  }
+  const fine = amt * 2;
+  gameShadow(by, -fine); gamePay(to, fine);
+  gameMailPush(by, { kind: 'fine', amt: fine, fromName: '' });
+  gameMailPush(to, { kind: 'caughtNotice', amt: fine, fromName: name });
+  gameNews('caught', name, fine);
+  return { ok: true, win: false, amt, fine, trap, left: 3 - me.stealN };
+}
+function gameTrapBuy(by, now = Date.now()) {
+  const coins = gameCoins(by);
+  if (coins == null) return { ok: false, err: 'unknown' };
+  if (coins < GAME_TRAP_COST) return { ok: false, err: 'broke' };
+  const r = gameRec(by, now);
+  const base = Math.max(now, r.trapUntil || 0);
+  if (base - now > 30 * 864e5) return { ok: false, err: 'full' };
+  r.trapUntil = base + GAME_TRAP_DAYS * 864e5; GAME.set(by, r);
+  gameShadow(by, -GAME_TRAP_COST);
+  return { ok: true, cost: GAME_TRAP_COST, trapUntil: r.trapUntil };
+}
+function gameStart(by, kind, bet, now = Date.now()) {
+  if (!['roulette', 'stack'].includes(kind)) return { ok: false, err: 'bad' };
+  if (!Number.isSafeInteger(bet) || bet < GAME_BET_MIN || bet > GAME_BET_MAX) return { ok: false, err: 'bet' };
+  if (gameActiveSess(by, now)) return { ok: false, err: 'active' };
+  const r = gameRec(by, now);
+  if (r.betN >= 50) return { ok: false, err: 'limit' };
+  const coins = gameCoins(by);
+  if (coins == null) return { ok: false, err: 'unknown' };
+  if (coins < bet) return { ok: false, err: 'broke' };
+  r.betN++; GAME.set(by, r); gameShadow(by, -bet);
+  const sess = { sid: crypto.randomBytes(8).toString('hex'), by, kind, bet, opened: [], level: 0, done: 0, pay: 0, bust: 0, at: now, exp: now + GAME_SESS_MS };
+  if (kind === 'roulette') {
+    const cells = [0, 1, 2, 3, 4, 5, 6, 7, 8];
+    sess.bombs = [cells.splice(crypto.randomInt(0, 9), 1)[0], cells.splice(crypto.randomInt(0, 8), 1)[0]].sort((a, b) => a - b);
+  } else {
+    sess.collapse = STACK_MAX + 1;
+    for (let i = 1; i <= STACK_MAX; i++) if (gameRand() < stackProb(i)) { sess.collapse = i; break; }
+  }
+  GAME_SESS.set(sess.sid, sess);
+  while (GAME_SESS.size > 5000) { const old = [...GAME_SESS.entries()].find(([, v]) => v.done && now - v.at > 864e5); if (!old) break; GAME_SESS.delete(old[0]); }
+  return { ok: true, sess: gamePublic(sess) };
+}
+function gameStep(by, sid, cell, name, now = Date.now()) {
+  const sess = GAME_SESS.get(String(sid || ''));
+  if (!sess || sess.by !== by) return { ok: false, err: 'gone' };
+  if (sess.done) return { ok: true, sess: gamePublic(sess) };
+  if (now > sess.exp) { gameActiveSess(by, now); return { ok: true, sess: gamePublic(sess), expired: 1 }; }
+  if (sess.kind === 'roulette') {
+    if (!Number.isSafeInteger(cell) || cell < 0 || cell > 8 || sess.opened.includes(cell)) return { ok: false, err: 'bad' };
+    if (sess.bombs.includes(cell)) { sess.bust = 1; gameSettle(sess, 0, name); return { ok: true, sess: gamePublic(sess), bustCell: cell }; }
+    sess.opened.push(cell); GAME_SESS.set(sess.sid, sess);
+    if (sess.opened.length >= 7) gameSettle(sess, Math.floor(sess.bet * ROUL_MULT[6]), name);
+  } else {
+    const next = sess.level + 1;
+    if (next >= sess.collapse) { sess.bust = 1; gameSettle(sess, 0, name); return { ok: true, sess: gamePublic(sess) }; }
+    sess.level = next; GAME_SESS.set(sess.sid, sess);
+    if (sess.level >= STACK_MAX) gameSettle(sess, Math.floor(sess.bet * stackMult(STACK_MAX)), name);
+  }
+  return { ok: true, sess: gamePublic(sess) };
+}
+function gameCash(by, sid, name, now = Date.now()) {
+  const sess = GAME_SESS.get(String(sid || ''));
+  if (!sess || sess.by !== by) return { ok: false, err: 'gone' };
+  if (sess.done) return { ok: true, sess: gamePublic(sess) };
+  if (now > sess.exp) { gameActiveSess(by, now); return { ok: true, sess: gamePublic(sess), expired: 1 }; }
+  const moved = sess.kind === 'roulette' ? sess.opened.length : sess.level;
+  if (!moved) return { ok: false, err: 'early' };
+  gameSettle(sess, Math.floor(sess.bet * gameMult(sess)), name);
+  return { ok: true, sess: gamePublic(sess) };
+}
+function gameState(by, now = Date.now()) {
+  const r = gameRec(by, now), sess = gameActiveSess(by, now);
+  return { ok: true, stealLeft: Math.max(0, 3 - r.stealN), stolenLeft: Math.max(0, 3 - r.stolenN),
+    trapUntil: r.trapUntil || 0, trapCost: GAME_TRAP_COST, sess: gamePublic(sess), mailN: (GAME_MAIL.get(by) || []).length,
+    duel: duelPublic(duelActive(by, now), by) };
+}
+/* 对赌：石头剪刀布三局两胜。双方出拳只存服务器、都出了才揭晓，改客户端看不到对方出什么。
+   双方各押同等贝壳，赢家拿走总池 95%（5% 回收），邀请超时/拒绝全额退还，无惩罚。 */
+const GAME_DUEL = new PMap('gameduel');
+const DUEL_INVITE_MS = 10 * 60000, DUEL_ROUND_MS = 3 * 60000;
+function duelPublic(d, by) {
+  if (!d) return null;
+  const me = d.a === by ? 'a' : 'b', op = me === 'a' ? 'b' : 'a';
+  return { did: d.did, bet: d.bet, status: d.status, mine: me === 'a', opName: d[op + 'Name'] || '',
+    score: [d.score[me], d.score[op]], round: d.round, iPicked: !!d.pick[me], opPicked: !!d.pick[op],
+    last: d.last ? { mine: d.last[me], op: d.last[op], win: d.last.win === me ? 1 : d.last.win === 'draw' ? 0 : -1 } : null,
+    winner: d.winner ? (d.winner === me ? 'me' : 'op') : null, pay: d.pay || 0, exp: d.exp, refund: d.refund ? 1 : 0 };
+}
+function duelFinish(d, winner, name) {
+  if (d.status === 'done') return;
+  d.status = 'done'; d.winner = winner || null;
+  if (winner) {
+    d.pay = Math.floor(d.bet * 2 * .95);
+    gamePay(d[winner], d.pay);
+    gameMailPush(d[winner === 'a' ? 'b' : 'a'], { kind: 'duelLost', amt: d.bet, fromName: d[winner + 'Name'] || '' });
+    const profit = d.pay - d.bet;
+    if (profit >= 10000) gameNews('duel', d[winner + 'Name'] || name || '', profit);
+  } else {
+    d.refund = 1; d.pay = d.bet;
+    gamePay(d.a, d.bet);
+    if (d.accepted) gamePay(d.b, d.bet);
+  }
+  GAME_DUEL.set(d.did, d);
+}
+function duelExpire(now = Date.now()) {
+  for (const d of GAME_DUEL.values()) {
+    if (!d || d.status === 'done' || now <= d.exp) continue;
+    if (d.status === 'invite') { duelFinish(d, null); gameMailPush(d.a, { kind: 'duelRefund', amt: d.bet, fromName: d.bName || '' }); }
+    else if (d.pick.a && !d.pick.b) duelFinish(d, 'a');
+    else if (d.pick.b && !d.pick.a) duelFinish(d, 'b');
+    else { duelFinish(d, null); gameMailPush(d.a, { kind: 'duelRefund', amt: d.bet, fromName: d.bName || '' }); gameMailPush(d.b, { kind: 'duelRefund', amt: d.bet, fromName: d.aName || '' }); }
+  }
+}
+function duelActive(by, now = Date.now()) {
+  duelExpire(now);
+  for (const d of GAME_DUEL.values()) if (d && d.status !== 'done' && (d.a === by || d.b === by)) return d;
+  return null;
+}
+function duelInvite(by, to, bet, name, toName, now = Date.now()) {
+  if (!okBy(to) || to === by) return { ok: false, err: 'bad' };
+  if (!Number.isSafeInteger(bet) || bet < GAME_BET_MIN || bet > GAME_BET_MAX) return { ok: false, err: 'bet' };
+  if (duelActive(by, now) || duelActive(to, now)) return { ok: false, err: 'active' };
+  const coins = gameCoins(by);
+  if (coins == null) return { ok: false, err: 'unknown' };
+  if (coins < bet) return { ok: false, err: 'broke' };
+  gameShadow(by, -bet);
+  const d = { did: crypto.randomBytes(8).toString('hex'), a: by, b: to, aName: name || '', bName: toName || '',
+    bet, status: 'invite', accepted: 0, score: { a: 0, b: 0 }, round: 1, pick: { a: 0, b: 0 }, last: null,
+    winner: null, pay: 0, refund: 0, at: now, exp: now + DUEL_INVITE_MS };
+  GAME_DUEL.set(d.did, d);
+  gameMailPush(to, { kind: 'duelInvite', amt: bet, fromName: name || '' });
+  while (GAME_DUEL.size > 5000) { const old = [...GAME_DUEL.entries()].find(([, v]) => v.status === 'done' && now - v.at > 864e5); if (!old) break; GAME_DUEL.delete(old[0]); }
+  return { ok: true, duel: duelPublic(d, by) };
+}
+function duelRespond(by, did, accept, name, now = Date.now()) {
+  duelExpire(now);
+  const d = GAME_DUEL.get(String(did || ''));
+  if (d && d.a === by && d.status === 'invite' && !accept) { duelFinish(d, null); return { ok: true, duel: duelPublic(d, by) }; } // 邀请方取消，全额退
+  if (!d || d.b !== by || d.status !== 'invite') return { ok: false, err: 'gone' };
+  if (!accept) {
+    duelFinish(d, null);
+    gameMailPush(d.a, { kind: 'duelDeclined', amt: d.bet, fromName: name || d.bName || '' });
+    return { ok: true, duel: duelPublic(d, by) };
+  }
+  const coins = gameCoins(by);
+  if (coins == null) return { ok: false, err: 'unknown' };
+  if (coins < d.bet) return { ok: false, err: 'broke' };
+  gameShadow(by, -d.bet);
+  d.accepted = 1; d.status = 'play'; d.bName = name || d.bName; d.exp = now + DUEL_ROUND_MS;
+  GAME_DUEL.set(d.did, d);
+  gameMailPush(d.a, { kind: 'duelAccepted', amt: d.bet, fromName: d.bName || '' });
+  return { ok: true, duel: duelPublic(d, by) };
+}
+function duelPick(by, did, pick, name, now = Date.now()) {
+  duelExpire(now);
+  const d = GAME_DUEL.get(String(did || ''));
+  if (!d || (d.a !== by && d.b !== by)) return { ok: false, err: 'gone' };
+  if (d.status === 'done') return { ok: true, duel: duelPublic(d, by) };
+  if (d.status !== 'play' || ![1, 2, 3].includes(pick)) return { ok: false, err: 'bad' };
+  const me = d.a === by ? 'a' : 'b';
+  if (d.pick[me]) return { ok: false, err: 'picked' }; // 出了不能改，防后手
+  d.pick[me] = pick;
+  if (d.pick.a && d.pick.b) {
+    const beats = { 1: 2, 2: 3, 3: 1 }; // 1石头>2剪刀>3布>1石头
+    const win = d.pick.a === d.pick.b ? 'draw' : beats[d.pick.a] === d.pick.b ? 'a' : 'b';
+    d.last = { a: d.pick.a, b: d.pick.b, win };
+    if (win !== 'draw') d.score[win]++;
+    d.pick = { a: 0, b: 0 };
+    if (d.score.a >= 2 || d.score.b >= 2) { GAME_DUEL.set(d.did, d); duelFinish(d, d.score.a >= 2 ? 'a' : 'b', name); return { ok: true, duel: duelPublic(d, by) }; }
+    d.round++; d.exp = now + DUEL_ROUND_MS;
+  }
+  GAME_DUEL.set(d.did, d);
+  const op = me === 'a' ? 'b' : 'a';
+  gameMailPush(d[op], { kind: 'duelTurn', amt: d.bet, fromName: name || d[me + 'Name'] || '' });
+  return { ok: true, duel: duelPublic(d, by) };
+}
+/*/GAME*/
+
 /* 后台股票走势：股价是时间的固定函数（和 clawd2/index.html 里 LIFE_PRICE 同一套算法，改那边要同步改这里），
    服务器自己就能算全服同价，不用客户端上报。 */
 const ADM_STOCKS = [['kelp', '海藻科技', 'KELP', 12, .18], ['pearl', '珍珠重工', 'PEARL', 18, .11], ['coral', '珊瑚地产', 'CORAL', 24, .08], ['mail', '深海邮局', 'MAIL', 8, .25], ['xq', '小钳股票', 'XQ', 3000, .1]];
@@ -894,6 +1173,7 @@ wss.on('connection', (ws, req) => {
     } else if (m.t === 'mktNewsGet') { // 海鲜小报：上线/打开股票区时拿最近 20 条
       send(ws, { t: 'res', id: m.id, ok: true, list: mktNewsList() });
     } else if (m.t === 'mktNewsPut') { // 海鲜小报投稿：满 🐚10000 才收，每人 1 分钟最多 1 条、每天最多 10 条
+      if (MKT_GAME_KINDS.includes(m.kind)) return send(ws, { t: 'res', id: m.id, ok: false, err: 'bad' }); // 小游戏通告只由服务器自己发，防伪造
       const item = mktNewsClean({ ...m, name: (c.presence && c.presence.pn) || m.name, t: Date.now() });
       if (!item) return send(ws, { t: 'res', id: m.id, ok: false, err: 'bad' });
       const now = Date.now(), day = new Date(now).toDateString();
@@ -904,6 +1184,24 @@ wss.on('connection', (ws, req) => {
       const ks = [...MKT_NEWS.keys()].sort(); while (ks.length > 20) MKT_NEWS.delete(ks.shift());
       for (const client of wss.clients) send(client, { t: 'msg', topic: 'mktNews', data: item });
       send(ws, { t: 'res', id: m.id, ok: true, item });
+    } else if (['gameState', 'gameSteal', 'gameTrap', 'gameStart', 'gameStep', 'gameCash', 'gameMail', 'gameMailAck', 'duelInvite', 'duelRespond', 'duelPick'].includes(m.t)) {
+      const no = err => send(ws, { t: 'res', id: m.id, ok: false, err });
+      if (c.mob || !by) return no('bad');
+      const name = gameName(c);
+      if (m.t === 'gameState') return send(ws, { t: 'res', id: m.id, ...gameState(by) });
+      if (m.t === 'gameSteal') return send(ws, { t: 'res', id: m.id, ...gameSteal(by, String(m.to || ''), name) });
+      if (m.t === 'gameTrap') return send(ws, { t: 'res', id: m.id, ...gameTrapBuy(by) });
+      if (m.t === 'gameStart') return send(ws, { t: 'res', id: m.id, ...gameStart(by, String(m.kind || ''), Math.floor(Number(m.bet))) });
+      if (m.t === 'gameStep') return send(ws, { t: 'res', id: m.id, ...gameStep(by, m.sid, Math.floor(Number(m.cell)), name) });
+      if (m.t === 'gameCash') return send(ws, { t: 'res', id: m.id, ...gameCash(by, m.sid, name) });
+      if (m.t === 'duelInvite') return send(ws, { t: 'res', id: m.id, ...duelInvite(by, String(m.to || ''), Math.floor(Number(m.bet)), name, String(m.toName || '').slice(0, 12)) });
+      if (m.t === 'duelRespond') return send(ws, { t: 'res', id: m.id, ...duelRespond(by, m.did, !!m.accept, name) });
+      if (m.t === 'duelPick') return send(ws, { t: 'res', id: m.id, ...duelPick(by, m.did, Math.floor(Number(m.pick)), name) });
+      if (m.t === 'gameMail') return send(ws, { t: 'res', id: m.id, ok: true, l: GAME_MAIL.get(by) || [] });
+      const ids = Array.isArray(m.ids) ? m.ids.filter(x => typeof x === 'string').slice(0, 50) : [];
+      const rest = (GAME_MAIL.get(by) || []).filter(x => !ids.includes(x.id));
+      if (rest.length) GAME_MAIL.set(by, rest); else GAME_MAIL.delete(by);
+      return send(ws, { t: 'res', id: m.id, ok: true });
     } else if (m.t === 'admStat') { // 贝壳/版本只报给服务器看后台，不广播给朋友；变化了或隔 5 分钟才落盘
       const coins = Math.floor(Number(m.coins)), ver = String(m.ver || '').replace(/[^\w./-]/g, '').slice(0, 40);
       if (by && Number.isSafeInteger(coins) && coins >= 0 && coins <= 1000000000) { const old = ADMSTAT.get(by);
