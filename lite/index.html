@@ -3308,6 +3308,7 @@ function mergeSave(base,local,server,preferLocal){
     fond[k]=svMerge3(baseF,svObj(l.fond)[k]||svObj(s.fond)[k],svObj(s.fond)[k]||svObj(l.fond)[k],preferLocal);
     fond[k].n=delta(num(baseF,'n'),num(svObj(l.fond)[k],'n'),num(svObj(s.fond)[k],'n'))}
   out.fond=fond;
+  out.fromDesktop=(l.fromDesktop||s.fromDesktop)?1:undefined;
   out.v=1;
   return out}
 /*/SAVEMERGE*/
@@ -3317,7 +3318,7 @@ function mergeSave(base,local,server,preferLocal){
 let srvBase=store.get('clawd-srvbase',null); /* {rev,data} */
 let srvBusy=false,srvDirty=false,srvT=null,srvReady=false,srvPersist=null;
 function srvData(){
-  const d={v:1,
+  const d={v:1,fromDesktop:1,
     profile:{name:myName||'',pname:PNAME,pers:PKEY,look:svClone(LOOK),aff:AFF,whim:svClone(WHIM),crown:!!CROWN_HIDDEN},
     home:svClone(HM),life:svClone(LIFE),
     hist:(hist||[]).slice(-100).map(h=>({role:h.role==='user'?'user':'assistant',
@@ -3383,16 +3384,22 @@ async function srvSavePull(){
   try{const r=await room._request({t:'saveGet'},15000);if(!r?.ok)return;
     srvPersist=r.persist;
     if(!r.exists){srvReady=true;await srvSaveFlush();return}
-    if(srvBase&&r.rev<=srvBase.rev&&!srvDirty){srvReady=true;return}
-    const local=srvData();
-    const merged=mergeSave(srvBase?srvBase.data:null,local,r.data,
+    const local0=srvData();
+    /* 服务器回滚/丢档后 rev 比本机 base 还小，或云端还是手机先写的空骨架而本机有真贝壳：
+       不能当已同步，必须按首次同步取大值重新上传，不然手机永远显示 0 */
+    const staleBase=srvBase&&r.rev<srvBase.rev;
+    const unseeded=!r.data?.fromDesktop&&(local0.home?.coins||0)>(r.data?.home?.coins||0);
+    if(srvBase&&r.rev<=srvBase.rev&&!srvDirty&&!staleBase&&!unseeded){srvReady=true;return}
+    const local=local0;
+    const merged=mergeSave(staleBase||unseeded?null:(srvBase?srvBase.data:null),local,r.data,
       (store.get('clawd-srvlocalat',0)||0)>=(r.updatedAt||0));
     srvSaveBase(r.rev,r.data);
     if(!svEq(merged,local))srvApply(merged);
     srvReady=true;
     if(!svEq(merged,r.data))await srvSaveFlush();
   }catch(e){}}
-function srvSaveInit(){srvSavePull().catch(()=>{})}
+let srvInitTries=0;
+function srvSaveInit(){srvSavePull().then(()=>{if(!srvReady&&srvInitTries<8){srvInitTries++;setTimeout(srvSaveInit,Math.min(15000,2000*srvInitTries))}}).catch(()=>{})}
 function srvSaveTick(){if(!srvReady){srvSavePull().catch(()=>{});return}
   if(srvDirty)srvSaveFlush().catch(()=>{});else srvSavePull().catch(()=>{})}
 /* 服务器已在云端扣了押注：本地扣款时同步扣 base，合并时不会把同一笔扣两次 */
@@ -4515,7 +4522,7 @@ async function mobileChat(text,peer){text=text.trim();if(!text)return;
   hist.push({role:'assistant',content:answer});save();love(1);
   room.emit('poke',{to:peer,fr:'mchatr',text:answer}).catch(()=>{});marketToPhone(peer)}
 async function onFriendMsg(m,p){const k=m.data.fr;if(!p.by)return;if(m.data?.profile){receiveFriendProfile(m,p);return}if(FRIENDS[p.by]&&!FRIENDS[p.by].profile)sendProfileToFriend(p);
-  if(k==='fsync'){if(p.by===myBy()){
+  if(k==='fsync'){if(p.by===myBy()){try{srvSaveTick()}catch(e){}
     // 好友名单 + 每个好友最后一次见到的样子 + 自己的名字和装扮，手机照着画；太大就先不带好友自己画的装扮
     let l=Object.entries(FRIENDS).slice(0,200).map(([b,o])=>{const lk=o?.look||FOND['u:'+b]?.look;return [b,rmkOf(b)||cleanName(o?.name)||'',cleanName(o?.pn)||'',typeof o?.pt==='string'?o.pt:'',lk?cleanLook(lk):null,relOf(b)||'',crelOf(b)||'']});
     const data={to:m.peer,fr:'flist',l,g:GRP.id,gn:GRP.n,me:{n:myName||'',p:PNAME,look:LOOK}},tooLarge=()=>{const s=JSON.stringify(data);return s.length>1500000||new Blob([s]).size>4*1024*1024-1024};
