@@ -163,6 +163,20 @@ textarea:focus{outline:2px solid var(--c);outline-offset:0}
 .market-metric small{display:block;font-size:10.5px;opacity:.66}.market-metric b{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:12px;font-variant-numeric:tabular-nums}
 .market-quantity{margin-top:8px;padding:7px 8px;border-radius:14px;background:var(--soft);font-size:12px}.market-quantity-info{display:flex;justify-content:space-between;gap:6px;flex-wrap:wrap;font-variant-numeric:tabular-nums}.market-quantity input{display:block;width:100%;margin:7px 0 2px;accent-color:var(--c)}
 .market-lev{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-top:8px;font-size:12px}.market-lev .hb.on{background:var(--c);border-color:var(--c);color:#fff}.market-pos{display:flex;justify-content:space-between;gap:6px;align-items:center;margin-top:6px;padding:6px 8px;border-radius:14px;background:var(--soft);font-size:12px}.market-risk{margin-top:6px;font-size:11px;opacity:.65}.hb.duo{border-radius:14px;padding:4px 10px;line-height:1.25;text-align:center}.hb.duo .bm{display:block;font-weight:650}.hb.duo .bs{display:block;font-size:10px;opacity:.7;font-weight:400}.market-help{padding:6px 10px;border-radius:14px;background:var(--soft);font-size:12px}.market-help summary{cursor:pointer;opacity:.75;list-style:none}.market-help summary::-webkit-details-marker{display:none}.market-help-r{display:flex;gap:8px;margin-top:5px;line-height:1.45}.market-help-r b{flex:none;min-width:64px}.market-tip{display:flex;justify-content:space-between;gap:8px;align-items:center;padding:8px 10px;border-radius:14px;background:var(--soft);font-size:12px}.market-actions{display:flex;gap:6px;margin-top:8px}.market-actions .hb{flex:1;min-height:34px;font-size:12.5px}.market-actions .hb.go{font-weight:650}
+.game-blk{padding:10px;border:1px solid var(--line);border-radius:14px;background:var(--paper);box-shadow:0 2px 7px rgba(0,0,0,.06)}
+.game-blk h4{margin:0;font-size:14px}.game-sub{font-size:12px;opacity:.7;line-height:1.5;margin-top:3px}
+.game-row{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-top:8px;font-size:12.5px}
+.game-row .grow{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.game-bet{display:flex;gap:5px;flex-wrap:wrap;align-items:center;margin-top:8px}
+.game-bet input{width:96px;min-height:30px;border-radius:14px;border:1px solid var(--line);background:var(--paper);color:var(--ink);font:inherit;font-size:13px;padding:0 10px}
+.game-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-top:8px}
+.game-cell{min-height:52px;border-radius:14px;border:1px solid var(--line);background:var(--soft);color:var(--ink);font:inherit;font-size:22px;cursor:pointer}
+.game-cell.open{background:color-mix(in srgb,var(--c) 16%,var(--paper));border-color:var(--c);cursor:default}
+.game-cell.bomb{background:#d94f5d22;border-color:#d94f5d;cursor:default}
+.game-cell:disabled{opacity:.75;cursor:default}
+.game-tower{display:flex;flex-direction:column-reverse;align-items:center;gap:1px;margin-top:8px;font-size:20px;line-height:1.15}
+.game-msg{margin-top:8px;padding:7px 10px;border-radius:14px;background:var(--soft);font-size:12.5px;line-height:1.5}
+.game-mult{font-weight:700;color:var(--c);font-variant-numeric:tabular-nums}
 .market-paused{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:8px;padding:8px 10px;border-radius:14px;background:var(--soft);font-size:12px}
 .hgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(118px,1fr));gap:6px}.hit{background:var(--soft);border-radius:14px;padding:5px 6px;display:flex;flex-wrap:wrap;align-items:center;gap:2px 4px;font-size:12.5px}.hit.fur{outline:1px solid var(--c)}.hit .he{font-size:16px}.hit .hn{flex:1;min-width:0;overflow-wrap:anywhere;line-height:1.25}.hit .hc{opacity:.7;white-space:nowrap;margin-left:auto}.hit .ha{display:flex;gap:4px;width:100%}
 .hb{font:inherit;font-size:12px;padding:2px 8px;white-space:nowrap;border-radius:999px;border:1px solid var(--line);background:var(--paper);color:var(--ink);cursor:pointer}.hb.go{background:var(--c);border-color:var(--c);color:#fff}.hb:disabled{opacity:.5;cursor:default}
@@ -1942,11 +1956,15 @@ function marketToPhones(){try{(room?.peers?.()||[]).filter(p=>p.isMe&&!p.sameTab
 
 /* 海鲜小报：单笔或累计赚/亏满 🐚10000 才全服通告，小额不刷屏；累计赚、累计亏分开记 */
 const MKT_NEWS_MIN=10000;let MKT_NEWS=[],MKT_NEWS_AT=0;
-function mktNewsClean(x){if(!x||typeof x!=='object'||!['win','loss','liq'].includes(x.kind)||!LIFE_STOCKS.some(([id])=>id===x.stock))return null;const amt=Math.floor(Number(x.amt));if(!Number.isSafeInteger(amt)||amt<MKT_NEWS_MIN||amt>100000000)return null;return{t:Number.isFinite(x.t)?x.t:Date.now(),name:String(x.name||'').replace(/[\u0000-\u001f\u007f-\u009f]/g,'').trim().slice(0,12),kind:x.kind,stock:x.stock,amt,cum:x.cum?1:0}}
+function mktNewsClean(x){if(!x||typeof x!=='object')return null;const game=['steal','caught','roulette','stack','duel'].includes(x.kind);if(game?x.stock!=='game':(!['win','loss','liq'].includes(x.kind)||!LIFE_STOCKS.some(([id])=>id===x.stock)))return null;const amt=Math.floor(Number(x.amt)),min=(x.kind==='steal'||x.kind==='caught')?1:MKT_NEWS_MIN;if(!Number.isSafeInteger(amt)||amt<min||amt>100000000)return null;return{t:Number.isFinite(x.t)?x.t:Date.now(),name:String(x.name||'').replace(/[\u0000-\u001f\u007f-\u009f]/g,'').trim().slice(0,12),kind:x.kind,stock:x.stock,amt,cum:x.cum?1:0,loss:x.loss?1:0}}
 function mktNewsSet(list){const seen=new Set();MKT_NEWS=(Array.isArray(list)?list:[]).map(mktNewsClean).filter(x=>x&&!seen.has(x.t+'|'+x.name+'|'+x.kind+'|'+x.amt)&&(seen.add(x.t+'|'+x.name+'|'+x.kind+'|'+x.amt),true)).sort((a,b)=>b.t-a.t).slice(0,20);return MKT_NEWS}
 function mktNewsAdd(x){const it=mktNewsClean(x);if(!it)return false;const before=MKT_NEWS.length;mktNewsSet([it,...MKT_NEWS]);if(MKT_NEWS.length!==before||MKT_NEWS[0]===it||MKT_NEWS.some(y=>y.t===it.t&&y.amt===it.amt&&y.name===it.name))try{lifeRefreshMarketUI()}catch(e){}return true}
 function mktNewsFetch(){const now=Date.now();if(now-MKT_NEWS_AT<60000||typeof room==='undefined'||!room?._request)return;MKT_NEWS_AT=now;room._request({t:'mktNewsGet'},8000).then(r=>{if(r?.ok){mktNewsSet(r.list);try{lifeRefreshMarketUI()}catch(e){}}}).catch(()=>{MKT_NEWS_AT=0})}
 function mktNewsText(x){const spec=LIFE_STOCKS.find(([id])=>id===x.stock),sn=spec?L3(...spec[1]):x.stock,nm=x.name||L3('一只小钳','A crab','Eine Krabbe');
+  if(x.kind==='steal')return L3('🥷 '+nm+' 偷贝壳得手，偷了 🐚'+x.amt,'🥷 '+nm+' stole 🐚'+x.amt,'🥷 '+nm+' hat 🐚'+x.amt+' geklaut');
+  if(x.kind==='caught')return L3('🚨 '+nm+' 偷贝壳被抓，赔双倍 🐚'+x.amt,'🚨 '+nm+' got caught stealing, pays double 🐚'+x.amt,'🚨 '+nm+' beim Klauen erwischt, zahlt doppelt 🐚'+x.amt);
+  if(x.kind==='roulette'||x.kind==='stack')return x.loss?L3('💥 '+nm+' 玩'+(x.kind==='roulette'?'轮盘开贝壳':'叠叠乐')+'亏了 🐚'+x.amt,'💥 '+nm+' lost 🐚'+x.amt+' at '+(x.kind==='roulette'?'shell roulette':'crab stack'),'💥 '+nm+' hat 🐚'+x.amt+' verloren'):L3('🎉 '+nm+' 玩'+(x.kind==='roulette'?'轮盘开贝壳':'叠叠乐')+'赚了 🐚'+x.amt,'🎉 '+nm+' won 🐚'+x.amt+' at '+(x.kind==='roulette'?'shell roulette':'crab stack'),'🎉 '+nm+' hat 🐚'+x.amt+' gewonnen');
+  if(x.kind==='duel')return L3('✊ '+nm+' 对赌赢了，赚 🐚'+x.amt,'✊ '+nm+' won a duel, +🐚'+x.amt,'✊ '+nm+' hat ein Duell gewonnen, +🐚'+x.amt);
   if(x.cum)return x.kind==='win'?L3('🎉 '+nm+' 累计赚了 🐚'+x.amt,'🎉 '+nm+' has earned 🐚'+x.amt+' in total','🎉 '+nm+' hat insgesamt 🐚'+x.amt+' verdient'):L3('🌧️ '+nm+' 累计亏了 🐚'+x.amt,'🌧️ '+nm+' has lost 🐚'+x.amt+' in total','🌧️ '+nm+' hat insgesamt 🐚'+x.amt+' verloren');
   if(x.kind==='liq')return L3('💥 '+nm+' 在'+sn+'爆仓，亏了 🐚'+x.amt,'💥 '+nm+' got liquidated on '+sn+', lost 🐚'+x.amt,'💥 '+nm+' wurde bei '+sn+' liquidiert, 🐚'+x.amt+' verloren');
   return x.kind==='win'?L3('🎉 '+nm+' 靠'+sn+'赚了 🐚'+x.amt,'🎉 '+nm+' earned 🐚'+x.amt+' on '+sn,'🎉 '+nm+' hat mit '+sn+' 🐚'+x.amt+' verdient'):L3('🌧️ '+nm+' 靠'+sn+'亏了 🐚'+x.amt,'🌧️ '+nm+' lost 🐚'+x.amt+' on '+sn,'🌧️ '+nm+' hat mit '+sn+' 🐚'+x.amt+' verloren')}
@@ -1999,6 +2017,190 @@ function lifeMarketTrade(id,side,count=1){if(!LIFE.on){say(L3('先开启小钳�
   const mood=side==='buy'?((typeof persIs==='function'&&persIs('poet','dumb'))?L3('我想观察看看它会怎么走。','I’m curious to see where it goes.','Ich bin gespannt, wie es weitergeht.'):L3('先拿着看看吧。','Let’s hold it for a while.','Mal sehen, wie es läuft.')):(profit>=0?L3('这次赚到一点贝壳啦！','A few shells earned this time!','Diesmal ein paar Muscheln verdient!'):L3('这次亏了一点，我下次会更谨慎。','I lost a little this time; I’ll be more careful.','Diesmal etwas verloren, nächstes Mal bin ich vorsichtiger.'));
   const amt=Math.round(Math.abs(profit)*100)/100,pl=side==='buy'?['','','']:profit>0?['赚了 '+amt+' 🐚','earned '+amt+' 🐚','Gewinn '+amt+' 🐚']:profit<0?['亏了 '+amt+' 🐚','lost '+amt+' 🐚','Verlust '+amt+' 🐚']:['不赚不亏','broke even','weder Gewinn noch Verlust'],plz=pl[0]?'，'+pl[0]:'',ple=pl[1]?', '+pl[1]:'',pld=pl[2]?', '+pl[2]:''; // 卖出时把这笔赚了/亏了多少写进动态
   if(side==='sell')try{mktReport(id,profit)}catch(e){} const report=L3('我'+action+' '+L3(...spec[1])+plz+'，'+mood,'I '+action+' '+L3(...spec[1])+ple+'. '+mood,'Ich habe '+action+' '+L3(...spec[1])+pld+'. '+mood);lifeRemember('market',report);moment('📈 '+L3('我'+action+' '+L3(...spec[1])+plz,'I '+action+' '+L3(...spec[1])+ple,'Ich habe '+action+' '+L3(...spec[1])+pld),'trade');say(report,3800);lifeRefreshMarketUI()}
+/* ---------- 小游戏：偷贝壳 / 轮盘开贝壳 / 叠叠乐 / 对赌（服务器结算） ---------- */
+let GAMEUI={loaded:false,stealLeft:3,trapUntil:0,trapCost:2000,sess:null,duel:null,bet:100,msg:'',busy:false,open:{},fetching:false,mailBusy:false};
+function gameFmt(n){return Math.floor(Number(n)||0).toLocaleString()}
+function gameErr(e){return {limit:L3('今天次数用完了，明天再来','Out of tries today, come back tomorrow','Heute keine Versuche mehr, morgen wieder'),
+ same:L3('今天已经偷过 TA 了，换一个','You already stole from them today','Heute schon bei dieser Person geklaut'),
+ protected:L3('TA 今天被偷太多次了，先放过 TA','They have been robbed enough today','Diese Person wurde heute schon oft beklaut'),
+ poor:L3('TA 贝壳太少了，不忍心偷','They have too few shells to steal from','Zu wenige Muscheln zum Klauen'),
+ broke:L3('你的贝壳不够，先攒一攒','Not enough shells, save up first','Nicht genug Muscheln, erst sparen'),
+ unknown:L3('还不知道对方/你的贝壳数，等一分钟再试（要更新到新版）','Shell balance unknown yet, wait a minute (needs the new version)','Muschelstand noch unbekannt, kurz warten (neue Version nötig)'),
+ bet:L3('押注要在 10 到 100000 之间','Bet must be 10 to 100000','Einsatz muss 10 bis 100000 sein'),
+ active:L3('已经有一局在进行了，先打完那局','A game is already running, finish it first','Es läuft schon ein Spiel, erst beenden'),
+ gone:L3('这一局已经结束了','This game is already over','Dieses Spiel ist schon vorbei'),
+ early:L3('先开一个/叠一层才能收手','Open one / stack one layer before cashing out','Erst eins öffnen / eine Ebene stapeln'),
+ full:L3('陷阱已经续满了','Trap is already maxed out','Falle ist schon voll verlängert'),
+ picked:L3('已经出过拳了，不能改','You already picked, no changing','Schon gewählt, kein Ändern'),
+ bad:L3('没成功，等会儿再试','That did not work, try again later','Hat nicht geklappt, später erneut')}[e]||L3('没成功，等会儿再试','That did not work, try again later','Hat nicht geklappt, später erneut')}
+async function gameReq(o){if(typeof room==='undefined'||!room||typeof room._request!=='function')throw new Error('offline');return room._request(o,9000)}
+function gameRefresh(){try{lifeRefreshMarketUI()}catch(e){}}
+async function gameStateFetch(){if(GAMEUI.fetching)return;GAMEUI.fetching=true;
+ try{const r=await gameReq({t:'gameState'});if(r?.ok){GAMEUI.loaded=true;GAMEUI.stealLeft=r.stealLeft;GAMEUI.trapUntil=r.trapUntil;GAMEUI.trapCost=r.trapCost||2000;GAMEUI.sess=r.sess;GAMEUI.duel=r.duel;gameRefresh()}}catch(e){}
+ GAMEUI.fetching=false}
+let gameMailAt=0;
+async function gameMailFetch(){if(GAMEUI.mailBusy||Date.now()-gameMailAt<3000)return;GAMEUI.mailBusy=true;gameMailAt=Date.now();
+ try{const r=await gameReq({t:'gameMail'});const l=Array.isArray(r?.l)?r.l:[];
+  if(l.length){const seen=Array.isArray(HM.gameReceipts)?HM.gameReceipts:[];const ids=[];let changed=false,lastSay='';
+   for(const x of l){if(!x||typeof x.id!=='string')continue;ids.push(x.id);if(seen.includes(x.id))continue;seen.push(x.id);
+    const who=cleanName(x.fromName)||L3('一只小钳','a crab','eine Krabbe'),amt=Math.max(0,Math.floor(Number(x.amt))||0);let text='';
+    if(x.kind==='stolen'){const take=Math.min(HM.coins,amt);HM.coins-=take;changed=true;text=L3('🥷 '+who+' 偷走了你 🐚'+take+'！设个陷阱防一下？','🥷 '+who+' stole 🐚'+take+' from you! Set a trap?','🥷 '+who+' hat dir 🐚'+take+' geklaut! Falle stellen?')}
+    else if(x.kind==='fine'){const take=Math.min(HM.coins,amt);HM.coins-=take;changed=true;text=L3('🚨 偷贝壳被抓，赔了双倍 🐚'+take,'🚨 Caught stealing, paid double: 🐚'+take,'🚨 Beim Klauen erwischt, doppelt gezahlt: 🐚'+take)}
+    else if(x.kind==='caughtNotice')text=L3('🪤 '+who+' 来偷你被抓了，赔你 🐚'+amt,'🪤 '+who+' tried to steal from you and got caught, pays you 🐚'+amt,'🪤 '+who+' wollte klauen, erwischt! Zahlt dir 🐚'+amt);
+    else if(x.kind==='duelInvite')text=L3('✊ '+who+' 向你发起对赌，押 🐚'+amt+'，去海产页看看','✊ '+who+' challenged you for 🐚'+amt+', check the market page','✊ '+who+' fordert dich heraus, Einsatz 🐚'+amt);
+    else if(x.kind==='duelAccepted')text=L3('✊ '+who+' 接受了对赌，去出拳吧','✊ '+who+' accepted the duel, go pick','✊ '+who+' hat angenommen, wähle jetzt');
+    else if(x.kind==='duelTurn')text=L3('✊ 对赌轮到你出拳了','✊ Your turn to pick in the duel','✊ Du bist dran beim Duell');
+    else if(x.kind==='duelDeclined')text=L3('✊ '+who+' 拒绝了对赌，押注已退回','✊ '+who+' declined the duel, bet refunded','✊ '+who+' hat abgelehnt, Einsatz zurück');
+    else if(x.kind==='duelRefund')text=L3('✊ 对赌超时，押注 🐚'+amt+' 已退回','✊ Duel timed out, 🐚'+amt+' refunded','✊ Duell abgelaufen, 🐚'+amt+' zurück');
+    else if(x.kind==='duelLost')text=L3('✊ 对赌输给了 '+who+'，🐚'+amt+' 没了','✊ Lost the duel to '+who+', 🐚'+amt+' gone','✊ Duell gegen '+who+' verloren, 🐚'+amt+' weg');
+    if(text){moment(text,'trade');lastSay=text}}
+   HM.gameReceipts=seen.slice(-100);saveHome();if(changed)homeRefresh();
+   if(lastSay)say(lastSay,3600);
+   if(ids.length)await gameReq({t:'gameMailAck',ids}).catch(()=>{});
+   gameStateFetch()}}catch(e){}
+ GAMEUI.mailBusy=false}
+async function gameAct(fn){if(GAMEUI.busy)return;GAMEUI.busy=true;gameRefresh();
+ try{await fn()}catch(e){GAMEUI.msg=L3('连不上服务器…等会儿再试','Cannot reach the server, try again later','Server nicht erreichbar, später erneut')}
+ GAMEUI.busy=false;gameRefresh()}
+function gameDeduct(n){HM.coins=Math.max(0,HM.coins-n);saveHome();homeRefresh()}
+function gameFold(key,title,summary,fill){const d=el('details','blk');const active=(key==='roulette'||key==='stack')&&GAMEUI.sess?.kind===key||key==='duel'&&!!GAMEUI.duel;
+ d.open=GAMEUI.open[key]??!!active;d.ontoggle=()=>{GAMEUI.open[key]=d.open};
+ const sm=el('summary');sm.append(el('span','blk-t',title),el('span','blk-s',summary));d.appendChild(sm);
+ const b=el('div','blk-b');fill(b);d.appendChild(b);return d}
+function gameBetRow(b){const row=el('div','game-bet');row.append(el('span',null,L3('押注','Bet','Einsatz')));
+ const inp=el('input');inp.type='number';inp.min=10;inp.max=100000;inp.value=GAMEUI.bet;inp.title=L3('押注金额','Bet amount','Einsatzbetrag');
+ inp.onchange=()=>{GAMEUI.bet=Math.max(10,Math.min(100000,Math.floor(Number(inp.value))||10));inp.value=GAMEUI.bet};
+ row.appendChild(inp);
+ [10,100,1000,10000].forEach(n=>{const c=el('button','hb','🐚'+n);c.onclick=()=>{GAMEUI.bet=n;gameRefresh()};row.appendChild(c)});
+ row.append(el('span','game-sub',L3('你有 🐚','You have 🐚','Du hast 🐚')+gameFmt(HM.coins)));b.appendChild(row)}
+function gameFriends(){try{return typeof friendList==='function'?friendList():[]}catch(e){return[]}}
+function gameStealView(b){b.append(el('div','game-sub',L3('成功率约六成，偷对方 0.5%–2%（最多 🐚5000）。被抓赔双倍，还上小报。每天最多偷 3 次、同一人 1 次；对方太穷不偷。','About 60% success, steal 0.5%–2% (max 🐚5000). Caught = pay double and hit the gazette. Max 3 a day, once per person; too-poor friends are safe.','Ca. 60% Erfolg, 0,5%–2% klauen (max. 🐚5000). Erwischt = doppelt zahlen + Zeitung. Max. 3-mal täglich, einmal pro Person.')));
+ const list=gameFriends();
+ if(!list.length)b.append(el('div','game-row',L3('还没有好友，先加个好友吧','No friends yet, add one first','Noch keine Freunde, erst welche hinzufügen')));
+ list.slice(0,12).forEach(fr=>{const row=el('div','game-row');row.append(el('span','grow','🦀 '+fr.pn+'（'+fr.name+'）'));
+  const btn=el('button','hb',L3('🥷 偷','🥷 Steal','🥷 Klauen'));btn.disabled=GAMEUI.busy||GAMEUI.stealLeft<=0;
+  btn.onclick=()=>gameAct(async()=>{const ok=await choose(L3('去偷 '+fr.pn+' 的贝壳？被抓要赔双倍。','Steal from '+fr.pn+'? Caught means paying double.','Bei '+fr.pn+' klauen? Erwischt heißt doppelt zahlen.'),[{label:L3('🥷 偷','🥷 Steal','🥷 Klauen'),value:'y',go:true},{label:L3('算了','Never mind','Lieber nicht'),value:null}]);
+   if(ok!=='y')return;const r=await gameReq({t:'gameSteal',to:fr.by});
+   if(!r?.ok){GAMEUI.msg=gameErr(r?.err);return}
+   GAMEUI.stealLeft=r.left;
+   if(r.win){GAMEUI.msg=L3('🥷 得手！偷到 🐚'+r.amt+'，马上到账','🥷 Got it! Stole 🐚'+r.amt+', arriving now','🥷 Erfolg! 🐚'+r.amt+' geklaut');moment(GAMEUI.msg,'trade');hop();heart(2);setTimeout(()=>giftGet(),600)}
+   else{GAMEUI.msg=L3('🚨 被抓了！赔双倍 🐚'+r.fine+(r.trap?'（对方有陷阱）':''),'🚨 Caught! Pay double 🐚'+r.fine+(r.trap?' (they had a trap)':''),'🚨 Erwischt! Doppelt zahlen 🐚'+r.fine);moment(GAMEUI.msg,'trade');setTimeout(()=>gameMailFetch(),600)}});
+  row.appendChild(btn);b.appendChild(row)});
+ const trapOn=GAMEUI.trapUntil>Date.now(),row=el('div','game-row');
+ row.append(el('span','grow',trapOn?L3('🪤 陷阱生效中，到 ','🪤 Trap active until ','🪤 Falle aktiv bis ')+new Date(GAMEUI.trapUntil).toLocaleDateString():L3('🪤 还没设陷阱（被偷成功率六成）','🪤 No trap yet (60% steal success against you)','🪤 Keine Falle (60% Klau-Erfolg gegen dich)')));
+ const tb=el('button','hb',(trapOn?L3('续陷阱','Extend trap','Falle verlängern'):L3('设陷阱','Set trap','Falle stellen'))+' 🐚'+GAMEUI.trapCost);
+ tb.disabled=GAMEUI.busy;tb.onclick=()=>gameAct(async()=>{if(HM.coins<GAMEUI.trapCost){GAMEUI.msg=gameErr('broke');return}
+  const r=await gameReq({t:'gameTrap'});if(!r?.ok){GAMEUI.msg=gameErr(r?.err);return}
+  gameDeduct(r.cost);GAMEUI.trapUntil=r.trapUntil;GAMEUI.msg=L3('🪤 陷阱设好了，7 天内小偷更容易被抓','🪤 Trap set, thieves are likelier to get caught for 7 days','🪤 Falle steht, Diebe werden 7 Tage eher erwischt')});
+ row.appendChild(tb);b.appendChild(row);
+ b.append(el('div','game-sub',L3('陷阱让偷你的人成功率从六成降到三成半，🐚'+GAMEUI.trapCost+' 管 7 天。','A trap drops steal success against you from 60% to 35%, 🐚'+GAMEUI.trapCost+' for 7 days.','Falle senkt Klau-Erfolg von 60% auf 35%, 🐚'+GAMEUI.trapCost+' für 7 Tage.')))}
+function gameSessInfo(b,s){const row=el('div','game-row');
+ row.append(el('span',null,L3('押注 🐚','Bet 🐚','Einsatz 🐚')+gameFmt(s.bet)),
+  el('span','game-mult',s.mult?('×'+s.mult+' = 🐚'+gameFmt(Math.floor(s.bet*s.mult))):L3('还没开张','Not started','Noch nichts')),
+  s.nextMult?el('span','game-sub',L3('下一步 ×','Next ×','Nächster ×')+s.nextMult+(s.nextProb!=null?L3('（塌的概率 ',' (collapse chance ',' (Einsturzchance ')+s.nextProb+'%)':'')):el('span'));
+ b.appendChild(row)}
+function gameCashBtn(b,s){const btn=el('button','hb go',L3('💰 收手拿钱','💰 Cash out','💰 Auszahlen'));
+ btn.disabled=GAMEUI.busy||!(s.opened.length||s.level);
+ btn.onclick=()=>gameAct(async()=>{const r=await gameReq({t:'gameCash',sid:s.sid});
+  if(!r?.ok){GAMEUI.msg=gameErr(r?.err);return}
+  GAMEUI.sess=null;GAMEUI.msg=L3('💰 收手！拿到 🐚'+gameFmt(r.sess.pay)+'，马上到账','💰 Cashed out 🐚'+gameFmt(r.sess.pay)+', arriving now','💰 Ausgezahlt 🐚'+gameFmt(r.sess.pay));
+  moment(GAMEUI.msg,'trade');hop();heart(3);setTimeout(()=>giftGet(),600)});return btn}
+function gameStartBtn(b,kind,label){const btn=el('button','hb go',label);btn.disabled=GAMEUI.busy||!!GAMEUI.sess;
+ btn.onclick=()=>gameAct(async()=>{const bet=Math.max(10,Math.min(100000,Math.floor(GAMEUI.bet)||10));
+  if(HM.coins<bet){GAMEUI.msg=gameErr('broke');return}
+  const r=await gameReq({t:'gameStart',kind,bet});if(!r?.ok){GAMEUI.msg=gameErr(r?.err);return}
+  gameDeduct(bet);GAMEUI.sess=r.sess;GAMEUI.open[kind]=true;GAMEUI.msg=''});return btn}
+function gameRouletteView(b){const s=GAMEUI.sess?.kind==='roulette'?GAMEUI.sess:null;
+ b.append(el('div','game-sub',L3('9 个贝壳里藏 2 个炸弹。一个个开，倍数越开越高，开到炸弹全没。随时收手。','2 bombs hide among 9 shells. Open one by one, multiplier grows, hit a bomb and lose it all. Cash out anytime.','2 Bomben in 9 Muscheln. Einzeln öffnen, Multiplikator steigt, Bombe = alles weg. Jederzeit auszahlen.')));
+ if(!s){gameBetRow(b);const row=el('div','game-row');row.append(gameStartBtn(b,'roulette',L3('🐚 开始开贝壳','🐚 Start opening','🐚 Los geht’s')));b.appendChild(row);return}
+ gameSessInfo(b,s);
+ const grid=el('div','game-grid');
+ for(let i=0;i<9;i++){const opened=s.opened.includes(i),bomb=s.done&&s.bombs?.includes(i);
+  const c=el('button','game-cell'+(opened?' open':bomb?' bomb':''),opened?'✨':bomb?'💥':'🐚');
+  c.disabled=GAMEUI.busy||opened||!!s.done;c.title=L3('贝壳 ','Shell ','Muschel ')+(i+1);
+  c.onclick=()=>gameAct(async()=>{const r=await gameReq({t:'gameStep',sid:s.sid,cell:i});
+   if(!r?.ok){GAMEUI.msg=gameErr(r?.err);return}
+   GAMEUI.sess=r.sess.done&&!r.sess.bust?null:r.sess;
+   if(r.sess.bust){GAMEUI.msg=L3('💥 炸了！🐚'+gameFmt(s.bet)+' 全没了','💥 Boom! Lost all 🐚'+gameFmt(s.bet),'💥 Bumm! 🐚'+gameFmt(s.bet)+' weg');moment(GAMEUI.msg,'trade');setTimeout(()=>{GAMEUI.sess=null;gameRefresh()},2600)}
+   else if(r.sess.done){GAMEUI.msg=L3('🎉 全开完了！拿到 🐚'+gameFmt(r.sess.pay),'🎉 All opened! Won 🐚'+gameFmt(r.sess.pay),'🎉 Alles offen! 🐚'+gameFmt(r.sess.pay));moment(GAMEUI.msg,'trade');setTimeout(()=>giftGet(),600)}});
+  grid.appendChild(c)}
+ b.appendChild(grid);
+ if(!s.done){const row=el('div','game-row');row.append(gameCashBtn(b,s));b.appendChild(row)}}
+function gameStackView(b){const s=GAMEUI.sess?.kind==='stack'?GAMEUI.sess:null;
+ b.append(el('div','game-sub',L3('螃蟹一层层往上叠，倍数越来越高，塌的概率也越来越大。塌了全没，随时收手。','Stack crabs layer by layer. Multiplier and collapse chance both grow. Collapse loses all, cash out anytime.','Krabben stapeln. Multiplikator und Einsturzchance wachsen. Einsturz = alles weg, jederzeit auszahlen.')));
+ if(!s){gameBetRow(b);const row=el('div','game-row');row.append(gameStartBtn(b,'stack',L3('🦀 开始叠','🦀 Start stacking','🦀 Stapeln starten')));b.appendChild(row);return}
+ gameSessInfo(b,s);
+ const tower=el('div','game-tower');tower.append(el('div',null,'🪨'));
+ for(let i=0;i<s.level;i++)tower.append(el('div',null,'🦀'));
+ if(s.bust)tower.append(el('div',null,'💥'));
+ b.appendChild(tower);
+ b.append(el('div','game-sub',L3('已经叠了 ','Stacked ','Gestapelt: ')+s.level+L3(' 层',' layers',' Ebenen')));
+ if(!s.done){const row=el('div','game-row');
+  const up=el('button','hb go',L3('🦀 再叠一层','🦀 Stack one more','🦀 Noch eine Ebene'));up.disabled=GAMEUI.busy;
+  up.onclick=()=>gameAct(async()=>{const r=await gameReq({t:'gameStep',sid:s.sid});
+   if(!r?.ok){GAMEUI.msg=gameErr(r?.err);return}
+   GAMEUI.sess=r.sess.done&&!r.sess.bust?null:r.sess;
+   if(r.sess.bust){GAMEUI.msg=L3('💥 塌了！🐚'+gameFmt(s.bet)+' 全没了','💥 Collapsed! Lost all 🐚'+gameFmt(s.bet),'💥 Eingestürzt! 🐚'+gameFmt(s.bet)+' weg');moment(GAMEUI.msg,'trade');setTimeout(()=>{GAMEUI.sess=null;gameRefresh()},2600)}
+   else if(r.sess.done){GAMEUI.msg=L3('🎉 叠满了！拿到 🐚'+gameFmt(r.sess.pay),'🎉 Full tower! Won 🐚'+gameFmt(r.sess.pay),'🎉 Turm voll! 🐚'+gameFmt(r.sess.pay));moment(GAMEUI.msg,'trade');setTimeout(()=>giftGet(),600)}});
+  row.append(up,gameCashBtn(b,s));b.appendChild(row)}}
+function gameDuelView(b){const d=GAMEUI.duel;
+ b.append(el('div','game-sub',L3('石头剪刀布三局两胜，双方各押一样多，赢家拿走全部（扣 5% 回收）。拒绝或超时全额退还。','Rock-paper-scissors, best of 3. Equal bets, winner takes the pot minus 5%. Decline or timeout refunds fully.','Schere-Stein-Papier, Best of 3. Gleiche Einsätze, Sieger nimmt alles minus 5%. Ablehnen/Timeout = volle Rückerstattung.')));
+ if(!d){gameBetRow(b);const list=gameFriends();
+  if(!list.length)b.append(el('div','game-row',L3('还没有好友，先加个好友吧','No friends yet, add one first','Noch keine Freunde, erst welche hinzufügen')));
+  list.slice(0,12).forEach(fr=>{const row=el('div','game-row');row.append(el('span','grow','🦀 '+fr.pn+'（'+fr.name+'）'));
+   const btn=el('button','hb',L3('✊ 对赌','✊ Challenge','✊ Herausfordern'));btn.disabled=GAMEUI.busy;
+   btn.onclick=()=>gameAct(async()=>{const bet=Math.max(10,Math.min(100000,Math.floor(GAMEUI.bet)||10));
+    if(HM.coins<bet){GAMEUI.msg=gameErr('broke');return}
+    const ok=await choose(L3('向 '+fr.pn+' 发起对赌，押 🐚'+bet+'？对方接受后石头剪刀布三局两胜。','Challenge '+fr.pn+' for 🐚'+bet+'? Best-of-3 rock-paper-scissors if they accept.',''+fr.pn+' für 🐚'+bet+' herausfordern? Best of 3 Schere-Stein-Papier.'),[{label:L3('✊ 发起','✊ Challenge','✊ Los'),value:'y',go:true},{label:L3('算了','Never mind','Lieber nicht'),value:null}]);
+    if(ok!=='y')return;const r=await gameReq({t:'duelInvite',to:fr.by,bet,toName:fr.pn});
+    if(!r?.ok){GAMEUI.msg=gameErr(r?.err);return}
+    gameDeduct(bet);GAMEUI.duel=r.duel;GAMEUI.open.duel=true;GAMEUI.msg=L3('✊ 邀请发出了，等对方接受（10 分钟没接受自动退）','✊ Invite sent, waiting (auto-refund in 10 min)','✊ Einladung raus, warten (Rückerstattung nach 10 Min.)')});
+   row.appendChild(btn);b.appendChild(row)});return}
+ const row=el('div','game-row');
+ row.append(el('span','grow','🦀 '+(d.opName||L3('朋友','Friend','Freund'))+' · 🐚'+gameFmt(d.bet)+' · '+d.score[0]+' : '+d.score[1]));
+ b.appendChild(row);
+ if(d.last)b.append(el('div','game-sub',L3('上一局：你 ','Last round: you ','Letzte Runde: du ')+['','✊','✌️','✋'][d.last.mine]+L3(' 对方 ',' vs ',' gegen ')+['','✊','✌️','✋'][d.last.op]+(d.last.win>0?L3('，你赢了',', you won',', du gewinnst'):d.last.win<0?L3('，对方赢了',', they won',', Gegner gewinnt'):L3('，平局重来',', draw, replay',', unentschieden'))));
+ if(d.status==='invite'&&d.mine){b.append(el('div','game-sub',L3('等对方接受…10 分钟没接受自动退还。','Waiting for them to accept… auto-refund in 10 min.','Warten auf Annahme… Rückerstattung nach 10 Min.')));
+  const r2=el('div','game-row');const cancel=el('button','hb',L3('取消邀请','Cancel invite','Einladung abbrechen'));cancel.disabled=GAMEUI.busy;
+  cancel.onclick=()=>gameAct(async()=>{const r=await gameReq({t:'duelRespond',did:d.did,accept:false});
+   if(!r?.ok){GAMEUI.msg=gameErr(r?.err);return}GAMEUI.duel=null;GAMEUI.msg=L3('✊ 邀请取消了，押注退回中','✊ Invite cancelled, refund on its way','✊ Abgebrochen, Rückerstattung unterwegs');setTimeout(()=>giftGet(),600)});
+  r2.appendChild(cancel);b.appendChild(r2);return}
+ if(d.status==='invite'&&!d.mine){const r2=el('div','game-row');
+  const acc=el('button','hb go',L3('✊ 接受，押 🐚','✊ Accept, bet 🐚','✊ Annehmen, 🐚')+gameFmt(d.bet));acc.disabled=GAMEUI.busy;
+  acc.onclick=()=>gameAct(async()=>{if(HM.coins<d.bet){GAMEUI.msg=gameErr('broke');return}
+   const r=await gameReq({t:'duelRespond',did:d.did,accept:true});if(!r?.ok){GAMEUI.msg=gameErr(r?.err);return}
+   gameDeduct(d.bet);GAMEUI.duel=r.duel;GAMEUI.msg=L3('✊ 开始！选一个出拳','✊ Go! Pick one','✊ Los! Wähle eins')});
+  const dec=el('button','hb',L3('拒绝','Decline','Ablehnen'));dec.disabled=GAMEUI.busy;
+  dec.onclick=()=>gameAct(async()=>{const r=await gameReq({t:'duelRespond',did:d.did,accept:false});
+   if(!r?.ok){GAMEUI.msg=gameErr(r?.err);return}GAMEUI.duel=null;GAMEUI.msg=L3('✊ 已拒绝，没损失','✊ Declined, no loss','✊ Abgelehnt, kein Verlust')});
+  r2.append(acc,dec);b.appendChild(r2);return}
+ if(d.status==='play'){b.append(el('div','game-sub',d.iPicked?L3('你已经出拳了，等对方…','You picked, waiting for them…','Du hast gewählt, warten…'):L3('第 ','Round ','Runde ')+d.round+L3(' 局，选一个（对方看不到你出什么）',' — pick one (they cannot see yours)',' — wähle eins (Gegner sieht deins nicht)')));
+  const r2=el('div','game-row');
+  [[1,'✊',L3('石头','Rock','Stein')],[2,'✌️',L3('剪刀','Scissors','Schere')],[3,'✋',L3('布','Paper','Papier')]].forEach(([v,e,n])=>{
+   const btn=el('button','hb',e+' '+n);btn.disabled=GAMEUI.busy||d.iPicked;
+   btn.onclick=()=>gameAct(async()=>{const r=await gameReq({t:'duelPick',did:d.did,pick:v});
+    if(!r?.ok){GAMEUI.msg=gameErr(r?.err);return}
+    const nd=r.duel;
+    if(nd.status==='done'){GAMEUI.duel=null;
+     if(nd.winner==='me'){GAMEUI.msg=L3('🎉 对赌赢了！拿到 🐚'+gameFmt(nd.pay),'🎉 Duel won! 🐚'+gameFmt(nd.pay),'🎉 Duell gewonnen! 🐚'+gameFmt(nd.pay));hop();heart(3);setTimeout(()=>giftGet(),600)}
+     else if(nd.winner==='op')GAMEUI.msg=L3('✊ 对赌输了，🐚'+gameFmt(d.bet)+' 没了','✊ Duel lost, 🐚'+gameFmt(d.bet)+' gone','✊ Duell verloren, 🐚'+gameFmt(d.bet)+' weg');
+     else{GAMEUI.msg=L3('✊ 对赌结束，押注退回','✊ Duel over, bet refunded','✊ Duell vorbei, Einsatz zurück');setTimeout(()=>giftGet(),600)}
+     moment(GAMEUI.msg,'trade')}
+    else GAMEUI.duel=nd});
+   r2.appendChild(btn)});
+  b.appendChild(r2)}}
+function gameView(body){if(!GAMEUI.loaded)gameStateFetch();
+ const trapOn=GAMEUI.trapUntil>Date.now();
+ body.append(
+  gameFold('steal',L3('🥷 偷贝壳','🥷 Steal shells','🥷 Muscheln klauen'),
+   L3('今天还能偷 ','Steals left today: ','Heute noch klauen: ')+GAMEUI.stealLeft+(trapOn?L3(' · 陷阱生效中',' · trap on',' · Falle an'):''),gameStealView),
+  gameFold('roulette',L3('🐚 轮盘开贝壳','🐚 Shell roulette','🐚 Muschel-Roulette'),
+   GAMEUI.sess?.kind==='roulette'?L3('进行中 ×','Playing ×','Läuft ×')+(GAMEUI.sess.mult||0):L3('9 选开，2 个炸弹','Open 9, 2 bombs','9 Muscheln, 2 Bomben'),gameRouletteView),
+  gameFold('stack',L3('🦀 叠叠乐','🦀 Crab stack','🦀 Krabbenstapel'),
+   GAMEUI.sess?.kind==='stack'?L3('已叠 ','Stacked ','Ebenen: ')+GAMEUI.sess.level+L3(' 层',' layers',''):L3('越叠倍数越高','Higher stack, higher multiplier','Höher = mehr'),gameStackView),
+  gameFold('duel',L3('✊ 朋友对赌','✊ Friend duel','✊ Freundesduell'),
+   GAMEUI.duel?L3('进行中 ','Playing ','Läuft ')+GAMEUI.duel.score[0]+' : '+GAMEUI.duel.score[1]:L3('石头剪刀布三局两胜','Best-of-3 rock-paper-scissors','Schere-Stein-Papier, Best of 3'),gameDuelView));
+ if(GAMEUI.msg)body.append(el('div','game-msg',GAMEUI.msg))}
 function lifeMarketSetEnabled(on){LIFE.on=!!on;saveLife();if(LIFE.on){plazaNext=Math.min(plazaNext,Date.now()+60000);say(L3('好！我会自己打工交朋友，每天也给你报几件小事；有空还想去交易所看看 🦀','Okay! I’ll work, make friends, share a few little daily updates, and check the exchange when I can 🦀','Okay! Ich arbeite, finde Freunde, erzähle dir täglich Kleinigkeiten und schaue an der Börse vorbei 🦀'),3600)}else{if(OUT&&OUT.job)plazaBack(true);say(T('好，我就在家陪你'),2000)}
   if(mode==='chat'&&tab==='dress')buildDress();else if(mode==='chat'&&tab==='home')buildHome()}
 function lifeOpenMarket(){HMVIEW='market';store.set('clawd-home-view',HMVIEW);setChat(true);setTab('home')}
@@ -2037,6 +2239,7 @@ function lifeMarketView(d){lifeMarketEnsure();lifeMarketTick(false);const m=LIFE
    if(MKT_NEWS.length)MKT_NEWS.slice(0,5).forEach(x=>paper.appendChild(el('div','mkt-paper-i',mktNewsText(x))));
    else paper.appendChild(el('div','mkt-paper-i',L3('暂无大消息 · 单笔或累计赚/亏满 🐚10000 才上小报','No big news yet · earn or lose 🐚10000 to make the paper','Noch keine großen Nachrichten · ab 🐚10000 Gewinn/Verlust steht man hier')));
    body.appendChild(paper)}
+  gameView(body);
   {const ns=lifeNews(Math.floor(Date.now()/LIFE_SLOT)).slice(0,2);if(ns.length){const nb=el('div','market-news');ns.forEach(x=>nb.appendChild(el('div',null,'📰 '+L3(...x.text).replace('{n}',L3(...x.name)))));body.appendChild(nb)}body.appendChild(el('div','market-sync',L3('全服同价：所有小钳看到的行情一样','Shared prices: every crab sees the same market','Gleiche Kurse: alle Krabben sehen denselben Markt')))}
   if(!LIFE.on){const paused=el('div','market-paused'),enable=el('button','hb go',L3('开启小钳的生活','Turn on Xiaoqian’s life','Xiaoqians eigenes Leben starten'));enable.type='button';enable.onclick=()=>lifeMarketSetEnabled(true);paused.append(el('span',null,L3('生活玩法暂停中，行情暂不更新。','Life mode is paused; prices are not updating.','Der Lebensmodus ist pausiert; Kurse werden nicht aktualisiert.')),enable);body.appendChild(paused)}
   const symbols={kelp:'KELP',pearl:'PEARL',coral:'CORAL',mail:'DEEP',xq:'XQ'};
@@ -3392,7 +3595,7 @@ async function shopSync(){if(!btlOK())return;try{const r=await room._request({t:
     setTimeout(()=>{wake();hop();heart(3);sfx('msg');say('💰 '+(who||T('有人'))+T(' 买了你的「')+what+'」'+(l.length>1?T(' 等 ')+l.length+T(' 件'):'')+T('，你赚了 🐚')+ec,6000);moment(T('卖出投稿装扮，赚了 🐚')+ec)},1500)}
   if(tab==='dress'&&mode==='chat'&&!wsLook)buildDress();
   (Array.isArray(r.n)?r.n:[]).slice(0,5).forEach((x,i)=>setTimeout(()=>{const n=cleanName(x?.n)||'';wake();hop();heart(3);sfx('msg');say('🎉 '+T('你投稿的「')+n+T('」上架商店啦！别人买一次，贝壳就归你'),6000);moment(T('投稿的「')+n+T('」上架啦 🏪'))},i*6500))}catch(e){}}
-setInterval(()=>{shopSync();giftGet()},30*60000);
+setInterval(()=>{shopSync();giftGet();gameMailFetch()},30*60000);
 /* 有投稿在等审核时，3 分钟看一次结果，通过了很快就显示「已上架」，不用等半小时 */
 setInterval(()=>{if(btlOK()&&(ITEMS.some(x=>x.sub)||PACKS.some(x=>x.sub)))shopSync()},3*60000);
 window.addEventListener('clawd-badkey',()=>{say(T('联不上：这个身份在别的电脑或另一个版本上用着。用「备份 / 搬家」把那边的备份导进来就好了'),9000)});
@@ -3485,7 +3688,7 @@ function receiveSafeGift(x,fee=0){if(!x||typeof x.rid!=='string'||!/^[a-f0-9]{32
   }else if(Number.isSafeInteger(x.c)&&x.c>0){const coins=next.coins+x.c;if(!Number.isSafeInteger(coins))throw new Error('贝壳数量超出限制');next.coins=coins;text='🐚 '+x.c}
   else if(typeof x.n==='string'&&x.n){text=T('「')+cleanName(x.n)+T('」');shop=true}
   else throw new Error('不认识这份礼物');
-  if(!store.set('clawd-home',next))throw new Error('礼物保存失败');HM=next;return{who,text,shop,ref:!!x.r,mob:!!x.mob}}
+  if(!store.set('clawd-home',next))throw new Error('礼物保存失败');HM=next;return{who,text,shop,ref:!!x.r,mob:!!x.mob,game:!!x.game}}
 let giftBusy=false,giftAgain=false,giftRetryTimer=null,giftFails=0,giftBad=0;
 function giftRetry(ms){if(giftRetryTimer)clearTimeout(giftRetryTimer);giftRetryTimer=setTimeout(()=>{giftRetryTimer=null;giftGet()},Math.max(1000,Math.min(65000,ms)))}
 async function giftGet(){if(!btlOK())return;if(giftBusy){giftAgain=true;return}giftBusy=true;giftAgain=false;let claimed=false,stage='net';try{
@@ -3493,7 +3696,9 @@ async function giftGet(){if(!btlOK())return;if(giftBusy){giftAgain=true;return}g
   let count=0,mobN=0;for(;count<30;count++){const r=await room._request({t:'giftGet',o:1,canvas2:1,receipt:1},15000);if(!r?.ok||r.receipt!==1||!Array.isArray(r.l))throw new Error('无法安全领取礼物');
     const x=r.l[0];if(!x){if(r.retry>0)giftRetry(r.retry+500);break}claimed=true;
     stage='save';const result=receiveSafeGift(x);stage='net';giftBad=0;if(!result.duplicate&&result.mob){mobN++}else if(!result.duplicate){if(result.shop)shopSync();if(result.ref)refT=0;
-      if(tab==='dress'&&mode==='chat'&&!wsLook)buildDress();homeRefresh?.();wake();hop();heart(4);sfx('msg');moment(result.who+(result.ref?T(' 用了你的推荐码 🎉 '):T(' 送了我 '))+result.text);say('🎁 '+result.who+(result.ref?T(' 用了你的推荐码，你得到 '):T(' 送了你 '))+result.text,5000);if(!result.ref){try{const gb=friendByNick(result.who);if(gb)dmAdd(gb,false,'🎁 '+L3('送了你 ','Sent you ','Schenkte dir ')+result.text)}catch(_){}}}
+      if(tab==='dress'&&mode==='chat'&&!wsLook)buildDress();homeRefresh?.();wake();hop();heart(4);sfx('msg');
+      if(result.game){moment(L3('🎲 小游戏结算到账 ')+result.text,'trade');say(L3('🎲 小游戏结算到账 ','🎲 Game payout ','🎲 Spielauszahlung ')+result.text,5000)}
+      else{moment(result.who+(result.ref?T(' 用了你的推荐码 🎉 '):T(' 送了我 '))+result.text);say('🎁 '+result.who+(result.ref?T(' 用了你的推荐码，你得到 '):T(' 送了你 '))+result.text,5000);if(!result.ref){try{const gb=friendByNick(result.who);if(gb)dmAdd(gb,false,'🎁 '+L3('送了你 ','Sent you ','Schenkte dir ')+result.text)}catch(_){}}}}
     const ack=await room._request({t:'giftAck',rid:x.rid},15000);if(!ack?.ok)throw new Error('礼物确认失败');claimed=false}
   if(mobN){homeRefresh?.();if(tab==='dress'&&mode==='chat'&&!wsLook)buildDress();wake();hop();heart(2);sfx('msg');moment(L3('手机上画的 '+mobN+' 件作品同步过来了','Synced '+mobN+' artworks from the phone','Vom Handy synchronisiert: '+mobN+' Werke'));say(L3('📱 手机上画的 '+mobN+' 件作品已经同步到「我的作品」','📱 '+mobN+' artworks drawn on your phone are now in My artwork','📱 '+mobN+' am Handy gemalte Werke sind jetzt in „Meine Werke“'),5000)}
   if(count===30)giftRetry(1000);giftFails=0;
@@ -3709,7 +3914,7 @@ function buildVillCard(){const c=el('div','plaza-entry'),copy=el('div','plaza-co
 setTimeout(villAnnounce,5000);setInterval(villAnnounce,5*60000);setInterval(villTick,60000);setTimeout(villTick,20000);
 // ===/村民===
 /* 刚上线时服务器可能还在醒，连上了再去看回信、把画的装扮放回海里 */
-(function btlBoot(n){setTimeout(()=>{if(btlOK()){btlCheck();btlResume();seaSync();shopSync();giftGet();refLoad()}else if(n<40)btlBoot(n+1)},n?10000:20000)})(0);setInterval(btlCheck,5*60000);
+(function btlBoot(n){setTimeout(()=>{if(btlOK()){btlCheck();btlResume();seaSync();shopSync();giftGet();gameMailFetch();refLoad()}else if(n<40)btlBoot(n+1)},n?10000:20000)})(0);setInterval(btlCheck,5*60000);
 function buildBtl(box){const sec=el('div','btl');
   const r=el('div','hrow');const a=el('button','hb go',T('✍️ 扔一个'));a.type='button';a.onclick=btlThrow;const b=el('button','hb go',T('🎣 捞一个')+' · 🐚'+BTL_COST);b.title=T('捞一次花 ')+BTL_COST+T(' 个贝壳，没捞到不花');b.type='button';b.onclick=()=>btlFish(false);
   if(BTLLAST?.text){const g=el('button','hb go',T('🔁 再扔一个'));g.type='button';g.title=T('同一句话、同样的东西，一键再扔一个：')+'「'+BTLLAST.text.slice(0,30)+'」';g.onclick=btlAgain;r.append(g,' ')}
@@ -4489,7 +4694,7 @@ async function startRoom(){
   setTimeout(syncWornFits,5000);
   room.on('poke',m=>{if(m.sameTab||BLOCK[m.by])return;const p=peerBy(m);
     if(m.data?.to==='*'){if(m.data?.tw){towerFrom(p,m.data.tw);return}if(EMOS[m.data?.emo])emoteEl(frEl(p),m.data.emo);return}
-    if(m.data?.to!==myPeer)return;if(m.data?.gf){if(m.data.gf===2){wake();hop();sfx('msg');say('🍾 '+petName(p)+T('（')+nameOf(p)+T('）往海里扔了一个只给你的瓶子，去沙堡里捞捞看'),5000)}else giftGet();return}if(m.data?.fr){onFriendMsg(m,p);return}const act=ACTS[m.data?.act]?m.data.act:'poke';wake();
+    if(m.data?.to!==myPeer)return;if(m.data?.gf){if(m.data.gf===3){gameMailFetch()}else if(m.data.gf===2){wake();hop();sfx('msg');say('🍾 '+petName(p)+T('（')+nameOf(p)+T('）往海里扔了一个只给你的瓶子，去沙堡里捞捞看'),5000)}else giftGet();return}if(m.data?.fr){onFriendMsg(m,p);return}const act=ACTS[m.data?.act]?m.data.act:'poke';wake();
     /* 朋友戳/抱我的小钳，加的是我和这位朋友之间的好感（bump），不能再加到「我和我的小钳」的好感上：不然朋友连戳就能把我的好感刷满 */const react=()=>{happy=Date.now()+1500;heart(1);bump(p,1);if(act==='hug')momentOnce('got'+fkey(p),T('被 ')+petName(p)+T(' 抱了一下 🤗'));say(petName(p)+T('（')+nameOf(p)+T('）')+ACTS[act].them,2400)};
     if(frEl(p)&&mode==='pet')meet(p,act,false,react);else{hop();react()}});
   room.on('dmt',m=>{if(m.sameTab||!m.by||!FRIENDS[m.by]||BLOCK[m.by]||m.data?.to!==myPeer)return;dmTyping[m.by]=Date.now();dmTypeShow();setTimeout(dmTypeShow,5200)});
