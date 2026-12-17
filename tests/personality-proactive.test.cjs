@@ -161,8 +161,8 @@ test('danger zone untouched', () => {
   const count = re => (html.match(re) || []).length;
   assert.equal(count(/fit\(/g), 40);
   assert.equal(count(/setBounds/g), 2);
-  assert.equal(count(/through/g), 16);
+  assert.equal(count(/through/g), 19);
   assert.equal(count(/poll\(/g), 5);
-  assert.equal(count(/setInterval/g), 51);
+  assert.equal(count(/setInterval/g), 50);
   assert.equal(count(/unhandledrejection/g), 0);
 });

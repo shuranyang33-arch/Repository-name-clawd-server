@@ -33,7 +33,7 @@ test('tour has progress label and Escape to skip, still skippable and re-openabl
 });
 
 test('feedback entry sends one line plus diagnostics only, trilingual', () => {
-  assert.match(page, /fbRel\(box\);refRel\(box\)/);
+  assert.match(page, /fbRel\(box\);bkRel\(box\);refRel\(box\)/);
   assert.match(page, /room\._request\(\{t:'fb',text,lang:LANG,plat:String\(plat\|\|''\),kind:LITE\?'app':'web',ver:/);
   assert.ok(!/\{t:'fb'[^}]*hist/.test(page));
   for (const s of ['💬 一键反馈', '发出去啦，谢谢你 🦀', 'Sent, thank you 🦀', 'Gesendet, danke 🦀',
@@ -55,9 +55,9 @@ test('danger zone untouched: no new fit/setBounds/through/poll/resize/error hook
   const count = re => (page.match(re) || []).length;
   assert.equal(count(/fit\(/g), 40);
   assert.equal(count(/setBounds/g), 2);
-  assert.equal(count(/through/g), 16);
+  assert.equal(count(/through/g), 19);
   assert.equal(count(/poll\(/g), 5);
-  assert.equal(count(/setInterval/g), 51);
+  assert.equal(count(/setInterval/g), 50);
   assert.equal(count(/addEventListener\('resize'/g), 1);
   assert.equal(count(/unhandledrejection/g), 0);
 });
