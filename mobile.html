@@ -155,16 +155,18 @@ button.mupd{position:fixed;left:50%;top:calc(10px + env(safe-area-inset-top));tr
 .qbtn{border:1px solid var(--line);background:var(--field);border-radius:999px;padding:5px 12px;font:inherit;font-size:13px;color:var(--ink)}
 .qbtn.on{background:var(--acc2);border-color:var(--acc);font-weight:600}
 .stk-card{border-top:1px dashed var(--line);padding:10px 0}.stk-card:first-of-type{border-top:0}
+.qtyrow{display:flex;gap:8px;align-items:center;margin:8px 0}.qtyrow .lab{font-size:13px;color:var(--mute);flex:none}.qtyrow input[type=number]{width:96px;min-width:0;border:1px solid var(--line);border-radius:14px;padding:6px 10px;font:inherit;background:var(--field);color:var(--ink)}.qtyrow input[type=range]{flex:1;min-width:0;accent-color:var(--acc)}.qtyinfo{font-size:12px;color:var(--mute);margin:-2px 0 2px}
 .game-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:10px 0}
 .game-cell{border:1px solid var(--line);background:var(--soft);border-radius:14px;padding:16px 0;font-size:26px;color:var(--ink)}
 .game-cell.open{background:var(--acc2)}.game-cell.bomb{background:#f6d5d5}
 .lotto-grid{display:grid;grid-template-columns:repeat(6,1fr);gap:6px;margin:10px 0}
 .lotto-ball{border:1px solid var(--line);background:var(--field);border-radius:50%;aspect-ratio:1;display:flex;align-items:center;justify-content:center;font:inherit;color:var(--ink);padding:0}
 .lotto-ball.on{background:var(--acc);color:#fff;border-color:var(--acc);font-weight:700}
-.scratch-wrap{position:relative;width:min(100%,330px);margin:10px auto;aspect-ratio:1}
-.scratch-cells{position:absolute;inset:0;display:grid;grid-template-columns:repeat(3,1fr);grid-template-rows:repeat(3,1fr);background:var(--field);border:1px solid var(--line);border-radius:14px;overflow:hidden}
-.scratch-cells div{display:flex;align-items:center;justify-content:center;font-size:34px;border:1px dashed var(--line)}
-.scratch-cv{position:absolute;inset:0;width:100%;height:100%;border-radius:14px;touch-action:none}
+.scratch-wrap{position:relative;width:min(100%,330px);margin:10px auto 6px;aspect-ratio:1;border-radius:14px;box-shadow:0 10px 28px #d9775726}
+.scratch-cells{position:absolute;inset:0;display:grid;grid-template-columns:repeat(3,1fr);grid-template-rows:repeat(3,1fr);gap:6px;padding:6px;background:linear-gradient(150deg,color-mix(in srgb,#e9a06b 14%,var(--paper)),var(--paper) 55%,color-mix(in srgb,#d97757 18%,var(--paper)));border:1px solid color-mix(in srgb,#d97757 35%,var(--line));border-radius:14px;overflow:hidden}
+.scratch-cells div{display:flex;align-items:center;justify-content:center;font-size:36px;background:var(--paper);border:1px solid color-mix(in srgb,#d97757 22%,var(--line));border-radius:14px}
+.scratch-cv{position:absolute;inset:0;width:100%;height:100%;border-radius:14px;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent;overscroll-behavior:contain}
+.scratch-bar{width:min(100%,330px);height:6px;margin:0 auto 10px;border-radius:999px;background:var(--line);overflow:hidden}.scratch-bar i{display:block;width:100%;height:100%;background:linear-gradient(90deg,#e9a06b,#d97757);transform:scaleX(0);transform-origin:0 50%;transition:transform .1s linear;will-change:transform}
 .news li{padding:5px 0;border-bottom:1px dashed var(--line);font-size:13px}.news{list-style:none;margin:0;padding:0}
 .typing{display:inline-flex;gap:3px}.typing i{width:6px;height:6px;border-radius:50%;background:var(--mute);animation:tp 1s infinite}
 .typing i:nth-child(2){animation-delay:.15s}.typing i:nth-child(3){animation-delay:.3s}
@@ -346,6 +348,14 @@ function crab(cv,look,sleep,f=0){if(cv.width!==17*CS){cv.width=cv.height=17*CS}c
   pixels(look,sleep,f).forEach(([x,y,c,h,w,d])=>{if(d){g.strokeStyle=c;g.lineWidth=.62;g.lineCap='round';g.stroke(new Path2D(d));return}g.fillStyle=c;g.fillRect(x,y,w||1.02,h||1.02)})}
 let MOBILE_LOOK=ls.get('lookOverride',null);
 const myLook=()=>cleanLook(MOBILE_LOOK||ME.look,ME.c);
+/* 旧版本手机穿戴只存本机 lookOverride，会一直遮住电脑/云端的新样子。
+   云存档和电脑 presence 都是同一只螃蟹的权威外观：和覆盖不一样就清掉覆盖，跟着电脑走。 */
+const lookEq=(a,b)=>JSON.stringify(cleanLook(a,ME.c))===JSON.stringify(cleanLook(b,ME.c));
+function adoptLook(look){if(!look||typeof look!=='object')return false;
+  const nl=cleanLook(look,ME.c);let ch=false;
+  if(MOBILE_LOOK&&!lookEq(MOBILE_LOOK,nl)){MOBILE_LOOK=null;ls.set('lookOverride',null);ch=true}
+  if(!ME.look||!lookEq(ME.look,nl)){ME.look=nl;ME.c=nl.c;ch=true}
+  if(ch)ls.set('me',ME);return ch}
 function updateFitLook(look,k,u,fit){if(look?.cx?.[k]!==u)return cleanLook(look,ME.c);return cleanLook({...look,cxFit:{...(look.cxFit||{}),[k]:fit}},ME.c)}
 function applySharedFit(k,u,value){const fit=cleanItemFit(value);if(!fit)return;let changed=false;
   if(ME.look?.cx?.[k]===u){ME.look=updateFitLook(ME.look,k,u,fit);changed=true}
@@ -562,8 +572,8 @@ function onMsg(m){
   else if(m.t==='msg')onTopic(m)}
 const onl={};
 /* 同步：电脑上改了名字、颜色、装扮，手机跟着变；好友在线时顺手记下 TA 最新的样子，下线后也照这个画 */
-function syncMe(n,p,look){const o=JSON.stringify([ME.n,ME.p,ME.c,ME.look||null]);n=clean(n);p=clean(p);if(n)ME.n=n;if(p)ME.p=p;if(look&&typeof look==='object'){ME.look=cleanLook(look,ME.c);ME.c=ME.look.c}
-  if(JSON.stringify([ME.n,ME.p,ME.c,ME.look||null])!==o){ls.set('me',ME);presence();return true}return false}
+function syncMe(n,p,look){const o=JSON.stringify([ME.n,ME.p,ME.c,ME.look||null,MOBILE_LOOK]);n=clean(n);p=clean(p);if(n)ME.n=n;if(p)ME.p=p;adoptLook(look);
+  if(JSON.stringify([ME.n,ME.p,ME.c,ME.look||null,MOBILE_LOOK])!==o){ls.set('me',ME);presence();drawMe();return true}return false}
 function syncPeers(list){let ch=false;const fl=FL();
   (list||[]).forEach(p=>{if(!p||p.presence?.mob)return;const pr=p.presence||{};
     if(p.by===ME.u){if(pr.look||pr.pn||pr.nick)ch=syncMe(pr.nick,pr.pn,pr.look)||ch;return}
@@ -675,8 +685,8 @@ function svPendingNote(){return L3('⏳ 电脑上的存档还没同步上云，�
 function svMoment(t,k){SV.data.mom.unshift({t:String(t).slice(0,80),at:Date.now(),...(k?{k}:{})});SV.data.mom=SV.data.mom.slice(0,300)}
 function svSideEffects(){const pr=SV.data.profile;
   if(pr.pname)ME.p=clean(pr.pname)||ME.p;if(pr.name)ME.n=clean(pr.name)||ME.n;
-  if(pr.look&&typeof pr.look==='object')ME.look=cleanLook(pr.look,ME.c);
-  ls.set('me',ME);try{presence()}catch(e){}}
+  adoptLook(pr.look);
+  ls.set('me',ME);try{presence()}catch(e){}try{drawMe()}catch(e){}}
 async function svFlush(){
   if(svBusy||!okConn)return false;svBusy=true;
   try{for(let tries=0;tries<4;tries++){
@@ -714,7 +724,7 @@ function levCheckMobile(){const m=SV.data.life.market,now=Date.now(),s=Math.floo
   return changed}
 
 /* ---------- 贝壳街（手机版）：股票/小报/轮盘/彩票/刮刮乐，电脑关着也能玩 ---------- */
-let GS={loaded:false,sess:null,scratch:null,lotto:null,coins:null,msg:'',busy:false,pick:[],bet:100,news:[],qty:10,lev:2,scratchPct:0,scratchDown:false};
+let GS={loaded:false,sess:null,scratch:null,lotto:null,coins:null,msg:'',busy:false,pick:[],bet:100,news:[],qtyBy:{},lev:2,scratchPct:0,scratchDown:false};
 const mkOpen={stock:false,news:false,roulette:false,lotto:false,scratch:false};
 const fmtN=n=>Math.floor(Number(n)||0).toLocaleString();
 const stockName=id=>{const r=LIFE_STOCKS.find(x=>x[0]===id);return r?(r[1][MKI]||r[1][0]):id};
@@ -751,7 +761,7 @@ function foldM(key,title,sum,fill){const d=el('details','card fold');d.open=!!mk
   d.addEventListener('toggle',()=>{mkOpen[key]=d.open});return d}
 function tipPriceM(now=Date.now()){const m=SV.data.life.market,day=new Date(now).toDateString(),
   crowd=Math.floor(LPH('tip'+day,1)*20),own=m.tip&&m.tip.day===day?m.tip.count||0:0;return 100+(crowd+own)*20}
-async function tradeM(id,side){const s=Math.floor(Date.now()/LIFE_SLOT),price=lifeStockPrice(id,s),qty=GS.qty;
+async function tradeM(id,side,qty){qty=Math.floor(Number(qty));if(!Number.isSafeInteger(qty)||qty<1)return;const s=Math.floor(Date.now()/LIFE_SLOT),price=lifeStockPrice(id,s);
   let err='';
   await svMutate(d=>{const m=d.life.market,pos=m.pos[id];
     if(side==='buy'){if(qty*price>d.home.coins){err=L3('贝壳不够啦','Not enough shells','Nicht genug Muscheln');return}
@@ -760,8 +770,8 @@ async function tradeM(id,side){const s=Math.floor(Date.now()/LIFE_SLOT),price=li
       const avg=pos.n?pos.c/pos.n:0;pos.n-=qty;pos.c=pos.n?Math.max(0,pos.c-avg*qty):0;d.home.coins+=qty*price}
     pos.c=Math.round(pos.c*100)/100;
     svMoment('📈 '+L3((side==='buy'?'买入了 ':'卖出了 ')+qty+' 股 '+stockName(id),(side==='buy'?'Bought ':'Sold ')+qty+' '+stockName(id),(side==='buy'?'Gekauft: ':'Verkauft: ')+qty+' '+stockName(id)),'trade')});
-  GS.msg=err||L3('成交啦','Done','Erledigt');renderMk()}
-async function levTradeM(id,side){const s=Math.floor(Date.now()/LIFE_SLOT),price=lifeStockPrice(id,s),qty=GS.qty,lev=GS.lev;
+  if(!err)delete GS.qtyBy[id];GS.msg=err||L3('成交啦','Done','Erledigt');renderMk()}
+async function levTradeM(id,side,qty){qty=Math.floor(Number(qty));if(!Number.isSafeInteger(qty)||qty<1)return;const s=Math.floor(Date.now()/LIFE_SLOT),price=lifeStockPrice(id,s),lev=GS.lev;
   const margin=Math.ceil(qty*price/lev);let err='';
   await svMutate(d=>{if(margin>d.home.coins){err=L3('保证金不够，要 🐚'+margin,'Need 🐚'+margin+' margin','Einsatz 🐚'+margin+' nötig');return}
     d.home.coins-=margin;
@@ -820,8 +830,7 @@ function renderMk(){const box=$('mkv');if(!box)return;if(GS.scratchDown)return;b
      [L3('🤫 买小道消息 ·内幕消息','🤫 Buy a tip','🤫 Tipp kaufen'),L3('花钱买小道消息，猜明天涨跌，不一定真。','Pay for a rumor about tomorrow; may be false.','Gerücht für morgen kaufen; kann falsch sein.')]]
      .forEach(([a,b])=>{const d=el('div','sub');d.append(el('b',null,a+'：'),b);help.appendChild(d)});
     body.appendChild(help);
-    const qr=el('div','qrow');qr.appendChild(el('span','lab',L3('数量','Qty','Menge')));
-    [1,10,100,1000].forEach(n=>{const b=el('button','qbtn'+(GS.qty===n?' on':''),String(n));b.onclick=()=>{GS.qty=n;renderMk()};qr.appendChild(b)});
+    const qr=el('div','qrow');
     qr.appendChild(el('span','lab',L3('借钱倍数','Leverage','Hebel')));
     [1,2,5,10].forEach(n=>{const b=el('button','qbtn'+(GS.lev===n?' on':''),n+'x');b.onclick=()=>{GS.lev=n;renderMk()};qr.appendChild(b)});
     body.appendChild(qr);
@@ -844,12 +853,37 @@ function renderMk(){const box=$('mkv');if(!box)return;if(GS.scratchDown)return;b
       [[T('持有'),String(p.n)],[T('成本'),(Math.round(p.c*100)/100)+' 🐚'],[T('浮盈亏'),(pf>0?'+':'')+pf+' 🐚']]
         .forEach(([k,v])=>{const x=el('div');x.append(k,el('b',null,v));met.appendChild(x)});
       c.appendChild(met);
+      /* 和电脑版一样：每只股自选交易数量，可拖滑杆也可直接输数字 */
+      const maxBuy=Math.min(Math.floor(SV.data.home.coins/r.price),Number.MAX_SAFE_INTEGER-p.n),maxSell=p.n,maxQ=Math.max(maxBuy,maxSell);
+      let qty=maxQ?Math.min(Math.max(1,GS.qtyBy[r.id]||1),maxQ):0;GS.qtyBy[r.id]=qty;
+      const qrow=el('div','qtyrow'),qlab=el('label','lab',L3('交易数量','Trade quantity','Handelsmenge')),
+        qinp=el('input'),qrange=el('input'),qinfo=el('div','qtyinfo');
+      qinp.type='number';qinp.inputMode='numeric';qinp.min=maxQ?'1':'0';qinp.max=String(maxQ);qinp.step='1';qinp.value=String(qty);
+      qinp.id='mk-qty-'+r.id;qinp.disabled=!lifeOn||!maxQ;qlab.htmlFor=qinp.id;
+      qinp.setAttribute('aria-label',L3('交易数量','Trade quantity','Handelsmenge'));
+      qrange.type='range';qrange.min=maxQ?'1':'0';qrange.max=String(maxQ);qrange.step='1';qrange.value=String(qty);
+      qrange.disabled=!lifeOn||!maxQ;qrange.setAttribute('aria-label',L3('交易数量','Trade quantity','Handelsmenge'));
+      qrow.append(qlab,qinp,qrange);c.append(qrow,qinfo);
       const acts=el('div','acts');
       const mkBtn=(label,fn,dis)=>{const b=el('button',null,label);b.disabled=!lifeOn||GS.busy||!!dis;b.onclick=fn;acts.appendChild(b);return b};
-      mkBtn(L3('买入','Buy','Kaufen'),()=>tradeM(r.id,'buy'));
-      mkBtn(L3('卖出','Sell','Verkaufen'),()=>tradeM(r.id,'sell'),p.n<1);
-      mkBtn(L3('借钱买 ·杠杆','Borrow · leverage','Leihen · Hebel'),()=>levTradeM(r.id,'long'));
-      mkBtn(L3('赌它跌 ·做空','Bet fall · short','Fall · Short'),()=>levTradeM(r.id,'short'));
+      const buyB=mkBtn('',()=>tradeM(r.id,'buy',qty));
+      const sellB=mkBtn('',()=>tradeM(r.id,'sell',qty));
+      mkBtn(L3('梭哈','All in','All-in'),()=>tradeM(r.id,'buy',maxBuy),maxBuy<1);
+      mkBtn(L3('全部卖出','Sell all','Alle verkaufen'),()=>tradeM(r.id,'sell',maxSell),maxSell<1);
+      mkBtn(L3('借钱买 ·杠杆','Borrow · leverage','Leihen · Hebel'),()=>levTradeM(r.id,'long',qty));
+      mkBtn(L3('赌它跌 ·做空','Bet fall · short','Fall · Short'),()=>levTradeM(r.id,'short',qty));
+      const syncQty=()=>{GS.qtyBy[r.id]=qty;
+        qinfo.textContent=L3(qty+' 股 · '+qty*r.price+' 🐚 · 可买 '+maxBuy+' 股 / 可卖 '+maxSell+' 股',
+          qty+' shares · '+qty*r.price+' 🐚 · buy up to '+maxBuy+' / sell up to '+maxSell,
+          qty+' Aktien · '+qty*r.price+' 🐚 · Kauf max. '+maxBuy+' / Verkauf max. '+maxSell);
+        buyB.textContent=L3('买入 '+qty+' 股','Buy '+qty+' shares',qty+' Aktien kaufen');
+        sellB.textContent=L3('卖出 '+qty+' 股','Sell '+qty+' shares',qty+' Aktien verkaufen');
+        buyB.disabled=!lifeOn||GS.busy||qty<1||qty>maxBuy;
+        sellB.disabled=!lifeOn||GS.busy||qty<1||qty>maxSell};
+      qrange.oninput=()=>{qty=Number(qrange.value);qinp.value=String(qty);syncQty()};
+      qinp.oninput=()=>{const v=Math.floor(Number(qinp.value));if(Number.isSafeInteger(v)&&v>=1){qty=Math.min(v,Math.max(maxQ,1));qrange.value=String(qty);syncQty()}};
+      qinp.onchange=()=>{qty=maxQ?Math.min(Math.max(1,Math.floor(Number(qinp.value))||1),maxQ):0;qinp.value=String(qty);qrange.value=String(qty);syncQty()};
+      syncQty();
       mkBtn(r.id===m.pin?L3('已置顶','Pinned','Angeheftet'):L3('置顶','Pin','Anheften'),
         ()=>svMutate(d=>{d.life.market.pin=r.id}),r.id===m.pin);
       c.appendChild(acts);body.appendChild(c)});
@@ -937,6 +971,7 @@ function renderMk(){const box=$('mkv');if(!box)return;if(GS.scratchDown)return;b
       sc.cells.forEach(c=>cells.appendChild(el('div',null,c)));wrap.appendChild(cells);
       if(!sc.done){const cv=el('canvas','scratch-cv');cv.id='scratchCv';wrap.appendChild(cv)}
       body.appendChild(wrap);
+      if(!sc.done){const bar=el('div','scratch-bar');bar.appendChild(el('i'));body.appendChild(bar)}
       const a=el('div','acts');
       if(!sc.done){const rev=el('button','btn',L3('直接揭晓','Reveal','Aufdecken'));
         rev.disabled=GS.busy;rev.onclick=()=>claimScratchM();a.appendChild(rev)}
@@ -959,25 +994,32 @@ function setupScratchM(){const cv=$('scratchCv');if(!cv||cv._ready)return;cv._re
   const dpr=Math.min(1.5,window.devicePixelRatio||1),rect0=cv.getBoundingClientRect();
   const W=Math.max(200,Math.round(rect0.width)),H=Math.max(200,Math.round(rect0.height));
   cv.width=W*dpr;cv.height=H*dpr;const ctx=cv.getContext('2d');ctx.scale(dpr,dpr);
-  ctx.fillStyle='#cbb59a';ctx.fillRect(0,0,W,H);
-  ctx.fillStyle='#8a6f52';ctx.font='600 20px system-ui';ctx.textAlign='center';
-  ctx.fillText(L3('刮开看看','Scratch here','Hier rubbeln'),W/2,H/2);
-  ctx.globalCompositeOperation='destination-out';ctx.lineCap='round';ctx.lineJoin='round';ctx.lineWidth=44;
-  const cell=10,cols=Math.ceil(W/cell),rows=Math.ceil(H/cell),grid=new Uint8Array(cols*rows);let cleared=0,last=null,rect=null;
-  const mark=(x,y)=>{const r=22;for(let gy=Math.max(0,((y-r)/cell)|0);gy<=Math.min(rows-1,((y+r)/cell)|0);gy++)
+  const grd=ctx.createLinearGradient(0,0,W,H);grd.addColorStop(0,'#fff6e6');grd.addColorStop(.55,'#f8e3c4');grd.addColorStop(1,'#efc493');
+  ctx.fillStyle=grd;ctx.fillRect(0,0,W,H);
+  ctx.fillStyle='#d9775733';for(let y=14;y<H;y+=26)for(let x=14+((y/26|0)%2)*13;x<W;x+=26){ctx.beginPath();ctx.arc(x,y,1.6,0,7);ctx.fill()}
+  ctx.strokeStyle='#d9775780';ctx.lineWidth=1.5;ctx.strokeRect(9,9,W-18,H-18);
+  ctx.fillStyle='#a85f36';ctx.textAlign='center';
+  ctx.font='28px system-ui';ctx.fillText('🐚',W/2,H/2-14);
+  ctx.font='600 17px system-ui';try{ctx.letterSpacing='6px'}catch(e){}
+  ctx.fillText(L3('刮开看看','Scratch here','Hier rubbeln'),W/2,H/2+22);
+  ctx.globalCompositeOperation='destination-out';ctx.lineCap='round';ctx.lineJoin='round';ctx.lineWidth=68;
+  const cell=8,cols=Math.ceil(W/cell),rows=Math.ceil(H/cell),grid=new Uint8Array(cols*rows);let cleared=0,last=null,rect=null;
+  const barI=cv.parentElement?.nextElementSibling?.querySelector?.('i');
+  const mark=(x,y)=>{const r=34;for(let gy=Math.max(0,((y-r)/cell)|0);gy<=Math.min(rows-1,((y+r)/cell)|0);gy++)
     for(let gx=Math.max(0,((x-r)/cell)|0);gx<=Math.min(cols-1,((x+r)/cell)|0);gx++){
       const i=gy*cols+gx;if(!grid[i]){grid[i]=1;cleared++}}};
   const pos=e=>{const r=rect||cv.getBoundingClientRect();return[(e.clientX-r.left)*W/r.width,(e.clientY-r.top)*H/r.height]};
-  cv.addEventListener('pointerdown',e=>{GS.scratchDown=true;rect=cv.getBoundingClientRect();cv.setPointerCapture(e.pointerId);
+  cv.addEventListener('pointerdown',e=>{e.preventDefault();GS.scratchDown=true;rect=cv.getBoundingClientRect();try{cv.setPointerCapture(e.pointerId)}catch(err){}
     last=pos(e);ctx.beginPath();ctx.moveTo(last[0],last[1]);ctx.lineTo(last[0]+.1,last[1]);ctx.stroke();mark(last[0],last[1])});
-  cv.addEventListener('pointermove',e=>{if(!GS.scratchDown||!last)return;
+  cv.addEventListener('pointermove',e=>{if(!GS.scratchDown||!last)return;e.preventDefault();
     const evs=e.getCoalescedEvents?e.getCoalescedEvents():[e];
     for(const ev of evs){const p=pos(ev);ctx.beginPath();ctx.moveTo(last[0],last[1]);ctx.lineTo(p[0],p[1]);ctx.stroke();
       const steps=Math.max(1,Math.ceil(Math.hypot(p[0]-last[0],p[1]-last[1])/8));
       for(let i=1;i<=steps;i++)mark(last[0]+(p[0]-last[0])*i/steps,last[1]+(p[1]-last[1])*i/steps);
       last=p}
     GS.scratchPct=cleared/(cols*rows);
-    if(GS.scratchPct>=.55){GS.scratchDown=false;last=null;claimScratchM()}});
+    if(barI)barI.style.transform='scaleX('+Math.min(1,GS.scratchPct/.38)+')';
+    if(GS.scratchPct>=.38){GS.scratchDown=false;last=null;claimScratchM()}});
   const end=()=>{GS.scratchDown=false;last=null;rect=null};
   cv.addEventListener('pointerup',end);cv.addEventListener('pointercancel',end)}
 setInterval(()=>{if(tab==='mk'&&!document.hidden&&!GS.scratchDown)renderMk()},30000);
@@ -1203,7 +1245,7 @@ async function mbCheck(){try{if(mbState==='prompt')return;const r=await req({t:'
   else{mbState='ready';mbSent='';mbDirty()}}catch(e){}}
 function mbRestore(){try{const o=mbOffer;if(!o)return;const have=new Set(MOBILE_ARTS.map(x=>x.id)),arts=[...MOBILE_ARTS,...o.arts.filter(x=>!have.has(x.id))].slice(0,100);
   if(!ls.set('arts',arts)){toast(T('作品保存失败，请检查本机存储空间'));return}MOBILE_ARTS=arts;
-  if(o.look&&!MOBILE_LOOK){MOBILE_LOOK=cleanLook(o.look,ME.c);ls.set('lookOverride',MOBILE_LOOK);drawMe();renderHome()}
+  if(o.look&&typeof o.look==='object'){const nl=cleanLook(o.look,ME.c);MOBILE_LOOK=null;ls.set('lookOverride',null);ME.look=nl;ME.c=nl.c;ls.set('me',ME);svMutate(d=>{d.profile.look=nl}).catch(()=>{});drawMe();renderHome()}
   mbOffer=null;mbState='ready';mbSent='';mbDirty();toast(T('已恢复备份作品'));crRenderArts()}catch(e){console.error(e)}}
 const mbLabel=a=>mbSt[a.id]===1?T('✅ 已同步到电脑'):a.id in mbSt?(mbPersist===false?T('📤 暂存在服务器，等电脑上线领取（服务器没连数据库，可能丢）'):T('📤 已存到服务器，等电脑上线领取')):mbFail?T('❌ 同步失败，会自动重试'):(mbState==='ready'&&ws?.readyState===1?T('⏳ 同步中…'):T('⚠️ 未同步（连上服务器后自动同步）'));
 async function mbRefresh(){try{if(mbState!=='ready'||!ws||ws.readyState!==1||$('creator').hidden)return;const r=await req({t:'mobGet'},10000);if(r?.ok&&r.st){mbSt=r.st;mbPersist=r.persist!==false;crRenderArts()}}catch(e){}}
@@ -1221,12 +1263,13 @@ function crRenderTypes(){const box=$('crTypes');box.innerHTML='';[['b','整个�
   const parts=$('crParts');parts.innerHTML='';parts.hidden=crType!=='outfit';if(crType==='outfit')CR_PARTS.forEach(([k,n])=>{const b=el('button',crPart===k?'on':'',T(n));b.type='button';b.onclick=()=>{crPart=k;crRenderTypes()};parts.appendChild(b)});
   const sz=$('crSizes');sz.innerHTML='';sz.hidden=crType==='e';if(crType!=='e')[['s','小模板'],['m','中模板'],['l','大模板']].forEach(([z,n])=>{const b=el('button',crSize===z?'on':'',T(n));b.type='button';b.onclick=()=>crPickSize(z);sz.appendChild(b)});
   $('crSave').textContent=['d','q','e'].includes(crCurrentKind())?T('保存作品'):T('保存并使用');$('crHint').textContent=T('作品目前保存在这台手机；小人、装扮和特效可立即应用到手机角色。')}
-function crApplyArt(art){const l=myLook(),cx={...(l.cx||{})},cxZ={...(l.cxZ||{})};cx[art.k]=art.u;cxZ[art.k]=validSize(art.z);if(art.k!=='b'&&art.k!=='v')l[art.k]='none';if(art.k==='b'){const sleep={...(l.cxSleep||{})};delete sleep.b;if(Object.keys(sleep).length)l.cxSleep=sleep;else delete l.cxSleep}l.cx=cx;l.cxZ=cxZ;MOBILE_LOOK=cleanLook(l,ME.c);ls.set('lookOverride',MOBILE_LOOK);mbDirty();$('crReset').hidden=false;drawMe();renderHome()}
+function crApplyArt(art){const l=myLook(),cx={...(l.cx||{})},cxZ={...(l.cxZ||{})};cx[art.k]=art.u;cxZ[art.k]=validSize(art.z);if(art.k!=='b'&&art.k!=='v')l[art.k]='none';if(art.k==='b'){const sleep={...(l.cxSleep||{})};delete sleep.b;if(Object.keys(sleep).length)l.cxSleep=sleep;else delete l.cxSleep}l.cx=cx;l.cxZ=cxZ;const nl=cleanLook(l,ME.c);MOBILE_LOOK=null;ls.set('lookOverride',null);ME.look=nl;ME.c=nl.c;ls.set('me',ME);
+  svMutate(d=>{d.profile.look=nl}).catch(()=>{});mbDirty();$('crReset').hidden=true;drawMe();renderHome()}
 function crLoadArt(art){crType=['b','v','d','q','e'].includes(art.k)?art.k:'outfit';crDrafts={};crSetSize(art.k==='e'?'m':validSize(art.z));if(crType==='outfit')crPart=art.k;const C=cxCol(art.u),P=[...cxFr(art.u)[0]];crGrid=P.map(ch=>C(ch)||null);if(crGrid.length!==crW*crH)crGrid=Array(crW*crH).fill(null);$('crName').value=art.n;crUndoStack=[];crRedoStack=[];crSel=null;crDraw();crRenderTypes()}
 function openCreator(){crDrafts={};crSetSize('m');crUndoStack=[];crRedoStack=[];crTool='brush';crSel=null;crLasso=null;crRef=null;crUi();$('crReset').hidden=!MOBILE_LOOK;$('crName').value='';crDraw();crRenderTypes();crRenderArts();$('creator').hidden=false;$('creator').classList.add('on')}
 function closeCreator(){$('creator').classList.remove('on');$('creator').hidden=true}
 $('crClose').onclick=closeCreator;$('creator').addEventListener('click',e=>{if(e.target===$('creator'))closeCreator()});
-$('crReset').onclick=()=>{MOBILE_LOOK=null;ls.set('lookOverride',null);mbDirty();$('crReset').hidden=true;drawMe();renderHome();toast(T('已恢复电脑外观'))};
+$('crReset').onclick=()=>{MOBILE_LOOK=null;ls.set('lookOverride',null);mbDirty();$('crReset').hidden=true;drawMe();renderHome();svPull().catch(()=>{});toast(T('已恢复电脑外观'))};
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('creator').hidden)closeCreator()});
 const CRI={brush:'<path d="M18 3l3 3-9.5 9.5-3-3z"/><path d="M8.5 12.5C6 12.5 4.5 14 4.5 16.5c0 1.5-.8 2.6-1.8 3.4 3.2.8 7-.4 7.6-4.2"/>',eraser:'<path d="M20 20H9L3.6 14.6a2 2 0 010-2.8l8.2-8.2a2 2 0 012.8 0l5.8 5.8a2 2 0 010 2.8L13 19"/><path d="M7 9.5l7.5 7.5"/>',fill:'<path d="M5 11l7-7 7 7-7 7z"/><path d="M3 11h18"/><path d="M20 16c0 1.4-.9 2.2-.9 3a.9.9 0 001.8 0c0-.8-.9-1.6-.9-3z"/>',select:'<path d="M12 4c4.4 0 8 1.6 8 4.2s-3.6 4.2-8 4.2S4 10.8 4 8.2 7.6 4 12 4z" stroke-dasharray="2.6 2.2"/><path d="M8.5 13c-1 2.4.2 4.6 3 5.8"/><circle cx="12.8" cy="19.6" r="1.3"/>',picker:'<path d="M14.5 5.5l4 4"/><path d="M16 4a2.1 2.1 0 013 3l-2 2-3-3z"/><path d="M13.5 8.5L5 17v2h2l8.5-8.5"/>'};
 const CR_TOOLS=[['brush','画笔'],['eraser','橡皮'],['fill','填充'],['select','选取'],['picker','吸色']];

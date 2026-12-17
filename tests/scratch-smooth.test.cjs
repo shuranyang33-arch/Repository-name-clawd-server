@@ -51,3 +51,13 @@ test('danger zone counts unchanged', () => {
   for (const [p, n] of [['fit(', 40], ['setBounds', 2], ['through', 19], ['poll(', 5], ['setInterval', 50], ['resize', 9], ['unhandledrejection', 0]])
     assert.equal(count(new RegExp(p.replace(/[()]/g, '\\$&'), 'g')), n, p);
 });
+
+test('mobile scratch: cream/orange coat, fat brush, low reveal threshold', () => {
+  const mob = fs.readFileSync(path.join(__dirname, '..', 'mobile.html'), 'utf8');
+  assert.ok(mob.includes("grd.addColorStop(0,'#fff6e6')") && mob.includes("'#efc493'"), 'cream-to-orange gradient coat');
+  assert.ok(!mob.includes("ctx.fillStyle='#cbb59a'"), 'old flat brown coat gone');
+  assert.ok(mob.includes('ctx.lineWidth=68'), 'fat finger brush');
+  assert.ok(mob.includes('GS.scratchPct>=.38'), 'reveal at 38%, not 55%');
+  assert.ok(mob.includes('.scratch-cv{') && mob.includes('touch-action:none'), 'no scroll hijack while scratching');
+  assert.ok(mob.includes("e.preventDefault();GS.scratchDown=true"), 'pointerdown claimed immediately');
+});

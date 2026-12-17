@@ -35,3 +35,16 @@ test('phone plays Shell Street itself from the cloud save, computer off included
   assert.match(phone, /serviceWorker.*register\('\/sw\.js'\)/);
   assert.doesNotMatch(phone, /仅查看|不能买卖|要买卖请在电脑上/);
 });
+
+test('phone stock quantity is custom per stock like the computer', () => {
+  assert.doesNotMatch(phone, /\[1,10,100,1000\]/); // no fixed 1/10/100/1000 presets
+  assert.match(phone, /qtyBy:\{\}/);
+  assert.match(phone, /qinp\.type='number';qinp\.inputMode='numeric'/); // type any number
+  assert.match(phone, /qrange\.type='range'/); // and drag a slider, same as desktop
+  assert.match(phone, /maxBuy=Math\.min\(Math\.floor\(SV\.data\.home\.coins\/r\.price\)/);
+  assert.match(phone, /tradeM\(r\.id,'buy',qty\)/);
+  assert.match(phone, /tradeM\(r\.id,'sell',qty\)/);
+  assert.match(phone, /levTradeM\(r\.id,'long',qty\)/);
+  assert.match(phone, /全部卖出/); assert.match(phone, /梭哈/);
+  assert.match(phone, /async function tradeM\(id,side,qty\)/);
+});

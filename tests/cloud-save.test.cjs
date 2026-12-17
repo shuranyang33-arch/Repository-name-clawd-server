@@ -118,3 +118,20 @@ test('desktop re-uploads when cloud is unseeded skeleton or rolled back', () => 
   assert.match(desk, /k==='fsync'.*srvSaveTick/); // 手机打开时催桌面同步
   assert.match(mob, /askSync\(\);giveTok\(\);svPull/); // 桌面上线手机重新拉存档
 });
+
+test('appearance sync: desktop look change uploads, mobile override does not shadow cloud look', () => {
+  const g = setup();
+  const d = data(1000); d.profile.look = { c: '#112233', h: 'crown', cx: { b: '....' } };
+  assert.equal(g.saveCommit(A, d, 'desktop', 0).ok, true);
+  assert.equal(JSON.stringify(g.savePublic(A).data.profile.look), JSON.stringify(d.profile.look)); // 云存档含外观，服务器不清洗掉
+  const desk = fs.readFileSync(path.join(root, 'clawd2/index.html'), 'utf8');
+  const mob = fs.readFileSync(path.join(root, 'mobile.html'), 'utf8');
+  assert.match(desk, /function srvProfileDirty\(\)/);
+  assert.match(desk, /pushMe=\(\)=>\{try\{if\(srvProfileDirty\(\)\)srvSaveSoon\(\)\}/); // 换装/改名触发云上传
+  assert.match(desk, /!unseeded&&!srvProfileDirty\(\)\)\{srvReady=true;return\}/); // 本地外观变了不许当已同步跳过
+  assert.match(mob, /function adoptLook\(look\)/);
+  assert.match(mob, /adoptLook\(pr\.look\)/); // 云存档外观清掉旧 lookOverride
+  assert.match(mob, /adoptLook\(look\);/); // 电脑 presence 外观也清覆盖
+  assert.match(mob, /svMutate\(d=>\{d\.profile\.look=nl\}\)/); // 手机穿戴写云存档，不再只存本机覆盖
+  assert.doesNotMatch(mob, /MOBILE_LOOK=cleanLook\(l,ME\.c\)/);
+});
