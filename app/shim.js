@@ -143,7 +143,7 @@
       setIgnoreMouseEvents: (v, o) => inv('ignore', v, o),
       setFocusable: v => inv('focusable', v)
     },
-    screen: { getCursorScreenPoint: () => inv('cursor') },
+    screen: { getCursorScreenPoint: st => inv('cursor', st) }, // st：页面 poll 顺带报的心跳（拖动状态 + 可交互区域），外壳看门狗用；旧外壳会忽略这个参数
     Menu: {
       popup: async tpl => {
         const fns = []; const ser = items => items.map(it => { const o = { label: it.label, type: it.type, checked: it.checked, enabled: it.enabled }; if (it.submenu) o.submenu = ser(it.submenu); if (typeof it.click === 'function') { o.id = fns.length; fns.push(it.click); } return o; });

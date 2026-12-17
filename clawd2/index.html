@@ -966,16 +966,24 @@ function colorBtn(val,onPick,title,cls){const b=el('button','cbtn'+(cls?' '+cls:
     const top=el('div','crow');top.append(sw,hx);const bot=el('div','crow');bot.append(ok,no);p.append(wh,vw,top,bot);(b.closest('.opts,.pal')||b).after(p);upd();p.scrollIntoView({block:'nearest'})};
   return b}
 /* 旧请求迟到时不能覆盖新的穿透状态；失败后由鼠标轮询按当前位置重试。 */
-let thruRetryAt=0,thruSeq=0;
-function setThrough(v){if(v&&isPicking())v=false;if(!overlayOK||!desktop?.window||v===through||Date.now()<thruRetryAt)return;
-  through=v;try{if(window.__dgAdd&&window.__dgThru!==v){window.__dgThru=v;window.__dgAdd('setThrough '+v)}}catch(_){}const seq=++thruSeq;desktop.window.setIgnoreMouseEvents(v,v?{forward:true}:undefined).catch(e=>{console.error('切换鼠标穿透失败',e);if(typeof window!=='undefined')window.__dgFail=(window.__dgFail|0)+1;if(seq===thruSeq){through=null;thruRetryAt=Date.now()+1000}})}
+let thruRetryAt=0,thruSeq=0,thruSentAt=0,beatSentAt=0;
+function setThrough(v){if(v&&isPicking())v=false;if(!overlayOK||!desktop?.window||Date.now()<thruRetryAt)return;
+  /* 不穿透状态最长 1 秒重发一遍：外壳看门狗可能已经强制恢复了穿透（blur / 页面停摆），
+     页面这边 through 还是 false，不重发面板就会一直点不动。重发的是同一个值，开销很小 */
+  if(v===through&&!(v===false&&Date.now()-thruSentAt>1000))return;
+  through=v;thruSentAt=Date.now();try{if(window.__dgAdd&&window.__dgThru!==v){window.__dgThru=v;window.__dgAdd('setThrough '+v)}}catch(_){}const seq=++thruSeq;desktop.window.setIgnoreMouseEvents(v,v?{forward:true}:undefined).catch(e=>{console.error('切换鼠标穿透失败',e);if(typeof window!=='undefined')window.__dgFail=(window.__dgFail|0)+1;if(seq===thruSeq){through=null;thruRetryAt=Date.now()+1000}})}
 function hitAt(x,y){const el=document.elementFromPoint(x,y);if(!el)return false;return pet.contains(el)||!!el.closest('#ask,.fr,.more,.castle,#bub.invite,#ground,.pgrip')||(mode==='chat'&&$('panel').contains(el))}
 document.addEventListener('mousemove',e=>{if(!d&&!dragOS)setThrough(!hitAt(e.clientX,e.clientY))});
 async function poll(force){
   if(d&&Date.now()-(d.t||0)>30000)d=null;
-  if(!desktop?.window||!overlayOK||polling||d||dragOS||hdrag||(document.hidden&&!force))return;polling=true;pollT=Date.now();const seq=++pollSeq;
+  if(!desktop?.window||!overlayOK)return;
+  /* 心跳：poll 时顺带把拖动状态和可交互区域（want）报给外壳看门狗（走已有的 cursor IPC，旧外壳忽略参数）。
+     拖动 / 页面隐藏时 poll 本身会早退，但心跳不能停，不然看门狗会以为页面停摆、把穿透强制打开打断拖动 */
+  const beat=()=>{beatSentAt=Date.now();try{const r=desktop.screen?.getCursorScreenPoint({through,drag:!!(d||hdrag||dragOS),rect:want});r&&r.catch&&r.catch(()=>{})}catch(e){}};
+  if(polling||d||dragOS||hdrag||(document.hidden&&!force)){if(Date.now()-beatSentAt>500)beat();return}
+  polling=true;pollT=Date.now();const seq=++pollSeq;
   try{const b=want||await desktop.window.getBounds();if(seq!==pollSeq)return;let c=null;
-    if(desktop.screen)c=await desktop.screen.getCursorScreenPoint();
+    if(desktop.screen){beatSentAt=Date.now();c=await desktop.screen.getCursorScreenPoint({through,drag:false,rect:want})}
     if(seq!==pollSeq)return;
     if(!c){polling=false;return}
     /* 鼠标没动、也没过半秒就不用再查一遍（新外壳不再转发鼠标事件，穿透时靠这里每 40ms 问一次鼠标在哪） */
@@ -3954,7 +3962,7 @@ async function rpsStart(p){if(!room)return;const h=await choose(T('跟 ')+petNam
 function peerBy(msg){return room.peers().find(x=>x.peer===msg.peer)||{peer:msg.peer,by:msg.by,presence:{}}}
 let tabNavTimer=0,tabNavTarget=null;
 function queueTab(t){tabNavTarget=t;if(tabNavTimer)clearTimeout(tabNavTimer);tabNavTimer=setTimeout(()=>{const next=tabNavTarget;tabNavTimer=0;tabNavTarget=null;if(next)setTab(next)},120)}
-function setTab(t){if(tabNavTimer){clearTimeout(tabNavTimer);tabNavTimer=0}tabNavTarget=null;wsCloseView();$('panel').classList.remove('ws-open');if(wsCanvasObserver){wsCanvasObserver.disconnect();wsCanvasObserver=null}
+function setTab(t,keepFocus){if(tabNavTimer){clearTimeout(tabNavTimer);tabNavTimer=0}tabNavTarget=null;wsCloseView();$('panel').classList.remove('ws-open');if(wsCanvasObserver){wsCanvasObserver.disconnect();wsCanvasObserver=null}
   if(t==='solo'&&room&&noAI())t='group';if(t==='dm'&&!room)t='solo';
   if(t==='solo'||t==='group'||t==='dm')store.set('clawd-csub',t);
   tab=t;closeAt();const P=$('panel');
@@ -3964,7 +3972,7 @@ function setTab(t){if(tabNavTimer){clearTimeout(tabNavTimer);tabNavTimer=0}tabNa
   $('tCreator').classList.toggle('on',t==='dress'&&DSUB==='mine');$('tDress').classList.toggle('on',t==='dress'&&DSUB!=='mine');
   $('tHome').classList.toggle('on',t==='home');$('tRel').classList.toggle('on',t==='rel');
   if(t==='home'){buildHome();return}if(t==='rel'){buildRel();return}if(t==='dress'){buildDress();return}
-  q.disabled=false;if(t!=='dm')q.placeholder=T('说点什么…');render();q.focus()}
+  q.disabled=false;if(t!=='dm')q.placeholder=T('说点什么…');render();if(keepFocus!==false||typing||document.activeElement===q)q.focus()} /* presence 刷新触发的 setTab 不抢焦点：只有用户自己切页签 / 正在打字时才把焦点给输入框 */
 const setCreatorNavLayout=()=>{const compact=$('panel').clientWidth<=260;$('tCreator').textContent=compact?L3('🎨 创作','🎨 Create','🎨 Kreativ'):L3('🎨 创作者中心','🎨 Creator Center','🎨 Kreativzentrum');$('panel').querySelector('.tabs').style.gridTemplateColumns=`repeat(${compact?3:4},minmax(0,1fr))`};
 setCreatorNavLayout();if(typeof ResizeObserver!=='undefined')new ResizeObserver(setCreatorNavLayout).observe($('panel'));window.addEventListener('resize',setCreatorNavLayout);
 $('tCreator').title=L3('打开创作者中心','Open the Creator Center','Kreativzentrum öffnen');
@@ -4235,7 +4243,7 @@ async function startRoom(){
     if((ch.joined||[]).some(p=>!p.isMe&&isFriend(p)&&p.presence?.vis!==false))setTimeout(matchGather,2500);loadNames(allFriends).then(renderFriends);renderFriends();renderFriendTitles();showGTalk();if(tab==='rel'&&mode==='chat')buildRel();if(memOpen&&grpMgr)showMembers();
     ch.joined.forEach(p=>{if(friends.some(f=>f.peer===p.peer)&&!before.has(p.peer)){if(p.by)onlSeen[p.by]=Date.now();setTimeout(()=>{const q=allFriends.find(x=>x.peer===p.peer)||p;say(nameOf(q)+T(' 家的')+petName(q)+T('来串门啦！'),2600)},1500);return}
       if(onlAlert&&!p.isMe&&p.by&&!p.presence?.mob&&isFriend(p)&&Date.now()-(onlSeen[p.by]||0)>3600000){onlSeen[p.by]=Date.now();setTimeout(()=>{const q=allFriends.find(x=>x.peer===p.peer)||p;phone('onl',nameOf(q)+' '+T('上线啦 👋'));wake();hop();say(nameOf(q)+' '+T('上线啦 👋'),2600)},1500)}});
-    grpLabel();if(mode==='chat'&&(tab==='solo'||tab==='group'||tab==='dm'))setTab(tab);
+    grpLabel();if(mode==='chat'&&(tab==='solo'||tab==='group'||tab==='dm'))setTab(tab,false);
   },()=>{room=null;friends=[];renderFriends()});
   /* 有投稿等审核：服务器只会发给后台标了「这是我自己的」的设备。同一批最多每 4 小时提醒一次，不烦人 */
   room.on('ownerReview',m=>{const n=m?.data?.n|0;if(n<1)return;const last=store.get('clawd-ownrev',0);if(Date.now()-last<4*3600e3)return;store.set('clawd-ownrev',Date.now());setTimeout(()=>{wake();hop();sfx('msg');say('📮 '+n+T(' 件投稿在等你审核（打开后台 → 待审核）'),7000)},1500)});
@@ -4402,13 +4410,8 @@ if(LITE){const trip=store.get('clawd-update-trip',null);if(trip&&Number.isFinite
     if(!P||typeof P.x!=='number'){try{const b=await desktop.window.getBounds();const ph=Math.round(PW*.6875);P={x:b.x+10,y:b.y+b.height-8-ph}}catch(e){const a=WA();P={x:a.x+a.w-PW-40,y:a.y+a.h-120}}}
     lastSize='';fit();setInterval(watchdog,1500);setInterval(poll,250);setInterval(()=>{if(through===true)poll()},40);setInterval(()=>{if(walking||meeting||Date.now()<yardMoveUntil||frEls().some(e=>e._st&&(e._st.tx!=null||e._st.walk>Date.now())))poll()},70); /* 有螃蟹在动的时候，鼠标穿透要跟得上，不然走到鼠标底下的那一下点不到 */autoState().then(()=>setTimeout(autoDefault,8000));setTimeout(abkRun,30000);setInterval(abkRun,3*3600e3);
     if(LITE&&window.claudeLite&&!window.claudeLite.getNick())setTimeout(()=>askNick(true),2500);
-    /* 「总在最上层」时不时会被 Windows 弄丢（显示桌面、别的置顶软件…），点一下才回来：
-       安装包版每 4 秒重新置顶一次（先取消再设上，Windows 才会真的把它放回最上面；不会抢焦点） */
-    /* 「总在最上层」：别的窗口（比如打开网页）抢到前面时，Windows 有时会把我们压下去——切走的那一刻和之后几秒再重新顶上来，平时每 4 秒也顶一下 */
-    /* 只在安装包版做：Claude 版改 alwaysOnTop 会让窗口重开一遍，反复改会一直闪、冒出好几个 */
-    if(LITE){let topBusy=false;const reTop=()=>{if(!onTop||d||hdrag||topBusy||isPicking())return;topBusy=true;desktop.window.setOptions({alwaysOnTop:false}).then(()=>onTop&&desktop.window.setOptions({alwaysOnTop:true})).catch(()=>{}).finally(()=>{topBusy=false})};
-     addEventListener('blur',()=>{[300,1200,3000].forEach(t=>setTimeout(reTop,t))});
-     setInterval(reTop,4000)}
+    /* 「总在最上层」由外壳主进程盯着（切走时 + 每 1.5 秒 moveTop，不抢焦点）。
+       页面以前每 4 秒把置顶关掉再打开一遍，和外壳那套互相打架、还增加焦点切换，已去掉 */
     /* 旧安装包（外壳 1）的置顶只能靠上面这样隔几秒补救；新安装包由程序本身盯着。提醒一次去下新的 */
     if(LITE&&window.lite?.invoke)window.lite.invoke('pageVer').then(v=>{if((v?.app|0)>=131||store.get('clawd-app131tip',0))return;
       setTimeout(async()=>{if(store.get('clawd-app131tip',0))return;store.set('clawd-app131tip',1);
