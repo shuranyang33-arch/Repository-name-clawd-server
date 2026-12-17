@@ -1,0 +1,53 @@
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
+
+const page = fs.readFileSync(path.join(__dirname, '..', 'clawd2', 'index.html'), 'utf8');
+const coat = page.slice(page.indexOf('function scratchCoatInit'), page.indexOf('function scratchBuyAct'));
+
+test('scratch coat: no pixel readback, interpolated stroke, rAF-throttled bar', () => {
+  assert.ok(!coat.includes('getImageData'), 'getImageData forces a sync GPU readback = the jump');
+  assert.ok(coat.includes('getCoalescedEvents'), 'use coalesced pointer points');
+  assert.ok(coat.includes("g.lineCap='round'") && coat.includes('g.lineTo(x,y)'), 'stroke segments, no dotted gaps');
+  assert.ok(coat.includes('requestAnimationFrame(paint)'), 'bar updates throttled to frames');
+  assert.ok(coat.includes('new Uint8Array(cols*rows)'), 'progress from coarse grid mask');
+  assert.equal((coat.match(/getBoundingClientRect/g) || []).length, 1, 'rect cached on pointerdown, not per move');
+  assert.ok(page.includes("transform:scaleX(0)") && !page.includes('transition:width .15s'), 'bar animates transform, not layout width');
+  assert.ok(page.includes('grid-template-rows:repeat(3,54px)'), 'fixed row height, no layout jump');
+});
+
+test('scratch coat survives DOM rebuilds; refresh deferred while pointer is down', () => {
+  assert.ok(page.includes("GAMEUI.scratchCv.dataset.sid===String(sc.sid)"), 'same card reuses its canvas node (bitmap kept)');
+  assert.ok(coat.includes('if(cv.dataset.init)return'), 're-appended canvas is not repainted');
+  assert.ok(page.includes('if(GAMEUI.scratchDown){setTimeout(gameRefresh,400);return}'));
+  assert.ok(page.includes('if(GAMEUI.scratchDown){setTimeout(lifeRefreshMarketUI,400);return}'));
+});
+
+test('grid-mask progress: a few scribble rows reach the 55% reveal, one dot does not', () => {
+  const w = 340, h = 194, R = 26, CELL = 10, cols = Math.ceil(w / CELL), rows = Math.ceil(h / CELL);
+  const mask = new Uint8Array(cols * rows); let cleared = 0, last = null;
+  const mark = (x, y) => {
+    for (let cy = Math.max(0, Math.floor((y - R) / CELL)); cy <= Math.min(rows - 1, Math.floor((y + R) / CELL)); cy++)
+      for (let cx = Math.max(0, Math.floor((x - R) / CELL)); cx <= Math.min(cols - 1, Math.floor((x + R) / CELL)); cx++) {
+        const i = cy * cols + cx; if (mask[i]) continue;
+        const dx = cx * CELL + CELL / 2 - x, dy = cy * CELL + CELL / 2 - y;
+        if (dx * dx + dy * dy <= R * R) { mask[i] = 1; cleared++; }
+      }
+  };
+  const stroke = (x, y) => {
+    const steps = last ? Math.max(1, Math.ceil(Math.hypot(x - last[0], y - last[1]) / 8)) : 1;
+    for (let i = 0; i <= steps; i++) mark(last ? last[0] + (x - last[0]) * i / steps : x, last ? last[1] + (y - last[1]) * i / steps : y);
+    last = [x, y];
+  };
+  stroke(170, 97);
+  assert.ok(cleared / (cols * rows) < 0.1, 'single tap stays well under reveal');
+  for (const y of [30, 80, 130, 180]) { last = null; stroke(10, y); stroke(330, y); }
+  assert.ok(cleared / (cols * rows) >= 0.55, 'scribbling across reaches reveal, got ' + Math.round(cleared / (cols * rows) * 100) + '%');
+});
+
+test('danger zone counts unchanged', () => {
+  const count = re => (page.match(re) || []).length;
+  for (const [p, n] of [['fit(', 40], ['setBounds', 2], ['through', 19], ['poll(', 5], ['setInterval', 50], ['resize', 9], ['unhandledrejection', 0]])
+    assert.equal(count(new RegExp(p.replace(/[()]/g, '\\$&'), 'g')), n, p);
+});
