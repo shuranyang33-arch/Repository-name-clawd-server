@@ -424,6 +424,7 @@ const SCREEN_PS = [
   "elseif ($name -match '^(zoom|teams|webex|meet)$' -or $caption -match '(meeting|正在会议|视频通话)') { $category = 'meeting' }",
   "elseif ($name -match '^(chrome|msedge|firefox|brave|opera)$') { $category = 'browser' }",
   "elseif ($name -match '^(vlc|spotify|obs64|wmplayer)$') { $category = 'media' }",
+  "elseif ($name -match '^(steam|leagueclient|league of legends|valorant|genshinimpact|yuanshen|minecraft|robloxplayerbeta|cs2|dota2|overwatch|apex|fortniteclient-win64-shipping|javaw)$') { $category = 'game' }",
   "[Console]::Write($category)"
 ].join('\n');
 h('screenContext', () => {
@@ -433,7 +434,7 @@ h('screenContext', () => {
       { windowsHide: true, timeout: 5000, maxBuffer: 1024 }, (error, stdout) => {
         if (error) return reject(new Error('无法读取当前前台软件，请稍后重试'));
         const category = String(stdout).trim();
-        if (!['desktop', 'coding', 'writing', 'design', 'meeting', 'browser', 'media', 'other'].includes(category)) {
+        if (!['desktop', 'coding', 'writing', 'design', 'meeting', 'browser', 'media', 'game', 'other'].includes(category)) {
           return reject(new Error('无法识别当前前台软件'));
         }
         resolve({ category });

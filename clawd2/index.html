@@ -1740,15 +1740,60 @@ function buildProf(d){d.appendChild(el('h4',null,L3('🪪 我的小名片','🪪
   if(LITE){const b=el('button',SCREEN?'on':'',(SCREEN?'✓ ':'')+L3('🪟 屏幕感知','🪟 Screen awareness','🪟 Bildschirmerkennung'));b.type='button';b.onclick=toggleScreenSense;o.appendChild(b)}
   d.appendChild(el('div','note',L3('城市资料只会在双方同意成为好友后点对点交换；窗口标题只在本机用于判断软件类别，不保存、不上传。屏幕感知默认关闭，关闭后完全不读取。','City details are exchanged directly only after both people accept the friendship. Window titles are used only on this computer to classify the app, never saved or uploaded. Screen awareness is off by default and reads nothing while off.','Stadtangaben werden erst nach beidseitiger Freundschaft direkt ausgetauscht. Fenstertitel werden nur lokal zur App-Kategorie verwendet, weder gespeichert noch hochgeladen. Die Erkennung ist standardmäßig aus und liest im ausgeschalteten Zustand nichts.')))}
 let SCREEN=store.get('clawd-screen-sense',false)===true,screenBusy=false,screenLast='',screenLastAt=0;
-const SCREEN_LINES={coding:[L3('写代码辛苦啦，我在旁边安静陪你。','Coding looks focused; I’ll keep you company quietly.','Das sieht nach konzentrierter Arbeit aus. Ich leiste dir leise Gesellschaft.')],writing:[L3('写东西需要灵感吗？我给你加油。','Need a little inspiration while writing? I’m cheering you on.','Brauchst du beim Schreiben etwas Inspiration? Ich feuere dich an.')],design:[L3('这个画面颜色真好看，我不打扰你创作啦。','Those colors look lovely. I’ll let you create.','Die Farben sehen toll aus. Ich lasse dich weiter gestalten.')],meeting:[L3('开会辛苦啦，我乖乖待着，等你忙完。','Meetings can be tiring. I’ll wait quietly until you’re done.','Besprechungen sind anstrengend. Ich warte, bis du fertig bist.')],browser:[L3('在网上逛逛呀？我就坐在旁边陪你。','Browsing around? I’ll sit here and keep you company.','Du surfst ein bisschen? Ich leiste dir Gesellschaft.')],media:[L3('休息一下也不错，我陪你听听看看。','A little break is nice. I’ll enjoy it with you.','Eine kleine Pause tut gut. Ich höre oder schaue mit dir.')],other:[L3('我在这儿陪你忙自己的事，不着急。','I’m here while you do your thing. No rush.','Ich bin da, während du dein Ding machst. Kein Stress.')]};
+/*SCREEN_SENSE*/
+/* 屏幕感知升级：只记「类别 + 连续时长」，不记标题。攒够时长才触发一句 AI 语录
+   （按性格生成，只把类别和时长发给 AI；失败/没 AI 用三语模板兜底）。
+   每天最多 3 条、间隔至少 1 小时；气泡预览 + 进私聊，不抢焦点、不开面板。 */
+const SCREEN_LINES={coding:[L3('写代码辛苦啦，我在旁边安静陪你。','Coding looks focused; I’ll keep you company quietly.','Das sieht nach konzentrierter Arbeit aus. Ich leiste dir leise Gesellschaft.')],writing:[L3('写东西需要灵感吗？我给你加油。','Need a little inspiration while writing? I’m cheering you on.','Brauchst du beim Schreiben etwas Inspiration? Ich feuere dich an.')],design:[L3('这个画面颜色真好看，我不打扰你创作啦。','Those colors look lovely. I’ll let you create.','Die Farben sehen toll aus. Ich lasse dich weiter gestalten.')],meeting:[L3('开会辛苦啦，我乖乖待着，等你忙完。','Meetings can be tiring. I’ll wait quietly until you’re done.','Besprechungen sind anstrengend. Ich warte, bis du fertig bist.')],browser:[L3('在网上逛逛呀？我就坐在旁边陪你。','Browsing around? I’ll sit here and keep you company.','Du surfst ein bisschen? Ich leiste dir Gesellschaft.')],media:[L3('休息一下也不错，我陪你听听看看。','A little break is nice. I’ll enjoy it with you.','Eine kleine Pause tut gut. Ich höre oder schaue mit dir.')],game:[L3('在打游戏呀，我在旁边给你加油！','Gaming? I’ll cheer you on from the side!','Du spielst? Ich feuere dich von der Seite an!')],other:[L3('我在这儿陪你忙自己的事，不着急。','I’m here while you do your thing. No rush.','Ich bin da, während du dein Ding machst. Kein Stress.')]};
+const SCREEN_TRIG={binge:{cats:['media','browser'],mins:60},rest:{cats:['coding','writing','design'],mins:120},game:{cats:['game'],mins:30},night:{cats:null,mins:15}};
+const SCREEN_FALLBACK={
+  binge:[L3('都刷了一个小时啦，眼睛休息一下嘛，我陪你发会儿呆。','That’s an hour of scrolling—rest your eyes a bit, I’ll daydream with you.','Schon eine Stunde geschaut—gönn deinen Augen eine Pause, ich träume mit.'),
+         L3('一个小时了哦，再刷下去我都要替你眼酸了。','An hour already! My eyes ache just watching you scroll.','Schon eine Stunde! Mir tun vom Zuschauen die Augen weh.')],
+  rest:[L3('都忙了两个小时啦，起来喝口水、伸个懒腰吧。','Two hours of work—stand up, drink some water, stretch a little.','Zwei Stunden Arbeit—steh auf, trink Wasser, streck dich kurz.'),
+        L3('两个小时了，我都坐僵了，你也活动活动嘛。','Two hours! I’m stiff from sitting here—move around a bit too.','Zwei Stunden! Ich bin ganz steif vom Sitzen—beweg dich auch ein bisschen.')],
+  game:[L3('打了半小时啦，我在旁边看得好紧张，加油加油！','Half an hour in—I’m nervous just watching. You’ve got this!','Schon eine halbe Stunde—ich bin beim Zuschauen ganz nervös. Weiter so!')],
+  night:[L3('都这么晚了，我困得直打哈欠，你也早点睡吧。','It’s so late, I can’t stop yawning—you should sleep soon too.','Es ist so spät, ich muss dauernd gähnen—schlaf du auch bald.'),
+         L3('深夜了哦，明天的你会感谢现在去睡觉的你。','It’s deep night—tomorrow-you will thank tonight-you for sleeping.','Tief in der Nacht—dein Morgen-Ich wird dir fürs Schlafen danken.')]};
+let screenCur='',screenSince=0,screenSeenAt=0,screenFired={};
+function screenTrack(cat,now=Date.now()){ /* 返回 {kind,cat,mins} 或 null；纯逻辑，可测 */
+  if(!SCREEN_LINES[cat]){screenCur='';screenSince=0;screenSeenAt=now;return null}
+  if(cat!==screenCur||now-screenSeenAt>150000){screenCur=cat;screenSince=now;screenFired={}} /* 换类别/断了两分半，连续时长重新算 */
+  screenSeenAt=now;const mins=(now-screenSince)/60000,h=new Date(now).getHours();
+  const order=['night','binge','rest','game']; /* 深夜优先：先催睡，别同时吐槽刷视频 */
+  for(const kind of order){const t=SCREEN_TRIG[kind];if(screenFired[kind])continue;
+    if(kind==='night'&&!(h>=23||h<5))continue;
+    if(t.cats&&!t.cats.includes(cat))continue;
+    if(mins>=t.mins)return{kind,cat,mins:Math.floor(mins)}}
+  return null}
+function screenBudget(now=Date.now()){const b=store.get('clawd-screen-ai',{}),day=new Date(now).toDateString();
+  const s=(b&&typeof b==='object'&&b.d===day)?{d:day,n:Math.max(0,b.n|0),last:Number.isFinite(b.last)?b.last:0}:{d:day,n:0,last:0};
+  return{ok:s.n<3&&now-s.last>=3600000,spend(){s.n++;s.last=now;store.set('clawd-screen-ai',s)}}}
+async function screenAILine(tr){const fb=SCREEN_FALLBACK[tr.kind][Math.random()*SCREEN_FALLBACK[tr.kind].length|0];
+  if(typeof sample!=='function'||noAI())return fb;
+  try{const what={binge:L3('刷视频/逛网页','watching videos / browsing','Videos schauen / Surfen'),rest:L3('专注工作','focused work','konzentrierte Arbeit'),game:L3('打游戏','gaming','Spielen'),night:L3('深夜还没睡','still up late at night','nachts noch wach')}[tr.kind];
+    const task={binge:L3('轻轻吐槽一句，劝主人休息眼睛','tease gently and suggest resting their eyes','neck sanft und schlag eine Augenpause vor'),
+      rest:L3('提醒主人起来活动、喝水','remind them to stand up, move and drink water','erinnere ans Aufstehen, Bewegen und Wassertrinken'),
+      game:L3('在旁边陪玩加油','cheer them on from the side','feuere von der Seite an'),
+      night:L3('打着哈欠催主人早点睡','yawn and urge them to sleep soon','gähne und dränge zum baldigen Schlafen')}[tr.kind];
+    const p=sysText()+'\n'+L3('主人已经连续'+what+'约 '+tr.mins+' 分钟了。你'+task+'，只说一句话，40 字以内，不要引号、不要解释、不要换行，用中文。',
+      'Your owner has been '+what+' for about '+tr.mins+' minutes straight. You '+task+'. One sentence only, under 25 words, no quotes, no explanation, no line breaks, in English.',
+      'Dein Mensch ist schon etwa '+tr.mins+' Minuten am Stück beim '+what+'. Du '+task+'. Nur ein Satz, höchstens 25 Wörter, keine Anführungszeichen, keine Erklärung, keine Zeilenumbrüche, auf Deutsch.');
+    const x=await Promise.race([sample(p,{cache:false}),new Promise((_,j)=>setTimeout(j,25000))]);
+    const t=String(x?.text||'').trim().split('\n')[0].replace(/^["“「『'‘]+|["”」』'’]+$/g,'').trim().slice(0,80);
+    return t||fb}catch(e){return fb}}
 async function screenSense(){if(!SCREEN||!LITE||!window.lite?.invoke||screenBusy||document.hidden)return;screenBusy=true;
-  try{const r=await window.lite.invoke('screenContext');if(!SCREEN)return;const k=SCREEN_LINES[r?.category]?r.category:'';if(!k||k===screenLast||Date.now()-screenLastAt<30*60000)return;screenLast=k;screenLastAt=Date.now();
+  try{const r=await window.lite.invoke('screenContext');if(!SCREEN)return;const k=SCREEN_LINES[r?.category]?r.category:'';
+    const tr=k?screenTrack(k):(screenTrack('',Date.now()),null);
+    if(tr){const b=screenBudget();if(b.ok){screenFired[tr.kind]=true;b.spend(); /* 先占预算再生成，防每分钟重试刷 AI */
+      const line=await screenAILine(tr);if(SCREEN)queueProactive('screen',line,{preview:true,recent:true,quick:['rest','chat']});return}}
+    if(!k||k===screenLast||Date.now()-screenLastAt<30*60000)return;screenLast=k;screenLastAt=Date.now();
     if(mode==='pet'&&!sleeping&&!asking&&idle<60000)say(SCREEN_LINES[k][0],2800)}
   catch(e){SCREEN=false;store.set('clawd-screen-sense',false);say(T('屏幕感知读取失败，已自动关闭。')+' '+String(e?.message||e).slice(0,80),4200);if(tab==='dress'&&mode==='chat')buildDress()}
   finally{screenBusy=false}}
+/*/SCREEN_SENSE*/
 async function toggleScreenSense(){if(!LITE||!window.lite?.invoke){say(L3('屏幕感知需要新版 Windows 桌面程序。','Screen awareness requires the updated Windows app.','Die Bildschirmerkennung benötigt die aktualisierte Windows-App.'),3200);return}
-  if(!SCREEN){const ok=await choose(L3('开启后，小钳会每分钟在本机判断前台软件类别。窗口标题不会保存或上传；关掉后完全不读取。','When enabled, Xiaoqian checks the foreground app category on this computer once a minute. Window titles are never saved or uploaded; turning it off stops all reading.','Bei Aktivierung prüft Xiaoqian jede Minute lokal die Kategorie der aktiven App. Fenstertitel werden nie gespeichert oder hochgeladen; beim Ausschalten wird nichts gelesen.'),[{label:T('算了'),value:0},{label:T('开启'),value:1,go:true}]);if(ok!==1)return}
-  SCREEN=!SCREEN;store.set('clawd-screen-sense',SCREEN);screenLast='';screenLastAt=0;say(SCREEN?L3('屏幕感知开啦，标题只在本机判断软件类别。','Screen awareness is on; titles are only used locally to identify the app category.','Bildschirmerkennung ist an; Titel werden nur lokal zur App-Kategorie verwendet.'):L3('屏幕感知已关闭，现在完全不读取窗口信息。','Screen awareness is off; no window information is being read.','Bildschirmerkennung ist aus; es werden keine Fensterinformationen gelesen.'),3200);if(tab==='dress'&&mode==='chat')buildDress();if(SCREEN)screenSense()}
+  if(!SCREEN){const ok=await choose(L3('开启后，小钳会每分钟在本机判断前台软件类别，攒够时长会说一句关心话（只把类别和时长发给 AI 生成，不传标题）。窗口标题不会保存或上传；关掉后完全不读取。','When enabled, Xiaoqian checks the foreground app category on this computer once a minute, and after a long stretch says a caring line (only the category and duration go to the AI, never the title). Window titles are never saved or uploaded; turning it off stops all reading.','Bei Aktivierung prüft Xiaoqian jede Minute lokal die Kategorie der aktiven App und sagt nach langer Zeit einen fürsorglichen Satz (nur Kategorie und Dauer gehen an die KI, nie der Titel). Fenstertitel werden nie gespeichert oder hochgeladen; beim Ausschalten wird nichts gelesen.'),[{label:T('算了'),value:0},{label:T('开启'),value:1,go:true}]);if(ok!==1)return}
+  SCREEN=!SCREEN;store.set('clawd-screen-sense',SCREEN);screenLast='';screenLastAt=0;screenCur='';screenSince=0;screenFired={};say(SCREEN?L3('屏幕感知开啦，标题只在本机判断软件类别。','Screen awareness is on; titles are only used locally to identify the app category.','Bildschirmerkennung ist an; Titel werden nur lokal zur App-Kategorie verwendet.'):L3('屏幕感知已关闭，现在完全不读取窗口信息。','Screen awareness is off; no window information is being read.','Bildschirmerkennung ist aus; es werden keine Fensterinformationen gelesen.'),3200);if(tab==='dress'&&mode==='chat')buildDress();if(SCREEN)screenSense()}
 setInterval(()=>{if(SCREEN)screenSense()},60000);
 /* ---------- 螃蟹自己的生活（单机） ----------
    性格只用主人选的那一种（7 种 + 随性），不再有随机天生特点；旧存档里的旧字段直接忽略。
@@ -1779,7 +1824,7 @@ const PRO_QUICK={great:['真棒！','That’s great!','Wie schön!'],more:['再�
   save:['省着点花','Spend wisely','Gib nicht zu viel aus'],share:['下次带我一份','Bring me some next time','Bring mir nächstes Mal was mit'],
   chat:['聊聊吧','Let’s chat','Lass uns reden'],later:['等会儿','In a bit','Gleich'],miss:['我也想你','I miss you too','Ich vermisse dich auch']};
 const PRO_DEFAULT_QUICK={return:['great','more','rest'],report:['great','more','rest'],mood:['how','hug','eat'],
-  spend:['goodbuy','save','share'],gift:['great','more'],friend:['tell','great','sorry'],miss:['chat','later','miss']};
+  spend:['goodbuy','save','share'],gift:['great','more'],friend:['tell','great','sorry'],miss:['chat','later','miss'],screen:['rest','chat']};
 function proState(now=Date.now()){if(!LIFE.pro||typeof LIFE.pro!=='object'||Array.isArray(LIFE.pro))LIFE.pro={};
   const s=LIFE.pro,day=new Date(now).toDateString();if(s.d!==day){s.d=day;s.n=0}
   s.n=Math.max(0,s.n|0);s.last=Number.isFinite(s.last)?s.last:0;s.unread=Math.max(0,s.unread|0);
