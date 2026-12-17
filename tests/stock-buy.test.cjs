@@ -29,9 +29,9 @@ function setup(coins, on = true) {
   function stock() {
     const root = element('div');
     context.lifeMarketView(root);
-    const find=(n,c)=>{if((n.className||'').startsWith(c))return n;for(const k of n.children||[]){const r=find(k,c);if(r)return r}}; const card = find(root,'market-stock');
-    const quantity = card.children.find(child => child.className === 'market-quantity');
-    const actions = card.children.find(child => child.className === 'market-actions');
+    const find=(n,c)=>{if((n.className||'').startsWith(c))return n;for(const k of n.children||[]){const r=find(k,c);if(r)return r}}; const findCard=n=>{if(n.tag==='section'&&(n.className||'').startsWith('market-stock ')&&n.children[0].children[0].textContent==='KELP')return n;for(const k of n.children||[]){const r=findCard(k);if(r)return r}}; const card = findCard(root);
+    const quantity = find(card, 'market-quantity');
+    const actions = find(card, 'market-actions');
     return { label: quantity.children[0].children[1], range: quantity.children[1], buy: actions.children[0], sell: actions.children[1], allIn: actions.children[2], sellAll: actions.children[3] };
   }
   return { context, stock };
