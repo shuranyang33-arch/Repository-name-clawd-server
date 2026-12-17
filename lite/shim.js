@@ -26,7 +26,7 @@
   function makeRoom() {
     const peers = new Map(); const handlers = {}; const peerCbs = []; const pending = {};
     let ws = null, myPeer = '', welcomed = false, persist = false, myPres = {}, backoff = 1000, reqN = 0;
-    const deco = p => ({ peer: p.peer, by: p.by, presence: p.presence || {}, kind: 'viewer', isMe: p.by === uid, sameTab: p.peer === myPeer });
+    const deco = p => ({ peer: p.peer, by: p.by, presence: p.presence || {}, kind: 'viewer', isMe: p.by === uid, sameTab: p.peer === myPeer, snap: !!p._snap });
     const fire = ch => { const all = [...peers.values()].map(deco); ch = { peers: all, joined: (ch.joined || []).map(deco), left: (ch.left || []).map(deco), updated: (ch.updated || []).map(deco) }; peerCbs.forEach(f => { try { f(ch); } catch (e) { console.error(e); } }); };
     function url() {
       let s = server(); if (!s) return '';
@@ -41,7 +41,8 @@
         let m; try { m = JSON.parse(ev.data); } catch { return; }
         if (m.t === 'welcome') {
           myPeer = m.peer; welcomed = true; persist = !!m.persist; setAI(!!m.ai); backoff = 1000; peers.clear();
-          (m.peers || []).forEach(p => peers.set(p.peer, p));
+          // 名单快照里的「另一个自己」可能是还没被心跳清掉的幽灵连接（重启/网卡重连）：先标记，等它真的更新过 presence（活窗口每分钟都会推）才算数，页面不拿它当客人渲染
+          (m.peers || []).forEach(p => { if (p.by === uid && p.peer !== myPeer) p._snap = 1; peers.set(p.peer, p); });
           if (Object.keys(myPres).length) send({ t: 'presence', data: myPres });
           fire({ joined: m.peers });
         } else if (m.t === 'peers') {
