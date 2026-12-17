@@ -52,7 +52,7 @@ test('拖动状态长时间没动静：穿透轮询里自己清掉，轮询不�
 
 // 切换"点击穿透"的 IPC 偶尔失败一次：以前会永久放弃管理（overlayOK=false），窗口若停在穿透状态就再也点不了、拖不动
 test('穿透切换失败一次：不会永久放弃，会按当前位置重试', async () => {
-  const m2 = /let thruRetryAt=0,thruSeq=0;\nfunction setThrough[^\n]*\n[^\n]*/.exec(src);
+  const m2 = /let thruRetryAt=0,thruSeq=0,thruSentAt=0,beatSentAt=0;\nfunction setThrough[\s\S]*?\n(?=function hitAt)/.exec(src);
   assert.ok(m2, '找不到 setThrough');
   const calls = [], errors = [];
   let n = 0;
@@ -76,7 +76,7 @@ test('穿透切换失败一次：不会永久放弃，会按当前位置重试',
 });
 
 test('旧请求失败不会覆盖新的鼠标穿透状态', async () => {
-  const code = /let thruRetryAt=0,thruSeq=0;\nfunction setThrough[^\n]*\n[^\n]*/.exec(src);
+  const code = /let thruRetryAt=0,thruSeq=0,thruSentAt=0,beatSentAt=0;\nfunction setThrough[\s\S]*?\n(?=function hitAt)/.exec(src);
   assert.ok(code);
   const calls = [];
   let rejectOld;
@@ -100,7 +100,7 @@ test('鼠标位置请求超时后，迟到的结果不会干扰新的查询', as
   const ctx = vm.createContext({
     d: null, dragOS: false, hdrag: false, overlayOK: true, polling: false, pollT: 0, pollSeq: 0,
     document: { hidden: false }, Date, performance: { now: () => 1000 },
-    want: { x: 0, y: 0, width: 100, height: 100 }, through: null, pLX: -1, pLY: -1, pLT: 0,
+    want: { x: 0, y: 0, width: 100, height: 100 }, beatSentAt: 0, through: null, pLX: -1, pLY: -1, pLT: 0,
     desktop: { window: { virtual: true }, screen: { getCursorScreenPoint: () => new Promise(resolve => pending.push(resolve)) } },
     WA: () => ({ x: 0, y: 0 }), hitAt: () => true, setThrough: v => calls.push(v), console,
   });
@@ -139,7 +139,7 @@ test('页面 hidden 时强制轮询仍会按鼠标位置更新穿透', async () 
   const ctx = vm.createContext({
     d: null, dragOS: false, hdrag: false, overlayOK: true, polling: false, pollT: 0, pollSeq: 0,
     document: { hidden: true }, Date, performance: { now: () => 1000 },
-    want: { x: 0, y: 0, width: 100, height: 100 }, through: true, pLX: -1, pLY: -1, pLT: 0,
+    want: { x: 0, y: 0, width: 100, height: 100 }, beatSentAt: 0, through: true, pLX: -1, pLY: -1, pLT: 0,
     desktop: { window: { virtual: true }, screen: { getCursorScreenPoint: async () => ({ x: 10, y: 10 }) } },
     WA: () => ({ x: 0, y: 0 }), hitAt: () => true, setThrough: v => calls.push(v), console,
   });

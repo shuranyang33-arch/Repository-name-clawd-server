@@ -25,6 +25,32 @@ else if (!app.requestSingleInstanceLock()) { GOT_LOCK = false; app.quit(); }
 let win;
 const W = () => (win && !win.isDestroyed() ? win : null); // 窗口还在的时候才返回它（退出过程中各种定时器 / 回调不要去碰已销毁的窗口）
 
+/* ---------- 穿透看门狗（外壳兜底，不依赖页面） ----------
+   真窗口铺满全屏、透明、置顶，点击穿透靠页面 poll 开关。through=false（不穿透）时页面只要停摆几秒，
+   这个全屏窗就会把整个电脑的点击吞掉（鼠标能动、什么都点不了）。所以主进程自己盯着：
+   页面 poll 时顺带报心跳（走已有的 cursor IPC，带上拖动状态和当前可交互区域 want）；
+   不穿透且心跳停了 2 秒以上、或鼠标已经不在可交互区域里，就强制恢复穿透。
+   页面恢复后每秒会把不穿透状态重发一遍（见页面 setThrough），所以强制穿透不会把面板弄成点不动。 */
+let thruIgnore = true, thruBeat = Date.now(), thruRect = null, thruDrag = false;
+function thruWatchdogDecide(s) { // 纯判定，方便测试：返回强制穿透的原因，'' 表示不用管
+  if (s.ignore) return '';
+  if (s.now - s.beat > 2000) return 'beat'; // 页面停摆：连拖动中也救（拖动旗标可能是残留的）
+  if (s.drag) return ''; // 正在拖、页面还活着：鼠标跑出区域也别打断
+  const r = s.rect, c = s.cursor, m = 8; // 区域外留 8px 余量，贴边时不来回抖
+  if (r && c && (c.x < r.x - m || c.y < r.y - m || c.x > r.x + r.width + m || c.y > r.y + r.height + m)) return 'outside';
+  return '';
+}
+function thruForce() { // 强制恢复点击穿透（blur / 重载页面 / 看门狗共用）
+  thruIgnore = true; thruDrag = false;
+  const w = W(); if (!w || DIAG.has('small')) return;
+  try { w.setIgnoreMouseEvents(true, FWD ? { forward: true } : undefined); } catch {}
+}
+function thruTick() {
+  if (DIAG.has('small') || thruIgnore) return;
+  let cursor = null; try { cursor = screen.getCursorScreenPoint(); } catch {}
+  if (thruWatchdogDecide({ now: Date.now(), beat: thruBeat, ignore: thruIgnore, drag: thruDrag, cursor, rect: thruRect })) thruForce();
+}
+
 /* 出错只记日志、不弹 Electron 自带的「主进程出错」对话框（那个框会一直挡在屏幕上，程序也可能卡在那里）。日志超过 200 KB 就从头写 */
 function logErr(...a) {
   try {
@@ -82,6 +108,7 @@ function pagePath() {
   cur = bv; return path.join(BUNDLED, 'index.html');
 }
 function loadPage() {
+  thruForce(); thruRect = null; thruBeat = Date.now(); // 重载前先恢复穿透：新页面 poll 没启动前不能停在不穿透状态吞点击
   const p = pagePath(); clearTimeout(okTimer);
   if (p.startsWith(UPD())) okTimer = setTimeout(() => { // 新页面没报平安：记成坏版本，退回自带的
     try { fs.writeFileSync(BAD(), JSON.stringify({ v: cur })); } catch {}
@@ -127,7 +154,7 @@ async function checkUpdate() {
    服务器 /lite/app.json：{ appv, url, sha256, size, sig }，签名和页面更新用同一把钥匙。
    发现比自己新的：后台下载压缩包 → 核对大小和 sha256 → 解压到 userData/app-update/<appv> → 告诉页面「重启更新吗？」。
    用户点了就退出，由新版 Xiaoqian.exe（带 --clawd-swap）等我们退出后把自己盖到安装文件夹、再打开；没点的话，下次打开时先自动换好再启动。 */
-const APPV = 144; // 安装包版本号：v1.3.14 → 144。发新安装包时调大，再用 release-app.js 签名
+const APPV = 145; // 安装包版本号：v1.3.15 → 145。发新安装包时调大，再用 release-app.js 签名
 const SRV = () => { const s = String(bundledVer().server || '').replace(/\/+$/, ''); return /^https:\/\//.test(s) || /^http:\/\/localhost(:\d+)?$/.test(s) ? s : ''; };
 const APPUPD = () => path.join(app.getPath('userData'), 'app-update');
 const q = s => String(s).replace(/'/g, "''"); // PowerShell 单引号字符串转义
@@ -295,8 +322,9 @@ function create() {
     if (p.isEditable) t.push({ label: labels[2], role: 'paste', enabled: !!f.canPaste }, { type: 'separator' }, { label: labels[3], role: 'selectAll' });
     Menu.buildFromTemplate(t).popup({ window: win });
   });
-  win.on('blur', () => { if (wantTop && !DIAG.has('noretop')) [100, 600, 1500].forEach(t => setTimeout(reTop, t)); });
+  win.on('blur', () => { thruForce(); if (wantTop && !DIAG.has('noretop')) [100, 600, 1500].forEach(t => setTimeout(reTop, t)); }); // 切到别的软件：先恢复穿透，别把全屏点击关死
   if (!DIAG.has('noretop')) setInterval(reTop, 1500);
+  setInterval(thruTick, 500); // 穿透看门狗：主进程独立检查，不依赖页面活着
   if (!DIAG.has('small')) win.setIgnoreMouseEvents(true, FWD ? { forward: true } : undefined);
   // 平时点小钳不抢焦点：不然正在看的直播 / 全屏视频 / 游戏会因为窗口被激活而退出全屏或暂停。要打字（聊天、输入框）时页面再通知 focusable 打开
   if (!FOCUSABLE) { try { win.setFocusable(false); win.setSkipTaskbar(false); } catch {} }
@@ -414,8 +442,17 @@ h('setBounds', b => {
   win.setResizable(false);
 });
 h('focusable', v => { const w = W(); if (!w || FOCUSABLE) return; try { w.setFocusable(!!v); w.setSkipTaskbar(false); /* Electron 在 Windows 上 setFocusable(false) 会顺手把任务栏图标藏掉，这里补回来 */ if (v) w.focus(); } catch {} });
-h('ignore', (v, o) => { const w = W(); if (!w || DIAG.has('small')) return; w.setIgnoreMouseEvents(!!v, v && FWD ? { forward: true } : undefined); });
-h('cursor', () => screen.getCursorScreenPoint());
+h('ignore', (v, o) => { const w = W(); if (!w || DIAG.has('small')) return; thruIgnore = !!v; thruBeat = Date.now(); w.setIgnoreMouseEvents(!!v, v && FWD ? { forward: true } : undefined); });
+h('cursor', st => { // 页面 poll 顺带报心跳：拖动状态 + 当前可交互区域（want，屏幕坐标），给看门狗判定用；旧页面不带参数也照常
+  thruBeat = Date.now();
+  if (st && typeof st === 'object') {
+    thruDrag = !!st.drag;
+    const r = st.rect;
+    if (r && [r.x, r.y, r.width, r.height].every(n => Number.isFinite(n)) && r.width > 0 && r.height > 0 && r.width < 20000 && r.height < 20000)
+      thruRect = { x: r.x, y: r.y, width: r.width, height: r.height };
+  }
+  return screen.getCursorScreenPoint();
+});
 h('isTop', () => { const w = W(); return w ? w.isAlwaysOnTop() : true; });
 h('setTop', v => { const w = W(); wantTop = !!v; if (!w) return; w.setAlwaysOnTop(wantTop, 'screen-saver'); if (wantTop) w.moveTop(); });
 h('platform', () => process.platform);
