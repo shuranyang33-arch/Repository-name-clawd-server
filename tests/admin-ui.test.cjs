@@ -51,17 +51,21 @@ test('long blocks fold flat: 12 details, stats+stocks open, counts stay in summa
     assert.match(markup, new RegExp(`<summary><h3>[^<]*<span(?: class="m")? id="${id}"`), id);
 });
 
-test('dark mode is variable-driven; orange #d97757 unified; 14px card radius', () => {
-  assert.match(style, /@media\(prefers-color-scheme:dark\)/);
-  assert.match(style, /color-scheme:dark/);
-  const dark = style.slice(style.indexOf('prefers-color-scheme:dark'));
-  for (const v of ['--bg', '--card', '--panel', '--ink', '--mute', '--line', '--hint-bg', '--canvas-bg', '--tag-bg'])
-    assert.ok(dark.includes(v + ':'), `dark redefines ${v}`);
-  // the one orange, defined once per scheme and nowhere else in the stylesheet
-  assert.equal((style.match(/--acc:#d97757/g) || []).length, 2);
-  assert.equal((style.match(/#d97757/g) || []).length, 2);
-  assert.match(style, /--bg:#fbf3ec/); // cream paper
-  // no hardcoded hex colors outside the two :root variable blocks
+test('forced light cream theme, no dark mode; orange #d97757 unified; 14px card radius', () => {
+  // Shuran: 后台不要黑夜版，只要白的 — never follow system dark
+  assert.doesNotMatch(style, /prefers-color-scheme:dark/);
+  assert.doesNotMatch(style, /color-scheme:dark/);
+  assert.match(style, /color-scheme:light only/);
+  assert.ok(markup.includes('<meta name="color-scheme" content="light">'));
+  // light chart colors: 红涨绿跌 on cream canvas
+  for (const v of ['--bg:#fbf3ec', '--card:#fffaf5', '--panel:#fffdf9', '--ink:#3b2a22',
+    '--canvas-bg:#f6ece2', '--up:#c74350', '--down:#238361'])
+    assert.ok(style.includes(v), v);
+  assert.match(style, /\.sk canvas\{[^}]*background:var\(--canvas-bg\)/);
+  // the one orange, defined once and nowhere else in the stylesheet
+  assert.equal((style.match(/--acc:#d97757/g) || []).length, 1);
+  assert.equal((style.match(/#d97757/g) || []).length, 1);
+  // no hardcoded hex colors outside the :root variable block
   const rest = style.replace(/:root\{[^}]*\}/g, '');
   assert.doesNotMatch(rest, /#[0-9a-f]{3,8}\b/i);
   for (const sel of ['.block', '.c', '.gc', '.st', '.ol', '.hint', '#login', '#toast'])
