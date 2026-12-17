@@ -3317,9 +3317,12 @@ function mergeSave(base,local,server,preferLocal){
    电脑关了手机照样玩；电脑回来拉最新版合并，手机期间的贝壳/持仓/私聊/零花钱都回来。 */
 let srvBase=store.get('clawd-srvbase',null); /* {rev,data} */
 let srvBusy=false,srvDirty=false,srvT=null,srvReady=false,srvPersist=null;
+function srvProfile(){return{name:myName||'',pname:PNAME,pers:PKEY,look:svClone(LOOK),aff:AFF,whim:svClone(WHIM),crown:!!CROWN_HIDDEN}}
+/* 换装/改名/改性格只走 pushMe 不走 saveHome/saveLife，以前永远不触发云上传，手机样子不更新 */
+function srvProfileDirty(){return !!(srvBase&&!svEq(srvProfile(),srvBase.data.profile))}
 function srvData(){
   const d={v:1,fromDesktop:1,
-    profile:{name:myName||'',pname:PNAME,pers:PKEY,look:svClone(LOOK),aff:AFF,whim:svClone(WHIM),crown:!!CROWN_HIDDEN},
+    profile:srvProfile(),
     home:svClone(HM),life:svClone(LIFE),
     hist:(hist||[]).slice(-100).map(h=>({role:h.role==='user'?'user':'assistant',
       content:String(h.content??h.show??'').slice(0,4000),show:typeof h.show==='string'?h.show.slice(0,600):undefined,
@@ -3389,7 +3392,7 @@ async function srvSavePull(){
        不能当已同步，必须按首次同步取大值重新上传，不然手机永远显示 0 */
     const staleBase=srvBase&&r.rev<srvBase.rev;
     const unseeded=!r.data?.fromDesktop&&(local0.home?.coins||0)>(r.data?.home?.coins||0);
-    if(srvBase&&r.rev<=srvBase.rev&&!srvDirty&&!staleBase&&!unseeded){srvReady=true;return}
+    if(srvBase&&r.rev<=srvBase.rev&&!srvDirty&&!staleBase&&!unseeded&&!srvProfileDirty()){srvReady=true;return}
     const local=local0;
     const merged=mergeSave(staleBase||unseeded?null:(srvBase?srvBase.data:null),local,r.data,
       (store.get('clawd-srvlocalat',0)||0)>=(r.updatedAt||0));
@@ -4905,7 +4908,7 @@ async function startRoom(){
   if(!room)room=await claude.use('room').catch(()=>null);if(!room)return;
   let me=null;try{me=await userCap?.me?.()}catch(e){}
   const col=(me?.color&&/^#[0-9a-f]{6}$/i.test(me.color))?me.color:COLS[Math.random()*COLS.length|0];
-  pushMe=()=>{room.presence({col,aff:AFF,v:1,look:LOOK,pn:PNAME,crownHidden:CROWN_HIDDEN,gt:!!gTalk&&gIn,ps:PKEY,num:myNum,gc:gIn,vis:visOn,homeRoom:homeReady?1:undefined,grp:GRP.id,gn:GRP.n,st:stNow,...(()=>{const dys=pubMoments(MOM,PLPUB);return{dy:dys[0]?.t||'',dys}})(),here:hereList(),nick:myName||undefined,zz:!!sleeping,plz:PLAZA?1:undefined,cb:COMB?1:0,out:OUT?(OUT.p?'plaza':'comb'):undefined,pt:MYPT||undefined,fx:fxP(),cs:csP(),pf:pfP()}).catch(()=>{});room._request?.({t:'admStat',coins:Math.max(0,Math.floor(Number(HM.coins)||0)),ver:String(store.get('clawd-lastver','')||'')},8000).catch(()=>{})};pushMe();crownMe();setInterval(()=>{pushMe();try{srvSaveTick()}catch(e){}},60000);
+  pushMe=()=>{try{if(srvProfileDirty())srvSaveSoon()}catch(e){}room.presence({col,aff:AFF,v:1,look:LOOK,pn:PNAME,crownHidden:CROWN_HIDDEN,gt:!!gTalk&&gIn,ps:PKEY,num:myNum,gc:gIn,vis:visOn,homeRoom:homeReady?1:undefined,grp:GRP.id,gn:GRP.n,st:stNow,...(()=>{const dys=pubMoments(MOM,PLPUB);return{dy:dys[0]?.t||'',dys}})(),here:hereList(),nick:myName||undefined,zz:!!sleeping,plz:PLAZA?1:undefined,cb:COMB?1:0,out:OUT?(OUT.p?'plaza':'comb'):undefined,pt:MYPT||undefined,fx:fxP(),cs:csP(),pf:pfP()}).catch(()=>{});room._request?.({t:'admStat',coins:Math.max(0,Math.floor(Number(HM.coins)||0)),ver:String(store.get('clawd-lastver','')||'')},8000).catch(()=>{})};pushMe();crownMe();setInterval(()=>{pushMe();try{srvSaveTick()}catch(e){}},60000);
   if(room._request){const getPt=()=>room._request({t:'pushMine'},8000).then(r=>{if(r?.ok&&r.tok)setMyPt(r.tok)}).catch(()=>{});setTimeout(getPt,4000);setInterval(getPt,30*60000);
     const getMail=()=>room._request({t:'mailGet'},8000).then(r=>{if(r?.ok&&Array.isArray(r.mail)&&r.mail.length)gotMail(r.mail)}).catch(()=>{});setTimeout(getMail,5000);setInterval(getMail,90000)}
   room.onPeers(ch=>{[...(ch.joined||[]),...(ch.updated||[])].forEach(p=>{notePt(p);dmFlush(p)});
