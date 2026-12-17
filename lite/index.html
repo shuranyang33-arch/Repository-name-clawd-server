@@ -43,6 +43,9 @@ html.lite .head{app-region:no-drag;cursor:grab}html.lite .head:active{cursor:gra
 .dragging #glow{display:block}
 #bub{position:absolute;left:6px;bottom:calc(var(--ph) + 14px + var(--hat,0px));background:var(--paper);padding:4px 10px;border-radius:14px;width:max-content;max-width:170px;font-size:14px;line-height:1.35;box-shadow:0 2px 8px rgba(0,0,0,.2);opacity:0;transition:opacity .2s;pointer-events:none}
 #bub.on{opacity:1}#bub{white-space:pre-line}#bub.invite{pointer-events:auto;cursor:pointer;box-shadow:0 0 0 2px var(--c),0 2px 8px rgba(0,0,0,.2)}
+#updprog{position:absolute;left:6px;bottom:calc(var(--ph) + 14px + var(--hat,0px));z-index:3;background:var(--paper);color:var(--ink);border:1px solid var(--line);padding:6px 10px;border-radius:14px;width:170px;font-size:12.5px;line-height:1.35;box-shadow:0 2px 8px rgba(0,0,0,.2);pointer-events:none}
+#updprog .bar{height:6px;border-radius:999px;background:var(--soft);overflow:hidden;margin-top:4px}#updprog .bar i{display:block;height:100%;background:var(--c);border-radius:999px;transition:width .3s}
+.hflip #updprog{left:auto;right:6px}.chat #updprog{left:50%;right:auto;bottom:auto;top:8px;transform:translateX(-50%)}
 .fx{position:absolute;z-index:2;pointer-events:none;animation:up 1.3s ease-out forwards}
 .gfly{position:fixed;left:0;top:0;width:34px;height:34px;border-radius:50%;display:grid;place-items:center;font-size:17px;z-index:9999;pointer-events:none;background:radial-gradient(circle at 32% 28%,#fff 0 12%,#ffffffb0 22%,#d8f0ff66 60%,#9fd6ef55 100%);border:1.5px solid #ffffffd9;box-shadow:0 3px 10px rgba(0,0,0,.18),inset 0 0 7px #9fd6efaa}.gfly svg{width:24px;height:24px;shape-rendering:crispEdges;overflow:visible}
 .gpop{position:fixed;z-index:9999;pointer-events:none;font-size:17px;animation:up 1.2s ease-out forwards}.fr.gotg>svg{animation:gotg .6s ease-out}@keyframes gotg{30%{transform:translateY(-8px) scale(1.08)}}
@@ -1292,6 +1295,13 @@ async function liteAskUpdate(){if(updAsking)return;if(updPend!=='app')updPend='p
 function sparkle(){for(let k=0;k<6;k++)setTimeout(()=>fx('heart','✨',pet.offsetLeft+pet.offsetWidth*(Math.random()),pet.offsetTop-10+Math.random()*14),k*120)}
 async function updChoose(text,opts){if(mode!=='chat')wake();sfx('upd');hop();sparkle();$('ask').classList.add('upd');try{return await choose(text,opts,false,120000)}finally{$('ask').classList.remove('upd')}}
 /* 安装包自己更新：后台下载好了，问一句；不点的话下次打开时自动换上 */
+/* 外壳下载更新包的进度：小药丸显示百分比和 MB，不抢焦点、不挡点击（pointer-events:none） */
+function updProg(d){let e=$('updprog');if(!e){e=el('div');e.id='updprog';e.setAttribute('role','status');wrap.appendChild(e);tall(4000)}
+  const mb=n=>(n/1048576).toFixed(1),pct=Math.max(0,Math.min(100,d.pct|0));
+  const txt=d.stage==='unzip'?L3('下载好啦，正在准备更新…','Downloaded, preparing the update…','Heruntergeladen, Update wird vorbereitet…')
+    :L3('正在下载新版本 ','Downloading the new version ','Neue Version wird geladen ')+pct+'%（'+mb(d.got||0)+'/'+mb(d.total||0)+' MB）';
+  e.innerHTML='';e.appendChild(el('div',null,txt));const bar=el('div','bar'),fill=el('i');fill.style.width=pct+'%';bar.appendChild(fill);e.appendChild(bar)}
+function updProgHide(){const e=$('updprog');if(e)e.remove()}
 let appAsked=false;async function liteAskApp(){updPend='app';if(quietNow()){applyPend();return}if(appAsked)return;if($('ask').classList.contains('on')){setTimeout(liteAskApp,60000);return}appAsked=true;
   const ok=await updChoose(T('安装包有新版本啦 📦 已经下载好了\n现在重启更新吗？几秒钟，东西都不会丢'),[{label:T('等会儿'),value:false},{label:T('现在重启'),value:true,go:true}]);
   if(ok){say(T('马上回来～'),1500);setTimeout(applyPend,700)}else say(T('好，等你走开了我自己换上'),2200)}
@@ -4513,7 +4523,7 @@ if(LITE){const trip=store.get('clawd-update-trip',null);if(trip&&Number.isFinite
     if(needRestart)say(T('第一次要把我退出再打开一次，才会变透明哦'),6000);
     else say(AFF?T('回来啦～'):(LITE?T('戳我、蹭我～双击打开面板'):T('戳我、蹭我～双击聊天')),3200);
     if(!needRestart&&!store.get('clawd-tour',0))tourSoon();
-    if(LITE&&window.lite?.onUpdate){window.lite.invoke('pageOK').catch(()=>{});window.lite.onUpdate(d=>{if(d?.app){liteAskApp();return}if(d?.shell){say(T('有新的安装包啦，找给你安装包的朋友要一个新的吧 📦'),6000);return}liteAskUpdate()})}
+    if(LITE&&window.lite?.onUpdate){window.lite.invoke('pageOK').catch(()=>{});window.lite.onUpdate(d=>{if(d?.prog){updProg(d.prog);return}if(d?.progErr!==undefined){updProgHide();say(L3('更新下载失败，等会儿会自动再试','Update download failed, will retry later','Update-Download fehlgeschlagen, neuer Versuch später'),4000);return}if(d?.app){updProgHide();liteAskApp();return}if(d?.shell){say(T('有新的安装包啦，找给你安装包的朋友要一个新的吧 📦'),6000);return}liteAskUpdate()})}
   }else{
     document.body.classList.add('web');
     const b=$('ibtn'),t=$('itext');
