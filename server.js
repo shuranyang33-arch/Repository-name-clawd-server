@@ -157,6 +157,27 @@ function mktNewsClean(v) {
   return { t: Number.isFinite(v.t) ? v.t : Date.now(), name, kind, stock: v.stock, amt, cum: v.cum ? 1 : 0 };
 }
 function mktNewsList() { return [...MKT_NEWS.values()].map(mktNewsClean).filter(Boolean).sort((a, b) => b.t - a.t).slice(0, 20); }
+/* 后台股票走势：股价是时间的固定函数（和 clawd2/index.html 里 LIFE_PRICE 同一套算法，改那边要同步改这里），
+   服务器自己就能算全服同价，不用客户端上报。 */
+const ADM_STOCKS = [['kelp', '海藻科技', 'KELP', 12, .18], ['pearl', '珍珠重工', 'PEARL', 18, .11], ['coral', '珊瑚地产', 'CORAL', 24, .08], ['mail', '深海邮局', 'MAIL', 8, .25], ['xq', '小钳股票', 'XQ', 3000, .1]];
+const ADM_SLOT = 120000, ADM_CY = 2160;
+const aPH = (k, i) => { let h = 2166136261; for (let c = 0; c < k.length; c++) { h ^= k.charCodeAt(c); h = Math.imul(h, 16777619); } h ^= i | 0; h = Math.imul(h ^ h >>> 15, 2246822507); h = Math.imul(h ^ h >>> 13, 3266489909); h ^= h >>> 16; return (h >>> 0) / 4294967296; };
+const aPN = (k, x) => { const i = Math.floor(x), f = x - i, u = f * f * (3 - 2 * f); return (aPH(k, i) * (1 - u) + aPH(k, i + 1) * u) * 2 - 1; };
+function admEvents(id, s) { const w = Math.floor(s / 180), out = []; for (let k = w - 4; k <= w; k++) { if (aPH(id + 'e', k) < .16) { let size = (aPH(id + 'z', k) * 2 - 1) * .3; if (Math.abs(size) < .08) size = size < 0 ? -.08 : .08; out.push({ w: k, t0: k * 180 + Math.floor(aPH(id + 't', k) * 180), size, lead: 6 + Math.floor(aPH(id + 'l', k) * 24), real: aPH(id + 'r', k) < .6 }); } } return out; }
+function admCycle(id, c) { const off = Math.floor(aPH(id + 'o', 0) * ADM_CY), st = c * ADM_CY - off, A = .45 + .45 * aPH(id + 'A', c), pc = .55 + .35 * aPH(id + 'p', c); return { st, A, tc: st + Math.floor(pc * ADM_CY), pc, warn: aPH(id + 'W', c) < .65, lead: 20 + Math.floor(aPH(id + 'L', c) * 40) }; }
+function admBubble(id, s) { const off = Math.floor(aPH(id + 'o', 0) * ADM_CY), c = Math.floor((s + off) / ADM_CY); let x = 0;
+  for (let k = c - 1; k <= c; k++) { const y = admCycle(id, k), dt = s - y.tc; if (s < y.st) continue; x += dt < 0 ? y.A * Math.pow((s - y.st) / (y.tc - y.st), 1.8) : -.4 * y.A * Math.exp(-dt / 240); } return x; }
+function admStockPrice(id, s) { const row = ADM_STOCKS.find(x => x[0] === id); if (!row) return 1; const base = row[3], vol = row[4];
+  let x = vol * (.18 * (aPH(id + 'w', s) * 2 - 1) + .4 * aPN(id + 'a', s / 4) + .7 * aPN(id + 'b', s / 36) + .8 * aPN(id + 'c', s / 400) + .3 * aPN('mkt', s / 60)) + admBubble(id, s) * (.55 + vol);
+  admEvents(id, s).forEach(e => { if (s >= e.t0) x += e.size * Math.exp(-(s - e.t0) / 240); });
+  return Math.max(Math.max(1, Math.ceil(base * .3)), Math.min(base * 4, Math.round(base * Math.exp(x)))); }
+function admStocks(now = Date.now()) { const s = Math.floor(now / ADM_SLOT);
+  return ADM_STOCKS.map(([id, name, sym]) => { const price = admStockPrice(id, s);
+    const hist = Array.from({ length: 73 }, (_, k) => admStockPrice(id, s - 720 + k * 10)); // 过去 24 小时，每 20 分钟一点
+    const pct = (a, b) => b ? Math.round((a - b) / b * 1000) / 10 : 0;
+    return { id, name, sym, price, pct24: pct(price, hist[0]), pct2h: pct(price, admStockPrice(id, s - 60)), hi: Math.max(...hist), lo: Math.min(...hist), hist }; }); }
+// 上帝视角补充数据：LASTSEEN 最后在线时间（算今日活跃）；ADMSTAT 客户端只发给服务器的贝壳/版本（不广播给朋友，后台才看得到）
+const LASTSEEN = new PMap('lastseen'), ADMSTAT = new PMap('admstat');
 // 带话的漂流瓶：写一句话 + 必须放一样东西（贝壳 或 自己画的装扮）。一个瓶子只会被一个人捞到；捞到的人可以回一句，回信等扔瓶子的人上线来取
 // 投稿上架：玩家把自己画的装扮投上来，后台审核通过就进 SHOP，所有人上线都会拿到（常驻）。SHOP_N：给投稿人的「上架啦」提醒
 // 身份钥匙：id（by）会发给同房间所有人，光知道 id 不能冒充。新版客户端连上时带一把只有自己知道的钥匙（k），
@@ -458,6 +479,7 @@ function onlineList() {
     if (!o.pn) o.pn = s(p.pn, 20);
     if (!o.num && /^\d{8}$/.test(p.num || '')) o.num = p.num;
     if (!c.mob) { if (!o.st) o.st = s(p.st, 30); if (p.zz) o.zz = true; if (p.out) o.out = s(String(p.out), 10); if (p.plz) o.plz = true; }
+    const as = ADMSTAT.get(c.by); if (as) { o.coins = as.coins; o.ver = as.ver || ''; }
   }
   return [...m.values()].sort((a, b) => a.since - b.since);
 }
@@ -468,6 +490,8 @@ const ADMIN_IGN = new PMap('adminign'); // 后台「这是我自己的」：短�
 function allUsers() {
   const m = new Map(), get = by => { let o = m.get(by); if (!o) { o = { who: shortId(by), first: 0, key: false, nick: '', bottles: 0, last: 0, on: false, ign: ADMIN_IGN.has(shortId(by)) }; m.set(by, o); } return o; };
   for (const [by, t] of FIRST) get(by).first = Number(t) || 0;
+  for (const [by, t] of LASTSEEN) get(by).lastSeen = Number(t) || 0;
+  for (const [by, v] of ADMSTAT) { const o = get(by); if (v && Number.isSafeInteger(v.coins)) o.coins = v.coins; if (v && v.ver) o.ver = String(v.ver).slice(0, 40); }
   for (const by of AUTH.keys()) get(by).key = true;
   for (const col of [SEA, SEA_BAN, SUBQ, SHOP]) for (const v of col.values()) {
     if (!v || !v.by) continue;
@@ -475,9 +499,9 @@ function allUsers() {
     if (v.nick && (v.t || 0) >= o.last) { o.nick = String(v.nick).slice(0, 20); o.last = v.t || 0; }
   }
   const on = new Map(onlineList().map(x => [x.who, x]));
-  const rows = [...m.values()].map(o => { const x = on.get(o.who); if (x) { o.on = true; if (x.nick) o.nick = x.nick; if (x.num) o.num = x.num; } return o; });
+  const rows = [...m.values()].map(o => { const x = on.get(o.who); if (x) { o.on = true; o.pc = x.pc; o.mob = x.mob; if (x.pn) o.pn = x.pn; if (x.nick) o.nick = x.nick; if (x.num) o.num = x.num; } return o; });
   // 同一个短编号对应多个人的概率极小；这里按短编号展示，和后台其他地方一致
-  rows.sort((a, b) => (a.ign - b.ign) || (b.on - a.on) || (b.first - a.first));
+  rows.sort((a, b) => (a.ign - b.ign) || (b.on - a.on) || ((b.lastSeen || 0) - (a.lastSeen || 0)) || (b.first - a.first));
   const ignored = rows.filter(o => o.ign).length;
   return { total: rows.length - ignored, ignored, rows: rows.slice(0, USERS_MAX).map(({ last, ...o }) => o) };
 }
@@ -513,11 +537,22 @@ function adminApi(req, res) {
     else if (m.act === 'price') { const v = SHOP.get(key); if (v) SHOP.set(key, { ...v, p: shopP({ p: m.p }) }); }
     else if (m.act === 'off') { const v = SHOP.get(key); if (v) { SHOP.delete(key); console.log('从常驻里下架：', v.n); } }
     else if (m.act === 'purge') { const who = String(m.who || ''); for (const [k2, v] of [...SEA]) if (shortId(v.by) === who) { SEA.delete(k2); SEA_BAN.set(k2, { ...v, why: '后台清掉这个人的', bt: Date.now() }); } }
-    let online = 0, mob = 0; for (const set of rooms.values()) for (const c of set) { online++; if (c.mob) mob++; }
+    let online = 0, mob = 0; const onBy = new Set(); for (const set of rooms.values()) for (const c of set) { online++; if (c.mob) mob++; if (c.by) onBy.add(c.by); }
     const au = allUsers();
     const sold = [...SHOP.values()].reduce((n, v) => n + ((v && v.s) | 0), 0);
     const stats = { users: au.total, sea: SEA.size, seaBan: SEA_BAN.size, btl: BTL.size, btlPicked: BTL_P.size, shop: SHOP.size, sub: SUBQ.size, sold };
-    json(200, { fb: [...FB].sort((x, y) => y[1].t - x[1].t).map(([k2, v]) => ({ key: k2, t: v.t, who: shortId(v.by), text: v.text, lang: v.lang, plat: v.plat, kind: v.kind, ver: v.ver })), aiRep: [...AI_REP].sort((x, y) => y[1].t - x[1].t).map(([k2, v]) => ({ key: k2, t: v.t, who: shortId(v.by), txt: v.txt, ctx: v.ctx })), who: onlineList(), stats, users: au.rows, usersTotal: au.total, usersIgn: au.ignored, gc: [...GC].map(([k2, v]) => ({ k: k2, c: v.c, max: v.max, used: v.used | 0, exp: v.exp, note: v.note, t: v.t })).sort((x, y) => y.t - x.t), online, mob, ai: !!AI_KEY, sub: [...SUBQ].map(([k2, v]) => seaRow(k2, v)).sort((x, y) => x.t - y.t), shop: [...SHOP].map(([k2, v]) => seaRow(k2, v)).sort((x, y) => y.t - x.t), sea: [...SEA].map(([k2, v]) => seaRow(k2, v)).sort((x, y) => y.t - x.t), ban: [...SEA_BAN].map(([k2, v]) => seaRow(k2, v)).sort((x, y) => (y.bt || 0) - (x.bt || 0)) });
+    // 数据大盘：只用服务器真知道的数。贝壳余额存玩家本地，靠客户端 admStat 上报（没上报的老版本不算，界面会写清人数）
+    const now = Date.now(), day0 = new Date(now); day0.setHours(0, 0, 0, 0);
+    const today = new Set(onBy); for (const [by, t] of LASTSEEN) if (Number(t) >= day0.getTime()) today.add(by);
+    let newToday = 0; for (const t of FIRST.values()) if (Number(t) >= day0.getTime()) newToday++;
+    let coinsTotal = 0, coinsN = 0; for (const v of ADMSTAT.values()) if (v && Number.isSafeInteger(v.coins)) { coinsTotal += v.coins; coinsN++; }
+    let gcIssued = 0; for (const v of GC.values()) gcIssued += (v.used | 0) * (v.c | 0);
+    let shopUnclaimed = 0; for (const v of SHOP_E.values()) if (v && Number.isSafeInteger(v.c)) shopUnclaimed += v.c;
+    const news = mktNewsList();
+    const dash = { onlinePeople: onBy.size, conns: online, mob, users: au.total, todayActive: today.size, newToday,
+      coinsTotal, coinsN, gcIssued, shopUnclaimed, fb: FB.size, aiRep: AI_REP.size,
+      newsToday: news.filter(x => x.t >= day0.getTime()).length, uptime: Math.floor(process.uptime()), now };
+    json(200, { dash, stocks: admStocks(), mktNews: news, fb: [...FB].sort((x, y) => y[1].t - x[1].t).map(([k2, v]) => ({ key: k2, t: v.t, who: shortId(v.by), text: v.text, lang: v.lang, plat: v.plat, kind: v.kind, ver: v.ver })), aiRep: [...AI_REP].sort((x, y) => y[1].t - x[1].t).map(([k2, v]) => ({ key: k2, t: v.t, who: shortId(v.by), txt: v.txt, ctx: v.ctx })), who: onlineList(), stats, users: au.rows, usersTotal: au.total, usersIgn: au.ignored, gc: [...GC].map(([k2, v]) => ({ k: k2, c: v.c, max: v.max, used: v.used | 0, exp: v.exp, note: v.note, t: v.t })).sort((x, y) => y.t - x.t), online, mob, ai: !!AI_KEY, sub: [...SUBQ].map(([k2, v]) => seaRow(k2, v)).sort((x, y) => x.t - y.t), shop: [...SHOP].map(([k2, v]) => seaRow(k2, v)).sort((x, y) => y.t - x.t), sea: [...SEA].map(([k2, v]) => seaRow(k2, v)).sort((x, y) => y.t - x.t), ban: [...SEA_BAN].map(([k2, v]) => seaRow(k2, v)).sort((x, y) => (y.bt || 0) - (x.bt || 0)) });
     } catch (e) { console.log('后台出错：', e && e.stack || e); if (!res.headersSent) json(500, { err: '服务器出错：' + String(e && e.message || e).slice(0, 200) }); }
   });
 }
@@ -744,6 +779,7 @@ wss.on('connection', (ws, req) => {
     else if (kh) AUTH.set(by, kh);
   }
   if (!FIRST.has(by)) FIRST.set(by, Date.now());
+  if (by) LASTSEEN.set(by, Date.now());
   // 窗口 id：同一个窗口断线重连会带同一个 iid，旧的「幽灵连接」马上踢掉，不然朋友（和你自己）要等心跳清理才看到它消失，会多出一只「另一个窗口」。真正的第二个窗口 iid 不同，不受影响；老版本不带 iid，行为照旧
   const iid = (u.searchParams.get('iid') || '').replace(/[^a-z0-9]/gi, '').slice(0, 32);
   if (iid.length >= 8 && rooms.has(room)) for (const x of [...rooms.get(room)]) if (x.by === by && x.iid === iid) { try { x.ws.terminate(); } catch {} }
@@ -771,6 +807,7 @@ wss.on('connection', (ws, req) => {
       if (!m.data || typeof m.data !== 'object' || JSON.stringify(m.data).length > 1500000) return;
       if (m.data.offline) { c.bye = true; rooms.get(room)?.delete(c); toRoom(room, { t: 'peers', left: [c.peer] }); try { c.ws.close(1000, 'offline'); } catch {} return; }
       c.presence = c.mob ? { ...m.data, mob: 1, vis: false } : m.data;
+      if (by && now - (c.ls || 0) > 300000) { c.ls = now; LASTSEEN.set(by, now); }
       // 动态列表封顶：最近 10 条、每条 80 字，免得有人塞一大包广播给全房间
       if (Array.isArray(c.presence.dys)) c.presence.dys = c.presence.dys.filter(x => x && typeof x.t === 'string' && x.t).slice(0, 10).map(x => ({ t: x.t.slice(0, 80), at: Number.isFinite(x.at) ? x.at : 0 }));
       else if ('dys' in c.presence) delete c.presence.dys;
@@ -867,6 +904,11 @@ wss.on('connection', (ws, req) => {
       const ks = [...MKT_NEWS.keys()].sort(); while (ks.length > 20) MKT_NEWS.delete(ks.shift());
       for (const client of wss.clients) send(client, { t: 'msg', topic: 'mktNews', data: item });
       send(ws, { t: 'res', id: m.id, ok: true, item });
+    } else if (m.t === 'admStat') { // 贝壳/版本只报给服务器看后台，不广播给朋友；变化了或隔 5 分钟才落盘
+      const coins = Math.floor(Number(m.coins)), ver = String(m.ver || '').replace(/[^\w./-]/g, '').slice(0, 40);
+      if (by && Number.isSafeInteger(coins) && coins >= 0 && coins <= 1000000000) { const old = ADMSTAT.get(by);
+        if (!old || old.coins !== coins || old.ver !== ver || Date.now() - (old.t || 0) > 300000) ADMSTAT.set(by, { coins, ver, t: Date.now() }); }
+      send(ws, { t: 'res', id: m.id, ok: true });
     } else if (m.t === 'fb') { // 一键反馈：每人每天最多 5 条，只存一句话 + 版本/平台/语言
       const text = String(m.text || '').replace(/[\u0000-\u001f]/g, ' ').trim().slice(0, 500);
       if (!text) return send(ws, { t: 'res', id: m.id, ok: false, err: 'bad' });
