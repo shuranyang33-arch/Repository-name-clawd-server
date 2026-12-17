@@ -9,6 +9,9 @@
   // 身份钥匙：只有自己知道，连服务器时带上，别人光知道 uid 冒充不了
   let ukey = ls.get('lite-ukey', '');
   if (!/^[a-z0-9]{24,64}$/.test(ukey)) { ukey = Array.from(crypto.getRandomValues(new Uint8Array(18)), b => b.toString(36).padStart(2, '0')).join('').slice(0, 32); ls.set('lite-ukey', ukey); }
+  // 窗口 id：断线重连、刷新页面都不变，另开一个窗口才不同；服务器靠它把同一窗口的旧「幽灵连接」立刻踢掉
+  let iid = ''; try { iid = sessionStorage.getItem('lite-iid') || ''; } catch {}
+  if (!/^[a-z0-9]{8,32}$/.test(iid)) { iid = Array.from(crypto.getRandomValues(new Uint8Array(8)), b => b.toString(36).padStart(2, '0')).join('').slice(0, 16); try { sessionStorage.setItem('lite-iid', iid); } catch {} }
   const server = () => { const s = ls.get('lite-server', ''); return s || (DEFAULT_SERVER.startsWith('__') ? '' : DEFAULT_SERVER); };
   window.claudeLite = {
     getNick: () => ls.get('lite-nick', ''),
@@ -29,7 +32,7 @@
       let s = server(); if (!s) return '';
       if (!/^wss?:\/\//i.test(s)) { const h = s.replace(/^https?:\/\//i, ''); s = (/^http:\/\//i.test(s) || /^(localhost|127\.|192\.168\.|10\.)/.test(h) ? 'ws://' : 'wss://') + h; } // http:// → ws://，https:// → wss://
       s = s.replace(/^http/i, 'ws').replace(/\/+$/, '');
-      return s + '/?room=clawd&uid=' + uid + '&k=' + ukey;
+      return s + '/?room=clawd&uid=' + uid + '&k=' + ukey + '&iid=' + iid;
     }
     function connect() {
       const u = url(); if (!u) return;
