@@ -1,0 +1,85 @@
+# 小钳 Windows 安装包：在 GitHub 的 Windows 机器上打包（和 mac-build 一个套路）。
+# 只手动触发，结果放在这次运行的 Artifacts 里（xiaoqian-win），不发 Release、不推自动更新。
+# 先下载下来自己装上试（看门狗真机验证），确认没问题再走正式发布。
+name: win-build
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  win:
+    runs-on: windows-latest
+    timeout-minutes: 30
+    defaults:
+      run:
+        working-directory: app
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+          cache-dependency-path: app/package-lock.json
+
+      - name: 装依赖
+        run: npm ci; if ($LASTEXITCODE -ne 0) { npm install }
+
+      - name: 生成页面（用仓库里的 clawd2/index.html）
+        env:
+          CLAWD_SRC: ../clawd2/index.html
+        run: node build-page.js https://repository-name-clawd-server.onrender.com
+
+      - name: 打包 Windows 版
+        run: npx electron-builder --win zip --x64
+        env:
+          CSC_IDENTITY_AUTO_DISCOVERY: 'false'
+
+      - name: 换图标 + 复制 Clawd.exe（旧版自动更新只认它，别删）
+        run: |
+          node seticon.mjs dist/win-unpacked/Xiaoqian.exe icon.ico
+          Copy-Item dist/win-unpacked/Xiaoqian.exe dist/win-unpacked/Clawd.exe
+          if (-not (Test-Path dist/win-unpacked/Xiaoqian.exe)) { throw '没有 Xiaoqian.exe' }
+          if (-not (Test-Path dist/win-unpacked/Clawd.exe)) { throw '没有 Clawd.exe' }
+
+      - name: 试着打开一下（单独数据文件夹，不碰正式存档）
+        run: |
+          $env:CLAWD_PROFILE = "$env:RUNNER_TEMP\clawd-profile"
+          New-Item -ItemType Directory -Force $env:CLAWD_PROFILE | Out-Null
+          $p = Start-Process -FilePath "dist\win-unpacked\Xiaoqian.exe" -PassThru
+          Start-Sleep -Seconds 25
+          if ($p.HasExited) { Write-Host "❌ 程序退出了，退出码 $($p.ExitCode)"; exit 1 }
+          Write-Host "✅ 跑了 25 秒还活着"
+          Stop-Process -Id $p.Id -Force -ErrorAction SilentlyContinue
+          Get-ChildItem $env:CLAWD_PROFILE -ErrorAction SilentlyContinue
+
+      - name: 压成 xiaoqian-win.zip
+        run: |
+          Remove-Item dist/xiaoqian-win.zip -ErrorAction SilentlyContinue
+          Compress-Archive -Path dist/win-unpacked/* -DestinationPath dist/xiaoqian-win.zip
+          Get-FileHash dist/xiaoqian-win.zip -Algorithm SHA256
+          Get-Item dist/xiaoqian-win.zip | Select-Object Name, Length
+
+      - name: 打一键安装程序 xiaoqian-setup.exe
+        working-directory: app/installer
+        run: |
+          Copy-Item -Recurse -Force ..\dist\win-unpacked app-win
+          Copy-Item -Force ..\icon.ico .
+          npm i --no-save electron-builder@25.1.8
+          npx electron-builder --win nsis --x64 --prepackaged app-win
+          if (-not (Test-Path out/xiaoqian-setup.exe)) { throw '没有 xiaoqian-setup.exe' }
+          Get-FileHash out/xiaoqian-setup.exe -Algorithm SHA256
+          Get-Item out/xiaoqian-setup.exe | Select-Object Name, Length
+        env:
+          CSC_IDENTITY_AUTO_DISCOVERY: 'false'
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: xiaoqian-win
+          path: |
+            app/dist/xiaoqian-win.zip
+            app/installer/out/xiaoqian-setup.exe
+          retention-days: 30
