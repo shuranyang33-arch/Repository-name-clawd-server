@@ -153,7 +153,7 @@ function mktNewsClean(v) {
   const kind = ['win', 'loss', 'liq', ...MKT_GAME_KINDS].includes(v.kind) ? v.kind : '';
   const amt = Math.floor(Number(v.amt));
   const game = MKT_GAME_KINDS.includes(kind);
-  const min = kind === 'lotto' ? 1 : kind === 'scratch' ? 2000 : kind === 'lottoDraw' ? 0 : 10000; // 彩票中 3 起全通告、开奖号码必通告、刮刮乐大奖（⭐2000 起）上小报；轮盘/股票仍满 10000
+  const min = kind === 'lotto' ? 1 : kind === 'scratch' ? 3000 : kind === 'lottoDraw' ? 0 : 10000; // 彩票中 3 起全通告、开奖号码必通告、刮刮乐大奖（⭐3000 起）上小报；轮盘/股票仍满 10000
   if (!kind || (game ? v.stock !== 'game' : !MKT_STOCKS.has(v.stock)) || !Number.isSafeInteger(amt) || amt < min || amt > 100000000) return null;
   let name = String(v.name || '').replace(/[\u0000-\u001f\u007f-\u009f\u200b-\u200f\u202a-\u202e\u2060-\u206f]/g, '').trim().slice(0, 12);
   if (BAD.test(name.replace(/\s/g, ''))) name = '';
@@ -187,11 +187,11 @@ const ROUL_MULT = [1.2, 1.6, 2.2, 3.3, 5.5, 11, 30]; // 开 1..7 个安全贝壳
 const LOTTO_MS = 2 * 3600e3; // 每 2 小时开一次奖
 const LOTTO_COST = 100, LOTTO_SEED = 50000, LOTTO_MAX_TICKETS = 20; // 票价 / 奖池种子（不足时系统补到这个数）/ 每人每期最多买
 const LOTTO_PRIZES = { 3: 300, 4: 3000, 5: 30000 }; // 中 3/4/5 个的固定奖；6 个全中分奖池大奖（封顶 GAME_PAY_CAP）
-const SCRATCH_COST = 50; // 刮刮乐一张 🐚50
+const SCRATCH_COST = 100; // 刮刮乐一张 🐚100
 /* 经典刮刮乐：9 格刮出三个一样图案中奖，当场派彩。档位 [图案, 奖金, 万分比概率]，
-   期望 = .0005*20000+.002*2000+.01*500+.05*150+.08*100+.20*50 = 44.5（票价 50）。 */
-const SCRATCH_SYMBOLS = [['🦀', 20000, 5], ['⭐', 2000, 20], ['🐚', 500, 100], ['🦐', 150, 500], ['🐙', 100, 800], ['🐟', 50, 2000]];
-const SCRATCH_NEWS_MIN = 2000; // ⭐ 起算大奖，上小报
+   期望 = .0005*30000+.002*3000+.01*800+.05*250+.08*150+.20*80 = 69.5（票价 100）。 */
+const SCRATCH_SYMBOLS = [['🦀', 30000, 5], ['⭐', 3000, 20], ['🐚', 800, 100], ['🦐', 250, 500], ['🐙', 150, 800], ['🐟', 80, 2000]];
+const SCRATCH_NEWS_MIN = 3000; // ⭐ 起算大奖，上小报
 const gameDay = (now = Date.now()) => new Date(now).toISOString().slice(0, 10);
 function gameRec(by, now = Date.now()) {
   const day = gameDay(now); let r = GAME.get(by);
@@ -306,8 +306,8 @@ function gameCash(by, sid, name, now = Date.now()) {
   gameSettle(sess, Math.floor(sess.bet * gameMult(sess)), name);
   return { ok: true, sess: gamePublic(sess) };
 }
-/* 刮刮乐（经典版）：一张 🐚50，9 格里刮出三个一样图案就中奖，当场派彩，
-   🦀20000 / ⭐2000 / 🐚500 / 🦐150 / 🐙100 / 🐟50，期望约 🐚44.5。
+/* 刮刮乐（经典版）：一张 🐚100，9 格里刮出三个一样图案就中奖，当场派彩，
+   🦀30000 / ⭐3000 / 🐚800 / 🦐250 / 🐙150 / 🐟80，期望约 🐚69.5。
    结果买时服务器 crypto 定：先按档位概率定中不中、中哪个，再生成 9 格
    （中奖图案正好 3 个、其余图案都不到 3 个；没中则所有图案都不到 3 个）。
    刮开大半客户端来领（只领一次）；没刮完过期自动派彩，不吞。大奖（⭐ 起）上小报。 */

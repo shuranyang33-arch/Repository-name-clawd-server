@@ -67,7 +67,7 @@ test('market view shows the little paper at the top of expanded area',()=>{
 
 test('server stores last 20, cleans, rate-limits, broadcasts, serves list',()=>{
   assert.match(server,/const MKT_NEWS = new PMap\('mktnews'\)/);
-  assert.match(server,/amt < min/);assert.match(server,/kind === 'lotto' \? 1 : kind === 'scratch' \? 2000/); // 彩票中3起全通告、刮刮乐大奖2000起、股票/轮盘满10000
+  assert.match(server,/amt < min/);assert.match(server,/kind === 'lotto' \? 1 : kind === 'scratch' \? 3000/); // 彩票中3起全通告、刮刮乐大奖3000起、股票/轮盘满10000
   assert.match(server,/while \(ks\.length > 20\) MKT_NEWS\.delete/);
   assert.match(server,/r\.n >= 10 \|\| now - r\.last < 60000/);
   assert.match(server,/topic: 'mktNews', data: item/);

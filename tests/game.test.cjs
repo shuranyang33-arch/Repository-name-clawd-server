@@ -252,11 +252,11 @@ test('lotto announce: draw numbers + all winners match>=3 to gazette, aggregated
   assert.ok(!page.includes('filter(x=>x.match>=5)')); // 上期名单不再只显中5+
 });
 
-test('scratch classic: 50 a card, 9 cells, three of a kind pays on the spot, EV ~44.5', () => {
+test('scratch classic: 100 a card, 9 cells, three of a kind pays on the spot, EV ~69.5', () => {
   const g = setup(); g.setCoins(A, 100000);
-  assert.equal(g.SCRATCH_COST, 50);
+  assert.equal(g.SCRATCH_COST, 100);
   const ev = g.SCRATCH_SYMBOLS.reduce((s, [, amt, p]) => s + amt * p / 10000, 0);
-  assert.ok(ev > 43 && ev < 46, 'EV ' + ev); // 期望约 44.5
+  assert.ok(ev > 68 && ev < 71, 'EV ' + ev); // 期望约 69.5
   const prizeOf = Object.fromEntries(g.SCRATCH_SYMBOLS.map(([sym, amt]) => [sym, amt]));
   let wins = 0, paid = 0;
   for (let i = 0; i < 3000; i++) { const r = g.scratchRoll();
@@ -281,15 +281,15 @@ test('scratch classic: 50 a card, 9 cells, three of a kind pays on the spot, EV 
   // 大奖上小报：造一张 ⭐ 中奖卡结算
   g.setCoins(B, 100000);
   const rb = g.scratchBuy(B, '乙'); const sb = g.GAME_SESS.get(rb.scratch.sid);
-  sb.cells = ['⭐','⭐','⭐','🦀','🐚','🦐','🐙','🐟','🦀']; sb.win = '⭐'; sb.pay = 2000;
+  sb.cells = ['⭐','⭐','⭐','🦀','🐚','🦐','🐙','🐟','🦀']; sb.win = '⭐'; sb.pay = 3000;
   g.scratchClaim(B, rb.scratch.sid, '乙');
   const news = [...g.MKT_NEWS.values()].filter(x => x.kind === 'scratch');
-  assert.equal(news.length, 1); assert.equal(news[0].amt, 2000); assert.equal(news[0].sym, '⭐'); assert.equal(news[0].name, '乙');
-  assert.ok(g.gifts.some(x => x.to === B && x.c === 2000));
+  assert.equal(news.length, 1); assert.equal(news[0].amt, 3000); assert.equal(news[0].sym, '⭐'); assert.equal(news[0].name, '乙');
+  assert.ok(g.gifts.some(x => x.to === B && x.c === 3000));
   // 小奖不上小报
   g.setCoins(C, 100000);
   const rc = g.scratchBuy(C, '丙'); const sc2 = g.GAME_SESS.get(rc.scratch.sid);
-  sc2.cells = ['🐟','🐟','🐟','🦀','🐚','🦐','🐙','⭐','🦀']; sc2.win = '🐟'; sc2.pay = 50;
+  sc2.cells = ['🐟','🐟','🐟','🦀','🐚','🦐','🐙','⭐','🦀']; sc2.win = '🐟'; sc2.pay = 80;
   g.scratchClaim(C, rc.scratch.sid, '丙');
   assert.equal([...g.MKT_NEWS.values()].filter(x => x.kind === 'scratch').length, 1);
   // 彩票开奖不再碰刮刮乐（无收集册结算）
