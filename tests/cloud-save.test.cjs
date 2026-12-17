@@ -89,3 +89,32 @@ test('legacy account without cloud save still uses deduct mail', () => {
   assert.equal(g.scratchBuy(A, '小钳', Date.now(), true).ok, true);
   assert.equal((g.GAME_MAIL.get(A) || []).filter(x => x.kind === 'deduct' && x.amt === 100).length, 1);
 });
+
+test('phone-first empty skeleton does not hide reported shells', () => {
+  const g = setup();
+  g.ADMSTAT.set(A, { coins: 700000, t: Date.now() }); // 电脑上报过真实贝壳
+  // 手机先打开、电脑还没同步：云端被写了个 0 贝壳骨架
+  const skel = data(0); skel.home.pocket = 0;
+  assert.equal(g.saveCommit(A, skel, 'mobile', 0).ok, true);
+  const pub = g.savePublic(A);
+  assert.equal(pub.pendingDesktop, true); // 还没电脑同步过
+  assert.equal(pub.reportedCoins, 700000); // 上报值没被骨架冲掉，手机显示这个
+  assert.equal(g.gameState(A).coins, 700000); // 小游戏也不说没贝壳
+  assert.equal(g.scratchBuy(A, '小钳', Date.now(), true).ok, true);
+  assert.equal((g.GAME_MAIL.get(A) || []).filter(x => x.kind === 'deduct').length, 1); // 走扣款信，电脑回来扣
+  // 电脑首次同步（合并后上传）后恢复云端结算
+  const merged = data(700000); merged.fromDesktop = 1;
+  assert.equal(g.saveCommit(A, merged, 'desktop', pub.rev).ok, true);
+  assert.equal(g.savePublic(A).pendingDesktop, false);
+  assert.equal(g.gameState(A).coins, 700000);
+});
+
+test('desktop re-uploads when cloud is unseeded skeleton or rolled back', () => {
+  const desk = fs.readFileSync(path.join(root, 'clawd2/index.html'), 'utf8');
+  const mob = fs.readFileSync(path.join(root, 'mobile.html'), 'utf8');
+  assert.match(desk, /const staleBase=srvBase&&r\.rev<srvBase\.rev/);
+  assert.match(desk, /const unseeded=!r\.data\?\.fromDesktop/);
+  assert.match(desk, /srvInitTries<8/); // 启动连接未就绪时几秒内重试，不等 60 秒节拍
+  assert.match(desk, /k==='fsync'.*srvSaveTick/); // 手机打开时催桌面同步
+  assert.match(mob, /askSync\(\);giveTok\(\);svPull/); // 桌面上线手机重新拉存档
+});

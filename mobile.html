@@ -475,6 +475,7 @@ function mergeSave(base,local,server,preferLocal){
     fond[k]=svMerge3(baseF,svObj(l.fond)[k]||svObj(s.fond)[k],svObj(s.fond)[k]||svObj(l.fond)[k],preferLocal);
     fond[k].n=delta(num(baseF,'n'),num(svObj(l.fond)[k],'n'),num(svObj(s.fond)[k],'n'))}
   out.fond=fond;
+  out.fromDesktop=(l.fromDesktop||s.fromDesktop)?1:undefined;
   out.v=1;
   return out}
 /*/SAVEMERGE*/
@@ -553,7 +554,8 @@ function onMsg(m){
   if(m.t==='res'){const f=pending[m.id];if(f){delete pending[m.id];f(m)}return}
   if(m.t==='welcome'){okConn=true;myPeer=m.peer;peers.clear();(m.peers||[]).forEach(p=>peers.set(p.peer,p));syncPeers(m.peers);setConn(T('在线'),1);presence();askSync();svPull().catch(()=>{});fetchNews();setTimeout(syncLookFits,800);render();pushRefresh();flushSoon(1500);mbCheck()}
   else if(m.t==='peers'){(m.joined||[]).forEach(p=>peers.set(p.peer,p));(m.updated||[]).forEach(p=>peers.set(p.peer,p));(m.left||[]).forEach(id=>peers.delete(id));syncPeers([...(m.joined||[]),...(m.updated||[])]);
-    if((m.joined||[]).some(p=>p.by===ME.u&&!p.presence?.mob))setTimeout(()=>{askSync();giveTok()},1500);
+    if((m.joined||[]).some(p=>p.by===ME.u&&!p.presence?.mob))setTimeout(()=>{askSync();giveTok();svPull().catch(()=>{})},1500);
+    if((m.updated||[]).some(p=>p.by===ME.u&&!p.presence?.mob)&&svPendingDesktop())setTimeout(()=>svPull().catch(()=>{}),1500);
     if([...(m.joined||[]),...(m.updated||[])].some(p=>p.by===ME.u&&!p.presence?.mob))flushSoon(3000);
     (m.joined||[]).forEach(p=>{if(p.by!==ME.u&&!p.presence?.mob&&isFriend(p.by)&&Date.now()-(onl[p.by]||0)>3600000){onl[p.by]=Date.now();setTimeout(()=>{const q=peers.get(p.peer);if(q)toast(T('{0} 上线啦 👋',nm(q)))},1500)}});
     render()}
@@ -638,7 +640,7 @@ const cssVar=(n,f)=>{try{return getComputedStyle(document.documentElement).getPr
    连上后 CAS 写入，冲突三方合并（mergeSave 与桌面同一份代码），不盲覆盖、不丢存档。 */
 const L3=(zh,en,de)=>LANG==='en'?en:LANG==='de'?de:zh;
 let SV=ls.get('sv',null); /* {baseRev,baseData,data,localAt,dirty} */
-let svReady=false,svBusy=false,svPersist=null,svMsg='';
+let svReady=false,svBusy=false,svPersist=null,svMsg='',svReported=null,svPending=true;
 function svSkeleton(){return{v:1,profile:{name:ME.n||'',pname:ME.p||'小钳',pers:'friendly',look:ME.look||null,aff:0},
   home:{coins:0,pocket:0,pocketLog:[],inv:{},slots:[],unl:5,gameReceipts:[]},
   life:{on:true,mem:[],reports:[],market:{pin:'xq',pos:{},lev:[],tip:null,newsCum:{win:0,loss:0}}},
@@ -661,6 +663,15 @@ if(!SV||typeof SV!=='object'||!SV.data)SV={baseRev:0,baseData:null,data:svSkelet
 SV.data=svEnsure(SV.data);if(SV.baseData)SV.baseData=svEnsure(SV.baseData);
 const svPersistLocal=()=>ls.set('sv',SV);
 const svCoins=()=>SV.data.home.coins|0,svPocket=()=>SV.data.home.pocket|0;
+/* 电脑还没把存档同步上云时，云端可能只是手机建的空骨架（贝壳 0 是假的）。
+   这时显示电脑上报的贝壳数（admStat），没上报过就显示待同步，绝不显示 0 误导主人。 */
+const svPendingDesktop=()=>svPending&&!SV.data.fromDesktop;
+function svCoinsText(){const c=svCoins();
+  if(svPendingDesktop()&&c===0)return svReported>0?fmtN(svReported):'—';
+  return fmtN(c)}
+function svPendingNote(){return L3('⏳ 电脑上的存档还没同步上云，贝壳数先按电脑上报的显示。先开一次电脑上的小钳，同步完手机就能独立玩啦。',
+  '⏳ Your computer save has not synced to the cloud yet; shells shown are the last reported by your computer. Open Xiaoqian on your computer once to finish syncing.',
+  '⏳ Der Computer-Spielstand ist noch nicht in der Cloud; Muscheln sind der zuletzt gemeldete Stand. Öffne Xiaoqian einmal am Computer.')}
 function svMoment(t,k){SV.data.mom.unshift({t:String(t).slice(0,80),at:Date.now(),...(k?{k}:{})});SV.data.mom=SV.data.mom.slice(0,300)}
 function svSideEffects(){const pr=SV.data.profile;
   if(pr.pname)ME.p=clean(pr.pname)||ME.p;if(pr.name)ME.n=clean(pr.name)||ME.n;
@@ -681,12 +692,13 @@ async function svFlush(){
 async function svPull(){
   if(!okConn)return;
   try{const r=await req({t:'saveGet'},20000);if(!r?.ok)return;
-    svPersist=r.persist;
-    if(!r.exists){svReady=true;await svFlush();render();return}
+    svPersist=r.persist;svReported=Number.isSafeInteger(r.reportedCoins)?r.reportedCoins:null;
+    svPending=r.pendingDesktop!==false;
+    if(!r.exists){svReady=true;render();return} // 没有云存档不要把空骨架写上去冒充存档，等电脑首次同步（本地真改动时 svMutate 才写）
     if(SV.baseRev&&r.rev<=SV.baseRev&&!SV.dirty){svReady=true;render();return}
     const merged=mergeSave(SV.baseData,SV.data,r.data,(SV.localAt||0)>=(r.updatedAt||0));
     SV.baseRev=r.rev;SV.baseData=svEnsure(r.data);SV.data=svEnsure(merged);
-    SV.dirty=!svEq(SV.data,SV.baseData);svReady=true;svPersistLocal();svSideEffects();render();
+    SV.dirty=!svEq(SV.data,SV.baseData);svReady=true;svPending=!SV.data.fromDesktop;svPersistLocal();svSideEffects();render();
     if(SV.dirty)await svFlush();
   }catch(e){}}
 async function svMutate(fn){fn(SV.data);SV.data=svEnsure(SV.data);SV.localAt=Date.now();SV.dirty=true;svPersistLocal();render();
@@ -784,10 +796,11 @@ function renderMk(){const box=$('mkv');if(!box)return;if(GS.scratchDown)return;b
   const pl=Math.round((value-cost+levPL)*100)/100;
   const head=el('div','card home mk');
   head.append(el('b',null,L3('🐚 贝壳街','🐚 Shell Street','🐚 Muschelstraße')),el('br'),
-    L3('贝壳 ','Shells ','Muscheln ')+fmtN(svCoins())+' 🐚 · '+L3('总盈亏 ','P/L ','G/V ')+(pl>0?'+':'')+pl+' 🐚',el('br'),
+    L3('贝壳 ','Shells ','Muscheln ')+svCoinsText()+' 🐚 · '+L3('总盈亏 ','P/L ','G/V ')+(pl>0?'+':'')+pl+' 🐚',el('br'),
     !okConn?L3('没连上服务器，显示本机存档，连上自动同步','Offline — showing local save, syncs when back','Offline — lokaler Stand, synchronisiert später')
     :SV.dirty?L3('☁️ 同步中…','☁️ Syncing…','☁️ Synchronisiere…')
     :svPersist===false?L3('☁️ 已同步到服务器（服务器没连数据库，重启可能丢）','☁️ Synced (server has no database; may be lost on restart)','☁️ Synchronisiert (Server ohne Datenbank)')
+    :svPendingDesktop()?svPendingNote()
     :L3('☁️ 已同步，电脑关着也能玩，回来自动合并','☁️ Synced — play with the computer off; it merges on return','☁️ Synchronisiert — auch bei ausgeschaltetem Computer'));
   if(GS.msg)head.append(el('br'),el('b',null,GS.msg));
   box.appendChild(head);
@@ -975,8 +988,9 @@ function pocketTextM(x){if(x.k==='in')return L3('👛 收到零花钱 🐚'+x.a,
   const n=Array.isArray(x.n)?L3(x.n[0]||'',x.n[1]||'',x.n[2]||''):String(x.n||'');
   return L3('用零花钱'+n+' 🐚'+x.a,(n?n+' ':'')+'with allowance 🐚'+x.a,'Mit Taschengeld '+n+' 🐚'+x.a)}
 function renderAllow(){const c=$('allowCard');if(!c)return;
-  $('allowSum').textContent='👛 🐚'+fmtN(svPocket())+' · '+L3('贝壳 ','shells ','Muscheln ')+fmtN(svCoins());
+  $('allowSum').textContent='👛 🐚'+fmtN(svPocket())+' · '+L3('贝壳 ','shells ','Muscheln ')+svCoinsText();
   c.innerHTML='';
+  if(svPendingDesktop())c.append(el('div','sub',svPendingNote()));
   c.append(el('b',null,'👛 🐚 '+fmtN(svPocket())),el('br'),
     L3('在小钳的钱袋里。它会自己决定怎么花，回来讲给你听。电脑关着也能发，回来自动同步。',
        'In Xiaoqian’s pouch. It decides how to spend it. Works with the computer off; syncs on return.',
@@ -1000,7 +1014,7 @@ async function giveAllowM(n){let ok=false;
     d.home.pocketLog.unshift({k:'in',a:n,n:'',at:Date.now()});d.home.pocketLog=d.home.pocketLog.slice(0,30);
     if((d.home.pocketNext||0)<=Date.now())d.home.pocketNext=Date.now()+(10+Math.random()*15)*60000;
     svMoment('👛 '+L3('收到零花钱 🐚'+n,'Got allowance 🐚'+n,'Taschengeld 🐚'+n),'trade');ok=true});
-  toast(ok?L3('👛 发好啦，它会自己花','👛 Sent — it will spend it','👛 Gesendet'):L3('贝壳不够啦','Not enough shells','Nicht genug Muscheln'));
+  toast(ok?L3('👛 发好啦，它会自己花','👛 Sent — it will spend it','👛 Gesendet'):svPendingDesktop()?svPendingNote():L3('贝壳不够啦','Not enough shells','Nicht genug Muscheln'));
   render()}
 
 /* ---------- 私聊（手机版）：历史在云存档，AI 走服务器，电脑关着也能聊 ---------- */
@@ -1084,9 +1098,11 @@ function homeStatus(){const d=deskPeer();
 function renderDay(){const c=$('dayCard');if(!c)return;c.innerHTML='';const d=deskPeer(),status=homeStatus(),bits=[status];
   const h=d?hereOf(d):[];if(d&&!d.presence?.out)bits.push(h.length?T('家里来玩的：')+h.map(x=>clean(x[0])+T('（')+clean(x[1])+T('）')).join(T('、')):T('家里现在没人来玩'));
   const q=petQ();if(q.n)bits.push(T('（攒了 {0} 下摸摸，等它回来补给它）',q.n));
-  bits.push(T('贝壳')+' '+fmtN(svCoins())+' 🐚 · 👛 '+fmtN(svPocket()));
+  bits.push(T('贝壳')+' '+svCoinsText()+' 🐚 · 👛 '+fmtN(svPocket()));
   bits.push(!okConn?L3('离线显示本机存档','Offline, local save','Offline, lokaler Stand')
-    :SV.dirty?L3('☁️ 同步中…','☁️ Syncing…','☁️ Synchronisiere…'):L3('☁️ 已同步','☁️ Synced','☁️ Synchronisiert'));
+    :SV.dirty?L3('☁️ 同步中…','☁️ Syncing…','☁️ Synchronisiere…')
+    :svPendingDesktop()?L3('⏳ 等电脑首次同步（先开一次电脑上的小钳）','⏳ Waiting for first computer sync — open Xiaoqian on your computer once','⏳ Wartet auf erste Computer-Synchronisierung')
+    :L3('☁️ 已同步','☁️ Synced','☁️ Synchronisiert'));
   c.appendChild(el('div','day-status',bits.join(' · ')));
   const items=[];
   (SV.data.mom||[]).forEach(x=>items.push({t:x.t,at:x.at||0}));

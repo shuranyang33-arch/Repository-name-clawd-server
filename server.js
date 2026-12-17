@@ -204,10 +204,16 @@ function saveCleanData(v) {
   return d;
 }
 function saveRecord(by) { const r = SAVE.get(by); return r && typeof r === 'object' && Number.isSafeInteger(r.rev) && r.data ? r : null; }
+function saveSeeded(by) { const r = saveRecord(by); return !!(r && r.data && r.data.fromDesktop); }
 function savePublic(by) {
   const r = saveRecord(by);
-  return r ? { exists: true, rev: r.rev, updatedAt: r.updatedAt || 0, device: r.device || '', data: saveClone(r.data), persist: PERSIST }
-           : { exists: false, rev: 0, updatedAt: 0, device: '', data: null, persist: PERSIST };
+  const a = ADMSTAT.get(by);
+  const reportedCoins = a && Number.isSafeInteger(a.coins) ? a.coins : null;
+  const reportedAt = a && Number.isFinite(a.t) ? a.t : 0;
+  // pendingDesktop：云端还没有电脑同步过的存档（手机先打开建的空骨架不算），
+  // 手机靠 reportedCoins（电脑 admStat 上报值）显示余额，别把骨架的 0 当没贝壳。
+  return r ? { exists: true, rev: r.rev, updatedAt: r.updatedAt || 0, device: r.device || '', data: saveClone(r.data), persist: PERSIST, reportedCoins, reportedAt, pendingDesktop: !r.data.fromDesktop }
+           : { exists: false, rev: 0, updatedAt: 0, device: '', data: null, persist: PERSIST, reportedCoins, reportedAt, pendingDesktop: true };
 }
 function saveBroadcast(by, rev, exceptWs) {
   try { for (const set of rooms.values()) for (const x of set)
@@ -219,17 +225,21 @@ function saveCommit(by, data, device, baseRev, exceptWs) {
   if (baseRev !== curRev) return { ok: false, err: 'conflict', ...savePublic(by) };
   const clean = saveCleanData(data);
   if (!clean) return { ok: false, err: 'bad' };
+  if (device === 'desktop' || (cur && cur.data.fromDesktop)) clean.fromDesktop = 1; // 电脑同步过才算种子存档，手机空骨架不算；种子化后不退回
   const backups = cur ? [...(Array.isArray(cur.backups) ? cur.backups : []),
     { rev: cur.rev, updatedAt: cur.updatedAt || 0, device: cur.device || '', data: cur.data }].slice(-3) : [];
   const rec = { rev: curRev + 1, updatedAt: Date.now(), device: String(device || '').slice(0, 24), data: clean, backups };
   SAVE.set(by, rec);
-  try { const a = ADMSTAT.get(by); ADMSTAT.set(by, { coins: clean.home.coins, ver: (a && a.ver) || '', t: Date.now() }); } catch (e) {}
+  try { const a = ADMSTAT.get(by);
+    // 手机在电脑首次同步前写的空骨架（coins 可能为 0）不能冲掉电脑上报的真实贝壳数
+    if (clean.fromDesktop || !a || !Number.isSafeInteger(a.coins) || clean.home.coins >= a.coins)
+      ADMSTAT.set(by, { coins: clean.home.coins, ver: (a && a.ver) || '', t: Date.now() }); } catch (e) {}
   saveBroadcast(by, rec.rev, exceptWs);
   return { ok: true, rev: rec.rev, updatedAt: rec.updatedAt, persist: PERSIST };
 }
 /* 服务器直接结算贝壳（小游戏押注/派彩）：改云存档、升 rev、广播；没云存档返回 false 走老路 */
 function saveAdjustCoins(by, delta, reason) {
-  const cur = saveRecord(by); if (!cur || !delta) return false;
+  const cur = saveRecord(by); if (!cur || !delta || !cur.data.fromDesktop) return false; // 未种子化走老路（影子余额+信箱），别扣空骨架
   const data = saveClone(cur.data);
   data.home = data.home && typeof data.home === 'object' ? data.home : {};
   data.home.coins = Math.max(0, Math.min(1000000000, (Number.isSafeInteger(data.home.coins) ? data.home.coins : 0) + delta));
@@ -273,7 +283,11 @@ function gameRec(by, now = Date.now()) {
   if (r.day !== day) r = { day, betN: 0, trapUntil: r.trapUntil || 0 };
   GAME.set(by, r); return r;
 }
-function gameCoins(by) { const sc = saveCoinsOf(by); if (sc != null) return sc; const a = ADMSTAT.get(by); return a && Number.isSafeInteger(a.coins) ? a.coins : null; }
+function gameCoins(by) { const sc = saveCoinsOf(by); const a = ADMSTAT.get(by);
+  const rep = a && Number.isSafeInteger(a.coins) ? a.coins : null;
+  if (saveSeeded(by)) return sc;
+  if (sc == null) return rep;
+  return rep == null ? (sc > 0 ? sc : null) : Math.max(sc, rep); } // 电脑还没同步：用上报值，别说没贝壳
 function gameShadow(by, delta) { if (saveAdjustCoins(by, delta, 'game')) return; const a = ADMSTAT.get(by); if (a) ADMSTAT.set(by, { ...a, coins: Math.max(0, a.coins + delta) }); }
 function gameName(c) { return String((c && c.presence && c.presence.pn) || '').replace(/[\u0000-\u001f]/g, '').trim().slice(0, 12); }
 function gameNews(kind, name, amt, loss, extra) {
@@ -294,7 +308,7 @@ function gameMailPush(to, entry) {
 function gamePay(by, amt) { if (amt > 0) { if (saveAdjustCoins(by, amt, 'game-pay')) return; giftPush(by, { f: '🎲', c: amt, game: 1 }); gameShadow(by, amt); } }
 /* 手机下注：贝壳存档在电脑，服务器记一封扣款信，电脑上线/收到 gf:3 时拉信箱扣掉（gameReceipts 去重，只扣一次）。
    电脑自己下注时本地已扣，不发这封信。影子余额照常先扣，防手机连刷。 */
-function gameDeductMail(by, amt, what) { if (amt > 0 && !saveRecord(by)) gameMailPush(by, { kind: 'deduct', amt, what: what || '', fromName: '' }); }
+function gameDeductMail(by, amt, what) { if (amt > 0 && !saveSeeded(by)) gameMailPush(by, { kind: 'deduct', amt, what: what || '', fromName: '' }); }
 /* 下架清理：进行中的叠叠乐/对赌全额退押注，未用完的陷阱退购买价。幂等，重复调用不重复退。 */
 function gameRetire(now = Date.now()) {
   for (const sess of GAME_SESS.values()) if (sess && sess.kind === 'stack' && !sess.done) {
