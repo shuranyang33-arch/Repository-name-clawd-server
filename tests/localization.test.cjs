@@ -8,7 +8,7 @@ const root = path.join(__dirname, '..');
 
 test('new plaza and bottle messages are translated in both languages', () => {
   const html = fs.readFileSync(path.join(root, 'clawd2', 'index.html'), 'utf8').replace(/\r\n/g, '\n');
-  const start = html.indexOf('Object.assign(I18N.en,{\n  "\\n生活中的天生性格：');
+  const start = html.indexOf('Object.assign(I18N.en,{\n  \n  "屏幕感知读取失败');
   const end = html.indexOf('\nfunction T(s)', start);
   assert.ok(start >= 0 && end > start);
   const context = { I18N: { en: {}, de: {} } };
