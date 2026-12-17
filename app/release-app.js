@@ -12,7 +12,10 @@ if (!repo || !zip || !appvS || !url) throw new Error('用法：node release-app.
 const appv = Number(appvS); if (!Number.isInteger(appv)) throw new Error('appv 要是整数');
 const m = fs.readFileSync(path.join(__dirname, 'main.js'), 'utf8').match(/const APPV = (\d+);/);
 if (!m || Number(m[1]) !== appv) throw new Error('main.js 里的 APPV 是 ' + (m && m[1]) + '，和 ' + appv + ' 不一样');
-const key = crypto.createPrivateKey(fs.readFileSync(process.env.CLAWD_UPDATE_KEY || path.join(os.homedir(), '.clawd', 'update-key.pem')));
+// CLAWD_UPDATE_KEY 可以是私钥文件全文（GitHub Actions 的 Secret），也可以是私钥文件路径；都没设就用 ~/.clawd/update-key.pem（本地流程）
+const keyEnv = process.env.CLAWD_UPDATE_KEY;
+const keyPem = keyEnv && keyEnv.includes('-----BEGIN') ? keyEnv.replace(/\\n/g, '\n') : fs.readFileSync(keyEnv || path.join(os.homedir(), '.clawd', 'update-key.pem'));
+const key = crypto.createPrivateKey(keyPem);
 const buf = fs.readFileSync(zip);
 const body = { appv, url, sha256: crypto.createHash('sha256').update(buf).digest('hex'), size: buf.length };
 const sig = crypto.sign(null, Buffer.from(JSON.stringify(body)), key).toString('base64');
