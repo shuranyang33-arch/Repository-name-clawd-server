@@ -266,7 +266,7 @@ button.card .nm2{line-height:1.2;text-align:center;word-break:break-all}button.c
 .dress h4{margin:10px 0 6px;font-size:13px;font-weight:600;opacity:.75}
 .opts{display:flex;flex-wrap:wrap;gap:6px}
 .opts button{min-height:34px;padding:0 12px;border-radius:999px;border:1px solid var(--line);background:transparent;color:var(--ink);font:inherit;font-size:13.5px;cursor:pointer}
-.opts button.on{background:var(--c);border-color:var(--c);color:#fff}.opts button:disabled{opacity:.45;cursor:default}.m .opts{margin-top:6px}
+.opts button.on{background:var(--c);border-color:var(--c);color:#fff}
 #panel.ws-open{inset:8px!important}
 .ws-expanded #panel.ws-open .head,.ws-expanded #panel.ws-open .tabs{display:none!important}
 #panel.ws-open .dress{display:flex;flex-direction:column;gap:4px;overflow-y:auto;padding:8px 10px 12px}
@@ -405,6 +405,7 @@ body.web .wrap.ws-full{width:100vw;height:100dvh}
 .nm{width:100%;font:inherit;font-size:16px;min-height:40px;padding:6px 12px;border-radius:14px;border:1px solid var(--line);background:light-dark(#fff,#1f1b25);color:var(--ink);user-select:text}
 .m .who{display:block;font-size:12px;opacity:.75;margin-bottom:1px}
 @media(prefers-reduced-motion:reduce){#pet.bob svg,#pet.hop svg,.fx,.crumb,.emo-dance svg,.emo-spin svg,.emo-bow svg,.lunge svg,.squish svg{animation:none!important}}
+html.noai #cSolo{display:none}
 #panel.dm-on #gbar,#panel.dm-on #chips,#panel.dm-on #atb,#panel.dm-on #mic{display:none!important}
 .dmrow{display:flex;gap:10px;align-items:center;padding:8px 10px;border-radius:14px;cursor:pointer}.dmrow:hover{background:var(--soft)}.dmrow .t{flex:1;min-width:0}.dmrow .rn{font-weight:600}.dmrow .sub{font-size:12px;opacity:.7;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.dmrow.off{opacity:.6}
 .dmhd{display:flex;gap:8px;align-items:center;padding:2px 2px 8px;border-bottom:1px solid var(--line);margin-bottom:6px;font-size:13px}.dmhd button{font:inherit;font-size:12px;border:1px solid var(--line);background:transparent;color:var(--ink);border-radius:999px;padding:2px 10px;cursor:pointer}
@@ -599,7 +600,8 @@ Object.assign(I18N.de,{'展开画板':'Zeichenfläche vergrößern','全屏绘�
 Object.assign(I18N.en,{'添加新颜色':'Add a new color','修改选中的自选颜色':'Edit the selected custom color'});
 Object.assign(I18N.de,{'添加新颜色':'Neue Farbe hinzufügen','修改选中的自选颜色':'Ausgewählte eigene Farbe ändern'});
 Object.assign(I18N.en,{
-  
+  "\n生活中的天生性格：":"\nNatural personality in everyday life: ",
+  "。据此自然表达，但要自己判断是否接受建议。":". Express yourself naturally, but decide for yourself whether to accept advice.",
   "屏幕感知读取失败，已自动关闭。":"Screen awareness could not read the screen and has been turned off.",
   "开启":"Enable","没有可以重做的了":"Nothing to redo","🪪 名片：":"🪪 Profile: ",
   " 用了你的推荐码 🎉 ":" used your referral code 🎉 "," 送了我 ":" gave me ",
@@ -618,7 +620,8 @@ Object.assign(I18N.en,{
   "库存 ×":"In stock ×","作品":"Artwork"
 });
 Object.assign(I18N.de,{
-  
+  "\n生活中的天生性格：":"\nAngeborene Persönlichkeit im Alltag: ",
+  "。据此自然表达，但要自己判断是否接受建议。":". Drücke dich entsprechend natürlich aus, aber entscheide selbst, ob du Ratschläge annimmst.",
   "屏幕感知读取失败，已自动关闭。":"Der Bildschirm konnte nicht gelesen werden; die Bildschirmwahrnehmung wurde ausgeschaltet.",
   "开启":"Aktivieren","没有可以重做的了":"Nichts zum Wiederholen","🪪 名片：":"🪪 Profil: ",
   " 用了你的推荐码 🎉 ":" hat deinen Empfehlungscode verwendet 🎉 "," 送了我 ":" hat mir geschenkt: ",
@@ -1102,7 +1105,7 @@ addEventListener('keydown',e=>{if(e.isComposing||e.keyCode===229)return;if(e.key
 /* ---------- 聊天卡 ---------- */
 function setChat(v){setChat0(v);if(v){if(tab==='rel'&&!$('rel').firstChild)buildRel()}else{const b=$('rel');if(b.firstChild)b.textContent=''}}
 function setChat0(v){wake();if(!v){$('tour').classList.remove('on');wsCloseView()}mode=v?'chat':'pet';if(v)try{settleJump()}catch(e){} /* 之前跳到朋友旁边留下的偏移先归位，不然窗口一变宽、朋友换边，几只螃蟹就叠在一起 */
-  if(v&&friends.length&&yGap>8){yGap=8;yardMoveUntil=Date.now()+400}wrap.classList.toggle('chat',v);fit();if(v){render();setTimeout(()=>q.focus(),80)}}
+  if(v&&friends.length&&yGap>8){yGap=8;yardMoveUntil=Date.now()+400}wrap.classList.toggle('chat',v);fit();if(v){if(noAI()&&tab==='solo'){setTab(room?'group':'dress')}else render();setTimeout(()=>q.focus(),80)}}
 $('close').onclick=()=>setChat(false);
 let hist=store.get('clawd-hist',[]);if(!Array.isArray(hist))hist=[];
 function save(){hist=hist.slice(-100);store.set('clawd-hist',hist);cloudSave()}
@@ -1110,8 +1113,8 @@ function save(){hist=hist.slice(-100);store.set('clawd-hist',hist);cloudSave()}
 async function confirmReport(del){const v=await choose(del?L3('删掉这个瓶子吗？','Delete this bottle?','Diese Flasche löschen?'):L3('确定要举报吗？举报后这个会被删掉，不能撤销。','Report this? It will be removed and this cannot be undone.','Wirklich melden? Der Inhalt wird entfernt, das lässt sich nicht rückgängig machen.'),[{label:T('算了'),value:false,go:true},{label:del?L3('删掉','Delete','Löschen'):L3('确定举报','Report','Melden'),value:true}]);return v===true}
 function aiRepBtn(box,text){const L=window.claudeLite;if(!L?.reportAI||!text)return;const b=document.createElement('button');b.type='button';b.className='airep';b.textContent='⚑';b.title=L3('举报这句话','Report this reply','Diese Antwort melden');b.onclick=async e=>{e.stopPropagation();if(!await confirmReport())return;b.disabled=true;b.textContent='✓';try{await L.reportAI(String(text).slice(0,500))}catch(_){}say(L3('已举报，谢谢你 🦀','Reported, thank you 🦀','Gemeldet, danke 🦀'),2200)};box.appendChild(b)}
 function bubble(role,text,names){const m=document.createElement('div');m.className='m '+role;if(names?.length){const f=document.createElement('span');f.className='f';f.textContent='📎 '+names.join(T('、'));m.appendChild(f)}m.appendChild(document.createTextNode(text));log.appendChild(m);log.scrollTop=log.scrollHeight;return m}
-function render(){if(tab==='group')return renderGroup();if(tab==='dm')return renderDM();if(mode==='chat')proClearUnread();log.innerHTML='';if(!hist.length){log.innerHTML=T('<div class="empty">想问什么就打字～<br>文件可以拖到我身上，我帮你看 📄</div>');return}hist.forEach(h=>{const m=bubble(h.role==='user'?'u':'a',h.show??h.content,h.files);if(h.pro&&Array.isArray(h.quick)&&h.quick.length){const row=el('div','opts');h.quick.forEach(code=>{if(!PRO_QUICK[code])return;const b=el('button',null,L3(...PRO_QUICK[code]));b.type='button';b.disabled=!!h.done;b.onclick=()=>proQuickClick(h,code);row.appendChild(b)});if(row.firstChild)m.appendChild(row)}})}
-async function clearChat(){if(!hist.length){say(T('本来就没聊过呀'),1800);return}if(!await ask(T('清空和我的聊天记录？清掉后我也会忘了之前聊过的内容'),false,[T('算了'),T('清空')]))return;hist=[];const ps=proState();ps.unread=0;ps.q=[];saveLife();save();render();proBadge();say(T('好，重新认识一下吧 🦀'),2000)}
+function render(){if(tab==='group')return renderGroup();if(tab==='dm')return renderDM();log.innerHTML='';if(!hist.length){log.innerHTML=T('<div class="empty">想问什么就打字～<br>文件可以拖到我身上，我帮你看 📄</div>');return}hist.forEach(h=>bubble(h.role==='user'?'u':'a',h.show??h.content,h.files))}
+async function clearChat(){if(!hist.length){say(T('本来就没聊过呀'),1800);return}if(!await ask(T('清空和我的聊天记录？清掉后我也会忘了之前聊过的内容'),false,[T('算了'),T('清空')]))return;hist=[];save();render();say(T('好，重新认识一下吧 🦀'),2000)}
 let PNAME=cleanName(store.get('clawd-name',T('小钳')))||T('小钳');if(PNAME==='Clawd'){PNAME='小钳';store.set('clawd-name',PNAME)} /* 改名：旧默认名换成新名字 */
 function cleanName(v){return typeof v==='string'?v.replace(/[\u0000-\u001f\u007f-\u009f\u200b-\u200f\u202a-\u202e\u2060-\u206f]/g,'').trim().slice(0,12):''}
 const PERS={
@@ -1125,7 +1128,7 @@ const PERS={
 let PKEY=store.get('clawd-pers',null);if(!PERS[PKEY]){const ks=Object.keys(PERS);PKEY=ks[Math.random()*ks.length|0];store.set('clawd-pers',PKEY)}
 const SYS0=T('一只住在用户电脑桌面上的像素小螃蟹（桌宠）。用中文回答，语气像亲切、有温度的朋友，自然、有生活气息，可以偶尔调皮；该认真分析时认真、有自己的观点，不一味迎合。回答简洁，适合在小窗口里读，不要每次都用列表和总结收尾。用户可能会把文件内容附在消息里。你就是这只小螃蟹，不要自称是任何 AI 产品、模型或公司；被问到你是什么模型、谁做的，就用小螃蟹的口吻轻松带过。');
 const SYS_CUSTOM=T('一个住在用户电脑桌面上的像素自绘小人（桌宠），不是螃蟹。用中文回答，语气像亲切、有温度的朋友，自然、有生活气息，可以偶尔调皮；该认真分析时认真、有自己的观点，不一味迎合。回答简洁，适合在小窗口里读。');
-const sysText=()=>T('你的名字叫「')+PNAME+T('」，是')+(isNonCrab()?SYS_CUSTOM:SYS0)+(isNonCrab()?T('\n不要提钳子、蟹壳、横着走或吐泡泡等螃蟹特征。'):'')+T('\n你的性格是「')+PERS[PKEY].n+T('」：')+PERS[PKEY].d+T('。说话时始终保持这个性格（但不要真的伤人）。')+(LIFE.on?L3('\n主人提建议时，自己判断是否接受。','\nWhen your owner gives advice, decide for yourself whether to take it.','\nWenn dein Mensch dir einen Rat gibt, entscheide selbst, ob du ihn annimmst.'):'')
+const sysText=()=>T('你的名字叫「')+PNAME+T('」，是')+(isNonCrab()?SYS_CUSTOM:SYS0)+(isNonCrab()?T('\n不要提钳子、蟹壳、横着走或吐泡泡等螃蟹特征。'):'')+T('\n你的性格是「')+PERS[PKEY].n+T('」：')+PERS[PKEY].d+T('。说话时始终保持这个性格（但不要真的伤人）。')+(LIFE.on?T('\n生活中的天生性格：')+LIFE.tr.map(trN).join('、')+T('。据此自然表达，但要自己判断是否接受建议。'):'')
 q.addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey&&!e.isComposing&&e.keyCode!==229){e.preventDefault();$('form').requestSubmit()}});
 q.addEventListener('input',()=>{q.style.height='auto';q.style.height=Math.min(120,q.scrollHeight)+'px'});
 let files=[],LIFE_ADVICE_MODE=false;
@@ -1724,115 +1727,33 @@ async function toggleScreenSense(){if(!LITE||!window.lite?.invoke){say(L3('屏�
   SCREEN=!SCREEN;store.set('clawd-screen-sense',SCREEN);screenLast='';screenLastAt=0;say(SCREEN?L3('屏幕感知开啦，标题只在本机判断软件类别。','Screen awareness is on; titles are only used locally to identify the app category.','Bildschirmerkennung ist an; Titel werden nur lokal zur App-Kategorie verwendet.'):L3('屏幕感知已关闭，现在完全不读取窗口信息。','Screen awareness is off; no window information is being read.','Bildschirmerkennung ist aus; es werden keine Fensterinformationen gelesen.'),3200);if(tab==='dress'&&mode==='chat')buildDress();if(SCREEN)screenSense()}
 setInterval(()=>{if(SCREEN)screenSense()},60000);
 /* ---------- 螃蟹自己的生活（单机） ----------
-   性格只用主人选的那一种（7 种 + 随性），不再有随机天生特点；旧存档里的旧字段直接忽略。
-   开着时它自己去打工赚贝壳、每日主动汇报并可参与海产交易；开着广场的话，朋友关系会往前走：
-   认识 → 朋友 → 好朋友 → 暗恋 → 在一起，也会吵架、分手、和好。心情带回家（问它才说）。
-   主人只能提建议，听不听它自己决定。关系、心情、事件全由程序决定，故事先用写好的句子。 */
+   性格是天生的两三个特点，改不了；开着时它自己去打工赚贝壳、每日主动汇报并可参与海产交易；开着广场的话，在广场的朋友关系会往前走：认识 → 朋友 → 好朋友 → 暗恋 → 在一起，也会吵架、分手、和好。
+   心情带回家（问它才说）。主人只能提建议，听不听它自己决定。关系、心情、事件全由程序决定，故事先用写好的句子。 */
+const TRS={talk:['话多','chatty','gesprächig'],shy:['内向慢热','shy and slow to warm up','schüchtern und zurückhaltend'],food:['小吃货','foodie','Feinschmecker'],sharp:['毒舌心软','sharp-tongued but soft-hearted','frech, aber weichherzig'],timid:['胆小','timid','ängstlich'],tsun:['嘴硬心软','acts tough, cares deeply','tut hart, ist aber fürsorglich'],social:['爱凑热闹','social butterfly','gesellig'],curious:['好奇宝宝','curious','neugierig']};
+const trN=k=>L3(...TRS[k]);
+function lifeTraits(){const pool=Object.keys(TRS);for(let i=pool.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[pool[i],pool[j]]=[pool[j],pool[i]]}
+  const count=2+(Math.random()<.5?1:0),out=[];for(const k of pool){if(out.some(x=>(x==='talk'&&k==='shy')||(x==='shy'&&k==='talk')))continue;out.push(k);if(out.length===count)break}return out}
 let LIFE=store.get('clawd-life',{});if(!LIFE||typeof LIFE!=='object'||Array.isArray(LIFE))LIFE={};
-if(!Array.isArray(LIFE.mem))LIFE.mem=[];delete LIFE.tr; /* 旧版随机天生特点：直接清掉，不再用 */
+if(!Array.isArray(LIFE.tr)||LIFE.tr.length<2||LIFE.tr.length>3||!LIFE.tr.every(k=>TRS[k]))LIFE.tr=lifeTraits();
+else if(LIFE.tr.length===2){const extra=Object.keys(TRS).filter(k=>!LIFE.tr.includes(k)&&!(LIFE.tr.includes('talk')&&k==='shy')&&!(LIFE.tr.includes('shy')&&k==='talk'));if(extra.length)LIFE.tr.push(extra[Math.random()*extra.length|0])}
+if(!Array.isArray(LIFE.mem))LIFE.mem=[];
 const saveLife=()=>store.set('clawd-life',LIFE);saveLife();
-const LIFE_MAX=5,pickOne=a=>a[Math.random()*a.length|0];
-/*PERS*/
-const persIs=(...ks)=>ks.includes(PKEY);
-function persAdviceP(){let p=.6;if(PKEY==='sharp')p-=.25;else if(PKEY==='tsun')p-=.18;else if(PKEY==='cool')p-=.05;
-  else if(PKEY==='genki')p+=.12;else if(PKEY==='friendly')p+=.1;else if(PKEY==='dumb')p+=.08;else if(PKEY==='poet')p+=.05;return p}
-function persFightP(){return persIs('sharp','tsun')?.17:persIs('friendly','genki')?.09:.12}
-function persJobP(){return persIs('genki','friendly')?.25:PKEY==='cool'?.6:.4} /* 打工 vs 去广场的倾向 */
-function persReportCount(rand=Math.random){return persIs('genki','friendly')?(rand()<.7?3:2):PKEY==='cool'?2:2+(rand()<.5?1:0)}
-/*/PERS*/
-/*PROACTIVE*/
-/* 主动私聊统一入口：回来/关系/心情/花零花钱/带回收获/生活汇报/想主人，都先到这里。
-   正式消息写进私聊记录，桌面气泡只做预览；每天最多 3 条、间隔至少 2 小时、夜里不发，
-   不在/睡觉/超预算时先排队合并，过期想念丢弃。不抢焦点、不自动开面板。 */
-const PRO_QUICK={great:['真棒！','That’s great!','Wie schön!'],more:['再讲讲～','Tell me more~','Erzähl mehr~'],
-  rest:['记得休息','Remember to rest','Denk ans Ausruhen'],how:['怎么啦？','What’s wrong?','Was ist los?'],
-  hug:['抱抱','Hug','Umarmung'],eat:['先吃点东西','Eat something first','Iss erst mal was'],
-  sorry:['去道歉吧','Go apologize','Entschuldige dich'],calm:['先冷静一下','Cool down first','Erst mal durchatmen'],
-  tell:['讲给我听','Tell me about it','Erzähl mir davon'],goodbuy:['买得好','Good buy','Guter Kauf'],
-  save:['省着点花','Spend wisely','Gib nicht zu viel aus'],share:['下次带我一份','Bring me some next time','Bring mir nächstes Mal was mit'],
-  chat:['聊聊吧','Let’s chat','Lass uns reden'],later:['等会儿','In a bit','Gleich'],miss:['我也想你','I miss you too','Ich vermisse dich auch']};
-const PRO_DEFAULT_QUICK={return:['great','more','rest'],report:['great','more','rest'],mood:['how','hug','eat'],
-  spend:['goodbuy','save','share'],gift:['great','more'],friend:['tell','great','sorry'],miss:['chat','later','miss']};
-function proState(now=Date.now()){if(!LIFE.pro||typeof LIFE.pro!=='object'||Array.isArray(LIFE.pro))LIFE.pro={};
-  const s=LIFE.pro,day=new Date(now).toDateString();if(s.d!==day){s.d=day;s.n=0}
-  s.n=Math.max(0,s.n|0);s.last=Number.isFinite(s.last)?s.last:0;s.unread=Math.max(0,s.unread|0);
-  if(!Array.isArray(s.q))s.q=[];s.q=s.q.filter(x=>x&&typeof x.text==='string'&&x.text).slice(-6);return s}
-const proNight=now=>{const h=new Date(now).getHours();return h>=23||h<8};
-function proCanSend(now=Date.now(),recent=false){const s=proState(now);
-  if(s.n>=3)return false;if(now-s.last<2*3600000)return false;if(proNight(now)&&!recent)return false;return true}
-function proBadge(){const b=$('cSolo');if(!b)return;b.textContent='🦀 '+PNAME;
-  const n=proState().unread;if(n){const i=document.createElement('i');i.textContent=n>99?'99+':String(n);b.appendChild(i)}}
-function proClearUnread(){const s=proState();if(s.unread){s.unread=0;saveLife()}proBadge()}
-function proPreview(text,clickable){say(String(text).split('\n')[0].slice(0,80),5200);if(clickable)bub.classList.add('invite')}
-function proSend(item,now=Date.now()){const s=proState(now);s.n++;s.last=now;
-  const h={role:'assistant',content:item.text,show:item.text,pro:1,kind:item.kind,at:now,quick:item.quick,done:false};
-  if(item.rid)h.rid=item.rid;hist.push(h);save();
-  if(mode==='chat'&&tab==='solo')render();else{s.unread++;proPreview(item.text,item.clickable)}
-  saveLife();proBadge();return'sent'}
-function queueProactive(kind,text,opts={}){text=String(text||'').trim().slice(0,600);if(!text)return false;
-  const now=opts.now||Date.now(),s=proState(now);
-  const item={kind,text,quick:opts.quick||PRO_DEFAULT_QUICK[kind]||PRO_DEFAULT_QUICK.report,at:now,pri:opts.pri||1,rid:opts.rid||'',clickable:!!opts.clickable};
-  s.q=s.q.filter(x=>now-x.at<(x.kind==='miss'?6:36)*3600000);
-  const recent=opts.recent!=null?opts.recent:idle<120000;
-  if(sleeping||idle>60000||!proCanSend(now,recent)){
-    const ex=s.q.find(x=>x.kind===kind);
-    if(ex){ex.text=(ex.text+'\n'+text).slice(0,600);ex.at=now;ex.quick=item.quick;if(item.rid)ex.rid=item.rid;ex.pri=Math.max(ex.pri||1,item.pri)}
-    else s.q.push(item);
-    s.q=s.q.slice(-6);saveLife();
-    if(opts.preview&&!sleeping&&idle<=60000)proPreview(text,item.clickable);
-    return'queued'}
-  return proSend(item,now)}
-function proFlush(now=Date.now()){const s=proState(now);
-  s.q=s.q.filter(x=>now-x.at<(x.kind==='miss'?6:36)*3600000);
-  if(!s.q.length){saveLife();return false}
-  if(sleeping||idle>60000||!proCanSend(now,idle<120000)){saveLife();return false}
-  const items=s.q.splice(0),top=items.slice().sort((a,b)=>(b.pri||1)-(a.pri||1))[0];
-  const merged={kind:top.kind,text:items.map(x=>x.text).join('\n').slice(0,600),quick:top.quick,rid:(items.find(x=>x.rid)||{}).rid||'',clickable:items.some(x=>x.clickable)};
-  saveLife();return proSend(merged,now)}
-function persReplyLine(){return{friendly:L3('嘿嘿，收到你的回复啦！','Hehe, got your reply!','Hehe, ich hab deine Antwort bekommen!'),
-  tsun:L3('我知道啦……才不是特意等你回复。','Got it… it’s not like I was waiting for your reply.','Verstanden… ich habe natürlich nicht auf deine Antwort gewartet.'),
-  sharp:L3('嗯，算你有良心。','Hmph, at least you replied.','Pff, wenigstens antwortest du.'),
-  genki:L3('耶！！你回我啦！','Yay!! You replied!','Juhu!! Du hast geantwortet!'),
-  cool:L3('嗯。','Mm.','Mhm.'),dumb:L3('诶嘿，你回我啦，我好开心。','Hehe, you replied, I’m so happy.','Hehe, du hast geantwortet, ich freu mich.'),
-  poet:L3('你的回复像一阵风，吹散了我的小情绪。','Your reply is like a breeze that clears my little mood.','Deine Antwort ist wie ein Wind, der meine Laune wegbläst.')}[PKEY]}
-function proQuickClick(h,code){if(!h||h.done||!PRO_QUICK[code])return;h.done=true;
-  const label=L3(...PRO_QUICK[code]);hist.push({role:'user',content:label,show:label});save();
-  if(code==='sorry'){const ans=lifeAdvice(L3('去道歉吧','Please apologize','Bitte entschuldige dich'));hist.push({role:'assistant',content:ans,show:ans})}
-  else if(h.rid&&['great','more','rest'].includes(code))lifeReplyReport(h.rid,label);
-  else if(code==='more'||code==='tell'){const mem=(LIFE.mem||[])[0];
-    const ans=mem?L3('再讲讲：','More: ','Mehr: ')+mem.t:L3('细节都记在「小钳的一天」里啦，去翻翻看。','The details are in “Xiaoqian’s day” — take a look.','Die Details stehen in „Xiaoqians Tag“ — schau mal rein.');
-    hist.push({role:'assistant',content:ans,show:ans})}
-  else{const ans=persReplyLine();hist.push({role:'assistant',content:ans,show:ans})}
-  save();render()}
-/*/PROACTIVE*/
-/* 建议有下文：接受了下一次汇报/回来带结果；拒绝了记着，过一天可能想通，也可能继续嘴硬 */
-function advNorm(){const a=LIFE.adv;
-  if(typeof a==='string'&&a)LIFE.adv={t:a.slice(0,60),at:Date.now(),st:'pending'};
-  else if(!a||typeof a!=='object'||!a.t)LIFE.adv=null;return LIFE.adv}
-function adviceFollowup(now=Date.now(),rand=Math.random){const a=advNorm();if(!a)return'';
-  if(a.st==='pending'){LIFE.adv=null;saveLife();
-    return'\n'+L3('对了，你让我试试「'+a.t+'」，我试过啦，感觉还不错！','Oh, I tried what you suggested (“'+a.t+'”) — it went pretty well!','Ach ja, ich habe deinen Rat („'+a.t+'“) ausprobiert — lief ganz gut!')}
-  if(a.st==='refused'&&now-(a.at||0)>=86400000){
-    if(rand()<.5){a.st='pending';a.at=now;saveLife();
-      return'\n'+L3('……我想了想，你说的「'+a.t+'」，我决定试试。','…I thought about it. I’ll try what you said (“'+a.t+'”).','…Ich hab nachgedacht. Ich probiere deinen Rat („'+a.t+'“) aus.')}
-    LIFE.adv=null;saveLife();
-    return'\n'+L3('你说的「'+a.t+'」我想过了，还是先不啦。','I thought about “'+a.t+'” — not for now.','Über „'+a.t+'“ hab ich nachgedacht — erst mal nicht.')}
-  return''}
+const hasTr=k=>LIFE.tr.includes(k),LIFE_MAX=5,pickOne=a=>a[Math.random()*a.length|0];
 function lifeRemember(k,text){LIFE.mem.unshift({id:Date.now().toString(36)+Math.random().toString(36).slice(2,5),k,t:String(text||'').slice(0,100),at:Date.now()});LIFE.mem=LIFE.mem.slice(0,30);saveLife()}
 function lifeEnsureReports(){const day=new Date().toDateString();if(LIFE.rd===day&&Array.isArray(LIFE.reports)&&LIFE.reports.length>=2&&LIFE.reports.every(x=>x&&typeof x.id==='string'&&typeof x.text==='string'&&Number.isFinite(x.at)))return;
   const lines=[
-    persIs('dumb')?L3('今天闻到海鲜香味，我差点忘了自己还在忙呢。','I smelled seafood today and almost forgot what I was doing.','Heute roch es nach Meeresfrüchten und ich vergaß fast, was ich tat.'):L3('今天路过海边，浪花看起来特别温柔。','The waves looked especially gentle when I passed the shore today.','Die Wellen sahen heute besonders sanft aus.'),
-    persIs('genki','friendly')?L3('今天和新朋友聊了几句，心情亮了一点。','I chatted with someone new today, and it brightened my mood.','Ich habe heute mit jemand Neuem geplaudert, das hat mich aufgeheitert.'):L3('今天安安静静做完了一件小事，感觉还不错。','I quietly finished a little task today, and it felt nice.','Ich habe heute still eine Kleinigkeit erledigt, das fühlte sich gut an.'),
+    hasTr('food')?L3('今天闻到海鲜香味，我差点忘了自己还在忙呢。','I smelled seafood today and almost forgot what I was doing.','Heute roch es nach Meeresfrüchten und ich vergaß fast, was ich tat.'):L3('今天路过海边，浪花看起来特别温柔。','The waves looked especially gentle when I passed the shore today.','Die Wellen sahen heute besonders sanft aus.'),
+    hasTr('social')||hasTr('talk')?L3('今天和新朋友聊了几句，心情亮了一点。','I chatted with someone new today, and it brightened my mood.','Ich habe heute mit jemand Neuem geplaudert, das hat mich aufgeheitert.'):L3('今天安安静静做完了一件小事，感觉还不错。','I quietly finished a little task today, and it felt nice.','Ich habe heute still eine Kleinigkeit erledigt, das fühlte sich gut an.'),
     moodNow()==='sad'?L3('今天有一点点想躲进壳里，不过已经好多啦。','I wanted to hide in my shell a little today, but I’m feeling better.','Heute wollte ich mich kurz verstecken, aber mir geht es schon besser.'):L3('我刚发现一颗形状很特别的小贝壳，想给你看看。','I found a funny-shaped little shell and wanted to show you.','Ich habe eine lustig geformte Muschel gefunden und wollte sie dir zeigen.'),
-    persIs('poet','dumb')?L3('我今天又学到一个海边小知识，改天讲给你听。','I learned another little seaside fact today; I’ll tell you later.','Ich habe heute etwas über das Meer gelernt und erzähle es dir später.'):L3('今天记得喝水和休息，我也有乖乖照顾自己。','Remember to drink water and rest today—I’m taking care of myself too.','Denk heute ans Trinken und Ausruhen—ich passe auch auf mich auf.')
+    hasTr('curious')?L3('我今天又学到一个海边小知识，改天讲给你听。','I learned another little seaside fact today; I’ll tell you later.','Ich habe heute etwas über das Meer gelernt und erzähle es dir später.'):L3('今天记得喝水和休息，我也有乖乖照顾自己。','Remember to drink water and rest today—I’m taking care of myself too.','Denk heute ans Trinken und Ausruhen—ich passe auch auf mich auf.')
   ];
-  const count=persReportCount(),pool=lines.slice(),now=Date.now(),first=now+(15+Math.random()*20)*60000,step=(4+Math.random()*2)*3600000;
+  const count=2+(Math.random()<.5?1:0),pool=lines.slice(),now=Date.now(),first=now+(15+Math.random()*20)*60000,step=(4+Math.random()*2)*3600000;
   LIFE.rd=day;LIFE.reports=Array.from({length:count},(_,i)=>{const j=Math.random()*pool.length|0,text=pool.splice(j,1)[0];return{id:now.toString(36)+i,text,at:first+i*step,sent:false,replied:false}});
   saveLife()}
 lifeEnsureReports();
 setInterval(()=>{if($('lifeMarket'))lifeMarketTick(true)},30000); // 打开着交易所时，行情每 2 分钟的新一档会自己刷出来
-function lifeDeliverReports(){lifeEnsureReports();const r=LIFE.reports.find(x=>!x.sent&&x.at<=Date.now());if(!r)return;r.sent=true;r.sentAt=Date.now();lifeRemember('report',r.text);saveLife();queueProactive('report',r.text+adviceFollowup(),{rid:r.id,preview:true})}
-function lifeReplyReport(id,reply){const r=LIFE.reports.find(x=>x.id===id);if(!r||!r.sent||r.replied)return;r.replied=true;lifeRemember('reply',reply);saveLife();say(persReplyLine(),3000)}
+function lifeDeliverReports(){lifeEnsureReports();const r=LIFE.reports.find(x=>!x.sent&&x.at<=Date.now());if(!r)return;r.sent=true;r.sentAt=Date.now();lifeRemember('report',r.text);say(r.text,5200);saveLife()}
+function lifeReplyReport(id,reply){const r=LIFE.reports.find(x=>x.id===id);if(!r||!r.sent||r.replied)return;r.replied=true;lifeRemember('reply',reply);saveLife();say(hasTr('talk')||hasTr('social')?L3('嘿嘿，收到你的回复啦！','Hehe, got your reply!','Hehe, ich hab deine Antwort bekommen!'):hasTr('tsun')?L3('我知道啦……才不是特意等你回复。','Got it… it’s not like I was waiting for your reply.','Verstanden… ich habe natürlich nicht auf deine Antwort gewartet.'):L3('嗯嗯，谢谢你听我说。','Thanks for listening to me.','Danke, dass du mir zugehört hast.'),3000)}
 const LIFE_STOCKS=[['kelp',['海藻科技','KelpTech','AlgenTech'],12,.18],['pearl',['珍珠重工','Pearl Works','Perlenwerke'],18,.11],['coral',['珊瑚地产','Coral Estates','Korallen-Immobilien'],24,.08],['mail',['深海邮局','Deep-Sea Post','Tiefsee-Post'],8,.25],['xq',['小钳股票','Xiaoqian Corp','Xiaoqian AG'],3000,.1]];
 /*LIFE_PRICE*/
 /* 全服同价：价格是「时间」的固定函数（每 2 分钟一档），所有人算出来都一样，不需要服务器。
@@ -1873,7 +1794,7 @@ function lifeMarketTrade(id,side,count=1){if(!LIFE.on){say(L3('先开启小钳�
     const avg=pos.c/pos.n;profit=(p-avg)*count;pos.n-=count;pos.c=pos.n?Math.max(0,pos.c-avg*count):0;HM.coins+=p*count}delete lifeMarketAmounts[id];
   pos.c=Math.round(pos.c*100)/100;saveHome();saveLife();homeRefresh();marketToPhones();
   const action=side==='buy'?L3('买入了 '+count+' 股','bought '+count+' share'+(count===1?'':'s')+' of',count+' Aktie'+(count===1?'':'n')+' gekauft:'):L3('卖出了 '+count+' 股','sold '+count+' share'+(count===1?'':'s')+' of',count+' Aktie'+(count===1?'':'n')+' verkauft:');
-  const mood=side==='buy'?((typeof persIs==='function'&&persIs('poet','dumb'))?L3('我想观察看看它会怎么走。','I’m curious to see where it goes.','Ich bin gespannt, wie es weitergeht.'):L3('先拿着看看吧。','Let’s hold it for a while.','Mal sehen, wie es läuft.')):(profit>=0?L3('这次赚到一点贝壳啦！','A few shells earned this time!','Diesmal ein paar Muscheln verdient!'):L3('这次亏了一点，我下次会更谨慎。','I lost a little this time; I’ll be more careful.','Diesmal etwas verloren, nächstes Mal bin ich vorsichtiger.'));
+  const mood=side==='buy'?(hasTr('curious')?L3('我想观察看看它会怎么走。','I’m curious to see where it goes.','Ich bin gespannt, wie es weitergeht.'):L3('先拿着看看吧。','Let’s hold it for a while.','Mal sehen, wie es läuft.')):(profit>=0?L3('这次赚到一点贝壳啦！','A few shells earned this time!','Diesmal ein paar Muscheln verdient!'):L3('这次亏了一点，我下次会更谨慎。','I lost a little this time; I’ll be more careful.','Diesmal etwas verloren, nächstes Mal bin ich vorsichtiger.'));
   const amt=Math.round(Math.abs(profit)*100)/100,pl=side==='buy'?['','','']:profit>0?['赚了 '+amt+' 🐚','earned '+amt+' 🐚','Gewinn '+amt+' 🐚']:profit<0?['亏了 '+amt+' 🐚','lost '+amt+' 🐚','Verlust '+amt+' 🐚']:['不赚不亏','broke even','weder Gewinn noch Verlust'],plz=pl[0]?'，'+pl[0]:'',ple=pl[1]?', '+pl[1]:'',pld=pl[2]?', '+pl[2]:''; // 卖出时把这笔赚了/亏了多少写进动态
   const report=L3('我'+action+' '+L3(...spec[1])+plz+'，'+mood,'I '+action+' '+L3(...spec[1])+ple+'. '+mood,'Ich habe '+action+' '+L3(...spec[1])+pld+'. '+mood);lifeRemember('market',report);moment('📈 '+L3('我'+action+' '+L3(...spec[1])+plz,'I '+action+' '+L3(...spec[1])+ple,'Ich habe '+action+' '+L3(...spec[1])+pld),'trade');say(report,3800);lifeRefreshMarketUI()}
 function lifeMarketSetEnabled(on){LIFE.on=!!on;saveLife();if(LIFE.on){plazaNext=Math.min(plazaNext,Date.now()+60000);say(L3('好！我会自己打工交朋友，每天也给你报几件小事；有空还想去交易所看看 🦀','Okay! I’ll work, make friends, share a few little daily updates, and check the exchange when I can 🦀','Okay! Ich arbeite, finde Freunde, erzähle dir täglich Kleinigkeiten und schaue an der Börse vorbei 🦀'),3600)}else{if(OUT&&OUT.job)plazaBack(true);say(T('好，我就在家陪你'),2000)}
@@ -1912,22 +1833,23 @@ function lifeDay(){const d=new Date().toDateString();if(LIFE.d!==d){LIFE.d=d;LIF
 function moodNow(){const m=LIFE.m;return m&&m.k&&Date.now()<(m.u||0)?m.k:''}
 function setMood(k,hours,why){LIFE.m={k,u:Date.now()+hours*3600000,why:String(why||'').slice(0,80)};saveLife()}
 const JOBS=[['🍽️',['在海鲜餐厅洗盘子','washing dishes at the seafood restaurant','Teller spülen im Fischrestaurant'],2,4],['🛟',['当沙滩救生员','being a beach lifeguard','Rettungsschwimmer am Strand'],3,5],['📦',['给海鸥送快递','delivering parcels for the seagulls','Pakete für die Möwen ausliefern'],2,5]];
-function lifeLeavingLine(kind){const where=kind==='work'?L3('去打工','to work','zur Arbeit'):(L3('去广场转转','to the plaza','zum Platz'));const detail=persIs('dumb')?L3('路上想找点好吃的小虾','look for a tasty little shrimp on the way','unterwegs nach einer leckeren Garnele suchen'):persIs('genki','friendly')?L3('希望能遇到新朋友聊两句','try to meet someone new for a chat','hoffen, jemanden zum Plaudern zu treffen'):persIs('poet')?L3('想看看今天海边有什么新鲜事','see what’s new by the shore today','sehen, was es heute Neues am Strand gibt'):L3('我带上小水壶，走安静的小路','take my little water bottle and follow the quiet path','meine kleine Trinkflasche mitnehmen und den ruhigen Weg nehmen');return L3('我出门'+where+'，'+detail+'。','I’m heading '+where+', and I’ll '+detail+'.','Ich gehe '+where+' und werde '+detail+'.')}
+function lifeLeavingLine(kind){const where=kind==='work'?L3('去打工','to work','zur Arbeit'):(L3('去广场转转','to the plaza','zum Platz'));const detail=hasTr('food')?L3('路上想找点好吃的小虾','look for a tasty little shrimp on the way','unterwegs nach einer leckeren Garnele suchen'):hasTr('social')||hasTr('talk')?L3('希望能遇到新朋友聊两句','try to meet someone new for a chat','hoffen, jemanden zum Plaudern zu treffen'):hasTr('curious')?L3('想看看今天海边有什么新鲜事','see what’s new by the shore today','sehen, was es heute Neues am Strand gibt'):L3('我带上小水壶，走安静的小路','take my little water bottle and follow the quiet path','meine kleine Trinkflasche mitnehmen und den ruhigen Weg nehmen');return L3('我出门'+where+'，'+detail+'。','I’m heading '+where+', and I’ll '+detail+'.','Ich gehe '+where+' und werde '+detail+'.')}
 function lifeJobOK(){lifeDay();return (LIFE.n|0)<LIFE_MAX}
 function lifeJobGo(){lifeDay();LIFE.n=(LIFE.n|0)+1;saveLife();const j=Math.random()*JOBS.length|0,dur=(40+Math.random()*40)*1000;lastTrip=Date.now();
   OUT={t:Date.now(),dur,job:j};outVisual(lifeLeavingLine('work'),JOBS[j][0]+' '+L3('打工中','at work','bei der Arbeit'));OUT.tm=setTimeout(()=>plazaBack(false),dur)}
 function lifeJobBack(o,early){const j=JOBS[o.job];if(!j)return'';if(early)return L3('活还没干完就被你叫回来了……这次没工钱 😮‍💨','You called me back before I finished… no pay this time 😮‍💨','Zu früh zurückgerufen… diesmal kein Lohn 😮‍💨');
   const c=j[2]+(Math.random()*(j[3]-j[2]+1)|0);HM.coins+=c;saveHome();LIFE.sh=(LIFE.sh|0)+c;saveLife();sfx('back');heart(1);
-  const FL={genki:L3('跟每个客人都聊了一遍，老板说我话太多 😅','I chatted with every customer, the boss says I talk too much 😅','Ich hab mit allen gequatscht, der Chef sagt, ich rede zu viel 😅'),cool:L3('一整天几乎没说话，安安静静干完了。','I barely said a word all day and just got it done.','Ich hab den ganzen Tag kaum geredet und einfach gearbeitet.'),
-    dumb:L3('老板偷偷塞给我一只小虾，好吃！','The boss slipped me a little shrimp, yum!','Der Chef hat mir heimlich eine Garnele zugesteckt, lecker!'),sharp:L3('客人都好笨，不过我忍住没夹他们。','The customers were so silly, but I resisted pinching them.','Die Kunden waren so doof, aber ich hab sie nicht gezwickt.'),tsun:L3('嘴上说不累，回家还是偷偷揉了揉钳子。','I said I wasn’t tired, then secretly rubbed my claws at home.','Ich sagte, ich sei nicht müde, und rieb mir zu Hause heimlich die Scheren.'),friendly:L3('认识了好几个新客人，回家还想继续聊！','I met new customers and still wanted to chat after work!','Ich habe neue Gäste kennengelernt und wollte nach der Arbeit weiterquatschen!'),poet:L3('一路上问了老板好多海边的问题。','I asked the boss lots of questions about the shore.','Ich habe den Chef unterwegs viel über die Küste gefragt.')};
+  const FL={talk:L3('跟每个客人都聊了一遍，老板说我话太多 😅','I chatted with every customer, the boss says I talk too much 😅','Ich hab mit allen gequatscht, der Chef sagt, ich rede zu viel 😅'),shy:L3('一整天几乎没说话，安安静静干完了。','I barely said a word all day and just got it done.','Ich hab den ganzen Tag kaum geredet und einfach gearbeitet.'),
+    food:L3('老板偷偷塞给我一只小虾，好吃！','The boss slipped me a little shrimp, yum!','Der Chef hat mir heimlich eine Garnele zugesteckt, lecker!'),sharp:L3('客人都好笨，不过我忍住没夹他们。','The customers were so silly, but I resisted pinching them.','Die Kunden waren so doof, aber ich hab sie nicht gezwickt.'),timid:L3('海浪好大，吓得我躲了好久……','The waves were huge, I hid for ages…','Die Wellen waren riesig, ich hab mich ewig versteckt…'),
+    tsun:L3('嘴上说不累，回家还是偷偷揉了揉钳子。','I said I wasn’t tired, then secretly rubbed my claws at home.','Ich sagte, ich sei nicht müde, und rieb mir zu Hause heimlich die Scheren.'),social:L3('认识了好几个新客人，回家还想继续聊！','I met new customers and still wanted to chat after work!','Ich habe neue Gäste kennengelernt und wollte nach der Arbeit weiterquatschen!'),curious:L3('一路上问了老板好多海边的问题。','I asked the boss lots of questions about the shore.','Ich habe den Chef unterwegs viel über die Küste gefragt.')};
   const md=moodNow();moment(j[0]+' '+L3(...j[1])+' +🐚'+c);
-  const report=L3('打工回来啦！今天'+j[1][0]+'，赚了 🐚'+c+'。','Back from work! I was '+j[1][1]+' and earned 🐚'+c+'. ','Zurück von der Arbeit! '+j[1][2]+', verdient: 🐚'+c+'. ')+FL[PKEY]+(md==='sad'?L3('（虽然还是有点难过）',' (still a bit sad though)',' (bin aber noch etwas traurig)'):'');lifeRemember('work',report);return report+allowanceGift('work')}
+  const report=L3('打工回来啦！今天'+j[1][0]+'，赚了 🐚'+c+'。','Back from work! I was '+j[1][1]+' and earned 🐚'+c+'. ','Zurück von der Arbeit! '+j[1][2]+', verdient: 🐚'+c+'. ')+FL[pickOne(LIFE.tr)]+(md==='sad'?L3('（虽然还是有点难过）',' (still a bit sad though)',' (bin aber noch etwas traurig)'):'');lifeRemember('work',report);return report+allowanceGift('work')}
 const STG=[['路过','passing by','flüchtig'],['认识','acquainted','bekannt'],['朋友','friends','befreundet'],['好朋友','best friends','beste Freunde'],['暗恋','secret crush','heimlich verknallt'],['在一起','together','zusammen']];
 const stgN=s=>L3(...STG[Math.max(0,Math.min(5,s|0))]);
 function lifeMeet(by){const o=PALS[by];if(!o)return'';const now=Date.now(),nm=cleanName(o.pn)||'小钳';let s=o.st|0,t='';
   if(o.fu&&now<o.fu){if(Math.random()<.35){o.fu=0;t=L3(' 我们和好了！',' We made up!',' Wir haben uns versöhnt!');setMood('happy',6,'');moment('🤝 '+L3('和 '+nm+' 和好了','made up with '+nm,'mit '+nm+' versöhnt'))}else t=L3(' 不过我们还在冷战，谁也没理谁。',' But we are still not talking.',' Aber wir reden immer noch nicht.')}
   else{o.fu=0;const n=o.n|0,r=Math.random();if(s<1&&n>=1)s=1;if(s<2&&n>=3)s=2;if(s<3&&n>=6)s=3;
-    if(s>=3&&r<persFightP()){o.fu=now+2*86400000;t=L3(' 但是我们吵了一架！哼，'+nm+' 放我鸽子……',' But we had a fight! Hmph, '+nm+' stood me up…',' Aber wir haben gestritten! Pff, '+nm+' hat mich versetzt…');setMood('sulky',24,L3('和 '+nm+' 吵架了','I had a fight with '+nm,'Streit mit '+nm))}
+    if(s>=3&&r<.12){o.fu=now+2*86400000;t=L3(' 但是我们吵了一架！哼，'+nm+' 放我鸽子……',' But we had a fight! Hmph, '+nm+' stood me up…',' Aber wir haben gestritten! Pff, '+nm+' hat mich versetzt…');setMood('sulky',24,L3('和 '+nm+' 吵架了','I had a fight with '+nm,'Streit mit '+nm))}
     else if(s===3&&r<.3&&!Object.values(PALS).some(x=>x&&x!==o&&(x.st|0)>=4)){s=4;t=L3(' ……我好像有点喜欢 '+nm+' 了（小声）',' …I think I kind of like '+nm+' (whispers)',' …ich glaube, ich mag '+nm+' (flüstert)')}
     else if(s===4&&r<.35){s=5;t=L3(' '+nm+' 说也喜欢我！我们在一起啦 💕',' '+nm+' likes me too! We are together now 💕',' '+nm+' mag mich auch! Wir sind zusammen 💕');setMood('happy',24,'');moment('💕 '+L3('和 '+nm+' 在一起了','together with '+nm,'mit '+nm+' zusammen'))}
     else if(s===5&&r<.08){s=2;t=L3(' ……'+nm+' 说我们还是当朋友吧。',' …'+nm+' said we should just be friends.',' …'+nm+' meinte, wir sollten nur Freunde sein.');setMood('sad',36,L3('和 '+nm+' 分手了','broke up with '+nm,'Schluss mit '+nm));moment('💔 '+L3('和 '+nm+' 分手了','broke up with '+nm,'Schluss mit '+nm))}}
@@ -1937,31 +1859,31 @@ function lifeMeet(by){const o=PALS[by];if(!o)return'';const now=Date.now(),nm=cl
   savePlaza();return t}
 function lifeAsk(){hop();const m=moodNow(),w=LIFE.m?.why||'';
   say(m==='sad'?L3('（从壳里探出头）……'+w+'。没事，多吃点东西就好了。','(peeks out of its shell) …'+w+'. It’s okay, snacks help.','(lugt aus der Schale) …'+w+'. Schon gut, Snacks helfen.'):m==='sulky'?L3('哼……'+w+'。不想说了。','Hmph… '+w+'. Don’t want to talk about it.','Pff… '+w+'. Will nicht drüber reden.'):m==='happy'?L3('今天超开心的！','Super happy today!','Heute bin ich super froh!'):L3('没事呀，你呢？','I’m fine, and you?','Alles gut, und dir?'),3600)}
-function lifeAdvice(t){let p=persAdviceP();const md=moodNow();if(md==='sulky')p-=.3;if(md==='sad')p-=.15;
+function lifeAdvice(t){let p=.6;if(hasTr('sharp'))p-=.25;if(hasTr('timid'))p+=.1;if(hasTr('shy'))p+=.05;if(hasTr('social'))p+=.12;if(hasTr('tsun'))p-=.08;const md=moodNow();if(md==='sulky')p-=.3;if(md==='sad')p-=.15;
   const sorry=/道歉|和好|对不起|sorry|apolog|make up|entschuldig|versöhn/i.test(t),fight=Object.entries(PALS).find(([,o])=>o&&o.fu&&Date.now()<o.fu);hop();
   if(Math.random()<Math.max(.1,Math.min(.9,p))){
     if(sorry&&fight){const nm=cleanName(fight[1].pn)||'小钳';fight[1].fu=0;savePlaza();setMood('happy',6,'');const out=L3('……好吧，我去跟 '+nm+' 道歉。我们和好啦！','…Fine, I’ll apologize to '+nm+'. We made up!','…Na gut, ich entschuldige mich bei '+nm+'. Wir haben uns versöhnt!');moment('🤝 '+L3('听了主人的话，和 '+nm+' 和好了','made up with '+nm,'mit '+nm+' versöhnt'));lifeRemember('advice',out);return out}
-    LIFE.adv={t:String(t).slice(0,60),at:Date.now(),st:'pending'};saveLife();const out=persIs('genki','friendly')?L3('好呀，我愿意试试，回来讲给你听！','Okay, I’ll give it a try and tell you how it went!','Okay, ich probiere es und erzähle dir davon!'):persIs('dumb')?L3('行，不过要先吃点东西。','Okay, but snacks first.','Okay, aber erst Snacks.'):persIs('cool')?L3('……嗯，我试试。','…Okay, I’ll try.','…Okay, ich versuch’s.'):L3('好，我自己考虑后再决定～','Okay, I’ll think it over and decide for myself~','Okay, ich denke darüber nach und entscheide selbst~');lifeRemember('advice',out);return out}
-  LIFE.adv={t:String(t).slice(0,60),at:Date.now(),st:'refused'};saveLife();const out=sorry&&fight?L3('凭什么是我先道歉！','Why should I apologize first?!','Wieso soll ICH mich zuerst entschuldigen?!'):persIs('sharp','tsun')?L3('哼，我才不要照做呢。','Hmph, I’m not just going to do that.','Pff, das mache ich nicht einfach so.'):persIs('cool')?L3('我……我不敢……','I… I’m scared…','Ich… ich trau mich nicht…'):L3('嗯……我会考虑，但不保证哦。','Hmm… I’ll think about it, but no promises.','Hmm… ich denke darüber nach, aber versprochen ist nichts.');lifeRemember('advice',out);return out}
+    LIFE.adv=String(t).slice(0,60);saveLife();const out=hasTr('talk')||hasTr('social')?L3('好呀，我愿意试试，回来讲给你听！','Okay, I’ll give it a try and tell you how it went!','Okay, ich probiere es und erzähle dir davon!'):hasTr('food')?L3('行，不过要先吃点东西。','Okay, but snacks first.','Okay, aber erst Snacks.'):hasTr('shy')||hasTr('timid')?L3('……嗯，我试试。','…Okay, I’ll try.','…Okay, ich versuch’s.'):L3('好，我自己考虑后再决定～','Okay, I’ll think it over and decide for myself~','Okay, ich denke darüber nach und entscheide selbst~');lifeRemember('advice',out);return out}
+  const out=sorry&&fight?L3('凭什么是我先道歉！','Why should I apologize first?!','Wieso soll ICH mich zuerst entschuldigen?!'):hasTr('sharp')||hasTr('tsun')?L3('哼，我才不要照做呢。','Hmph, I’m not just going to do that.','Pff, das mache ich nicht einfach so.'):hasTr('timid')?L3('我……我不敢……','I… I’m scared…','Ich… ich trau mich nicht…'):L3('嗯……我会考虑，但不保证哦。','Hmm… I’ll think about it, but no promises.','Hmm… ich denke darüber nach, aber versprochen ist nichts.');lifeRemember('advice',out);return out}
 function buildLife(d){d.appendChild(el('h4',null,L3('🦀 螃蟹自己的生活','🦀 A life of its own','🦀 Ein eigenes Leben')));
   lifeEnsureReports();
   const r=el('div','opts');const b=el('button',LIFE.on?'on':'',LIFE.on?L3('✓ 开着','✓ On','✓ An'):L3('打开','Turn on','Einschalten'));b.type='button';
   b.onclick=()=>{LIFE.on=!LIFE.on;saveLife();if(LIFE.on){plazaNext=Math.min(plazaNext,Date.now()+60000);say(L3('好！我会自己打工交朋友，每天也给你报几件小事；有空还想去交易所看看 🦀','Okay! I’ll work, make friends, share a few little daily updates, and check the exchange when I can 🦀','Okay! Ich arbeite, finde Freunde, erzähle dir täglich Kleinigkeiten und schaue an der Börse vorbei 🦀'),3600)}else{if(OUT&&OUT.job)plazaBack(true);say(T('好，我就在家陪你'),2000)}refreshCardLife()};r.appendChild(b);
   if(LIFE.on){const a=el('button',null,L3('💬 提个建议','💬 Give advice','💬 Rat geben'));a.type='button';a.onclick=async()=>{const t=await ask(L3('想给 '+PNAME+' 提什么建议？听不听它自己决定。','What would you suggest to '+PNAME+'? It decides whether to listen.','Was rätst du '+PNAME+'? Ob es hört, entscheidet es selbst.'),true,[T('算了'),L3('说给它听','Tell it','Sag es')]);if(t)say(lifeAdvice(t),3600)};
-    {const c=el('button',null,L3('💬 在聊天里提建议','💬 Give advice in chat','💬 Im Chat einen Rat geben'));c.type='button';c.onclick=()=>{LIFE_ADVICE_MODE=true;setChat(true);setTab('solo');say(L3('好呀，直接在聊天框里告诉我吧，我会自己决定要不要听。','Sure—tell me in the chat. I’ll decide whether to take the advice.','Gern—schreib mir im Chat. Ich entscheide selbst, ob ich den Rat annehme.'),3200)};r.appendChild(c)}
+    if(!noAI()){const c=el('button',null,L3('💬 在聊天里提建议','💬 Give advice in chat','💬 Im Chat einen Rat geben'));c.type='button';c.onclick=()=>{LIFE_ADVICE_MODE=true;setChat(true);setTab('solo');say(L3('好呀，直接在聊天框里告诉我吧，我会自己决定要不要听。','Sure—tell me in the chat. I’ll decide whether to take the advice.','Gern—schreib mir im Chat. Ich entscheide selbst, ob ich den Rat annehme.'),3200)};r.appendChild(c)}
     const w=el('button',null,L3('❓ 问它怎么了','❓ Ask how it is','❓ Fragen, wie’s geht'));w.type='button';w.onclick=()=>lifeAsk();r.append(a,w)}
   d.appendChild(r);lifeDay();const md=moodNow();
-  d.appendChild(el('div','note',L3('性格：','Personality: ','Persönlichkeit: ')+PERS[PKEY].n));
+  d.appendChild(el('div','note',L3('天生性格：','Born with: ','Angeboren: ')+LIFE.tr.map(trN).join(' · ')+L3('（改不了）',' (can’t be changed)',' (nicht änderbar)')));
   if(LIFE.on)d.appendChild(el('div','note',L3('今天出门打工 ','Work trips today ','Heute gearbeitet ')+(LIFE.n|0)+'/'+LIFE_MAX+' · '+L3('一共赚了 🐚','earned 🐚','verdient 🐚')+(LIFE.sh|0)+(md?' · '+L3('心情：','mood: ','Laune: ')+({sad:'💔',sulky:'😤',happy:'😊'}[md]||''):'')));
   else d.appendChild(el('div','note',L3('打开后它每天会主动汇报 2～3 件小事、自己打工赚贝壳；也开着广场的话，还会交朋友、谈恋爱、吵架。可以在海产交易所买卖虚拟股票。你只能提建议，听不听它自己决定。','When on, it shares 2–3 little daily updates and earns shells by working. With the plaza on, it also makes friends, falls in love and fights. Trade virtual shares at the exchange. You can give advice, but it decides whether to listen.','Wenn an, teilt es täglich 2–3 Kleinigkeiten und verdient Muscheln mit Arbeit. Mit aktivem Platz findet es Freunde, verliebt sich und streitet. An der Unterwasser-Börse lassen sich virtuelle Aktien handeln. Ratschläge darfst du geben, entscheiden tut es selbst.')))
   if(LIFE.on&&LIFE.mem.length)d.appendChild(el('div','note',L3('最近的小圈子记忆：','Recent little-circle memories: ','Letzte Erinnerungen aus dem Freundeskreis: ')+LIFE.mem.slice(0,3).map(x=>x.t).filter(Boolean).join(' · ')));
   if(LIFE.on){const reports=LIFE.reports.filter(x=>x.sent);if(!reports.length)d.appendChild(el('div','note',L3('今天的小汇报还在路上～','Today’s little updates are on their way~','Die kleinen Updates für heute kommen noch~')));
     reports.forEach(x=>{const box=el('div','note',x.text);const quick=el('div','opts');for(const reply of [L3('真棒！','That’s great!','Wie schön!'),L3('再讲讲～','Tell me more~','Erzähl mehr~'),L3('记得休息','Remember to rest','Denk ans Ausruhen')]){const rb=el('button',null,reply);rb.type='button';rb.disabled=x.replied;rb.onclick=()=>{lifeReplyReport(x.id,reply);quick.querySelectorAll('button').forEach(b=>b.disabled=true)};quick.appendChild(rb)}box.appendChild(quick);d.appendChild(box)})}
   const marketLink=el('button','hb market-link',L3('📈 去广场海产交易所','📈 Open the Plaza exchange','📈 Zur Börse auf dem Platz'));marketLink.type='button';marketLink.onclick=lifeOpenMarket;d.appendChild(marketLink)}
-setInterval(()=>{lifeEnsureReports();proFlush();if(!LIFE.on||OUT||mode!=='pet'||asking||sleeping||busy||idle>60000)return;lifeDeliverReports();const m=moodNow();
-  if(m==='sad'&&Math.random()<.5)queueProactive('mood',pickOne([L3('（躲在壳里啃海苔）','(nibbling seaweed inside its shell)','(knabbert Seetang in der Schale)'),L3('……','…','…')]),{preview:true});
-  else if(m==='sulky'&&Math.random()<.4)queueProactive('mood',L3('哼。','Hmph.','Pff.'),{preview:true});
-  else if(m==='happy'&&persIs('genki','friendly')&&Math.random()<.4)queueProactive('mood',L3('今天心情超好～','Feeling great today~','Heute super Laune~'),{preview:true})},12*60000);
+setInterval(()=>{lifeEnsureReports();if(!LIFE.on||OUT||mode!=='pet'||asking||sleeping||busy||idle>60000)return;lifeDeliverReports();const m=moodNow();
+  if(m==='sad'&&Math.random()<.5)say(pickOne([L3('（躲在壳里啃海苔）','(nibbling seaweed inside its shell)','(knabbert Seetang in der Schale)'),L3('……','…','…')]),2400);
+  else if(m==='sulky'&&Math.random()<.4)say(L3('哼。','Hmph.','Pff.'),1600);
+  else if(m==='happy'&&hasTr('talk')&&Math.random()<.4)say(L3('今天心情超好～','Feeling great today~','Heute super Laune~'),2000)},12*60000);
 /* 和别人的小螃蟹之间的好感 */
 let FOND=store.get('clawd-fond',{});if(!FOND||typeof FOND!=='object')FOND={};
 const fkey=p=>p.by?'u:'+p.by:'pn:'+petName(p);
@@ -2830,7 +2752,7 @@ function buildRel0(){const box=$('rel');const top=box.scrollTop;box.innerHTML=''
   box.scrollTop=top}
 /* ---------- 云端保存聊天记录 ---------- */
 let cdb=null,cref=null,customRef=null,cloudOK=false,cloudLoaded=false,cloudT=null,cloudBusy=false,cloudDirty=false,cloudWarned=false;
-const slim=h=>({role:h.role==='user'?'user':'assistant',content:typeof h.content==='string'?h.content.slice(0,4000):String(h.show||T('[附件]')).slice(0,4000),show:typeof h.show==='string'?h.show.slice(0,600):undefined,files:Array.isArray(h.files)?h.files.slice(0,8).map(String):undefined,pro:h.pro?1:undefined,kind:typeof h.kind==='string'?h.kind.slice(0,16):undefined,at:Number.isFinite(h.at)?h.at:undefined,quick:Array.isArray(h.quick)?h.quick.filter(x=>typeof x==='string').slice(0,3):undefined,done:h.done?true:undefined,rid:typeof h.rid==='string'?h.rid.slice(0,40):undefined});
+const slim=h=>({role:h.role==='user'?'user':'assistant',content:typeof h.content==='string'?h.content.slice(0,4000):String(h.show||T('[附件]')).slice(0,4000),show:typeof h.show==='string'?h.show.slice(0,600):undefined,files:Array.isArray(h.files)?h.files.slice(0,8).map(String):undefined});
 async function cloudInit(uid){try{cdb=await claude.use('db');if(!cdb)return;cref=cdb.doc('data/users/'+uid+'/chat');customRef=cdb.doc('data/users/'+uid+'/custom-items-v1');
   const snap=await cref.get(),customSnap=await customRef.get();const local=store.get('clawd-ct',0);
   if(customSnap.exists){const data=customSnap.data();if(!Array.isArray(data?.items)||data.items.some(x=>!customItemOK(x)))throw new Error('云端自定义作品格式错误');let changed=false;data.items.forEach(x=>{if(ITEMS.some(y=>x.id&&y.id===x.id||y.k===x.k&&y.u===x.u))return;ITEMS.push({...x,id:typeof x.id==='string'&&x.id?x.id:Date.now().toString(36)+Math.random().toString(36).slice(2,5)});changed=true});if(changed&&!store.set('clawd-items',ITEMS))throw new Error('保存云端作品失败')}
@@ -2980,10 +2902,9 @@ function bumpPal(p){const o=PALS[p.by]||{n:0,ask:3};if(Date.now()-(o.t||0)<8*600
   const ks=Object.keys(PALS);if(ks.length>150){ks.sort((a,b)=>(PALS[a].t||0)-(PALS[b].t||0)).slice(0,ks.length-150).forEach(k=>delete PALS[k])}
   if(o.n===1)moment(T('在广场认识了 ')+o.name+T(' 家的 ')+o.pn+' 🏖️');savePlaza();return o}
 function plazaTell(t,ms){if(sleeping||idle>60000){plazaNews.push(t);plazaNews.splice(0,plazaNews.length-4);return}say(t,ms)}
-function returnTell(t,kind){queueProactive(kind||(t.includes('🎁')?'gift':'return'),t+adviceFollowup(),{preview:true,pri:kind==='friend'?2:1})}
 function outVisual(sayText,sign){stopWalk();sleeping=false;if(idle<60000&&sayText)say(sayText,1800);setTimeout(()=>{if(!OUT)return;pet.classList.add('out');$('outsign').textContent=OUT.sign||sign},idle<60000&&sayText?1600:0);pushMe();homeRefresh()}
 function combMates(){const seen=new Set(),inYard=new Set(friends.map(f=>f.by));return allFriends.filter(p=>{if(!p.by||p.isMe||seen.has(p.by)||!isFriend(p)||BLOCK[p.by]||p.presence?.out||p.presence?.mob||!p.presence?.cb)return false;seen.add(p.by);return true}).sort((x,y)=>(inYard.has(y.by)?1:0)-(inYard.has(x.by)?1:0))}
-function plazaGo(manual){if(OUT||!manual&&!(PLAZA||COMB||LIFE.on))return;if(!manual&&LIFE.on&&lifeJobOK()&&(!(PLAZA||COMB)||Math.random()<persJobP())){lifeJobGo();return}if(!manual&&!(PLAZA||COMB))return;if(manual){if(energy()<1)return;HM.en=energy()-1;if(HM.en===2)HM.enT=Date.now();saveHome()}const c=PLAZA?plazaPref(plazaCands()):[];const z=pz();lastTrip=Date.now();
+function plazaGo(manual){if(OUT||!manual&&!(PLAZA||COMB||LIFE.on))return;if(!manual&&LIFE.on&&lifeJobOK()&&(!(PLAZA||COMB)||Math.random()<.4)){lifeJobGo();return}if(!manual&&!(PLAZA||COMB))return;if(manual){if(energy()<1)return;HM.en=energy()-1;if(HM.en===2)HM.enT=Date.now();saveHome()}const c=PLAZA?plazaPref(plazaCands()):[];const z=pz();lastTrip=Date.now();
   const dur=(manual?20+Math.random()*15:35+Math.random()*40)*1000;
   OUT={t:Date.now(),dur,pi:Math.random()*z.pl.length|0,ai:Math.random()*z.ac.length|0};
   if(!c.length&&PLAZA&&Math.random()<.7)OUT.res=Math.random()*RESIDENTS.length|0;
@@ -2998,11 +2919,11 @@ function combJoin(m,p){if(!COMB||OUT||mode!=='pet'||asking||d||Date.now()-lastJo
   OUT.tm=setTimeout(()=>plazaBack(false),ms)}
 function combOk(p){if(OUT&&OUT.inv?.by===p.by&&!OUT.with){OUT.with={...palSnap(p),by:p.by};$('outsign').textContent=OUT.sign='🌊 '+T('和 ')+petName(p)+T(' 赶海中');if(idle<60000)say(petName(p)+T(' 也来啦，一起赶海 🦀🦀'),2000)}}
 async function plazaBack(early){if(!OUT)return;const o=OUT;OUT=null;clearTimeout(o.tm);pet.classList.remove('out');hop();pushMe();if(room?._request)matchEnsure(true);const z=pz();let t;
-  if(o.job){const sp=early?'':allowanceSpend();returnTell(lifeJobBack(o,early)+sp,sp?'spend':undefined);plazaNext=Date.now()+(4+Math.random()*4)*60000;homeRefresh();return}
+  if(o.job){plazaTell(lifeJobBack(o,early)+(early?'':allowanceSpend()),7000);plazaNext=Date.now()+(4+Math.random()*4)*60000;homeRefresh();return}
   if(o.p){const p=allFriends.find(x=>x.by===o.p.by)||{by:o.p.by,peer:o.p.peer,presence:{pn:o.p.pn,nick:o.p.name,ps:o.p.ps,look:{c:o.p.c}}};const pal=bumpPal(p);heart(2);
-    plazaLogAdd('pal',z.met(z.pl[o.pi],z.who(pal.pn,pal.name),z.ac[o.ai])+z.lv(pal.n));t=z.met(z.pl[o.pi],z.who(pal.pn,pal.name),z.ac[o.ai])+z.lv(pal.n)+(LIFE.on?lifeMeet(o.p.by):'')+(COMB?'\n'+await homeHaul(false):'');if(early)t=z.early+t;{const sp=early?'':allowanceSpend();returnTell(t+sp,sp?'spend':(LIFE.on?'friend':undefined))}if(pal.n>=(pal.ask||3)&&!FRIENDS[o.p.by])setTimeout(()=>introPal(o.p.by),early||idle<60000?7000:0)}
-  else if(o.res!=null&&RESIDENTS[o.res]){const r=RESIDENTS[o.res],line=z.met(z.pl[o.pi],L3('居民 ','resident ','Bewohner ')+rName(r),z.ac[o.ai]),h=await homeHaul(false);heart(1);sfx('back');plazaLogAdd('res',line);t=(early?z.early:'')+line+'\n'+h;{const sp=early?'':allowanceSpend();returnTell(t+sp,sp?'spend':undefined)}}
-  else{const h=await homeHaul(!!o.with);t=(early?T('还没捡完就被你叫回来啦～ '):o.with?T('和 ')+o.with.name+T('家的')+o.with.pn+T(' 一起赶海回来啦！'):T('赶海回来啦！'))+h;sfx('back');if(o.with){heart(2);momentOnce('comb:'+o.with.by,T('和 ')+o.with.pn+T('（')+o.with.name+T('家的）一起去赶海 🌊'))}plazaLogAdd('beach',t);{const sp=early?'':allowanceSpend();returnTell(t+sp,sp?'spend':undefined)}}
+    plazaLogAdd('pal',z.met(z.pl[o.pi],z.who(pal.pn,pal.name),z.ac[o.ai])+z.lv(pal.n));t=z.met(z.pl[o.pi],z.who(pal.pn,pal.name),z.ac[o.ai])+z.lv(pal.n)+(LIFE.on?lifeMeet(o.p.by):'')+(COMB?'\n'+await homeHaul(false):'');if(early)t=z.early+t;plazaTell(t+(early?'':allowanceSpend()),7000);if(pal.n>=(pal.ask||3)&&!FRIENDS[o.p.by])setTimeout(()=>introPal(o.p.by),early||idle<60000?7000:0)}
+  else if(o.res!=null&&RESIDENTS[o.res]){const r=RESIDENTS[o.res],line=z.met(z.pl[o.pi],L3('居民 ','resident ','Bewohner ')+rName(r),z.ac[o.ai]),h=await homeHaul(false);heart(1);sfx('back');plazaLogAdd('res',line);t=(early?z.early:'')+line+'\n'+h;plazaTell(t+(early?'':allowanceSpend()),7000)}
+  else{const h=await homeHaul(!!o.with);t=(early?T('还没捡完就被你叫回来啦～ '):o.with?T('和 ')+o.with.name+T('家的')+o.with.pn+T(' 一起赶海回来啦！'):T('赶海回来啦！'))+h;sfx('back');if(o.with){heart(2);momentOnce('comb:'+o.with.by,T('和 ')+o.with.pn+T('（')+o.with.name+T('家的）一起去赶海 🌊'))}plazaLogAdd('beach',t);plazaTell(t+(early?'':allowanceSpend()),6000)}
   plazaNext=Date.now()+(4+Math.random()*4)*60000;if(tab==='rel'&&mode==='chat')buildRel();homeRefresh()}
 function plazaMet(m,p){if(!PLAZA||FRIENDS[p.by]||BLOCK[p.by])return;const z=pz(),pi=Math.abs(m.data.pi|0)%z.pl.length,ai=Math.abs(m.data.ai|0)%z.ac.length;const pal=bumpPal(p);
   if(OUT||mode!=='pet'||asking)return;plazaLogAdd('pal',z.met2(z.pl[pi],z.who(pal.pn,pal.name),z.ac[ai])+z.lv(pal.n));plazaTell(z.met2(z.pl[pi],z.who(pal.pn,pal.name),z.ac[ai])+z.lv(pal.n),6000);if(pal.n>=(pal.ask||3))setTimeout(()=>introPal(p.by),7000)}
@@ -3124,8 +3045,7 @@ function giveAllowance(n,now=Date.now(),rand=Math.random){pocketEnsure();
   HM.coins-=n;HM.pocket+=n;pocketLog('in',n,'');
   if(HM.pocketNext<=now)HM.pocketNext=now+(10+rand()*15)*60000; /* 刚收到零花钱，过一会儿就想花一点 */
   saveHome();return true}
-function allowancePick(pocket,rand=Math.random){let pool=ALLOW_SPEND.filter(x=>pocket>=x[4]&&pocket>=x[2]);if(!pool.length)return null;
-  if(typeof PKEY!=='undefined'&&PKEY==='dumb'&&rand()<.65){const food=pool.filter(x=>['🍤','🧋','🍰','🍜','🍦','🍲'].includes(x[0]));if(food.length)pool=food}
+function allowancePick(pocket,rand=Math.random){const pool=ALLOW_SPEND.filter(x=>pocket>=x[4]&&pocket>=x[2]);if(!pool.length)return null;
   const it=pool[Math.min(pool.length-1,Math.floor(pool.length*Math.pow(rand(),.6)))]; /* 钱袋越鼓，越容易挑大开销 */
   let a=it[2]+Math.floor(rand()*(it[3]-it[2]+1));
   a=Math.min(a,Math.max(it[2],Math.floor(pocket*.6)),pocket);return{it,a:Math.max(1,a)}}
@@ -3169,7 +3089,7 @@ function buildAllowance(box){pocketEnsure();
     card.appendChild(ul);card.appendChild(el('div','sub',L3('完整账目在「关系 → 小钳的一天」里','Full ledger: Friends → Xiaoqian’s day','Alle Buchungen: Freunde → Xiaoqians Tag')))}
   else card.appendChild(el('div','sub',L3('还没发过零花钱，发一点试试？','No allowance yet — try giving a little?','Noch kein Taschengeld — gib doch ein bisschen?')));
   box.appendChild(card)}
-setInterval(()=>{proFlush();if(mode!=='pet'||OUT||sleeping||asking||d)return;const line=allowanceSpend();if(line){queueProactive('spend',line.trim(),{preview:true});homeRefresh()}},60000);
+setInterval(()=>{if(mode!=='pet'||OUT||sleeping||asking||d)return;const line=allowanceSpend();if(line){if(idle<60000)say(line.trim(),5200);homeRefresh()}},60000);
 
 
 /* 零食：喂了加好感；一天最多 6 次 */
@@ -4034,7 +3954,7 @@ function peerBy(msg){return room.peers().find(x=>x.peer===msg.peer)||{peer:msg.p
 let tabNavTimer=0,tabNavTarget=null;
 function queueTab(t){tabNavTarget=t;if(tabNavTimer)clearTimeout(tabNavTimer);tabNavTimer=setTimeout(()=>{const next=tabNavTarget;tabNavTimer=0;tabNavTarget=null;if(next)setTab(next)},120)}
 function setTab(t){if(tabNavTimer){clearTimeout(tabNavTimer);tabNavTimer=0}tabNavTarget=null;wsCloseView();$('panel').classList.remove('ws-open');if(wsCanvasObserver){wsCanvasObserver.disconnect();wsCanvasObserver=null}
-  if(t==='dm'&&!room)t='solo';
+  if(t==='solo'&&room&&noAI())t='group';if(t==='dm'&&!room)t='solo';
   if(t==='solo'||t==='group'||t==='dm')store.set('clawd-csub',t);
   tab=t;closeAt();const P=$('panel');
   P.classList.toggle('dm-on',t==='dm');P.classList.toggle('home-on',t==='home');P.classList.toggle('rel-on',t==='rel');
@@ -4193,7 +4113,7 @@ function showGTalk(){const b=$('gtalk');b.classList.toggle('on',!!gTalk);b.textC
   const others=allFriends.filter(p=>p.presence?.gt&&inGrp(p)).map(petName),mine=gTalk?[PNAME]:[];const all=[...new Set([...mine,...others])];
   if(noAI()){$('gwho').textContent=T('🦀 服务器还没打开 AI，小螃蟹先不说话');return}
   $('gwho').textContent=all.length?T('叫名字会回答：')+all.join(T('、')):T('现在没有小螃蟹开着说话');$('gwho').title=$('gwho').textContent}
-addEventListener('clawd-ai',()=>{showGTalk()});
+addEventListener('clawd-ai',()=>{showGTalk();if(noAI()&&mode==='chat'&&tab==='solo')setTab(room?'group':'dress')});
 
 function calls(t){const n=PNAME.toLowerCase();return n.length>0&&t.toLowerCase().includes(n)}
 async function gReply(m,src){
@@ -4207,14 +4127,14 @@ async function gReply(m,src){
     let t=r.text.trim();if(t.length>600)t=t.slice(0,600)+'…';if(t)await room.emit('gchat',{t,k:'a',g:GRP.id,pn:PNAME,look:LOOK,ps:PKEY,d,ai:m.k==='a'&&d<4&&src?[src.peer]:[]});
   }catch(e){}finally{gBusy=false}
 }
-let nextCrabChat=Date.now()+(30+Math.random()*30)*60000;
+let nextCrabChat=Date.now()+(4+Math.random()*6)*60000;
 setInterval(async()=>{
   if(!room||!gIn||!gTalk||!sample||gBusy||Date.now()<nextCrabChat)return;
   const talkers=allFriends.filter(p=>p.presence?.gt&&inGrp(p)&&!p.isMe&&p.by&&FRIENDS[p.by]);if(!talkers.length)return;
   const ids=[myPeer,...talkers.map(p=>p.peer)].sort();if(!gIn)return;if(ids[0]!==myPeer){nextCrabChat=Date.now()+5*60000;return}
-  nextCrabChat=Date.now()+(30+Math.random()*30)*60000;
+  nextCrabChat=Date.now()+(8+Math.random()*12)*60000;
   const t=talkers[Math.random()*talkers.length|0],tn=petName(t);gBusy=true;
-  try{const recent=(PLAZALOG[0]&&PLAZALOG[0].t)||'';const r=await sample(sysText()+T('\n你在群聊里，想主动找别人的小螃蟹「')+tn+T('」（性格：')+(PERS[persOf(t)]?.n||T('未知'))+T('）闲聊一句。你们的好感是 ')+fond(t)+(recent?L3('。你最近经历的事：「'+recent+'」，围绕这件事聊一句。','. Something that happened to you recently: “'+recent+'”. Chat about that.','. Etwas, das du kürzlich erlebt hast: „'+recent+'“. Rede darüber.'):T('。开一个轻松的小话题。'))+T('一定要叫它的名字「')+tn+T('」，只说一句话，30 字以内。'),{cache:false});
+  try{const r=await sample(sysText()+T('\n你在群聊里，想主动找别人的小螃蟹「')+tn+T('」（性格：')+(PERS[persOf(t)]?.n||T('未知'))+T('）闲聊一句。你们的好感是 ')+fond(t)+T('。开一个轻松的小话题，一定要叫它的名字「')+tn+T('」，只说一句话，30 字以内。'),{cache:false});
     const s1=r.text.trim().slice(0,200);if(s1){bump(t,1);await room.emit('gchat',{t:s1,k:'a',g:GRP.id,pn:PNAME,look:LOOK,ps:PKEY,d:1,ai:[t.peer]})}
   }catch(e){}finally{gBusy=false}
 },60000);
@@ -4365,10 +4285,10 @@ function checkLine(){const h=new Date().getHours();
 async function askNick(first){const L=window.claudeLite;
   if(!L){const t=await ask(T('改个昵称（朋友们会看到）'),true,[T('算了'),T('改好了')]);if(typeof t!=='string')return;const v=cleanName(t);store.set('clawd-nick',v);myName=v||profName||T('朋友');pushMe();say(T('你好呀，')+myName+T('！'),2200);return}const t=await ask(first?T('先告诉我你叫什么吧（朋友们会看到）'):T('改个昵称（朋友们会看到）'),true,first?[T('以后再说'),T('就叫这个')]:[T('算了'),T('改好了')]);if(!t)return;L.setNick(cleanName(t)||T('朋友'));myName=L.getNick();pushMe();say(T('你好呀，')+myName+T('！'),2200)}
 async function askServer(){const L=window.claudeLite;if(!L)return;const t=await ask(T('联机服务器地址（现在：')+(L.getServer()||T('没设置'))+T('）\n不懂就别改～'),true,[T('算了'),T('保存并重连')]);if(!t)return;L.setServer(t.trim());say(T('好，重新连一下'),1600);setTimeout(()=>location.reload(),900)}
-function invite(){if(!proCanSend())return;inviteLine=checkLine();wake();stopWalk();hop();queueProactive('miss',inviteLine,{preview:true,clickable:true});setTimeout(()=>bub.classList.remove('invite'),15000)}
+function invite(){if(noAI()){wake();stopWalk();hop();say(checkLine(),6000);return}inviteLine=checkLine();wake();stopWalk();hop();say(inviteLine+T('\n（点我聊聊）'),15000);bub.classList.add('invite');setTimeout(()=>bub.classList.remove('invite'),15000)}
 bub.addEventListener('click',()=>{if(!bub.classList.contains('invite'))return;bub.classList.remove('invite','on');
   if(bub.dataset.go==='group'){delete bub.dataset.go;setChat(true);if(room)setTab('group');return}
-  setChat(true);setTab('solo')});
+  hist.push({role:'assistant',content:inviteLine});save();setChat(true);setTab('solo')});
 setInterval(()=>{if(Date.now()<nextCheck||mode!=='pet'||asking||d)return;nextCheck=Date.now()+(25+Math.random()*25)*60000;if(sleeping&&Math.random()<.5)return;invite()},30000);
 
 /* ---------- 日程提醒（Google 日历） ---------- */
@@ -4411,7 +4331,7 @@ setInterval(()=>calFetch(false),10*60000);
 
 /* ---------- 启动 ---------- */
 function icon(){const c=document.createElement('canvas');c.width=c.height=256;const x=c.getContext('2d');x.fillStyle='#fbe9d6';x.beginPath();x.roundRect(8,8,240,240,56);x.fill();const s=15,ox=128-7*s,oy=128-5*s;pixels(false,false).forEach(([i,j,f,h,w,d])=>{if(d){x.save();x.translate(ox,oy);x.scale(s,s);x.strokeStyle=f;x.lineWidth=.62;x.lineCap='round';x.stroke(new Path2D(d));x.restore();return}x.fillStyle=f;x.fillRect(ox+i*s,oy+j*s,s+.5,(h||1)*s+.5)});return c.toDataURL('image/png')}
-function showName(){$('ttl').textContent=myCrownName();if(typeof proBadge==='function')proBadge();else $('cSolo').textContent='🦀 '+PNAME;dmBadge();pet.setAttribute('aria-label',myCrownName()+(LITE?T('：单击戳，双击打开面板'):T('：单击戳，双击聊天')))}
+function showName(){$('ttl').textContent=myCrownName();$('cSolo').textContent='🦀 '+PNAME;dmBadge();pet.setAttribute('aria-label',myCrownName()+(LITE?T('：单击戳，双击打开面板'):T('：单击戳，双击聊天')))}
 /* ---------- 一键反馈：关系 → 其他。只发一句话 + 版本/平台/语言，不带私密内容 ---------- */
 function fbRel(box){box.appendChild(el('h4',null,L3('💬 一键反馈','💬 Feedback','💬 Feedback')));
   const ta=el('textarea','fbta');ta.maxLength=500;ta.rows=2;ta.placeholder=L3('遇到问题或有想法？写一句话…','Problem or idea? One line is enough…','Problem oder Idee? Ein Satz reicht…');
