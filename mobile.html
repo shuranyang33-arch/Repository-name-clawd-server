@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#d97757">
+<meta name="theme-color" media="(prefers-color-scheme: dark)" content="#1d1a24">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="小钳">
 <link rel="manifest" href="/manifest.webmanifest">
@@ -11,7 +12,8 @@
 <link rel="icon" href="/icon.png">
 <title>小钳 小螃蟹</title>
 <style>
-:root{--bg:#fbf3ec;--card:#fff;--ink:#3b2a22;--mute:#9a8579;--acc:#d97757;--acc2:#f3d9cc;--line:#eedfd4}
+:root{color-scheme:light dark;--c:#d97757;--paper:#fffaf2;--ink:#3a2e26;--soft:#f2e6d6;--line:#e6d6c2;--bg:#fbf3ec;--card:var(--paper);--mute:#9a8579;--acc:var(--c);--acc2:#f3d9cc;--field:#fff;--ai:#fff6ef;--ai-mine:#fde3d6;--dot:#c9b8a8;--up:#c74350;--down:#238361}
+@media(prefers-color-scheme:dark){:root{--paper:#26222d;--ink:#efe6da;--soft:#35303d;--line:#463f50;--bg:#1d1a24;--mute:#b3a294;--acc2:#4a3540;--field:#1f1b25;--ai:#332a33;--ai-mine:#4a342c;--dot:#6f6259;--up:#e06c7a;--down:#4cc38a}}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);font:15px/1.5 -apple-system,"PingFang SC","Microsoft YaHei",system-ui,sans-serif}
 body{display:flex;flex-direction:column;padding-top:env(safe-area-inset-top)}
@@ -21,19 +23,19 @@ header{display:flex;align-items:center;gap:12px;padding:14px 16px 10px}
 .who{flex:1;min-width:0}
 .who b{font-size:17px}
 .who .s{color:var(--mute);font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.dot{display:inline-block;width:8px;height:8px;border-radius:50%;background:#bbb;margin-right:5px;vertical-align:1px}
+.dot{display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--dot);margin-right:5px;vertical-align:1px}
 .dot.on{background:#5cb85c}
 nav{display:flex;gap:6px;padding:0 12px 8px}
-nav button{flex:1;border:0;background:transparent;padding:8px 0;border-radius:12px;font:inherit;color:var(--mute);position:relative}
+nav button{flex:1;border:0;background:transparent;padding:8px 0;border-radius:14px;font:inherit;color:var(--mute);position:relative}
 nav button.on{background:var(--acc2);color:var(--ink);font-weight:600}
-nav button i{position:absolute;top:4px;right:18%;min-width:8px;height:8px;border-radius:4px;background:var(--acc)}
+nav button i{position:absolute;top:4px;right:18%;min-width:8px;height:8px;border-radius:999px;background:var(--acc)}
 main{flex:1;overflow:auto;padding:4px 12px 12px;-webkit-overflow-scrolling:touch}
 section{display:none}section.on{display:block}
-.card{background:var(--card);border-radius:16px;padding:12px 14px;margin:8px 0;box-shadow:0 1px 0 var(--line)}
+.card{background:var(--card);border-radius:14px;padding:12px 14px;margin:8px 0;box-shadow:0 1px 0 var(--line)}
 .home{font-size:14px;color:var(--mute)}
 .home b{color:var(--ink)}
 button{transition:transform .12s ease,filter .12s ease,box-shadow .12s ease}
-button:not(:disabled):hover{filter:brightness(.97);box-shadow:0 2px 8px #3b2a2214}
+button:not(:disabled):hover{filter:brightness(.97);box-shadow:0 2px 8px rgba(0,0,0,.08)}
 button:not(:disabled):active{transform:scale(.97);filter:brightness(.92)}
 button:disabled{opacity:.48;filter:grayscale(.45);cursor:not-allowed}
 button:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
@@ -44,80 +46,79 @@ button:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
 .fr .t{flex:1;min-width:0}
 .fr .n{font-weight:600}
 .fr .sub{font-size:13px;color:var(--mute);white-space:pre-line;word-break:break-word}
-.fr details.dy{margin-top:6px}.fr details.dy summary{font-size:13px;color:var(--mute);cursor:pointer;list-style:none}
-.fr details.dy summary::-webkit-details-marker{display:none}
-.fr .dylist{list-style:none;margin:4px 0 0;padding:0;max-height:180px;overflow-y:auto}
-.fr .dylist li{padding:5px 0;border-bottom:1px dashed var(--line);font-size:13px;word-break:break-word}
-.fr .dylist li:last-child{border-bottom:0}
-.fr .dylist time{font-size:11.5px;color:var(--mute);margin-right:6px}
+.dylist{list-style:none;margin:4px 0 0;padding:0}
+.dylist li{padding:5px 0;border-bottom:1px dashed var(--line);font-size:13px;word-break:break-word}
+.dylist li:last-child{border-bottom:0}
+.dylist time{font-size:11.5px;color:var(--mute);margin-right:6px}
+.dylist .who2{font-weight:600;color:var(--ink);margin-right:4px}
 .acts{display:flex;gap:6px;margin-top:8px;flex-wrap:wrap}
-.acts button,.btn{border:1px solid var(--line);background:#fff;border-radius:999px;padding:5px 12px;font:inherit;font-size:13px;color:var(--ink)}
+.acts button,.btn{border:1px solid var(--line);background:var(--field);border-radius:999px;padding:5px 12px;font:inherit;font-size:13px;color:var(--ink)}
 .btn.pri{background:var(--acc);border-color:var(--acc);color:#fff}
 h4{margin:16px 4px 4px;font-size:13px;color:var(--mute);font-weight:500}
 .empty{color:var(--mute);text-align:center;padding:28px 12px;font-size:14px;white-space:pre-line}
 #log .m{margin:6px 0;display:flex;flex-direction:column;align-items:flex-start}
 #log .m .nm{font-size:12px;color:var(--mute);margin:0 6px}
-#log .m .b{background:#fff;border-radius:14px;padding:7px 11px;max-width:85%;word-break:break-word;white-space:pre-wrap;user-select:text;-webkit-user-select:text}
+#log .m .b{background:var(--field);border-radius:14px;padding:7px 11px;max-width:85%;word-break:break-word;white-space:pre-wrap;user-select:text;-webkit-user-select:text}
 #log .m.mine{align-items:flex-end}
 #log .m.mine .b{background:var(--acc);color:#fff}
-#log .m.ai .b{background:#fff6ef;border:1px dashed var(--acc2);color:var(--ink)}
-#log .m.mine.ai .b{background:#fde3d6;border-color:var(--acc)}
+#log .m.ai .b{background:var(--ai);border:1px dashed var(--acc2);color:var(--ink)}
+#log .m.mine.ai .b{background:var(--ai-mine);border-color:var(--acc)}
 #log .m.atme .b{box-shadow:0 0 0 2px var(--acc)}
 #log .sys{text-align:center;font-size:12px;color:var(--mute);margin:6px 0}
 .bar{display:flex;gap:8px;padding:8px 12px calc(8px + env(safe-area-inset-bottom));background:var(--bg);border-top:1px solid var(--line)}
-.bar textarea{flex:1;border:1px solid var(--line);border-radius:18px;padding:8px 12px;font:inherit;resize:none;height:40px;max-height:100px;background:#fff;color:var(--ink)}
+.bar textarea{flex:1;border:1px solid var(--line);border-radius:14px;padding:8px 12px;font:inherit;resize:none;height:40px;max-height:100px;background:var(--field);color:var(--ink)}
 #chips{display:flex;gap:6px;padding:0 12px;overflow-x:auto}
 #stb{padding:0 10px;font-size:18px}
 .fr .sub.rel{color:var(--acc)}
 #stkp{display:grid;grid-template-columns:repeat(4,1fr);gap:2px;padding:6px 10px;background:var(--bg);border-top:1px solid var(--line)}#stkp[hidden]{display:none}
-#stkp button{border:0;background:transparent;border-radius:12px;display:flex;flex-direction:column;align-items:center;font:inherit;font-size:11.5px;color:var(--ink);padding:2px 0 4px}#stkp button:active{background:#0001}
+#stkp button{border:0;background:transparent;border-radius:14px;display:flex;flex-direction:column;align-items:center;font:inherit;font-size:11.5px;color:var(--ink);padding:2px 0 4px}#stkp button:active{background:var(--soft)}
 canvas.stk{width:84px;height:84px;image-rendering:pixelated}#stkp canvas.stk{width:52px;height:52px}
 canvas.stk.hop{animation:skhop 1.2s ease-in-out infinite}canvas.stk.sob{animation:sksob .6s ease-in-out infinite}canvas.stk.mad{animation:skmad .28s linear infinite}canvas.stk.beat{animation:skbeat 1.1s ease-in-out infinite}canvas.stk.tilt{transform:rotate(-9deg)}
 @keyframes skhop{0%,60%,100%{transform:translateY(0)}30%{transform:translateY(-9%)}}@keyframes sksob{0%,100%{transform:translateX(0)}50%{transform:translateX(3%)}}@keyframes skmad{0%,100%{transform:translateX(-2%)}50%{transform:translateX(2%)}}@keyframes skbeat{0%,45%,100%{transform:scale(1)}20%{transform:scale(1.09)}}
 @media (prefers-reduced-motion:reduce){canvas.stk{animation:none!important}}
-#chips button{border:1px solid var(--line);background:#fff;border-radius:999px;padding:2px 10px;font:inherit;font-size:12px;white-space:nowrap;color:var(--ink)}
+#chips button{border:1px solid var(--line);background:var(--field);border-radius:999px;padding:2px 10px;font:inherit;font-size:12px;white-space:nowrap;color:var(--ink)}
 #chips button.on{background:var(--acc2)}
 .note{font-size:14px}
 .note .h{font-size:12px;color:var(--mute)}
 .note .x{white-space:pre-wrap;word-break:break-word;user-select:text;-webkit-user-select:text}
-#toast{position:fixed;left:50%;bottom:calc(84px + env(safe-area-inset-bottom));transform:translateX(-50%) translateY(20px);background:rgba(59,42,34,.92);color:#fff;padding:9px 16px;border-radius:14px;font-size:14px;opacity:0;transition:.25s;pointer-events:none;max-width:86%;text-align:center;white-space:pre-line;z-index:9}
+#toast{position:fixed;left:50%;bottom:calc(84px + env(safe-area-inset-bottom));transform:translateX(-50%) translateY(20px);background:var(--ink);color:var(--bg);padding:9px 16px;border-radius:14px;font-size:14px;opacity:0;transition:.25s;pointer-events:none;max-width:86%;text-align:center;white-space:pre-line;z-index:9}
 button.mupd{position:fixed;left:50%;top:calc(10px + env(safe-area-inset-top));transform:translateX(-50%);z-index:99;background:var(--acc);color:#fff;border:0;border-radius:999px;padding:8px 16px;font:inherit;font-size:14px;box-shadow:0 2px 10px #0003}
 #toast.on{opacity:1;transform:translateX(-50%)}
 #dlg{position:fixed;inset:0;background:rgba(0,0,0,.3);display:none;align-items:flex-end;z-index:8}
 #dlg.on{display:flex}
-#dlg .p{background:var(--bg);width:100%;border-radius:20px 20px 0 0;padding:16px 16px calc(16px + env(safe-area-inset-bottom))}
-#dlg textarea{width:100%;height:90px;border:1px solid var(--line);border-radius:12px;padding:8px 10px;font:inherit;margin:8px 0;background:#fff;color:var(--ink)}
+#dlg .p{background:var(--bg);width:100%;border-radius:14px 14px 0 0;padding:16px 16px calc(16px + env(safe-area-inset-bottom))}
+#dlg textarea{width:100%;height:90px;border:1px solid var(--line);border-radius:14px;padding:8px 10px;font:inherit;margin:8px 0;background:var(--field);color:var(--ink)}
 #dlg .r{display:flex;gap:8px;justify-content:flex-end}
 .heart{position:fixed;pointer-events:none;font-size:18px;animation:up 1s ease-out forwards}
 @keyframes up{to{transform:translateY(-50px);opacity:0}}
 #pair{padding:24px 18px;text-align:center}
 #pair ol{text-align:left;line-height:1.9}
-#lng{position:fixed;top:calc(8px + env(safe-area-inset-top));right:10px;border:1px solid var(--line);background:#fff;border-radius:999px;padding:3px 10px;font:inherit;font-size:12px;color:var(--mute);z-index:7}
+#lng{position:fixed;top:calc(8px + env(safe-area-inset-top));right:10px;border:1px solid var(--line);background:var(--field);border-radius:999px;padding:3px 10px;font:inherit;font-size:12px;color:var(--mute);z-index:7}
 #creator{position:fixed;inset:0;background:#241a16a8;display:none;align-items:flex-end;justify-content:center;z-index:12}
 #creator.on{display:flex}
 #creator[hidden]{display:none}
-#creator .sheet{width:min(100%,620px);max-height:94%;overflow:auto;background:var(--bg);border-radius:22px 22px 0 0;padding:16px 16px calc(18px + env(safe-area-inset-bottom));box-shadow:0 -8px 32px #241a1633}
+#creator .sheet{width:min(100%,620px);max-height:94%;overflow:auto;background:var(--bg);border-radius:14px 14px 0 0;padding:16px 16px calc(18px + env(safe-area-inset-bottom));box-shadow:0 -8px 32px rgba(0,0,0,.25)}
 .cr-head,.cr-tools,.cr-types,.cr-parts{display:flex;gap:7px;align-items:center;flex-wrap:wrap}
 .cr-head{justify-content:space-between;margin-bottom:12px}
-.cr-types button,.cr-parts button{border:1px solid var(--line);background:#fff;border-radius:999px;padding:7px 10px;font:inherit;font-size:13px;color:var(--ink)}
+.cr-types button,.cr-parts button{border:1px solid var(--line);background:var(--field);border-radius:999px;padding:7px 10px;font:inherit;font-size:13px;color:var(--ink)}
 .cr-types button.on,.cr-parts button.on{background:var(--acc2);border-color:var(--acc);font-weight:600}
 .cr-field{display:flex;gap:8px;align-items:center;margin:10px 0;color:var(--mute);font-size:13px}
-.cr-field input[type=text]{min-width:0;flex:1;border:1px solid var(--line);border-radius:12px;padding:8px 10px;font:inherit;background:#fff;color:var(--ink)}
+.cr-field input[type=text]{min-width:0;flex:1;border:1px solid var(--line);border-radius:14px;padding:8px 10px;font:inherit;background:var(--field);color:var(--ink)}
 .cr-canvas-wrap{display:flex;justify-content:center;margin:12px auto;width:100%;overflow:auto}
-#crCanvas{width:min(88vw,432px);height:auto;aspect-ratio:6/5;background:#fff;border:1px solid var(--line);border-radius:8px;image-rendering:pixelated;touch-action:none;box-shadow:0 4px 16px #241a1614}
+#crCanvas{width:min(88vw,432px);height:auto;aspect-ratio:6/5;background:#fff;/* 画布是纸面，两种模式都白（与 crDraw 的填充一致） */border:1px solid var(--line);border-radius:14px;image-rendering:pixelated;touch-action:none;box-shadow:0 4px 16px rgba(0,0,0,.12)}
 .cr-tools{justify-content:center}
 .cr-tools .btn{white-space:nowrap}
 .cr-tools label{display:flex;align-items:center;gap:5px;font-size:13px}
-#crColor{width:38px;height:36px;border:1px solid var(--line);border-radius:10px;background:#fff;padding:2px}
+#crColor{width:38px;height:36px;border:1px solid var(--line);border-radius:14px;background:var(--field);padding:2px}
 .cr-art button.btn{padding:6px 8px;font-size:12px}
 .cr-toolrow{display:flex;gap:6px;justify-content:center;flex-wrap:wrap;margin:4px 0}
-.cr-toolrow button{display:inline-flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;min-width:56px;min-height:52px;padding:6px 8px;font:inherit;font-size:12px;border:1px solid var(--line);border-radius:12px;background:#fff;color:var(--ink);cursor:pointer}
+.cr-toolrow button{display:inline-flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;min-width:56px;min-height:52px;padding:6px 8px;font:inherit;font-size:12px;border:1px solid var(--line);border-radius:14px;background:var(--field);color:var(--ink);cursor:pointer}
 .cr-toolrow button.on{background:var(--acc2);border-color:var(--acc);color:var(--acc);font-weight:600}
 .cr-toolrow svg{width:22px;height:22px}
 .cr-selbar{display:flex;gap:6px;justify-content:center;flex-wrap:wrap;margin:4px 0}.cr-selbar[hidden]{display:none}
 .cr-selbar .btn{min-width:40px;min-height:40px}.cr-selbar .btn:disabled{opacity:.4}
 .cr-swatches{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;margin:8px 0}
-.cr-swatches button{width:34px;height:34px;border-radius:50%;border:2px solid #fff;box-shadow:0 0 0 1px var(--line);padding:0;cursor:pointer}
+.cr-swatches button{width:34px;height:34px;border-radius:50%;border:2px solid var(--paper);box-shadow:0 0 0 1px var(--line);padding:0;cursor:pointer}
 .cr-swatches button.on{box-shadow:0 0 0 2px var(--acc)}
 .cr-refrow{display:flex;gap:8px;align-items:center;justify-content:center;flex-wrap:wrap;margin:6px 0}
 .cr-refrow input[type=range]{width:120px}
@@ -126,9 +127,24 @@ button.mupd{position:fixed;left:50%;top:calc(10px + env(safe-area-inset-top));tr
 .cr-art canvas{width:46px;height:46px;flex:none;image-rendering:pixelated}
 .cr-art span{flex:1;min-width:0;overflow-wrap:anywhere;font-size:13px}
 .mk .row{display:flex;align-items:center;justify-content:space-between;gap:8px}
-.mk .sym{min-width:44px;padding:3px 6px;border-radius:8px;background:var(--acc2);font-size:11px;font-weight:700;text-align:center}
-.mk .px{font-size:18px;font-weight:700}.mk .up{color:#c74350}.mk .down{color:#238361}.mk .flat{color:var(--mute)}
-.mk svg{width:100%;height:56px;margin-top:6px}.mk .met{display:flex;gap:6px;margin-top:6px}.mk .met div{flex:1;background:var(--acc2);border-radius:10px;padding:5px 8px;font-size:12px;color:var(--mute)}.mk .met b{display:block;font-size:14px;color:var(--ink)}
+.mk .sym{min-width:44px;padding:3px 6px;border-radius:999px;background:var(--acc2);font-size:11px;font-weight:700;text-align:center}
+.mk .px{font-size:18px;font-weight:700}.mk .up{color:var(--up)}.mk .down{color:var(--down)}.mk .flat{color:var(--mute)}
+.mk svg{width:100%;height:56px;margin-top:6px}.mk .met{display:flex;gap:6px;margin-top:6px}.mk .met div{flex:1;background:var(--acc2);border-radius:14px;padding:5px 8px;font-size:12px;color:var(--mute)}.mk .met b{display:block;font-size:14px;color:var(--ink)}
+
+/* 好友页分块：一功能一块，标题+关键一行，点标题折叠 */
+.blk{padding:0;overflow:hidden}
+.blk-head{display:flex;align-items:center;gap:8px;width:100%;border:0;background:transparent;padding:12px 14px;font:inherit;color:var(--ink);text-align:left;cursor:pointer}
+.blk-title{font-weight:700;flex:none}
+.blk-sum{flex:1;min-width:0;color:var(--mute);font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.blk-chev{flex:none;color:var(--mute);transition:transform .2s}
+.blk.closed .blk-chev{transform:rotate(-90deg)}
+.blk-body{padding:0 14px 12px}
+.blk-body h4{margin:10px 2px 4px}
+#frList .card{background:var(--soft);box-shadow:none;margin:6px 0}
+.day-status{font-size:14px;color:var(--mute);word-break:break-word}
+.day-empty{color:var(--mute);font-size:13px;padding:6px 0 2px}
+.morebtn{margin-top:8px}
+@media(prefers-reduced-motion:reduce){.blk-chev{transition:none}}
 </style>
 </head>
 <body>
@@ -155,7 +171,12 @@ button.mupd{position:fixed;left:50%;top:calc(10px + env(safe-area-inset-top));tr
   <button data-t="mk">股票</button>
 </nav>
 <main>
-  <section id="s-fr" class="on"><div class="card home" id="homeCard"></div><div class="card home" id="pushCard" hidden></div><div id="frList"></div></section>
+  <section id="s-fr" class="on">
+    <div class="card blk" data-blk="day"><button class="blk-head" type="button" aria-expanded="true"><span class="blk-title">🦀 小钳的一天</span><span class="blk-sum" id="daySum"></span><span class="blk-chev" aria-hidden="true">▾</span></button><div class="blk-body" id="dayCard"></div></div>
+    <div class="card blk" data-blk="mine"><button class="blk-head" type="button" aria-expanded="true"><span class="blk-title">我的小钳</span><span class="blk-sum" id="homeSum"></span><span class="blk-chev" aria-hidden="true">▾</span></button><div class="blk-body home" id="homeCard"></div></div>
+    <div class="card blk" data-blk="push"><button class="blk-head" type="button" aria-expanded="false"><span class="blk-title">提醒</span><span class="blk-sum" id="pushSum"></span><span class="blk-chev" aria-hidden="true">▾</span></button><div class="blk-body home" id="pushCard"></div></div>
+    <div class="card blk" data-blk="fr"><button class="blk-head" type="button" aria-expanded="true"><span class="blk-title">好友列表</span><span class="blk-sum" id="frSum"></span><span class="blk-chev" aria-hidden="true">▾</span></button><div class="blk-body" id="frList"></div></div>
+  </section>
   <section id="s-gc"><div id="log"></div></section>
   <section id="s-nt"><div id="notes"></div></section>
   <section id="s-mk"><div id="mkv"></div></section>
@@ -220,6 +241,8 @@ Object.assign(I18N.en,{"◐ 透明度":"◐ Opacity","格子透明度：点一�
 Object.assign(I18N.en,{"作品保存失败，请检查本机存储空间":"Could not save the artwork. Check the available storage on this device."});Object.assign(I18N.de,{"作品保存失败，请检查本机存储空间":"Das Werk konnte nicht gespeichert werden. Prüfe den freien Speicherplatz auf diesem Gerät."});
 Object.assign(I18N.en,{"小模板":"Small","中模板":"Medium","大模板":"Large","模板大小":"Template size","表情包":"Sticker","兑换码":"Code","复制兑换码，到电脑上的小钳里兑换就能用":"Copy a redeem code to use this on your computer","兑换码已复制，到电脑上的小钳里粘贴兑换":"Code copied. Paste it into Xiaoqian on your computer to redeem.","复制失败，请换个浏览器试试":"Copy failed. Try another browser."});Object.assign(I18N.de,{"小模板":"Klein","中模板":"Mittel","大模板":"Groß","模板大小":"Vorlagengröße","表情包":"Sticker","兑换码":"Code","复制兑换码，到电脑上的小钳里兑换就能用":"Einlösecode kopieren, um es am Computer zu nutzen","兑换码已复制，到电脑上的小钳里粘贴兑换":"Code kopiert. Am Computer in Xiaoqian einfügen und einlösen.","复制失败，请换个浏览器试试":"Kopieren fehlgeschlagen. Bitte anderen Browser versuchen."});
 Object.assign(I18N.en,{"画笔":"Brush","填充":"Fill","选取":"Select","吸色":"Pick","重做":"Redo","导入参考图":"Add reference","换一张参考图":"Change reference","移除":"Remove","参考图透明度":"Reference opacity","工具":"Tools","完成":"Done","放下选区":"Drop selection","左移一格":"Left","上移一格":"Up","下移一格":"Down","右移一格":"Right","左右翻转":"Flip","旋转 90°":"Rotate 90°","画笔：按住并拖动，在格子上画":"Brush: press and drag to draw","橡皮：按住并拖动，擦掉格子":"Eraser: press and drag to erase","填充：点一下填满相连的同色区域":"Fill: tap to fill the connected area of one color","选取：按住在画上圈一圈，圈住的部分就能挪动":"Select: draw a loop around part of your art, then move it","吸色：点已画的格子取色；导入参考图后也能点参考图取色":"Pick: tap a drawn cell to take its color; with a reference image you can pick from it too","拖动选区移动；用箭头微调；点选区外面就放下":"Drag the selection to move it; use the arrows to nudge; tap outside to drop","圈里没有画东西，再圈一次":"Nothing drawn inside, try again","这个文件打不开，请换一张图片":"Could not open this file. Please try another image."});Object.assign(I18N.de,{"画笔":"Pinsel","填充":"Füllen","选取":"Auswahl","吸色":"Pipette","重做":"Wiederholen","导入参考图":"Referenz laden","换一张参考图":"Referenz ändern","移除":"Entfernen","参考图透明度":"Deckkraft der Referenz","工具":"Werkzeuge","完成":"Fertig","放下选区":"Auswahl ablegen","左移一格":"Links","上移一格":"Hoch","下移一格":"Runter","右移一格":"Rechts","左右翻转":"Spiegeln","旋转 90°":"90° drehen","画笔：按住并拖动，在格子上画":"Pinsel: gedrückt halten und ziehen zum Malen","橡皮：按住并拖动，擦掉格子":"Radierer: gedrückt halten und ziehen zum Löschen","填充：点一下填满相连的同色区域":"Füllen: tippen, um die verbundene Fläche einer Farbe zu füllen","选取：按住在画上圈一圈，圈住的部分就能挪动":"Auswahl: Kreis um einen Teil malen, dann verschieben","吸色：点已画的格子取色；导入参考图后也能点参考图取色":"Pipette: gemalte Zelle antippen, um die Farbe aufzunehmen; mit Referenzbild auch daraus","拖动选区移动；用箭头微调；点选区外面就放下":"Auswahl ziehen; mit den Pfeilen fein verschieben; außerhalb tippen zum Ablegen","圈里没有画东西，再圈一次":"Nichts markiert, bitte erneut umkreisen","这个文件打不开，请换一张图片":"Datei lässt sich nicht öffnen. Bitte ein anderes Bild wählen."});
+Object.assign(I18N.en,{"🦀 小钳的一天":"🦀 Xiaoqian's day","我的小钳":"My Xiaoqian","提醒":"Alerts","好友列表":"Friends","展开更多":"Show more","收起":"Show less","还没有动态，等它活动活动就会出现在这里":"No moments yet. They will show up here once there is some activity.","{0} 位好友在线 · 共 {1} 位":"{0} friends online · {1} total","还没打开，点开看看":"Not on yet, tap to see","通知被关掉了":"Notifications are off","这台手机还不能收提醒":"This phone cannot receive alerts yet","📣 动态 · {0} 条":"📣 {0} moments","{0} 天前":"{0} d ago"});
+Object.assign(I18N.de,{"🦀 小钳的一天":"🦀 Xiaoqians Tag","我的小钳":"Meine Xiaoqian","提醒":"Benachrichtigungen","好友列表":"Freunde","展开更多":"Mehr zeigen","收起":"Weniger zeigen","还没有动态，等它活动活动就会出现在这里":"Noch keine Neuigkeiten. Sobald es etwas gibt, erscheint es hier.","{0} 位好友在线 · 共 {1} 位":"{0} Freunde online · {1} insgesamt","还没打开，点开看看":"Noch aus, antippen zum Ansehen","通知被关掉了":"Mitteilungen sind aus","这台手机还不能收提醒":"Dieses Handy kann noch keine Benachrichtigungen","📣 动态 · {0} 条":"📣 {0} Neuigkeiten","{0} 天前":"vor {0} Tagen"});
 /* 朋友的状态是对方那台电脑按「对方的语言」发过来的：这里把已知的几句换成「我自己的语言」，认不出的原样显示 */
 const ST_L={zh:['💤 在睡觉','🤝 在和朋友玩','💭 在想事情','👥 在大厅聊天','👒 在换衣服','📖 在翻小本本','💬 在和主人聊天','🚶 在散步','🚪 关门休息中','😊 在等你','😤 才没有在等你','🙄 在看你摸鱼','✨ 精力过剩中','😶 在发呆','🌀 在思考自己是谁','🌙 在看云','💔 躲在壳里吃零食','😤 在生闷气'],en:['💤 Sleeping','🤝 Playing with friends','💭 Thinking','👥 Chatting in the lobby','👒 Changing outfits','📖 Reading my little notebook','💬 Chatting with my human','🚶 Out for a walk','🚪 Door closed, resting','😊 Waiting for you','😤 Totally not waiting for you','🙄 Watching you slack off','✨ Way too much energy','😶 Spacing out','🌀 Wondering who I am','🌙 Watching the clouds','💔 hiding in its shell, snacking','😤 sulking'],de:['💤 Schläft','🤝 Spielt mit Freunden','💭 Denkt nach','👥 Chat in der Lobby','👒 Zieht sich um','📖 Blättert im Notizbuch','💬 Quatscht mit meinem Menschen','🚶 Geht spazieren','🚪 Tür zu, ruht sich aus','😊 Wartet auf dich','😤 Wartet überhaupt nicht auf dich','🙄 Schaut dir beim Faulenzen zu','✨ Zu viel Energie','😶 Starrt ins Leere','🌀 Fragt sich, wer ich bin','🌙 Schaut den Wolken zu','💔 versteckt sich in der Schale','😤 schmollt']};
 function stView(s,lang){if(typeof s!=='string'||!s)return s;const to=ST_L[lang]?lang:'zh';for(const l of['zh','en','de']){const i=ST_L[l].indexOf(s);if(i>=0)return ST_L[to][i]}
@@ -333,6 +356,23 @@ $('app').hidden=false;
 /* ---------- 基本界面 ---------- */
 let toastT;function toast(t,ms=2600){const e=$('toast');e.textContent=t;e.classList.add('on');clearTimeout(toastT);toastT=setTimeout(()=>e.classList.remove('on'),ms)}
 function heartAt(x,y){const h=el('div','heart','❤️');h.style.left=x+'px';h.style.top=y+'px';document.body.appendChild(h);setTimeout(()=>h.remove(),1000)}
+
+/*MOBILE-BLK*/
+/* 好友页分块折叠：常用默认展开（一天/我的小钳/好友），提醒默认折叠（关键一行在标题旁，点开再操作）；状态记住 */
+function blkState(saved){const d={day:true,mine:true,push:false,fr:true};if(saved&&typeof saved==='object')for(const k in d)if(typeof saved[k]==='boolean')d[k]=saved[k];return d}
+/* 「小钳的一天」只读拼装：自己的动态 + 在线好友的动态（都是已有 presence 字段），去重、按时间新到旧、最多 12 条 */
+function dayLines(own,friends){const out=[],seen=new Set();
+  const add=(who,m)=>{if(!m||typeof m.t!=='string'||!m.t.trim())return;const t=m.t.trim().slice(0,80),key=who+'|'+t;if(seen.has(key))return;seen.add(key);out.push({who,t,at:Number.isFinite(m.at)?m.at:0})};
+  (Array.isArray(own)?own:[]).forEach(m=>add('',m));
+  (Array.isArray(friends)?friends:[]).forEach(f=>{if(f&&Array.isArray(f.ms))f.ms.forEach(m=>add(typeof f.n==='string'?f.n:'',m))});
+  out.sort((x,y)=>y.at-x.at);return out.slice(0,12)}
+/*/MOBILE-BLK*/
+let blkOpen=blkState(ls.get('blk',null)),dayMore=false;
+function blkApply(){document.querySelectorAll('.blk').forEach(b=>{const open=!!blkOpen[b.dataset.blk];b.classList.toggle('closed',!open);
+  const head=b.querySelector('.blk-head'),body=b.querySelector('.blk-body');
+  if(head)head.setAttribute('aria-expanded',open?'true':'false');if(body)body.hidden=!open})}
+document.querySelectorAll('.blk-head').forEach(h=>{h.onclick=()=>{const k=h.closest('.blk').dataset.blk;blkOpen[k]=!blkOpen[k];ls.set('blk',blkOpen);blkApply()}});
+blkApply();
 
 let tab='fr';const badge={};
 function setTab(t){tab=t;document.querySelectorAll('nav button').forEach(b=>{b.classList.toggle('on',b.dataset.t===t);if(b.dataset.t===t){badge[t]=0;b.querySelector('i')?.remove()}});
@@ -462,6 +502,7 @@ function mkChart(vals,color){const ns='http://www.w3.org/2000/svg',svg=document.
   const min=Math.min(...vals),max=Math.max(...vals),lo=min===max?min-1:min,rg=(min===max?max+1:max)-lo,pt=vals.map((v,i)=>[4+i*152/(vals.length-1),44-(v-lo)/rg*40]);
   const area=document.createElementNS(ns,'path');area.setAttribute('d','M'+pt.map(p=>p[0].toFixed(1)+' '+p[1].toFixed(1)).join(' L')+' L156 46 L4 46 Z');area.setAttribute('fill',color);area.setAttribute('opacity','.12');svg.appendChild(area);
   const line=document.createElementNS(ns,'polyline');line.setAttribute('points',pt.map(p=>p[0].toFixed(1)+','+p[1].toFixed(1)).join(' '));line.setAttribute('fill','none');line.setAttribute('stroke',color);line.setAttribute('stroke-width','2');line.setAttribute('stroke-linejoin','round');svg.appendChild(line);return svg}
+const cssVar=(n,f)=>{try{return getComputedStyle(document.documentElement).getPropertyValue(n).trim()||f}catch(e){return f}};
 function renderMk(){const box=$('mkv');if(!box)return;box.innerHTML='';const s=Math.floor(Date.now()/LIFE_SLOT),d=deskPeer(),fmt=v=>(Math.round(v*100)/100)+' 🐚';
   const head=el('div','card home mk');head.append(el('b',null,T('📈 海产交易所（仅查看）')),el('br'),T('行情和电脑上的小钳一样；这里不能买卖，要买卖请在电脑上。'));box.appendChild(head);
   const rows=LIFE_STOCKS.map(([id,n])=>{const hist=Array.from({length:12},(_,k)=>lifeStockPrice(id,s-11+k));return{id,name:n[MKI]||n[0],hist,price:hist[11]}});
@@ -472,16 +513,38 @@ function renderMk(){const box=$('mkv');if(!box)return;box.innerHTML='';const s=M
     const mins=Math.max(0,Math.round((Date.now()-MK.got)/60000));sum.append(el('div','sub',(d?T('电脑在线 · '):T('电脑不在线，显示上次同步的数据 · '))+(mins<1?T('刚刚更新'):T('{0} 分钟前更新',mins))+(MK.on?'':T(' · 电脑上的小钳生活没开，交易暂停'))))}
   else sum.append(el('b',null,T('还没有从电脑同步持仓')),el('br'),d?T('正在向电脑要…'):T('打开电脑上的小螃蟹，持仓就会同步过来。行情照常能看。'));
   box.appendChild(sum);
-  rows.forEach(r=>{const change=r.price-r.hist[0],pct=r.hist[0]?change/r.hist[0]*100:0,tr=change>0?'up':change<0?'down':'flat',color=tr==='up'?'#c74350':tr==='down'?'#238361':'#9a8f84',p=MK&&MK.pos[r.id]||[0,0],pf=Math.round((p[0]*r.price-p[1])*100)/100;
+  rows.forEach(r=>{const change=r.price-r.hist[0],pct=r.hist[0]?change/r.hist[0]*100:0,tr=change>0?'up':change<0?'down':'flat',color=tr==='up'?cssVar('--up','#c74350'):tr==='down'?cssVar('--down','#238361'):cssVar('--mute','#9a8f84'),p=MK&&MK.pos[r.id]||[0,0],pf=Math.round((p[0]*r.price-p[1])*100)/100;
     const c=el('div','card mk'),top=el('div','row'),l=el('div','row');l.append(el('span','sym',r.id==='xq'?'XQ':r.id.slice(0,2).toUpperCase()),el('b',null,r.name));
     const right=el('div');right.append(el('span','px '+tr,'🐚 '+r.price),el('span','sub '+tr,'  '+(change>0?'▲ ':change<0?'▼ ':'• ')+(change>0?'+':'')+change+' · '+(pct>0?'+':'')+pct.toFixed(1)+'%'));top.append(l,right);c.appendChild(top);c.appendChild(mkChart(r.hist,color));
     if(MK){const m=el('div','met');[[T('持有'),String(p[0])],[T('成本'),fmt(p[1])],[T('浮盈亏'),(pf>0?'+':'')+fmt(pf)]].forEach(([k,v])=>{const x=el('div');x.append(k,el('b',null,v));m.appendChild(x)});c.appendChild(m)}
     box.appendChild(c)})}
 setInterval(()=>{if(tab==='mk'&&!document.hidden)renderMk()},30000);
 /* ---------- 画面 ---------- */
-function render(){$('myName').textContent=T('{0} 和 {1}',ME.n,ME.p);renderHome();renderFr();renderChips();renderNotes();if(tab==='gc')renderLog();if(tab==='mk')renderMk();drawMe()}
+function render(){$('myName').textContent=T('{0} 和 {1}',ME.n,ME.p);renderHome();renderDay();renderFr();renderPush();renderChips();renderNotes();if(tab==='gc')renderLog();if(tab==='mk')renderMk();drawMe()}
 function hereOf(p){const h=p?.presence?.here;return Array.isArray(h)?h.filter(x=>Array.isArray(x)&&typeof x[0]==='string').slice(0,6):[]}
-function renderHome(){const c=$('homeCard');c.innerHTML='';const create=el('button','btn cr-open',T('🎨 手机创作'));create.type='button';create.onclick=openCreator;c.append(create,el('br'));const d=deskPeer();const q=petQ();
+function homeStatus(){const d=deskPeer();if(!okConn||!d)return T('💤 {0} 在睡觉',ME.p);
+  if(d.presence?.out)return d.presence.out==='comb'?T('🏖️ {0} 出门赶海啦',ME.p):T('🌳 {0} 出门玩啦',ME.p);
+  const st=clean(stView(d.presence?.st,LANG),30).replace(/^🏠\s*/,'');
+  return d.presence?.zz?T('💤 {0} 在家睡觉',ME.p):st?'🏠 '+ME.p+' · '+st:T('🏠 {0} 在家',ME.p)}
+/* 「🦀 小钳的一天」：只读摘要，数据全是手机已有的（自己/好友 presence 动态、家里状态、攒的摸摸、已同步贝壳），不新增协议字段 */
+function renderDay(){const c=$('dayCard');if(!c)return;c.innerHTML='';const d=deskPeer(),status=homeStatus(),bits=[status];
+  const h=d?hereOf(d):[];if(d&&!d.presence?.out)bits.push(h.length?T('家里来玩的：')+h.map(x=>clean(x[0])+T('（')+clean(x[1])+T('）')).join(T('、')):T('家里现在没人来玩'));
+  const away=[];for(const p of peers.values()){if(p.by===ME.u||p.presence?.mob)continue;if(hereOf(p).some(x=>x[2]===ME.u))away.push(nm(p))}
+  if(away.length)bits.push(T('你的螃蟹正在 {0} 家玩',away.join(T('、'))));
+  const q=petQ();if(q.n)bits.push(T('（攒了 {0} 下摸摸，等它回来补给它）',q.n));
+  if(MK)bits.push(T('贝壳')+' '+MK.coins+' 🐚');
+  c.appendChild(el('div','day-status',bits.join(' · ')));
+  const frs=FL().map(f=>{const p=friendPeer(f[0]);return p?{n:nm(p),ms:peerMoments(p.presence)}:null}).filter(Boolean);
+  const lines=dayLines(d?peerMoments(d.presence):[],frs);
+  $('daySum').textContent=lines.length?(lines[0].who||ME.p)+'：'+lines[0].t:status;
+  if(!lines.length){c.appendChild(el('div','day-empty',T('还没有动态，等它活动活动就会出现在这里')));return}
+  const ul=el('ul','dylist');(dayMore?lines:lines.slice(0,4)).forEach(l=>{const li=el('li');
+    if(l.at)li.appendChild(el('time',null,dyAgo(l.at)));
+    li.append(el('span','who2',l.who||ME.p),document.createTextNode(l.t));ul.appendChild(li)});
+  c.appendChild(ul);
+  if(lines.length>4){const b=el('button','btn morebtn',dayMore?T('收起'):T('展开更多')+'（'+(lines.length-4)+'）');b.type='button';
+    b.onclick=()=>{dayMore=!dayMore;renderDay()};c.appendChild(b)}}
+function renderHome(){const c=$('homeCard');$('homeSum').textContent=homeStatus();c.innerHTML='';const create=el('button','btn cr-open',T('🎨 手机创作'));create.type='button';create.onclick=openCreator;c.append(create,el('br'));const d=deskPeer();const q=petQ();
   const saved=q.n?el('span',null,T('（攒了 {0} 下摸摸，等它回来补给它）',q.n)):null;
   if(!okConn){c.append(el('b',null,T('💤 {0} 在睡觉',ME.p)),el('br'),T('还没连上服务器…好友名单和纸条记录照样能看'));if(saved)c.append(el('br'),saved);return}
   if(!d){c.append(el('b',null,T('💤 {0} 在睡觉',ME.p)),el('br'),T('电脑关着呢。小纸条、大厅照样能用，摸摸它也会记着，电脑打开就告诉它'));if(saved)c.append(el('br'),saved);return}
@@ -634,9 +697,10 @@ function peerMoments(pr){const clean=m=>({t:String(m.t).slice(0,80),at:Number.is
   if(Array.isArray(pr?.dys))return pr.dys.filter(m=>m&&typeof m.t==='string'&&m.t&&m.k!=='trade').slice(0,10).map(clean);
   if(typeof pr?.dy==='string'&&pr.dy)return[{t:pr.dy.slice(0,80),at:0}];return[]}
 function dyAgo(at){const m=(Date.now()-at)/60000|0;return m<1?T('刚刚'):m<60?T('{0} 分钟前',m):m<1440?T('{0} 小时前',m/60|0):T('{0} 天前',m/1440|0)}
-function renderFr(){const box=$('frList');box.innerHTML='';const fl=FL();
-  if(!fl.length){box.appendChild(el('div','empty',deskPeer()?T('正在从电脑同步好友…'):T('好友列表要从电脑同步过来\n打开电脑上的小螃蟹就好')));return}
+function renderFr(){const box=$('frList');box.innerHTML='';const fl=FL();const fsum=$('frSum');
+  if(!fl.length){if(fsum)fsum.textContent=deskPeer()?T('正在从电脑同步好友…'):'';box.appendChild(el('div','empty',deskPeer()?T('正在从电脑同步好友…'):T('好友列表要从电脑同步过来\n打开电脑上的小螃蟹就好')));return}
   const on=[],off=[];fl.forEach(f=>{const p=friendPeer(f[0]);(p?on:off).push({f,p,mob:!p&&friendMob(f[0])})});
+  if(fsum)fsum.textContent=T('{0} 位好友在线 · 共 {1} 位',on.length,fl.length);
   box.appendChild(el('h4',null,T('在线 · {0}',on.length)));
   if(!on.length)box.appendChild(el('div','empty',T('好友们现在都不在线')));
   on.forEach(({f,p})=>{const card=el('div','card fr');const cv=el('canvas');crab(cv,cleanLook(p.presence?.look,p.presence?.col),!!p.presence?.zz);
@@ -644,9 +708,7 @@ function renderFr(){const box=$('frList');box.innerHTML='';const fl=FL();
     let sub=p.presence?.zz?T('💤 睡着了'):(clean(stView(p.presence?.st,LANG),30)||T('在线'));
     const h=hereOf(p);if(h.length)sub+='\n'+T('🏠 家里有：')+h.map(x=>clean(x[0])+T('（')+clean(x[1])+T('）')).join(T('、'))+(h.some(x=>x[2]===ME.u)?T('（你的螃蟹也在）'):'');
     t.appendChild(el('div','sub',sub));
-    {const dys=peerMoments(p.presence);if(dys.length===1)t.appendChild(el('div','sub','“'+dys[0].t.slice(0,40)+'”'));
-     else if(dys.length>1){const det=document.createElement('details');det.className='dy';const sm=document.createElement('summary');sm.textContent=T('📣 动态 · {0} 条',dys.length);det.appendChild(sm);
-       const ul=el('ul','dylist');dys.forEach(m=>{const li=el('li');if(m.at)li.appendChild(el('time',null,dyAgo(m.at)));li.appendChild(document.createTextNode(m.t));ul.appendChild(li)});det.appendChild(ul);t.appendChild(det)}}
+    {const dys=peerMoments(p.presence);if(dys.length){t.appendChild(el('div','sub','“'+dys[0].t.slice(0,40)+'”'));if(dys.length>1)t.appendChild(el('div','sub',T('📣 动态 · {0} 条',dys.length)))}}
     const a=el('div','acts');
     const nb=el('button',null,T('✉️ 小纸条'));nb.onclick=()=>noteTo(p);a.appendChild(nb);
     if(!h.some(x=>x[2]===ME.u)){const kb=el('button',null,knocked[p.by]?T('等 TA 回应…'):T('🚪 敲门'));kb.disabled=!!knocked[p.by];kb.onclick=()=>knock(p);a.appendChild(kb)}
@@ -673,7 +735,11 @@ const canPush='serviceWorker' in navigator&&'PushManager' in window&&'Notificati
 const u8=b=>{const s=atob(b.replace(/-/g,'+').replace(/_/g,'/'));return Uint8Array.from(s,c=>c.charCodeAt(0))};
 const b64=buf=>btoa(String.fromCharCode(...new Uint8Array(buf))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
 let pushBusy=false;
-function renderPush(){const c=$('pushCard');c.innerHTML='';c.hidden=false;
+let pushKey='';
+function renderPush(){const c=$('pushCard');const tok0=ls.get('ptok','');
+  const key=!canPush?'no'+standalone:Notification.permission+'|'+(tok0?'tok':'')+'|'+pushBusy;
+  $('pushSum').textContent=!canPush?T('这台手机还不能收提醒'):Notification.permission==='granted'&&tok0?T('🔔 手机提醒开着'):Notification.permission==='denied'?T('通知被关掉了'):T('还没打开，点开看看');
+  if(key===pushKey&&c.childNodes.length)return;pushKey=key;c.innerHTML='';
   if(!canPush){c.append(T('🔔 想让手机收到提醒：'),el('br'),standalone?T('这台手机的系统太旧了，要 iOS 16.4 以上'):T('先点 Safari 的「分享 → 添加到主屏幕」，再从主屏幕的图标打开这里'));return}
   const tok=ls.get('ptok','');
   if(Notification.permission==='granted'&&tok){c.append(el('b',null,T('🔔 手机提醒开着')),el('br'),T('有人 @ 你、敲门、递纸条，电脑关着也会推到这里'));const a=el('div','acts'),t=el('button',null,T('发条测试'));t.onclick=testPush;a.appendChild(t);c.appendChild(a);return}

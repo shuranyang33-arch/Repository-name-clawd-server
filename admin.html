@@ -6,45 +6,75 @@
 <meta name="robots" content="noindex,nofollow">
 <title>小钳 上帝视角</title>
 <style>
-:root{--bg:#fbf3ec;--card:#fff;--ink:#3b2a22;--mute:#9a8579;--acc:#d97757;--line:#eedfd4;--bad:#c0392b}
+:root{color-scheme:light;--bg:#fbf3ec;--card:#fffaf5;--panel:#fffdf9;--ink:#3b2a22;--mute:#8a7163;--acc:#d97757;--on-acc:#fff;--line:#eedfd4;--bad:#c0392b;--hint-bg:#fff4ec;--hint-line:#f3d3bf;--canvas-bg:#f6ece2;--tag-bg:#f3e3d8;--tag-w-bg:#fde2cf;--tag-w-ink:#b4541f;--rep-line:#f0b37e;--shadow:#3b2a2214;--toast-bg:#3b2a22;--toast-ink:#fffaf5}
+@media(prefers-color-scheme:dark){:root{color-scheme:dark;--bg:#211915;--card:#2d211b;--panel:#2a1e18;--ink:#f3e6dc;--mute:#c2aa9a;--acc:#d97757;--on-acc:#fff;--line:#4a372c;--bad:#b94a3f;--hint-bg:#35241c;--hint-line:#5a3d2d;--canvas-bg:#3a2a22;--tag-bg:#453127;--tag-w-bg:#5a3420;--tag-w-ink:#f4b183;--rep-line:#e59a63;--shadow:#00000040;--toast-bg:#f3e6dc;--toast-ink:#2d211b}}
 *{box-sizing:border-box}
+html{scroll-behavior:smooth}
 body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.5 -apple-system,"PingFang SC","Microsoft YaHei",system-ui,sans-serif}
 header{position:sticky;top:0;background:var(--bg);padding:12px 16px;border-bottom:1px solid var(--line);display:flex;gap:10px;align-items:center;flex-wrap:wrap;z-index:2}
 header b{font-size:17px}
 .stat{color:var(--mute);font-size:13px}
 main{padding:8px 16px 40px;max-width:1100px;margin:0 auto}
-h3{margin:18px 0 8px;font-size:15px}
+.gnav{display:flex;gap:8px;flex-wrap:wrap;margin:14px 0 2px}
+.gnav a{color:var(--ink);text-decoration:none;background:var(--panel);border:1px solid var(--line);border-radius:999px;padding:6px 16px;font-weight:600}
+.gnav a:hover{border-color:var(--acc)}
+.gnav a:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+.group{scroll-margin-top:96px;margin-top:28px}
+.ghead{border-left:4px solid var(--acc);padding:2px 0 2px 12px;margin-bottom:12px}
+.ghead h2{margin:0;font-size:19px}
+.ghead p{margin:2px 0 0;color:var(--mute);font-size:13px}
+.block{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:2px 14px 14px;margin-bottom:12px;box-shadow:0 1px 0 var(--shadow)}
+.block>summary{cursor:pointer;list-style:none;display:flex;align-items:center;gap:8px;padding:12px 0 10px}
+.block>summary::-webkit-details-marker{display:none}
+.block>summary::after{content:'展开 ▸';margin-left:auto;color:var(--mute);font-size:12px;white-space:nowrap}
+.block[open]>summary::after{content:'收起 ▾'}
+.block>summary:hover h3{color:var(--acc)}
+.block>summary:focus-visible{outline:2px solid var(--acc);outline-offset:2px;border-radius:14px}
+h3{margin:0;font-size:15px}
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}
-.c{background:var(--card);border-radius:14px;padding:10px;box-shadow:0 1px 0 var(--line);display:flex;flex-direction:column;gap:4px}
-.c.rep{outline:2px solid #f0b37e}
+.c{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:10px;display:flex;flex-direction:column;gap:4px;overflow-wrap:anywhere}
+.c.rep{outline:2px solid var(--rep-line)}
 .c.sub{outline:2px solid var(--acc)}
-.hint{background:#fff4ec;border:1px solid #f3d3bf;border-radius:12px;padding:8px 12px;font-size:13px}
-.c canvas{width:100%;aspect-ratio:1;image-rendering:pixelated;background:#f6ece2;border-radius:8px}
+.hint{background:var(--hint-bg);border:1px solid var(--hint-line);border-radius:14px;padding:8px 12px;font-size:13px;margin:0 0 10px}
+.c canvas{width:100%;aspect-ratio:1;image-rendering:pixelated;background:var(--canvas-bg);border-radius:10px}
 .n{font-weight:600;word-break:break-all}
 .m{font-size:12px;color:var(--mute)}
 .who{cursor:pointer;text-decoration:underline dotted}
 .r{display:flex;gap:6px;flex-wrap:wrap;margin-top:2px}
-button{font:inherit;font-size:12px;border:1px solid var(--line);background:#fff;border-radius:999px;padding:3px 10px;cursor:pointer;color:var(--ink)}
-button{transition:transform .12s ease,filter .12s ease,box-shadow .12s ease}
-button:not(:disabled):hover{filter:brightness(.97);box-shadow:0 2px 8px #3b2a2214}
+button{font:inherit;font-size:12px;border:1px solid var(--line);background:var(--panel);border-radius:999px;padding:3px 10px;cursor:pointer;color:var(--ink);transition:transform .12s ease,filter .12s ease,box-shadow .12s ease}
+button:not(:disabled):hover{filter:brightness(.97);box-shadow:0 2px 8px var(--shadow)}
 button:not(:disabled):active{transform:scale(.97);filter:brightness(.92)}
 button:disabled{opacity:.48;filter:grayscale(.45);cursor:not-allowed}
 button:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
-@media(prefers-reduced-motion:reduce){button{transition:none}}
-button.bad{background:var(--bad);border-color:var(--bad);color:#fff}
-button.pri{background:var(--acc);border-color:var(--acc);color:#fff}
-input,select{font:inherit;padding:6px 10px;border:1px solid var(--line);border-radius:10px;background:#fff;color:var(--ink)}
-#login{max-width:340px;margin:18vh auto;text-align:center;padding:0 16px}
+button.bad{background:var(--bad);border-color:var(--bad);color:var(--on-acc)}
+button.pri{background:var(--acc);border-color:var(--acc);color:var(--on-acc)}
+input,select{font:inherit;padding:6px 12px;border:1px solid var(--line);border-radius:14px;background:var(--panel);color:var(--ink)}
+input:focus-visible,select:focus-visible{outline:2px solid var(--acc);outline-offset:1px}
+#login{max-width:360px;margin:16vh auto;text-align:center;padding:28px 24px;background:var(--panel);border:1px solid var(--line);border-radius:14px;box-shadow:0 2px 12px var(--shadow)}
+#login h2{margin-top:0}
 #login input{width:100%;margin:10px 0}
-.empty{color:var(--mute);padding:20px 0}
+.empty{color:var(--mute);padding:12px 0}
 #msg{color:var(--bad)}
-.tag{display:inline-block;font-size:11px;border-radius:6px;padding:0 5px;background:#f3e3d8;color:var(--ink)}
-.tag.w{background:#fde2cf;color:#b4541f}
-#gcf{align-items:center}.gc{display:flex;gap:10px;align-items:center;flex-wrap:wrap;background:var(--card);border-radius:12px;padding:8px 12px;margin-bottom:6px;box-shadow:0 1px 0 var(--line)}.gc code{font-size:15px;font-weight:700;letter-spacing:1px}.gc.dead{opacity:.5}
-#sts{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px;margin-bottom:6px}.st{background:var(--card);border-radius:12px;padding:10px 12px;box-shadow:0 1px 0 var(--line)}.st b{display:block;font-size:22px;line-height:1.2}.st span{font-size:12px;opacity:.75}
+.tag{display:inline-block;font-size:11px;border-radius:6px;padding:0 5px;background:var(--tag-bg);color:var(--ink)}
+.tag.w{background:var(--tag-w-bg);color:var(--tag-w-ink)}
+#gcf{align-items:center}
+.gc{display:flex;gap:10px;align-items:center;flex-wrap:wrap;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:8px 12px;margin-bottom:6px}
+.gc code{font-size:15px;font-weight:700;letter-spacing:1px}
+.gc.dead{opacity:.5}
+#airep{display:grid;gap:10px}
+#sts{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px}
+.st{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:10px 12px}
+.st b{display:block;font-size:22px;line-height:1.2}
+.st span{font-size:12px;color:var(--mute)}
 #usl .ign{opacity:.55}
-#usl{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:6px}
-#onl{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:6px}.ol{display:flex;gap:8px;align-items:baseline;flex-wrap:wrap;background:var(--card);border-radius:12px;padding:7px 12px;box-shadow:0 1px 0 var(--line)}.ol b{font-weight:600}.ol.on{outline:2px solid var(--acc)}
+#usl{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(300px,100%),1fr));gap:6px}
+#onl{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(260px,100%),1fr));gap:6px}
+.ol{display:flex;gap:8px;align-items:baseline;flex-wrap:wrap;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:7px 12px}
+.ol b{font-weight:600}
+.ol.on{outline:2px solid var(--acc)}
+#toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);max-width:min(92vw,520px);background:var(--toast-bg);color:var(--toast-ink);padding:12px 16px;border-radius:14px;font-size:14px;line-height:1.5;z-index:99;box-shadow:0 4px 18px var(--shadow)}
+@media(max-width:560px){main{padding:8px 10px 32px}header{padding:10px}.block{padding:2px 10px 12px}.group{scroll-margin-top:150px}}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}button{transition:none}}
 </style>
 </head>
 <body>
@@ -66,28 +96,64 @@ input,select{font:inherit;padding:6px 10px;border:1px solid var(--line);border-r
   <button id="out">退出</button>
 </header>
 <main>
-  <h3>📊 统计</h3>
-  <div id="sts"></div>
-  <h3>被举报的 AI 回复<span id="arcnt"></span></h3>
-  <div id="airep"></div>
-  <h3>👀 现在在线 <span class="m" id="ocnt"></span></h3>
-  <div id="onl"></div>
-  <details id="usd"><summary><h3 style="display:inline">👥 所有用户 <span class="m" id="ucnt"></span></h3></summary>
-  <p class="hint">服务器认得的所有随机编号（不含 IP、不含私信）。昵称取自现在在线的名字，或最近一次扔的漂流瓶 / 投稿；没扔过也不在线的人没有昵称，只有编号。「首次出现」是服务器开始记录这个编号的时间，更早的老用户可能是空的。</p>
-  <div id="usl"></div></details>
-  <h3>🎟️ 官方兑换码 <span class="m" id="gcnt"></span></h3>
-  <p class="hint">发给群里的福利码：每人每个码只能用一次，送的贝壳直接到账。码可以自己起（字母数字 4~16 位，比如 XIAOQIAN666），不填就随机生成。</p>
-  <div class="r" id="gcf"><input id="gc_code" placeholder="码（可不填）" maxlength="16" style="width:150px"><input id="gc_c" type="number" min="1" max="999" value="20" style="width:90px" title="送多少贝壳"> 🐚 <input id="gc_max" type="number" min="1" max="10000" value="50" style="width:90px" title="最多几个人能用"> 人 <input id="gc_days" type="number" min="0" max="365" value="7" style="width:80px" title="几天后失效，0 = 不过期"> 天 <input id="gc_note" placeholder="备注（自己看）" maxlength="40" style="width:150px"><button class="pri" id="gc_go">发一个</button></div>
-  <div id="gcl" style="margin-top:8px"></div>
-  <h3>📮 投稿：等你审核 <span class="m" id="scnt"></span></h3>
-  <p class="hint">价格是作者投稿时自己定的（🐚 1~9999）。点「✅ 通过」就上架到商店（带作者名字），别人花贝壳买断，贝壳全部给作者；投稿人上线会收到「上架啦」的提醒。作者之后也能自己改价，你在「已上架」里也能改。</p>
-  <div class="grid" id="sub"></div>
-  <h3>🏪 已上架（大家都有） <span class="m" id="pcnt"></span></h3>
-  <div class="grid" id="shop"></div>
-  <h3>🌊 海里的漂流瓶 <span class="m" id="cnt"></span></h3>
-  <div class="grid" id="sea"></div>
-  <h3>🚫 已下架 <span class="m" id="bcnt"></span></h3>
-  <div class="grid" id="ban"></div>
+  <nav class="gnav" aria-label="后台分组">
+    <a href="#grp-data">看数据</a>
+    <a href="#grp-review">审投稿</a>
+    <a href="#grp-manage">管内容</a>
+  </nav>
+
+  <section class="group" id="grp-data">
+    <div class="ghead"><h2>看数据</h2><p>统计、现在在线和所有用户。</p></div>
+    <details class="block" open>
+      <summary><h3>📊 统计</h3></summary>
+      <div id="sts"></div>
+    </details>
+    <details class="block">
+      <summary><h3>👀 现在在线 <span class="m" id="ocnt"></span></h3></summary>
+      <div id="onl"></div>
+    </details>
+    <details class="block" id="usd">
+      <summary><h3>👥 所有用户 <span class="m" id="ucnt"></span></h3></summary>
+      <p class="hint">服务器认得的所有随机编号（不含 IP、不含私信）。昵称取自现在在线的名字，或最近一次扔的漂流瓶 / 投稿；没扔过也不在线的人没有昵称，只有编号。「首次出现」是服务器开始记录这个编号的时间，更早的老用户可能是空的。</p>
+      <div id="usl"></div>
+    </details>
+  </section>
+
+  <section class="group" id="grp-review">
+    <div class="ghead"><h2>审投稿</h2><p>等你审核的投稿，和已经上架的装扮。</p></div>
+    <details class="block">
+      <summary><h3>📮 投稿：等你审核 <span class="m" id="scnt"></span></h3></summary>
+      <p class="hint">价格是作者投稿时自己定的（🐚 1~9999）。点「✅ 通过」就上架到商店（带作者名字），别人花贝壳买断，贝壳全部给作者；投稿人上线会收到「上架啦」的提醒。作者之后也能自己改价，你在「已上架」里也能改。</p>
+      <div class="grid" id="sub"></div>
+    </details>
+    <details class="block">
+      <summary><h3>🏪 已上架（大家都有） <span class="m" id="pcnt"></span></h3></summary>
+      <div class="grid" id="shop"></div>
+    </details>
+  </section>
+
+  <section class="group" id="grp-manage">
+    <div class="ghead"><h2>管内容</h2><p>被举报的回复、漂流瓶、已下架和兑换码。</p></div>
+    <details class="block">
+      <summary><h3>被举报的 AI 回复<span id="arcnt"></span></h3></summary>
+      <div id="airep"></div>
+    </details>
+    <details class="block">
+      <summary><h3>🌊 海里的漂流瓶 <span class="m" id="cnt"></span></h3></summary>
+      <div class="grid" id="sea"></div>
+    </details>
+    <details class="block">
+      <summary><h3>🚫 已下架 <span class="m" id="bcnt"></span></h3></summary>
+      <div class="grid" id="ban"></div>
+    </details>
+    <details class="block">
+      <summary><h3>🎟️ 官方兑换码 <span class="m" id="gcnt"></span></h3></summary>
+      <p class="hint">发给群里的福利码：每人每个码只能用一次，送的贝壳直接到账。码可以自己起（字母数字 4~16 位，比如 XIAOQIAN666），不填就随机生成。</p>
+      <div class="r" id="gcf"><input id="gc_code" placeholder="码（可不填）" maxlength="16" style="width:150px"><input id="gc_c" type="number" min="1" max="999" value="20" style="width:90px" title="送多少贝壳"> 🐚 <input id="gc_max" type="number" min="1" max="10000" value="50" style="width:90px" title="最多几个人能用"> 人 <input id="gc_days" type="number" min="0" max="365" value="7" style="width:80px" title="几天后失效，0 = 不过期"> 天 <input id="gc_note" placeholder="备注（自己看）" maxlength="40" style="width:150px"><button class="pri" id="gc_go">发一个</button></div>
+      <div id="gcl" style="margin-top:8px"></div>
+    </details>
+  </section>
+
   <p class="m" style="margin-top:24px">说明：服务器重启（Render 免费版休眠）会清空海和下架名单；玩家上线时会把自己扔过的重新扔回来。被 2 个不同的人举报会自动下架。</p>
 </main>
 </div>
@@ -107,7 +173,7 @@ function draw(cv,u,k){let pack=[];if(k==='e'){pack=String(u).split('|');const fi
   render(px);if(frames.length>1){let i=0;const timer=setInterval(()=>{if(!cv.isConnected){clearInterval(timer);return}i=(i+1)%frames.length;render(frames[i])},300)}}
 let KEY=sessionStorage.getItem('clawd-admin')||'',data=null,whoF='';
 async function api(o){const r=await fetch('/admin/api',{method:'POST',headers:{'content-type':'application/json','x-admin-key':KEY},body:JSON.stringify(o||{})});const j=await r.json().catch(()=>({err:'服务器没回应'}));if(!r.ok)throw new Error(j.err||('HTTP '+r.status));return j}
-function toast(t){let d=document.getElementById('toast');if(!d){d=document.createElement('div');d.id='toast';d.style.cssText='position:fixed;left:50%;bottom:24px;transform:translateX(-50%);max-width:min(92vw,520px);background:#222;color:#fff;padding:12px 16px;border-radius:12px;font-size:14px;line-height:1.5;z-index:99;box-shadow:0 4px 18px rgba(0,0,0,.3)';document.body.appendChild(d)}d.textContent=t;d.hidden=false;clearTimeout(d._t);d._t=setTimeout(()=>{d.hidden=true},6000)}
+function toast(t){let d=document.getElementById('toast');if(!d){d=document.createElement('div');d.id='toast';document.body.appendChild(d)}d.textContent=t;d.hidden=false;clearTimeout(d._t);d._t=setTimeout(()=>{d.hidden=true},6000)}
 async function load(o){try{data=await api(o);$('login').hidden=true;$('app').hidden=false;render()}catch(e){if(/密码|太多/.test(e.message)||!data){sessionStorage.removeItem('clawd-admin');$('app').hidden=true;$('login').hidden=false;$('msg').textContent=e.message}else alert(e.message)}}
 const ago=t=>{if(!t)return'';const s=(Date.now()-t)/1000;return s<60?'刚刚':s<3600?Math.floor(s/60)+' 分钟前':s<86400?Math.floor(s/3600)+' 小时前':Math.floor(s/86400)+' 天前'};
 function card(v,banned,mode){const c=el('div','c'+(!banned&&v.rep?' rep':'')+(mode==='sub'?' sub':''));const cv=el('canvas');draw(cv,v.u,v.k);c.appendChild(cv);

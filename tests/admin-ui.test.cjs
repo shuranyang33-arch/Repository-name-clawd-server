@@ -1,0 +1,83 @@
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
+
+const html = fs.readFileSync(path.join(__dirname, '..', 'admin.html'), 'utf8');
+const style = html.slice(html.indexOf('<style>'), html.indexOf('</style>'));
+const markup = html.slice(0, html.indexOf('<script>'));
+
+// Every block title that existed before the regrouping, with the group it now lives in.
+const GROUPS = [
+  ['grp-data', '看数据', ['📊 统计', '👀 现在在线', '👥 所有用户']],
+  ['grp-review', '审投稿', ['📮 投稿：等你审核', '🏪 已上架（大家都有）']],
+  ['grp-manage', '管内容', ['被举报的 AI 回复', '🌊 海里的漂流瓶', '🚫 已下架', '🎟️ 官方兑换码']]
+];
+
+test('three groups with top anchor nav, in order, no original block title lost', () => {
+  let last = -1;
+  for (const [id, name, titles] of GROUPS) {
+    assert.ok(markup.includes(`<a href="#${id}">${name}</a>`), `nav anchor ${name}`);
+    const at = markup.indexOf(`<section class="group" id="${id}">`);
+    assert.ok(at > last, `group ${name} present and in order`);
+    last = at;
+    assert.ok(markup.includes(`<h2>${name}</h2>`), `group heading ${name}`);
+    const end = markup.indexOf('</section>', at);
+    const slice = markup.slice(at, end);
+    for (const title of titles) {
+      assert.ok(slice.includes(title), `${title} inside ${name}`);
+      assert.equal(markup.split(title).length - 1, 1, `${title} exactly once`);
+    }
+  }
+  // nav sits above the first group
+  assert.ok(markup.indexOf('class="gnav"') < markup.indexOf('id="grp-data"'));
+});
+
+test('long blocks fold flat: 9 details, only stats open, counts stay in summaries', () => {
+  const opens = [...markup.matchAll(/<details\b[^>]*>/g)].map(m => m[0]);
+  assert.equal(opens.length, 9);
+  assert.equal(opens.filter(t => /\bopen\b/.test(t)).length, 1);
+  assert.match(markup, /<details class="block" open>\s*<summary><h3>📊 统计<\/h3><\/summary>/);
+  // no nested details (no 套娃)
+  let depth = 0, max = 0;
+  for (const m of markup.matchAll(/<\/?details\b[^>]*>/g)) {
+    depth += m[0].startsWith('</') ? -1 : 1;
+    max = Math.max(max, depth);
+  }
+  assert.equal(max, 1);
+  assert.equal(depth, 0);
+  // every count span the script fills is inside a summary, visible while folded
+  for (const id of ['ocnt', 'ucnt', 'scnt', 'pcnt', 'arcnt', 'cnt', 'bcnt', 'gcnt'])
+    assert.match(markup, new RegExp(`<summary><h3>[^<]*<span(?: class="m")? id="${id}"`), id);
+});
+
+test('dark mode is variable-driven; orange #d97757 unified; 14px card radius', () => {
+  assert.match(style, /@media\(prefers-color-scheme:dark\)/);
+  assert.match(style, /color-scheme:dark/);
+  const dark = style.slice(style.indexOf('prefers-color-scheme:dark'));
+  for (const v of ['--bg', '--card', '--panel', '--ink', '--mute', '--line', '--hint-bg', '--canvas-bg', '--tag-bg'])
+    assert.ok(dark.includes(v + ':'), `dark redefines ${v}`);
+  // the one orange, defined once per scheme and nowhere else in the stylesheet
+  assert.equal((style.match(/--acc:#d97757/g) || []).length, 2);
+  assert.equal((style.match(/#d97757/g) || []).length, 2);
+  assert.match(style, /--bg:#fbf3ec/); // cream paper
+  // no hardcoded hex colors outside the two :root variable blocks
+  const rest = style.replace(/:root\{[^}]*\}/g, '');
+  assert.doesNotMatch(rest, /#[0-9a-f]{3,8}\b/i);
+  for (const sel of ['.block', '.c', '.gc', '.st', '.ol', '.hint', '#login', '#toast'])
+    assert.match(style, new RegExp('\\' + sel.replace('#', '#') + '\\{[^}]*border-radius:14px'), sel);
+});
+
+test('backend wiring untouched: ids, api call, auth key, actions all still present', () => {
+  for (const id of ['login', 'pw', 'go', 'msg', 'app', 'stat', 'sort', 'q', 're', 'out',
+    'sts', 'onl', 'ocnt', 'usd', 'usl', 'ucnt', 'sub', 'scnt', 'shop', 'pcnt',
+    'airep', 'arcnt', 'sea', 'cnt', 'ban', 'bcnt',
+    'gcnt', 'gcf', 'gc_code', 'gc_c', 'gc_max', 'gc_days', 'gc_note', 'gc_go', 'gcl'])
+    assert.equal((markup.match(new RegExp(`id="${id}"`, 'g')) || []).length, 1, id);
+  assert.ok(html.includes("fetch('/admin/api'"));
+  assert.ok(html.includes("'x-admin-key':KEY"));
+  assert.ok(html.includes("sessionStorage.getItem('clawd-admin')")); // internal key only
+  for (const act of ['ok', 'no', 'price', 'off', 'del', 'purge', 'restore', 'gcDel', 'gcAdd', 'aiRepDel', 'ign', 'unign'])
+    assert.ok(html.includes(`act:'${act}'`) || html.includes(`'${act}'`), act);
+  assert.doesNotMatch(markup, /clawd/i); // nothing user-visible
+});
