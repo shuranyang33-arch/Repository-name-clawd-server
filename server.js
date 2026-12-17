@@ -755,6 +755,9 @@ wss.on('connection', (ws, req) => {
       if (!m.data || typeof m.data !== 'object' || JSON.stringify(m.data).length > 1500000) return;
       if (m.data.offline) { c.bye = true; rooms.get(room)?.delete(c); toRoom(room, { t: 'peers', left: [c.peer] }); try { c.ws.close(1000, 'offline'); } catch {} return; }
       c.presence = c.mob ? { ...m.data, mob: 1, vis: false } : m.data;
+      // 动态列表封顶：最近 10 条、每条 80 字，免得有人塞一大包广播给全房间
+      if (Array.isArray(c.presence.dys)) c.presence.dys = c.presence.dys.filter(x => x && typeof x.t === 'string' && x.t).slice(0, 10).map(x => ({ t: x.t.slice(0, 80), at: Number.isFinite(x.at) ? x.at : 0 }));
+      else if ('dys' in c.presence) delete c.presence.dys;
       if (c.presence.vis === false || c.presence.out) matchLeave(c, 'closed');
       toRoom(room, { t: 'peers', updated: [info(c)] });
     } else if (m.t === 'emit') {

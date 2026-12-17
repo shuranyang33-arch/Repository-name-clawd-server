@@ -44,6 +44,12 @@ button:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
 .fr .t{flex:1;min-width:0}
 .fr .n{font-weight:600}
 .fr .sub{font-size:13px;color:var(--mute);white-space:pre-line;word-break:break-word}
+.fr details.dy{margin-top:6px}.fr details.dy summary{font-size:13px;color:var(--mute);cursor:pointer;list-style:none}
+.fr details.dy summary::-webkit-details-marker{display:none}
+.fr .dylist{list-style:none;margin:4px 0 0;padding:0;max-height:180px;overflow-y:auto}
+.fr .dylist li{padding:5px 0;border-bottom:1px dashed var(--line);font-size:13px;word-break:break-word}
+.fr .dylist li:last-child{border-bottom:0}
+.fr .dylist time{font-size:11.5px;color:var(--mute);margin-right:6px}
 .acts{display:flex;gap:6px;margin-top:8px;flex-wrap:wrap}
 .acts button,.btn{border:1px solid var(--line);background:#fff;border-radius:999px;padding:5px 12px;font:inherit;font-size:13px;color:var(--ink)}
 .btn.pri{background:var(--acc);border-color:var(--acc);color:#fff}
@@ -623,6 +629,11 @@ $('crSave').onclick=()=>{crCommitSel();const u=crArtwork();if(!u){toast(T('先�
 document.addEventListener('pointerdown',e=>{if(e.pointerType!=='mouse'&&e.target.closest?.('button:not(:disabled)'))navigator.vibrate?.(10)},{passive:true});
 const RELS={gm:['闺蜜','👭'],xd:['兄弟','🍻'],jm:['姐妹','🌸'],jy:['基友','😎'],ql:['情侣','💞']};
 function relLine(f){const r=f&&RELS[f[5]],c=f&&RELS[f[6]];return [r&&T('{0} 和你是{1}',r[1],T(r[0])),c&&T('🦀{0} 螃蟹们是{1}',c[1],T(c[0]))].filter(Boolean).join(' · ')}
+/* 朋友动态：新版 presence.dys 最近 10 条，旧版只有 dy 一条。交易动态发送端已过滤，这里再挡一道。 */
+function peerMoments(pr){const clean=m=>({t:String(m.t).slice(0,80),at:Number.isFinite(m.at)?m.at:0});
+  if(Array.isArray(pr?.dys))return pr.dys.filter(m=>m&&typeof m.t==='string'&&m.t&&m.k!=='trade').slice(0,10).map(clean);
+  if(typeof pr?.dy==='string'&&pr.dy)return[{t:pr.dy.slice(0,80),at:0}];return[]}
+function dyAgo(at){const m=(Date.now()-at)/60000|0;return m<1?T('刚刚'):m<60?T('{0} 分钟前',m):m<1440?T('{0} 小时前',m/60|0):T('{0} 天前',m/1440|0)}
 function renderFr(){const box=$('frList');box.innerHTML='';const fl=FL();
   if(!fl.length){box.appendChild(el('div','empty',deskPeer()?T('正在从电脑同步好友…'):T('好友列表要从电脑同步过来\n打开电脑上的小螃蟹就好')));return}
   const on=[],off=[];fl.forEach(f=>{const p=friendPeer(f[0]);(p?on:off).push({f,p,mob:!p&&friendMob(f[0])})});
@@ -630,9 +641,13 @@ function renderFr(){const box=$('frList');box.innerHTML='';const fl=FL();
   if(!on.length)box.appendChild(el('div','empty',T('好友们现在都不在线')));
   on.forEach(({f,p})=>{const card=el('div','card fr');const cv=el('canvas');crab(cv,cleanLook(p.presence?.look,p.presence?.col),!!p.presence?.zz);
     const t=el('div','t');t.appendChild(el('div','n',T('{0} 和 {1}',nm(p),pn(p))));{const rl=relLine(fl.find(x=>x[0]===f[0]));if(rl)t.appendChild(el('div','sub rel',rl))}
-    let sub=p.presence?.zz?T('💤 睡着了'):(clean(stView(p.presence?.st,LANG),30)||T('在线'));if(typeof p.presence?.dy==='string'&&p.presence.dy)sub+=' · “'+p.presence.dy.slice(0,40)+'”';
+    let sub=p.presence?.zz?T('💤 睡着了'):(clean(stView(p.presence?.st,LANG),30)||T('在线'));
     const h=hereOf(p);if(h.length)sub+='\n'+T('🏠 家里有：')+h.map(x=>clean(x[0])+T('（')+clean(x[1])+T('）')).join(T('、'))+(h.some(x=>x[2]===ME.u)?T('（你的螃蟹也在）'):'');
-    t.appendChild(el('div','sub',sub));const a=el('div','acts');
+    t.appendChild(el('div','sub',sub));
+    {const dys=peerMoments(p.presence);if(dys.length===1)t.appendChild(el('div','sub','“'+dys[0].t.slice(0,40)+'”'));
+     else if(dys.length>1){const det=document.createElement('details');det.className='dy';const sm=document.createElement('summary');sm.textContent=T('📣 动态 · {0} 条',dys.length);det.appendChild(sm);
+       const ul=el('ul','dylist');dys.forEach(m=>{const li=el('li');if(m.at)li.appendChild(el('time',null,dyAgo(m.at)));li.appendChild(document.createTextNode(m.t));ul.appendChild(li)});det.appendChild(ul);t.appendChild(det)}}
+    const a=el('div','acts');
     const nb=el('button',null,T('✉️ 小纸条'));nb.onclick=()=>noteTo(p);a.appendChild(nb);
     if(!h.some(x=>x[2]===ME.u)){const kb=el('button',null,knocked[p.by]?T('等 TA 回应…'):T('🚪 敲门'));kb.disabled=!!knocked[p.by];kb.onclick=()=>knock(p);a.appendChild(kb)}
     t.appendChild(a);card.append(cv,t);box.appendChild(card)});
