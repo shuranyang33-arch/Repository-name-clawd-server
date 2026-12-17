@@ -169,6 +169,80 @@ function mktNewsClean(v) {
 }
 function mktNewsList() { return [...MKT_NEWS.values()].map(mktNewsClean).filter(Boolean).sort((a, b) => b.t - a.t).slice(0, 20); }
 
+
+/*SAVE*/
+/* ---------- 云存档：同一只螃蟹的权威存档（电脑/手机共用同一 by+钥匙配对登录） ----------
+   - 服务器存 {rev, updatedAt, device, data, backups[]}，PMap 落 Upstash（没配数据库时只在内存，persist=false 明说）。
+   - 写入用 CAS：客户端带 baseRev，版本对不上就拒绝并回当前版，客户端三方合并后再写，绝不盲覆盖。
+   - 每次成功写入把上一版留进 backups（最近 3 版），合并出问题也能找回。
+   - 小游戏结算直接改云端贝壳并广播 saveChanged；没有云存档的老客户端走原来的影子余额+礼物/扣款信。 */
+const SAVE = new PMap('save');
+const SAVE_MAX_CHARS = 700000;
+const saveClone = v => v == null ? v : JSON.parse(JSON.stringify(v));
+function saveCleanData(v) {
+  if (!v || typeof v !== 'object' || Array.isArray(v)) return null;
+  let js; try { js = JSON.stringify(v); } catch { return null; }
+  if (!js || js.length > SAVE_MAX_CHARS) return null;
+  const d = JSON.parse(js);
+  if (!d.home || typeof d.home !== 'object' || Array.isArray(d.home)) d.home = {};
+  if (!d.life || typeof d.life !== 'object' || Array.isArray(d.life)) d.life = {};
+  if (!d.profile || typeof d.profile !== 'object' || Array.isArray(d.profile)) d.profile = {};
+  const clampCoins = x => Number.isSafeInteger(x) ? Math.max(0, Math.min(1000000000, x)) : 0;
+  d.home.coins = clampCoins(d.home.coins);
+  if ('pocket' in d.home) d.home.pocket = clampCoins(d.home.pocket);
+  if (!Array.isArray(d.hist)) d.hist = [];
+  d.hist = d.hist.filter(h => h && typeof h === 'object' && typeof h.content === 'string').slice(-100)
+    .map(h => ({ ...h, content: h.content.slice(0, 4000), show: typeof h.show === 'string' ? h.show.slice(0, 600) : undefined }));
+  if (!Array.isArray(d.mom)) d.mom = [];
+  d.mom = d.mom.filter(x => x && typeof x.t === 'string').slice(0, 300).map(x => ({ ...x, t: x.t.slice(0, 160) }));
+  if (!Array.isArray(d.plaza)) d.plaza = [];
+  d.plaza = d.plaza.filter(x => x && typeof x.t === 'string').slice(0, 300).map(x => ({ ...x, t: x.t.slice(0, 200) }));
+  if (!d.friends || typeof d.friends !== 'object' || Array.isArray(d.friends)) d.friends = {};
+  d.friends = Object.fromEntries(Object.entries(d.friends).filter(([k, x]) => /^[a-z0-9]{8,40}$/i.test(k) && x && typeof x === 'object').slice(0, 300));
+  if (!d.fond || typeof d.fond !== 'object' || Array.isArray(d.fond)) d.fond = {};
+  d.v = 1;
+  return d;
+}
+function saveRecord(by) { const r = SAVE.get(by); return r && typeof r === 'object' && Number.isSafeInteger(r.rev) && r.data ? r : null; }
+function savePublic(by) {
+  const r = saveRecord(by);
+  return r ? { exists: true, rev: r.rev, updatedAt: r.updatedAt || 0, device: r.device || '', data: saveClone(r.data), persist: PERSIST }
+           : { exists: false, rev: 0, updatedAt: 0, device: '', data: null, persist: PERSIST };
+}
+function saveBroadcast(by, rev, exceptWs) {
+  try { for (const set of rooms.values()) for (const x of set)
+    if (x.by === by && x.ws !== exceptWs && x.ws.readyState === 1)
+      send(x.ws, { t: 'msg', topic: 'saveChanged', data: { rev }, peer: '', by: '' }); } catch (e) {}
+}
+function saveCommit(by, data, device, baseRev, exceptWs) {
+  const cur = saveRecord(by), curRev = cur ? cur.rev : 0;
+  if (baseRev !== curRev) return { ok: false, err: 'conflict', ...savePublic(by) };
+  const clean = saveCleanData(data);
+  if (!clean) return { ok: false, err: 'bad' };
+  const backups = cur ? [...(Array.isArray(cur.backups) ? cur.backups : []),
+    { rev: cur.rev, updatedAt: cur.updatedAt || 0, device: cur.device || '', data: cur.data }].slice(-3) : [];
+  const rec = { rev: curRev + 1, updatedAt: Date.now(), device: String(device || '').slice(0, 24), data: clean, backups };
+  SAVE.set(by, rec);
+  try { const a = ADMSTAT.get(by); ADMSTAT.set(by, { coins: clean.home.coins, ver: (a && a.ver) || '', t: Date.now() }); } catch (e) {}
+  saveBroadcast(by, rec.rev, exceptWs);
+  return { ok: true, rev: rec.rev, updatedAt: rec.updatedAt, persist: PERSIST };
+}
+/* 服务器直接结算贝壳（小游戏押注/派彩）：改云存档、升 rev、广播；没云存档返回 false 走老路 */
+function saveAdjustCoins(by, delta, reason) {
+  const cur = saveRecord(by); if (!cur || !delta) return false;
+  const data = saveClone(cur.data);
+  data.home = data.home && typeof data.home === 'object' ? data.home : {};
+  data.home.coins = Math.max(0, Math.min(1000000000, (Number.isSafeInteger(data.home.coins) ? data.home.coins : 0) + delta));
+  const rec = { ...cur, rev: cur.rev + 1, updatedAt: Date.now(), device: 'server:' + String(reason || 'game').slice(0, 16), data };
+  SAVE.set(by, rec);
+  try { const a = ADMSTAT.get(by); ADMSTAT.set(by, { coins: data.home.coins, ver: (a && a.ver) || '', t: Date.now() }); } catch (e) {}
+  saveBroadcast(by, rec.rev, null);
+  if (typeof persistRecord === 'function') persistRecord('save', by).catch(e => console.log('云存档落盘失败：', e.message));
+  return true;
+}
+function saveCoinsOf(by) { const r = saveRecord(by); return r && Number.isSafeInteger(r.data.home && r.data.home.coins) ? r.data.home.coins : null; }
+/*/SAVE*/
+
 /*GAME*/
 /* ---------- 小游戏：轮盘开贝壳 / 彩票 / 刮刮乐（服务器结算） ----------
    偷贝壳、叠叠乐、朋友对赌已下架：服务器拒绝新局，进行中的叠叠乐/对赌和未用完的陷阱
@@ -199,8 +273,8 @@ function gameRec(by, now = Date.now()) {
   if (r.day !== day) r = { day, betN: 0, trapUntil: r.trapUntil || 0 };
   GAME.set(by, r); return r;
 }
-function gameCoins(by) { const a = ADMSTAT.get(by); return a && Number.isSafeInteger(a.coins) ? a.coins : null; }
-function gameShadow(by, delta) { const a = ADMSTAT.get(by); if (a) ADMSTAT.set(by, { ...a, coins: Math.max(0, a.coins + delta) }); }
+function gameCoins(by) { const sc = saveCoinsOf(by); if (sc != null) return sc; const a = ADMSTAT.get(by); return a && Number.isSafeInteger(a.coins) ? a.coins : null; }
+function gameShadow(by, delta) { if (saveAdjustCoins(by, delta, 'game')) return; const a = ADMSTAT.get(by); if (a) ADMSTAT.set(by, { ...a, coins: Math.max(0, a.coins + delta) }); }
 function gameName(c) { return String((c && c.presence && c.presence.pn) || '').replace(/[\u0000-\u001f]/g, '').trim().slice(0, 12); }
 function gameNews(kind, name, amt, loss, extra) {
   const item = mktNewsClean({ kind, stock: 'game', amt, name, loss: loss ? 1 : 0, t: Date.now(), ...(extra || {}) });
@@ -217,7 +291,10 @@ function gameMailPush(to, entry) {
   GAME_MAIL.set(to, l);
   try { for (const set of rooms.values()) for (const x of set) if (x.by === to && !x.mob) send(x.ws, { t: 'msg', topic: 'poke', data: { to: x.peer, gf: 3 }, peer: '', by: '' }); } catch (e) {}
 }
-function gamePay(by, amt) { if (amt > 0) { giftPush(by, { f: '🎲', c: amt, game: 1 }); gameShadow(by, amt); } }
+function gamePay(by, amt) { if (amt > 0) { if (saveAdjustCoins(by, amt, 'game-pay')) return; giftPush(by, { f: '🎲', c: amt, game: 1 }); gameShadow(by, amt); } }
+/* 手机下注：贝壳存档在电脑，服务器记一封扣款信，电脑上线/收到 gf:3 时拉信箱扣掉（gameReceipts 去重，只扣一次）。
+   电脑自己下注时本地已扣，不发这封信。影子余额照常先扣，防手机连刷。 */
+function gameDeductMail(by, amt, what) { if (amt > 0 && !saveRecord(by)) gameMailPush(by, { kind: 'deduct', amt, what: what || '', fromName: '' }); }
 /* 下架清理：进行中的叠叠乐/对赌全额退押注，未用完的陷阱退购买价。幂等，重复调用不重复退。 */
 function gameRetire(now = Date.now()) {
   for (const sess of GAME_SESS.values()) if (sess && sess.kind === 'stack' && !sess.done) {
@@ -266,7 +343,7 @@ function gameActiveSess(by, now = Date.now()) {
   }
   return null;
 }
-function gameStart(by, kind, bet, now = Date.now()) {
+function gameStart(by, kind, bet, now = Date.now(), mob = false) {
   gameRetire(now);
   if (kind !== 'roulette') return { ok: false, err: 'retired' }; // 叠叠乐等已下架，拒绝新局
   if (!Number.isSafeInteger(bet) || bet < GAME_BET_MIN || bet > GAME_BET_MAX) return { ok: false, err: 'bet' };
@@ -276,7 +353,7 @@ function gameStart(by, kind, bet, now = Date.now()) {
   const coins = gameCoins(by);
   if (coins == null) return { ok: false, err: 'unknown' };
   if (coins < bet) return { ok: false, err: 'broke' };
-  r.betN++; GAME.set(by, r); gameShadow(by, -bet);
+  r.betN++; GAME.set(by, r); gameShadow(by, -bet); if (mob) gameDeductMail(by, bet, 'roulette');
   const cells = [0, 1, 2, 3, 4, 5, 6, 7, 8];
   const sess = { sid: crypto.randomBytes(8).toString('hex'), by, kind, bet, opened: [], done: 0, pay: 0, bust: 0, at: now, exp: now + GAME_SESS_MS,
     bombs: [cells.splice(crypto.randomInt(0, 9), 1)[0], cells.splice(crypto.randomInt(0, 8), 1)[0]].sort((a, b) => a - b) };
@@ -347,7 +424,7 @@ function scratchActive(by, now = Date.now()) {
   }
   return null;
 }
-function scratchBuy(by, name, now = Date.now()) {
+function scratchBuy(by, name, now = Date.now(), mob = false) {
   gameRetire(now);
   lottoEnsure(now); // 顺手把过期彩票开奖了（全服通告照常）
   if (scratchActive(by, now)) return { ok: false, err: 'active' };
@@ -356,7 +433,7 @@ function scratchBuy(by, name, now = Date.now()) {
   const coins = gameCoins(by);
   if (coins == null) return { ok: false, err: 'unknown' };
   if (coins < SCRATCH_COST) return { ok: false, err: 'broke' };
-  r.betN++; GAME.set(by, r); gameShadow(by, -SCRATCH_COST);
+  r.betN++; GAME.set(by, r); gameShadow(by, -SCRATCH_COST); if (mob) gameDeductMail(by, SCRATCH_COST, 'scratch');
   const { cells, win, pay } = scratchRoll();
   const sess = { sid: crypto.randomBytes(8).toString('hex'), by, kind: 'scratch', bet: SCRATCH_COST, cells, win, pay,
     name: name || '', done: 0, at: now, exp: now + GAME_SESS_MS };
@@ -442,7 +519,7 @@ function lottoPublic(by, now = Date.now()) {
     last: st.last ? { period: st.last.period, nums: st.last.nums, at: st.last.at, pool: st.last.pool,
       winners: (st.last.winners || []).map(w => ({ name: w.name, match: w.match, amt: w.amt })) } : null };
 }
-function lottoBuy(by, nums, name, now = Date.now()) {
+function lottoBuy(by, nums, name, now = Date.now(), mob = false) {
   gameRetire(now);
   const st = lottoEnsure(now);
   const pick = nums == null ? lottoDrawNums() : (Array.isArray(nums) ? nums.map(n => Math.floor(Number(n))).sort((a, b) => a - b) : null);
@@ -452,7 +529,7 @@ function lottoBuy(by, nums, name, now = Date.now()) {
   const coins = gameCoins(by);
   if (coins == null) return { ok: false, err: 'unknown' };
   if (coins < LOTTO_COST) return { ok: false, err: 'broke' };
-  gameShadow(by, -LOTTO_COST);
+  gameShadow(by, -LOTTO_COST); if (mob) gameDeductMail(by, LOTTO_COST, 'lotto');
   st.pool += LOTTO_COST;
   st.tickets.push({ by, name: name || '', nums: pick, at: now });
   LOTTO.set('state', st);
@@ -463,7 +540,7 @@ function gameState(by, now = Date.now()) {
   const lotto = lottoPublic(by, now); // 先开奖结算，再看刮刮乐
   const sess = gameActiveSess(by, now);
   return { ok: true, sess: gamePublic(sess), scratch: scratchPublic(scratchActive(by, now)),
-    lotto, mailN: (GAME_MAIL.get(by) || []).length };
+    lotto, coins: gameCoins(by), mailN: (GAME_MAIL.get(by) || []).length };
 }
 /*/GAME*/
 
@@ -1216,17 +1293,29 @@ wss.on('connection', (ws, req) => {
       const ks = [...MKT_NEWS.keys()].sort(); while (ks.length > 20) MKT_NEWS.delete(ks.shift());
       for (const client of wss.clients) send(client, { t: 'msg', topic: 'mktNews', data: item });
       send(ws, { t: 'res', id: m.id, ok: true, item });
+    } else if (m.t === 'saveGet' || m.t === 'savePut') {
+      const no = err => send(ws, { t: 'res', id: m.id, ok: false, err });
+      if (!by) return no('bad');
+      if (m.t === 'saveGet') return send(ws, { t: 'res', id: m.id, ok: true, ...savePublic(by) });
+      const baseRev = Math.floor(Number(m.baseRev));
+      if (!Number.isSafeInteger(baseRev) || baseRev < 0) return no('bad');
+      const r = saveCommit(by, m.data, c.mob ? 'mobile' : 'desktop', baseRev, ws);
+      if (!r.ok) return send(ws, { t: 'res', id: m.id, ...r });
+      // 有数据库时等真正落盘再回 ok，手机/电脑才敢把本地标成已同步；落盘失败回错误，客户端保留 dirty 重试
+      persistRecord('save', by).then(() => send(ws, { t: 'res', id: m.id, ...r }))
+        .catch(e => { console.log('云存档落盘失败：', e.message); send(ws, { t: 'res', id: m.id, ok: false, err: 'persist', rev: r.rev }); });
     } else if (['gameState', 'gameSteal', 'gameTrap', 'gameStart', 'gameStep', 'gameCash', 'lottoBuy', 'scratchBuy', 'scratchClaim', 'gameMail', 'gameMailAck', 'duelInvite', 'duelRespond', 'duelPick'].includes(m.t)) {
       const no = err => send(ws, { t: 'res', id: m.id, ok: false, err });
-      if (c.mob || !by) return no('bad');
+      if (!by) return no('bad');
+      if (c.mob && ['gameMail', 'gameMailAck'].includes(m.t)) return no('bad'); // 信箱只给电脑拉/确认，手机不能替电脑销账
       const name = gameName(c);
       if (['gameSteal', 'gameTrap', 'duelInvite', 'duelRespond', 'duelPick'].includes(m.t)) { gameRetire(); return no('retired'); } // 已下架：拒绝新局，进行中的已退款
       if (m.t === 'gameState') return send(ws, { t: 'res', id: m.id, ...gameState(by) });
-      if (m.t === 'gameStart') return send(ws, { t: 'res', id: m.id, ...gameStart(by, String(m.kind || ''), Math.floor(Number(m.bet))) });
+      if (m.t === 'gameStart') return send(ws, { t: 'res', id: m.id, ...gameStart(by, String(m.kind || ''), Math.floor(Number(m.bet)), Date.now(), !!c.mob) });
       if (m.t === 'gameStep') return send(ws, { t: 'res', id: m.id, ...gameStep(by, m.sid, Math.floor(Number(m.cell)), name) });
       if (m.t === 'gameCash') return send(ws, { t: 'res', id: m.id, ...gameCash(by, m.sid, name) });
-      if (m.t === 'lottoBuy') return send(ws, { t: 'res', id: m.id, ...lottoBuy(by, m.nums == null ? null : m.nums, name) });
-      if (m.t === 'scratchBuy') return send(ws, { t: 'res', id: m.id, ...scratchBuy(by, name) });
+      if (m.t === 'lottoBuy') return send(ws, { t: 'res', id: m.id, ...lottoBuy(by, m.nums == null ? null : m.nums, name, Date.now(), !!c.mob) });
+      if (m.t === 'scratchBuy') return send(ws, { t: 'res', id: m.id, ...scratchBuy(by, name, Date.now(), !!c.mob) });
       if (m.t === 'scratchClaim') return send(ws, { t: 'res', id: m.id, ...scratchClaim(by, m.sid, name) });
       if (m.t === 'gameMail') return send(ws, { t: 'res', id: m.id, ok: true, l: GAME_MAIL.get(by) || [] });
       const ids = Array.isArray(m.ids) ? m.ids.filter(x => typeof x === 'string').slice(0, 50) : [];
@@ -1381,7 +1470,8 @@ wss.on('connection', (ws, req) => {
     } else if (m.t === 'shopTip' || m.t === 'gift') {
       // 打赏作者 / 给朋友送贝壳：贝壳在送的人电脑上扣，服务器记给对方，对方上线领
       const no = err => send(ws, { t: 'res', id: m.id, ok: false, err });
-      if (c.mob || !by) return no('bad');
+      if (!by) return no('bad');
+      if (c.mob && ['gameMail', 'gameMailAck'].includes(m.t)) return no('bad'); // 信箱只给电脑拉/确认，手机不能替电脑销账
       const cc = Number(m.c); if (!Number.isSafeInteger(cc) || cc < 1) return no('bad');
       const nick = String((c.presence && c.presence.nick) || '').replace(/[\u0000-\u001f]/g, '').trim().slice(0, 20);
       if (m.t === 'shopTip') {
@@ -1396,7 +1486,8 @@ wss.on('connection', (ws, req) => {
     } else if (m.t === 'giftObj') {
       // 送朋友东西：自己画的 / 捡到的装扮、表情包（送一份），或者家具（送的人电脑上扣掉）。商店里别人上架的不能白送，要去商店买下送
       const no = err => send(ws, { t: 'res', id: m.id, ok: false, err });
-      if (c.mob || !by) return no('bad');
+      if (!by) return no('bad');
+      if (c.mob && ['gameMail', 'gameMailAck'].includes(m.t)) return no('bad'); // 信箱只给电脑拉/确认，手机不能替电脑销账
       const to = String(m.to || ''); if (!okBy(to) || to === by) return no('bad');
       const nick = String((c.presence && c.presence.nick) || '').replace(/[\u0000-\u001f]/g, '').trim().slice(0, 20);
       let o;
@@ -1458,7 +1549,8 @@ wss.on('connection', (ws, req) => {
       const p = shopP({ p: m.p }); SHOP.set(String(m.id2), { ...v, p }); send(ws, { t: 'res', id: m.id, ok: true, p });
     } else if (m.t === 'shopEdit') {
       const no = err => send(ws, { t: 'res', id: m.id, ok: false, err });
-      if (c.mob || !by) return no('bad');
+      if (!by) return no('bad');
+      if (c.mob && ['gameMail', 'gameMailAck'].includes(m.t)) return no('bad'); // 信箱只给电脑拉/确认，手机不能替电脑销账
       const oldK=String(m.oldK||''),oldU=String(m.oldU||''),k=String(m.k||''),u=String(m.u||''),n=btlName(m.n);
       if (!itemOK(oldK,oldU)||!itemOK(k,u)||!itemMetaOK(k,m)||!n||BAD.test(n.replace(/\s/g,''))) return no('bad');
       const oldKey=seaKey(oldK,oldU);
@@ -1471,7 +1563,8 @@ wss.on('connection', (ws, req) => {
       send(ws,{t:'res',id:m.id,ok:true,id2:oldKey});
     } else if (m.t === 'shopWithdraw') {
       const no = err => send(ws, { t: 'res', id: m.id, ok: false, err });
-      if (c.mob || !by) return no('bad');
+      if (!by) return no('bad');
+      if (c.mob && ['gameMail', 'gameMailAck'].includes(m.t)) return no('bad'); // 信箱只给电脑拉/确认，手机不能替电脑销账
       const k = String(m.k || ''), u = String(m.u || '');
       if (!itemOK(k, u) || !itemMetaOK(k, m)) return no('bad');
       const key = seaKey(k, u), lk = SHOP.has(key) ? key : shopFind(SHOP, k, u), pk = SUBQ.has(key) ? key : shopFind(SUBQ, k, u); // 改过作品的条目还挂在旧 key 下，按内容也找一遍
@@ -1485,7 +1578,8 @@ wss.on('connection', (ws, req) => {
     } else if (m.t === 'shopBuy') {
       // 买断：记到买家名下（永久），贝壳记给作者，作者上线就领到。贝壳本身在各自电脑上，买家那边扣
       const no = err => send(ws, { t: 'res', id: m.id, ok: false, err });
-      if (c.mob || !by) return no('bad');
+      if (!by) return no('bad');
+      if (c.mob && ['gameMail', 'gameMailAck'].includes(m.t)) return no('bad'); // 信箱只给电脑拉/确认，手机不能替电脑销账
       const id = String(m.id2 || ''), v = SHOP.get(id); if (!v) return no('gone');
       const tgt = m.for == null ? by : String(m.for); if (!okBy(tgt) || (tgt !== by && v.k === 'e')) return no('bad');
       if (v.by === tgt) return no(tgt === by ? 'mine' : 'theirs');
@@ -1501,7 +1595,8 @@ wss.on('connection', (ws, req) => {
       send(ws, { t: 'res', id: m.id, ok: true, p });
     } else if (m.t === 'shopSub') {
       const no = err => send(ws, { t: 'res', id: m.id, ok: false, err });
-      if (c.mob || !by) return no('bad');
+      if (!by) return no('bad');
+      if (c.mob && ['gameMail', 'gameMailAck'].includes(m.t)) return no('bad'); // 信箱只给电脑拉/确认，手机不能替电脑销账
       const k = String(m.k || ''), u = String(m.u || ''), n = btlName(m.n);
       if (!itemOK(k, u) || !itemMetaOK(k, m)) return no('bad');
       if (!n || BAD.test(n.replace(/\s/g, ''))) return no('word');

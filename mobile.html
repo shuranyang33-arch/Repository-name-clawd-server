@@ -29,7 +29,7 @@ header{display:flex;align-items:center;gap:14px;padding:12px 16px 8px}
 .dot{display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--dot);margin-right:5px;vertical-align:1px}
 .dot.on{background:#5cb85c}
 nav{display:flex;gap:6px;padding:0 12px 8px}
-nav button{flex:1;border:0;background:transparent;padding:8px 0;border-radius:14px;font:inherit;color:var(--mute);position:relative}
+nav button{flex:1;border:0;background:transparent;padding:8px 0;font-size:14px;white-space:nowrap;border-radius:14px;font:inherit;color:var(--mute);position:relative}
 nav button.on{background:var(--acc2);color:var(--ink);font-weight:600}
 nav button i{position:absolute;top:4px;right:18%;min-width:8px;height:8px;border-radius:999px;background:var(--acc)}
 main{flex:1;overflow:auto;padding:4px 12px 12px;-webkit-overflow-scrolling:touch}
@@ -59,15 +59,15 @@ button:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
 .btn.pri{background:var(--acc);border-color:var(--acc);color:#fff}
 h4{margin:16px 4px 4px;font-size:13px;color:var(--mute);font-weight:500}
 .empty{color:var(--mute);text-align:center;padding:28px 12px;font-size:14px;white-space:pre-line}
-#log .m{margin:6px 0;display:flex;flex-direction:column;align-items:flex-start}
-#log .m .nm{font-size:12px;color:var(--mute);margin:0 6px}
-#log .m .b{background:var(--field);border-radius:14px;padding:7px 11px;max-width:85%;word-break:break-word;white-space:pre-wrap;user-select:text;-webkit-user-select:text}
-#log .m.mine{align-items:flex-end}
-#log .m.mine .b{background:var(--acc);color:#fff}
-#log .m.ai .b{background:var(--ai);border:1px dashed var(--acc2);color:var(--ink)}
+#log .m,#dmlog .m{margin:6px 0;display:flex;flex-direction:column;align-items:flex-start}
+#log .m .nm,#dmlog .m .nm{font-size:12px;color:var(--mute);margin:0 6px}
+#log .m .b,#dmlog .m .b{background:var(--field);border-radius:14px;padding:7px 11px;max-width:85%;word-break:break-word;white-space:pre-wrap;user-select:text;-webkit-user-select:text}
+#log .m.mine,#dmlog .m.mine{align-items:flex-end}
+#log .m.mine .b,#dmlog .m.mine .b{background:var(--acc);color:#fff}
+#log .m.ai .b,#dmlog .m.ai .b{background:var(--ai);border:1px dashed var(--acc2);color:var(--ink)}
 #log .m.mine.ai .b{background:var(--ai-mine);border-color:var(--acc)}
 #log .m.atme .b{box-shadow:0 0 0 2px var(--acc)}
-#log .sys{text-align:center;font-size:12px;color:var(--mute);margin:6px 0}
+#log .sys,#dmlog .sys{text-align:center;font-size:12px;color:var(--mute);margin:6px 0}
 .bar{display:flex;gap:8px;padding:8px 12px calc(8px + env(safe-area-inset-bottom));background:var(--bg);border-top:1px solid var(--line)}
 .bar textarea{flex:1;border:1px solid var(--line);border-radius:14px;padding:8px 12px;font:inherit;resize:none;height:40px;max-height:100px;background:var(--field);color:var(--ink)}
 #chips{display:flex;gap:6px;padding:0 12px;overflow-x:auto}
@@ -148,6 +148,29 @@ button.mupd{position:fixed;left:50%;top:calc(10px + env(safe-area-inset-top));tr
 .day-empty{color:var(--mute);font-size:13px;padding:6px 0 2px}
 .morebtn{margin-top:8px}
 @media(prefers-reduced-motion:reduce){.blk-chev{transition:none}#me{transition:none}#me.hop{transform:none}}
+.fold{padding:0;overflow:hidden}.fold>summary{display:flex;align-items:center;gap:8px;padding:12px 14px;cursor:pointer;list-style:none;font-weight:700}
+.fold>summary::-webkit-details-marker{display:none}.fold .sum{flex:1;min-width:0;color:var(--mute);font-size:13px;font-weight:400;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.fold .body{padding:0 14px 12px}.fold .chev{color:var(--mute);transition:transform .2s}.fold:not([open]) .chev{transform:rotate(-90deg)}
+.qrow{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin:8px 0}.qrow .lab{font-size:13px;color:var(--mute)}
+.qbtn{border:1px solid var(--line);background:var(--field);border-radius:999px;padding:5px 12px;font:inherit;font-size:13px;color:var(--ink)}
+.qbtn.on{background:var(--acc2);border-color:var(--acc);font-weight:600}
+.stk-card{border-top:1px dashed var(--line);padding:10px 0}.stk-card:first-of-type{border-top:0}
+.game-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:10px 0}
+.game-cell{border:1px solid var(--line);background:var(--soft);border-radius:14px;padding:16px 0;font-size:26px;color:var(--ink)}
+.game-cell.open{background:var(--acc2)}.game-cell.bomb{background:#f6d5d5}
+.lotto-grid{display:grid;grid-template-columns:repeat(6,1fr);gap:6px;margin:10px 0}
+.lotto-ball{border:1px solid var(--line);background:var(--field);border-radius:50%;aspect-ratio:1;display:flex;align-items:center;justify-content:center;font:inherit;color:var(--ink);padding:0}
+.lotto-ball.on{background:var(--acc);color:#fff;border-color:var(--acc);font-weight:700}
+.scratch-wrap{position:relative;width:min(100%,330px);margin:10px auto;aspect-ratio:1}
+.scratch-cells{position:absolute;inset:0;display:grid;grid-template-columns:repeat(3,1fr);grid-template-rows:repeat(3,1fr);background:var(--field);border:1px solid var(--line);border-radius:14px;overflow:hidden}
+.scratch-cells div{display:flex;align-items:center;justify-content:center;font-size:34px;border:1px dashed var(--line)}
+.scratch-cv{position:absolute;inset:0;width:100%;height:100%;border-radius:14px;touch-action:none}
+.news li{padding:5px 0;border-bottom:1px dashed var(--line);font-size:13px}.news{list-style:none;margin:0;padding:0}
+.typing{display:inline-flex;gap:3px}.typing i{width:6px;height:6px;border-radius:50%;background:var(--mute);animation:tp 1s infinite}
+.typing i:nth-child(2){animation-delay:.15s}.typing i:nth-child(3){animation-delay:.3s}
+@keyframes tp{0%,100%{opacity:.3;transform:translateY(0)}50%{opacity:1;transform:translateY(-3px)}}
+@media(prefers-reduced-motion:reduce){.typing i{animation:none}.fold .chev{transition:none}}
+
 </style>
 </head>
 <body>
@@ -169,21 +192,26 @@ button.mupd{position:fixed;left:50%;top:calc(10px + env(safe-area-inset-top));tr
 </header>
 <nav>
   <button data-t="fr" class="on">好友</button>
+  <button data-t="dm">私聊</button>
   <button data-t="gc">大厅</button>
+  <button data-t="mk">贝壳街</button>
   <button data-t="nt">小纸条</button>
-  <button data-t="mk">股票</button>
 </nav>
 <main>
   <section id="s-fr" class="on">
     <div class="card blk" data-blk="day"><button class="blk-head" type="button" aria-expanded="true"><span class="blk-title">🦀 小钳的一天</span><span class="blk-sum" id="daySum"></span><span class="blk-chev" aria-hidden="true">▾</span></button><div class="blk-body" id="dayCard"></div></div>
     <div class="card blk" data-blk="mine"><button class="blk-head" type="button" aria-expanded="true"><span class="blk-title">我的小钳</span><span class="blk-sum" id="homeSum"></span><span class="blk-chev" aria-hidden="true">▾</span></button><div class="blk-body home" id="homeCard"></div></div>
+    <div class="card blk" data-blk="allow"><button class="blk-head" type="button" aria-expanded="true"><span class="blk-title">👛 零花钱</span><span class="blk-sum" id="allowSum"></span><span class="blk-chev" aria-hidden="true">▾</span></button><div class="blk-body home" id="allowCard"></div></div>
     <div class="card blk" data-blk="push"><button class="blk-head" type="button" aria-expanded="false"><span class="blk-title">提醒</span><span class="blk-sum" id="pushSum"></span><span class="blk-chev" aria-hidden="true">▾</span></button><div class="blk-body home" id="pushCard"></div></div>
+    <div class="card blk" data-blk="install"><button class="blk-head" type="button" aria-expanded="false"><span class="blk-title">📱 主屏幕</span><span class="blk-sum" id="installSum"></span><span class="blk-chev" aria-hidden="true">▾</span></button><div class="blk-body home" id="installCard"></div></div>
     <div class="card blk" data-blk="fr"><button class="blk-head" type="button" aria-expanded="true"><span class="blk-title">好友列表</span><span class="blk-sum" id="frSum"></span><span class="blk-chev" aria-hidden="true">▾</span></button><div class="blk-body" id="frList"></div></div>
   </section>
+  <section id="s-dm"><div id="dmlog"></div></section>
   <section id="s-gc"><div id="log"></div></section>
   <section id="s-nt"><div id="notes"></div></section>
   <section id="s-mk"><div id="mkv"></div></section>
 </main>
+<div id="dmBar" hidden><div class="bar"><textarea id="dmInp" placeholder="和你的小钳说点什么…" enterkeyhint="send"></textarea><button class="btn pri" id="dmSend">发送</button></div></div>
 <div id="gcBar" hidden>
   <div id="chips"></div>
   <div id="stkp" hidden></div>
@@ -235,8 +263,8 @@ const I18N={en:{"小钳 小螃蟹":"Xiaoqian the crab","还没连上你的小螃
 Object.assign(I18N.en,{"🔄 有新版本，点这里刷新":"🔄 New version, tap to refresh"});Object.assign(I18N.de,{"🔄 有新版本，点这里刷新":"🔄 Neue Version, zum Aktualisieren tippen"});
 Object.assign(I18N.en,{"白色当背景（透明）":"White = background (transparent)","勾上：只有和画布边缘相连的白色留空（适合白底图）。不勾：所有白色都填成颜色（适合白色的角色）":"On: only white touching the canvas edge stays empty (for white backgrounds). Off: all white is filled as a colour (for white characters).","🧩 一键上色":"🧩 Auto-colour","已按参考图填好 {0} 格，不满意可以撤销":"Filled {0} cells from the reference. Undo if it is not right.","参考图下面没有可填的颜色，先导入一张图片":"Nothing to fill under the reference. Import an image first."});
 Object.assign(I18N.de,{"白色当背景（透明）":"Weiß = Hintergrund (transparent)","勾上：只有和画布边缘相连的白色留空（适合白底图）。不勾：所有白色都填成颜色（适合白色的角色）":"An: nur Weiß am Leinwandrand bleibt leer (für weiße Hintergründe). Aus: alles Weiß wird gefüllt (für weiße Figuren).","🧩 一键上色":"🧩 Automatisch färben","已按参考图填好 {0} 格，不满意可以撤销":"{0} Zellen aus der Vorlage gefüllt. Bei Bedarf rückgängig machen.","参考图下面没有可填的颜色，先导入一张图片":"Unter der Vorlage gibt es nichts zu füllen. Importiere zuerst ein Bild."});
-Object.assign(I18N.en,{"股票":"Stocks","🐚 贝壳街 · 股票（仅查看）":"🐚 Shell Street · Stocks (view only)","行情和电脑上的小钳一样；这里不能买卖，要买卖请在电脑上。":"Prices match your crab on the computer. You can't trade here; do that on the computer.","贝壳":"Shells","持仓市值":"Holdings value","总盈亏":"Total P/L","持有":"Shares","成本":"Cost","浮盈亏":"P/L","电脑在线 · ":"Computer online · ","电脑不在线，显示上次同步的数据 · ":"Computer offline, showing the last synced data · ","刚刚更新":"updated just now","{0} 分钟前更新":"updated {0} min ago"," · 电脑上的小钳生活没开，交易暂停":" · Xiaoqian's life is off on the computer, trading is paused","还没有从电脑同步持仓":"Holdings not synced from the computer yet","正在向电脑要…":"Asking the computer…","打开电脑上的小螃蟹，持仓就会同步过来。行情照常能看。":"Open the crab on your computer and your holdings will sync. Prices still show."});
-Object.assign(I18N.de,{"股票":"Aktien","🐚 贝壳街 · 股票（仅查看）":"🐚 Muschelstraße · Aktien (nur ansehen)","行情和电脑上的小钳一样；这里不能买卖，要买卖请在电脑上。":"Die Kurse sind dieselben wie am Computer. Handeln geht hier nicht, bitte am Computer.","贝壳":"Muscheln","持仓市值":"Depotwert","总盈亏":"Gesamt-G/V","持有":"Bestand","成本":"Kosten","浮盈亏":"G/V","电脑在线 · ":"Computer online · ","电脑不在线，显示上次同步的数据 · ":"Computer offline, letzte Daten · ","刚刚更新":"gerade aktualisiert","{0} 分钟前更新":"vor {0} Min. aktualisiert"," · 电脑上的小钳生活没开，交易暂停":" · Xiaoqians Leben ist am Computer aus, Handel pausiert","还没有从电脑同步持仓":"Depot noch nicht vom Computer synchronisiert","正在向电脑要…":"Frage den Computer…","打开电脑上的小螃蟹，持仓就会同步过来。行情照常能看。":"Öffne die Krabbe am Computer, dann wird das Depot synchronisiert. Kurse siehst du trotzdem."});
+Object.assign(I18N.en,{"股票":"Stocks","贝壳":"Shells","持仓市值":"Holdings value","总盈亏":"Total P/L","持有":"Shares","成本":"Cost","浮盈亏":"P/L","电脑在线 · ":"Computer online · ","电脑不在线，显示上次同步的数据 · ":"Computer offline, showing the last synced data · ","刚刚更新":"updated just now","{0} 分钟前更新":"updated {0} min ago"," · 电脑上的小钳生活没开，交易暂停":" · Xiaoqian's life is off on the computer, trading is paused","还没有从电脑同步持仓":"Holdings not synced from the computer yet","正在向电脑要…":"Asking the computer…","打开电脑上的小螃蟹，持仓就会同步过来。行情照常能看。":"Open the crab on your computer and your holdings will sync. Prices still show."});
+Object.assign(I18N.de,{"股票":"Aktien","贝壳":"Muscheln","持仓市值":"Depotwert","总盈亏":"Gesamt-G/V","持有":"Bestand","成本":"Kosten","浮盈亏":"G/V","电脑在线 · ":"Computer online · ","电脑不在线，显示上次同步的数据 · ":"Computer offline, letzte Daten · ","刚刚更新":"gerade aktualisiert","{0} 分钟前更新":"vor {0} Min. aktualisiert"," · 电脑上的小钳生活没开，交易暂停":" · Xiaoqians Leben ist am Computer aus, Handel pausiert","还没有从电脑同步持仓":"Depot noch nicht vom Computer synchronisiert","正在向电脑要…":"Frage den Computer…","打开电脑上的小螃蟹，持仓就会同步过来。行情照常能看。":"Öffne die Krabbe am Computer, dann wird das Depot synchronisiert. Kurse siehst du trotzdem."});
 Object.assign(I18N.en,{"🎨 手机创作":"🎨 Mobile studio","关闭":"Close","整个小人":"Whole character","装扮":"Outfit","特效":"Effects","沙堡家具":"Sandcastle furniture","食物":"Food","帽子":"Hat","眼镜":"Glasses","围巾":"Scarf","手套":"Gloves","鞋子":"Shoes","其他":"Other","作品名字":"Artwork name","我的小作品":"My artwork","颜色":"Color","橡皮":"Eraser","撤销":"Undo","清空":"Clear","保存并使用":"Save & use","保存作品":"Save artwork","我保存的作品":"My saved art","穿戴":"Wear","预览":"Preview","作品目前保存在这台手机；小人、装扮和特效可立即应用到手机角色。":"Artwork stays on this phone; characters, outfits, and effects can be applied to your mobile character.","已应用到手机角色":"Applied to the mobile character","已保存到手机作品":"Saved to phone artwork","先画点内容再保存":"Draw something before saving","最多使用 8 种颜色":"Use up to 8 colors","确定？":"Confirm?","删除":"Delete","还没有作品，画完后就会出现在这里":"Saved artwork will appear here","恢复电脑外观":"Use computer appearance","已恢复电脑外观":"Computer appearance restored","24×20 像素画布":"24×20 pixel canvas"});Object.assign(I18N.de,{"🎨 手机创作":"🎨 Handyatelier","关闭":"Schließen","整个小人":"Ganze Figur","装扮":"Kleidung","特效":"Effekte","沙堡家具":"Sandburgmöbel","食物":"Essen","帽子":"Hut","眼镜":"Brille","围巾":"Schal","手套":"Handschuhe","鞋子":"Schuhe","其他":"Andere","作品名字":"Name des Werks","我的小作品":"Mein Werk","颜色":"Farbe","橡皮":"Radierer","撤销":"Rückgängig","清空":"Leeren","保存并使用":"Speichern & nutzen","保存作品":"Werk speichern","我保存的作品":"Meine Werke","穿戴":"Anziehen","预览":"Vorschau","作品目前保存在这台手机；小人、装扮和特效可立即应用到手机角色。":"Werke bleiben auf diesem Handy; Figuren, Kleidung und Effekte können sofort auf die mobile Figur angewendet werden.","已应用到手机角色":"Auf die mobile Figur angewendet","已保存到手机作品":"Auf dem Handy gespeichert","先画点内容再保存":"Zeichne erst etwas","最多使用 8 种颜色":"Maximal 8 Farben","确定？":"Bestätigen?","删除":"Löschen","还没有作品，画完后就会出现在这里":"Gespeicherte Werke erscheinen hier","恢复电脑外观":"Computer-Aussehen verwenden","已恢复电脑外观":"Computer-Aussehen wiederhergestellt","24×20 像素画布":"24×20 Pixel-Leinwand"});
 Object.assign(I18N.en,{"☁️ 服务器上有你之前的作品备份，打开「手机创作」可以一键恢复":"☁️ Your earlier artwork is backed up on the server. Open Mobile studio to restore it.","☁️ 服务器上有 {0} 个备份作品，要恢复吗？":"☁️ {0} backed-up artworks on the server. Restore them?","恢复":"Restore","不用":"No thanks","已恢复备份作品":"Backup restored","☁️ 作品会自动备份到服务器；换了浏览器的话，在电脑上重新扫一次手机二维码，就能把作品找回来。":"☁️ Artwork is backed up to the server automatically. In a new browser, scan the phone QR code from your computer again to get it back.","（服务器现在没连数据库，服务器重启后备份会丢，重要的作品请再导出兑换码）":" (The server has no database right now, so backups are lost when it restarts. Export a code for important artwork.)"});Object.assign(I18N.de,{"☁️ 服务器上有你之前的作品备份，打开「手机创作」可以一键恢复":"☁️ Deine früheren Werke sind auf dem Server gesichert. Öffne das Handyatelier zum Wiederherstellen.","☁️ 服务器上有 {0} 个备份作品，要恢复吗？":"☁️ {0} gesicherte Werke auf dem Server. Wiederherstellen?","恢复":"Wiederherstellen","不用":"Nein danke","已恢复备份作品":"Sicherung wiederhergestellt","☁️ 作品会自动备份到服务器；换了浏览器的话，在电脑上重新扫一次手机二维码，就能把作品找回来。":"☁️ Werke werden automatisch auf dem Server gesichert. In einem neuen Browser den Handy-QR-Code vom Computer erneut scannen, dann sind sie wieder da.","（服务器现在没连数据库，服务器重启后备份会丢，重要的作品请再导出兑换码）":" (Der Server hat gerade keine Datenbank, Sicherungen gehen beim Neustart verloren. Wichtige Werke bitte als Code exportieren.)"});
 Object.assign(I18N.en,{"✅ 已同步到电脑":"✅ Synced to your computer","📤 暂存在服务器，等电脑上线领取（服务器没连数据库，可能丢）":"📤 Held on the server until your computer is online (no database: may be lost)","📤 已存到服务器，等电脑上线领取":"📤 On the server, waiting for your computer to come online","❌ 同步失败，会自动重试":"❌ Sync failed, will retry automatically","⏳ 同步中…":"⏳ Syncing…","⚠️ 未同步（连上服务器后自动同步）":"⚠️ Not synced (will sync once connected)","已应用到手机角色，并保存到「我的作品」":"Applied to the mobile character and saved to My artwork","已保存到「我的作品」":"Saved to My artwork","（同步到电脑中）":" (syncing to your computer)","（本机，连上服务器后同步到电脑）":" (on this phone; will sync to your computer once connected)"});Object.assign(I18N.de,{"✅ 已同步到电脑":"✅ Mit dem Computer synchronisiert","📤 暂存在服务器，等电脑上线领取（服务器没连数据库，可能丢）":"📤 Auf dem Server zwischengespeichert, bis der Computer online ist (keine Datenbank: kann verloren gehen)","📤 已存到服务器，等电脑上线领取":"📤 Auf dem Server, wartet auf den Computer","❌ 同步失败，会自动重试":"❌ Synchronisierung fehlgeschlagen, neuer Versuch folgt","⏳ 同步中…":"⏳ Synchronisiere…","⚠️ 未同步（连上服务器后自动同步）":"⚠️ Nicht synchronisiert (folgt, sobald verbunden)","已应用到手机角色，并保存到「我的作品」":"Auf die mobile Figur angewendet und in „Meine Werke“ gespeichert","已保存到「我的作品」":"In „Meine Werke“ gespeichert","（同步到电脑中）":" (wird mit dem Computer synchronisiert)","（本机，连上服务器后同步到电脑）":" (nur auf diesem Handy; wird nach Verbindung synchronisiert)"});
@@ -246,6 +274,8 @@ Object.assign(I18N.en,{"小模板":"Small","中模板":"Medium","大模板":"Lar
 Object.assign(I18N.en,{"画笔":"Brush","填充":"Fill","选取":"Select","吸色":"Pick","重做":"Redo","导入参考图":"Add reference","换一张参考图":"Change reference","移除":"Remove","参考图透明度":"Reference opacity","工具":"Tools","完成":"Done","放下选区":"Drop selection","左移一格":"Left","上移一格":"Up","下移一格":"Down","右移一格":"Right","左右翻转":"Flip","旋转 90°":"Rotate 90°","画笔：按住并拖动，在格子上画":"Brush: press and drag to draw","橡皮：按住并拖动，擦掉格子":"Eraser: press and drag to erase","填充：点一下填满相连的同色区域":"Fill: tap to fill the connected area of one color","选取：按住在画上圈一圈，圈住的部分就能挪动":"Select: draw a loop around part of your art, then move it","吸色：点已画的格子取色；导入参考图后也能点参考图取色":"Pick: tap a drawn cell to take its color; with a reference image you can pick from it too","拖动选区移动；用箭头微调；点选区外面就放下":"Drag the selection to move it; use the arrows to nudge; tap outside to drop","圈里没有画东西，再圈一次":"Nothing drawn inside, try again","这个文件打不开，请换一张图片":"Could not open this file. Please try another image."});Object.assign(I18N.de,{"画笔":"Pinsel","填充":"Füllen","选取":"Auswahl","吸色":"Pipette","重做":"Wiederholen","导入参考图":"Referenz laden","换一张参考图":"Referenz ändern","移除":"Entfernen","参考图透明度":"Deckkraft der Referenz","工具":"Werkzeuge","完成":"Fertig","放下选区":"Auswahl ablegen","左移一格":"Links","上移一格":"Hoch","下移一格":"Runter","右移一格":"Rechts","左右翻转":"Spiegeln","旋转 90°":"90° drehen","画笔：按住并拖动，在格子上画":"Pinsel: gedrückt halten und ziehen zum Malen","橡皮：按住并拖动，擦掉格子":"Radierer: gedrückt halten und ziehen zum Löschen","填充：点一下填满相连的同色区域":"Füllen: tippen, um die verbundene Fläche einer Farbe zu füllen","选取：按住在画上圈一圈，圈住的部分就能挪动":"Auswahl: Kreis um einen Teil malen, dann verschieben","吸色：点已画的格子取色；导入参考图后也能点参考图取色":"Pipette: gemalte Zelle antippen, um die Farbe aufzunehmen; mit Referenzbild auch daraus","拖动选区移动；用箭头微调；点选区外面就放下":"Auswahl ziehen; mit den Pfeilen fein verschieben; außerhalb tippen zum Ablegen","圈里没有画东西，再圈一次":"Nichts markiert, bitte erneut umkreisen","这个文件打不开，请换一张图片":"Datei lässt sich nicht öffnen. Bitte ein anderes Bild wählen."});
 Object.assign(I18N.en,{"🦀 小钳的一天":"🦀 Xiaoqian's day","我的小钳":"My Xiaoqian","提醒":"Alerts","好友列表":"Friends","展开更多":"Show more","收起":"Show less","还没有动态，等它活动活动就会出现在这里":"No moments yet. They will show up here once there is some activity.","{0} 位好友在线 · 共 {1} 位":"{0} friends online · {1} total","还没打开，点开看看":"Not on yet, tap to see","通知被关掉了":"Notifications are off","这台手机还不能收提醒":"This phone cannot receive alerts yet","📣 动态 · {0} 条":"📣 {0} moments","{0} 天前":"{0} d ago"});
 Object.assign(I18N.de,{"🦀 小钳的一天":"🦀 Xiaoqians Tag","我的小钳":"Meine Xiaoqian","提醒":"Benachrichtigungen","好友列表":"Freunde","展开更多":"Mehr zeigen","收起":"Weniger zeigen","还没有动态，等它活动活动就会出现在这里":"Noch keine Neuigkeiten. Sobald es etwas gibt, erscheint es hier.","{0} 位好友在线 · 共 {1} 位":"{0} Freunde online · {1} insgesamt","还没打开，点开看看":"Noch aus, antippen zum Ansehen","通知被关掉了":"Mitteilungen sind aus","这台手机还不能收提醒":"Dieses Handy kann noch keine Benachrichtigungen","📣 动态 · {0} 条":"📣 {0} Neuigkeiten","{0} 天前":"vor {0} Tagen"});
+Object.assign(I18N.en,{"📱 主屏幕":"📱 Home Screen","私聊":"Chat","贝壳街":"Shell St.","👛 零花钱":"👛 Allowance","和你的小钳说点什么…":"Say something to your Xiaoqian…"});
+Object.assign(I18N.de,{"📱 主屏幕":"📱 Home-Bildschirm","私聊":"Chat","贝壳街":"Muschelstr.","👛 零花钱":"👛 Taschengeld","和你的小钳说点什么…":"Schreib deiner Xiaoqian etwas…"});
 /* 朋友的状态是对方那台电脑按「对方的语言」发过来的：这里把已知的几句换成「我自己的语言」，认不出的原样显示 */
 const ST_L={zh:['💤 在睡觉','🤝 在和朋友玩','💭 在想事情','👥 在大厅聊天','👒 在换衣服','📖 在翻小本本','💬 在和主人聊天','🚶 在散步','🚪 关门休息中','😊 在等你','😤 才没有在等你','🙄 在看你摸鱼','✨ 精力过剩中','😶 在发呆','🌀 在思考自己是谁','🌙 在看云','💔 躲在壳里吃零食','😤 在生闷气'],en:['💤 Sleeping','🤝 Playing with friends','💭 Thinking','👥 Chatting in the lobby','👒 Changing outfits','📖 Reading my little notebook','💬 Chatting with my human','🚶 Out for a walk','🚪 Door closed, resting','😊 Waiting for you','😤 Totally not waiting for you','🙄 Watching you slack off','✨ Way too much energy','😶 Spacing out','🌀 Wondering who I am','🌙 Watching the clouds','💔 hiding in its shell, snacking','😤 sulking'],de:['💤 Schläft','🤝 Spielt mit Freunden','💭 Denkt nach','👥 Chat in der Lobby','👒 Zieht sich um','📖 Blättert im Notizbuch','💬 Quatscht mit meinem Menschen','🚶 Geht spazieren','🚪 Tür zu, ruht sich aus','😊 Wartet auf dich','😤 Wartet überhaupt nicht auf dich','🙄 Schaut dir beim Faulenzen zu','✨ Zu viel Energie','😶 Starrt ins Leere','🌀 Fragt sich, wer ich bin','🌙 Schaut den Wolken zu','💔 versteckt sich in der Schale','😤 schmollt']};
 function stView(s,lang){if(typeof s!=='string'||!s)return s;const to=ST_L[lang]?lang:'zh';for(const l of['zh','en','de']){const i=ST_L[l].indexOf(s);if(i>=0)return ST_L[to][i]}
@@ -360,9 +390,98 @@ $('app').hidden=false;
 let toastT;function toast(t,ms=2600){const e=$('toast');e.textContent=t;e.classList.add('on');clearTimeout(toastT);toastT=setTimeout(()=>e.classList.remove('on'),ms)}
 function heartAt(x,y){const h=el('div','heart','❤️');h.style.left=x+'px';h.style.top=y+'px';document.body.appendChild(h);setTimeout(()=>h.remove(),1000)}
 
+/*SAVEMERGE*/
+/* 云存档三方合并：base=上次同步版，local=本机版，server=服务器最新版。
+   经济字段（贝壳/零花钱/库存/持仓/好感）按增量合并，两边都花/都赚不丢；
+   列表（私聊/动态/账目/记忆）按条数并集合并，重复话不丢也不翻倍；
+   标量（名字/性格/外观/置顶等）一边改了用改的，两边都改用较新的（preferLocal）。
+   没有 base（第一次同步）时经济字段取较大值，避免同一份存档算两遍。 */
+const svClone=v=>v==null?v:JSON.parse(JSON.stringify(v));
+const svEq=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
+const svObj=v=>v&&typeof v==='object'&&!Array.isArray(v)?v:{};
+function svMerge3(b,l,s,preferLocal){
+  if(svEq(l,b))return svClone(s);
+  if(svEq(s,b))return svClone(l);
+  if(svEq(l,s))return svClone(l);
+  const bo=svObj(b),lo=svObj(l),so=svObj(s);
+  if(b&&l&&s&&typeof b==='object'&&typeof l==='object'&&typeof s==='object'&&!Array.isArray(b)&&!Array.isArray(l)&&!Array.isArray(s)){
+    const out={},keys=new Set([...Object.keys(bo),...Object.keys(lo),...Object.keys(so)]);
+    for(const k of keys){if(!(k in lo)&&!(k in so))continue;
+      if(!(k in lo)){if(svEq(so[k],bo[k]))continue;out[k]=svClone(so[k]);continue}
+      if(!(k in so)){if(svEq(lo[k],bo[k]))continue;out[k]=svClone(lo[k]);continue}
+      out[k]=svMerge3(bo[k],lo[k],so[k],preferLocal)}
+    return out}
+  return svClone(preferLocal?l:s)}
+function svUnion(b,l,s,key,cap,desc){
+  const count=list=>{const m=new Map();(Array.isArray(list)?list:[]).forEach(x=>{const k=key(x);if(k==null)return;
+    if(!m.has(k))m.set(k,[]);m.get(k).push(x)});return m};
+  const bm=count(b),lm=count(l),sm=count(s),out=[],keys=new Set([...lm.keys(),...sm.keys()]);
+  for(const k of keys){const bn=(bm.get(k)||[]).length,ln=(lm.get(k)||[]).length,sn=(sm.get(k)||[]).length;
+    const want=b==null?Math.max(ln,sn):Math.max(0,ln+sn-bn);
+    const pool=[...(sm.get(k)||[]),...(lm.get(k)||[])];
+    for(let i=0;i<Math.min(want,pool.length);i++)out.push(svClone(pool[i]))}
+  out.sort((x,y)=>desc?((y.at||0)-(x.at||0)):((x.at||0)-(y.at||0)));
+  return cap?(desc?out.slice(0,cap):out.slice(-cap)):out}
+function mergeSave(base,local,server,preferLocal){
+  const b=base||null,l=svObj(local),s=svObj(server);
+  const out=svMerge3(b||{},l,s,preferLocal);
+  const num=(o,...ks)=>{let v=o;for(const k of ks)v=svObj(v)[k];return Number.isFinite(v)?v:0};
+  const delta=(bv,lv,sv)=>Math.max(0,Math.round(b==null?Math.max(lv,sv):sv+(lv-bv)));
+  out.home=svObj(out.home);out.life=svObj(out.life);out.profile=svObj(out.profile);
+  out.home.coins=delta(num(b,'home','coins'),num(l,'home','coins'),num(s,'home','coins'));
+  out.home.pocket=delta(num(b,'home','pocket'),num(l,'home','pocket'),num(s,'home','pocket'));
+  out.profile.aff=delta(num(b,'profile','aff'),num(l,'profile','aff'),num(s,'profile','aff'));
+  const inv={},invKeys=new Set([...Object.keys(svObj(svObj(l.home).inv)),...Object.keys(svObj(svObj(s.home).inv))]);
+  for(const k of invKeys){const v=delta(num(b,'home','inv',k),num(l,'home','inv',k),num(s,'home','inv',k));if(v>0)inv[k]=v}
+  out.home.inv=inv;
+  out.home.unl=Math.max(num(l,'home','unl'),num(s,'home','unl'),5);
+  out.home.pocketLog=svUnion(b?svObj(b.home).pocketLog:null,svObj(l.home).pocketLog,svObj(s.home).pocketLog,
+    x=>x&&x.k+'|'+x.a+'|'+x.at+'|'+JSON.stringify(x.n||''),30,true);
+  out.home.gameReceipts=[...new Set([...(Array.isArray(svObj(s.home).gameReceipts)?svObj(s.home).gameReceipts:[]),
+    ...(Array.isArray(svObj(l.home).gameReceipts)?svObj(l.home).gameReceipts:[])])].slice(-100);
+  out.hist=svUnion(b?b.hist:null,l.hist,s.hist,
+    x=>x&&(x.rid?'r:'+x.rid:x.role+'|'+String(x.show??x.content??'').slice(0,200)+'|'+(x.at||'')),100,false);
+  out.mom=svUnion(b?b.mom:null,l.mom,s.mom,x=>x&&x.t+'|'+(x.at||''),300,true);
+  out.plaza=svUnion(b?b.plaza:null,l.plaza,s.plaza,x=>x&&x.t+'|'+(x.at||''),300,true);
+  const lm=svObj(svObj(l.life).market),sm=svObj(svObj(s.life).market),bm=svObj(svObj(b&&b.life).market);
+  out.life.market=svObj(out.life.market);
+  const pos={},stockIds=new Set([...Object.keys(svObj(lm.pos)),...Object.keys(svObj(sm.pos))]);
+  for(const id of stockIds){
+    if(b==null){const lp=svObj(lm.pos)[id]||{},sp=svObj(sm.pos)[id]||{};
+      pos[id]=svClone((lp.n||0)>=(sp.n||0)?lp:sp);pos[id].n=Math.max(0,pos[id].n|0);pos[id].c=Math.max(0,Number(pos[id].c)||0);continue}
+    const n=delta(num(bm,'pos',id,'n'),num(lm,'pos',id,'n'),num(sm,'pos',id,'n'));
+    const c=Math.max(0,Math.round(((num(sm,'pos',id,'c')+(num(lm,'pos',id,'c')-num(bm,'pos',id,'c'))))*100)/100);
+    pos[id]={n,c:n?c:0}}
+  out.life.market.pos=pos;
+  const levKey=x=>x&&(x.id2||x.id+'|'+x.side+'|'+x.at+'|'+x.entry+'|'+x.n);
+  const bLev=new Map((Array.isArray(bm.lev)?bm.lev:[]).map(x=>[levKey(x),x]));
+  const lLev=new Map((Array.isArray(lm.lev)?lm.lev:[]).map(x=>[levKey(x),x]));
+  const sLev=new Map((Array.isArray(sm.lev)?sm.lev:[]).map(x=>[levKey(x),x]));
+  const lev=[];
+  for(const k of new Set([...lLev.keys(),...sLev.keys()])){
+    if(bLev.has(k)&&(!lLev.has(k)||!sLev.has(k)))continue; /* 一边平仓了就不复活，钱已走贝壳增量 */
+    lev.push(svClone(svMerge3(bLev.get(k)||{},lLev.get(k)||sLev.get(k),sLev.get(k)||lLev.get(k),preferLocal)))}
+  out.life.market.lev=lev.slice(0,50);
+  const nc=svObj(out.life.market.newsCum);
+  nc.win=Math.max(num(lm,'newsCum','win'),num(sm,'newsCum','win'));
+  nc.loss=Math.max(num(lm,'newsCum','loss'),num(sm,'newsCum','loss'));
+  out.life.market.newsCum=nc;
+  out.life.mem=svUnion(b?svObj(b.life).mem:null,svObj(l.life).mem,svObj(s.life).mem,
+    x=>x&&(x.id||x.t+'|'+(x.at||'')),30,true);
+  out.life.reports=svUnion(b?svObj(b.life).reports:null,svObj(l.life).reports,svObj(s.life).reports,
+    x=>x&&(x.id||x.text+'|'+(x.at||'')),20,true);
+  const fond={},fondKeys=new Set([...Object.keys(svObj(l.fond)),...Object.keys(svObj(s.fond))]);
+  for(const k of fondKeys){const baseF=svObj(svObj(b&&b.fond)[k]);
+    fond[k]=svMerge3(baseF,svObj(l.fond)[k]||svObj(s.fond)[k],svObj(s.fond)[k]||svObj(l.fond)[k],preferLocal);
+    fond[k].n=delta(num(baseF,'n'),num(svObj(l.fond)[k],'n'),num(svObj(s.fond)[k],'n'))}
+  out.fond=fond;
+  out.v=1;
+  return out}
+/*/SAVEMERGE*/
+
 /*MOBILE-BLK*/
 /* 好友页分块折叠：常用默认展开（一天/我的小钳/好友），提醒默认折叠（关键一行在标题旁，点开再操作）；状态记住 */
-function blkState(saved){const d={day:true,mine:true,push:false,fr:true};if(saved&&typeof saved==='object')for(const k in d)if(typeof saved[k]==='boolean')d[k]=saved[k];return d}
+function blkState(saved){const d={day:true,mine:true,allow:true,push:false,install:false,fr:true};if(saved&&typeof saved==='object')for(const k in d)if(typeof saved[k]==='boolean')d[k]=saved[k];return d}
 /* 「小钳的一天」只读拼装：自己的动态 + 在线好友的动态（都是已有 presence 字段），去重、按时间新到旧、最多 12 条 */
 function dayLines(own,friends){const out=[],seen=new Set();
   const add=(who,m)=>{if(!m||typeof m.t!=='string'||!m.t.trim())return;const t=m.t.trim().slice(0,80),key=who+'|'+t;if(seen.has(key))return;seen.add(key);out.push({who,t,at:Number.isFinite(m.at)?m.at:0})};
@@ -379,7 +498,7 @@ blkApply();
 
 let tab='fr';const badge={};
 function setTab(t){tab=t;document.querySelectorAll('nav button').forEach(b=>{b.classList.toggle('on',b.dataset.t===t);if(b.dataset.t===t){badge[t]=0;b.querySelector('i')?.remove()}});
-  document.querySelectorAll('section').forEach(s=>s.classList.toggle('on',s.id==='s-'+t));if(t==='mk')askMk();$('gcBar').hidden=t!=='gc';if(t==='gc')scrollLog();render()}
+  document.querySelectorAll('section').forEach(s=>s.classList.toggle('on',s.id==='s-'+t));if(t==='mk'){svPull().catch(()=>{});fetchGame();fetchNews()}$('gcBar').hidden=t!=='gc';$('dmBar').hidden=t!=='dm';if(t==='gc')scrollLog();render()}
 function askMk(){const d=deskPeer();if(d)emit('poke',{to:d.peer,fr:'mktask'})}
 function mark(t){if(tab===t&&!document.hidden)return;badge[t]=1;const b=document.querySelector('nav button[data-t="'+t+'"]');if(b&&!b.querySelector('i'))b.appendChild(el('i'))}
 document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>setTab(b.dataset.t));
@@ -421,7 +540,7 @@ const pending={};let reqN=0;
 function req(o,ms=10000){return new Promise((res,rej)=>{const id=++reqN;o.id=id;if(!send(o))return rej(new Error('offline'));pending[id]=res;setTimeout(()=>{if(pending[id]){delete pending[id];rej(new Error('timeout'))}},ms)})}
 const emit=(topic,data)=>send({t:'emit',topic,data});
 function presence(){send({t:'presence',data:{mob:1,vis:false,nick:ME.n,pn:ME.p,col:ME.c,gc:false,st:T('在手机上')}})}
-document.addEventListener('visibilitychange',()=>{if(!document.hidden&&(!ws||ws.readyState>1)){clearTimeout(retryT);retryT=null;connect()}if(!document.hidden)mCheck()});
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&(!ws||ws.readyState>1)){clearTimeout(retryT);retryT=null;connect()}if(!document.hidden){mCheck();if(okConn){if(SV.dirty)svFlush().catch(()=>{});else svPull().catch(()=>{})}}});
 /* 自动更新：回到前台时、之后每 10 分钟问一次服务器有没有新版。手头没在编辑就直接刷新；在画画或打字就先在顶上提示，点一下再刷新（不会把没保存的东西弄丢） */
 const MVER=document.querySelector('meta[name="m-ver"]')?.content||'';let mUpdBar=null;
 const mBusy=()=>{const cr=$('creator');if(cr&&!cr.hidden)return true;if($('inp')&&$('inp').value.trim())return true;const a=document.activeElement;return !!(a&&/^(INPUT|TEXTAREA)$/.test(a.tagName)&&a.type!=='range'&&String(a.value||'').trim())};
@@ -432,7 +551,7 @@ setInterval(mCheck,10*60000);setTimeout(mCheck,20000);
 
 function onMsg(m){
   if(m.t==='res'){const f=pending[m.id];if(f){delete pending[m.id];f(m)}return}
-  if(m.t==='welcome'){okConn=true;myPeer=m.peer;peers.clear();(m.peers||[]).forEach(p=>peers.set(p.peer,p));syncPeers(m.peers);setConn(T('在线'),1);presence();askSync();setTimeout(syncLookFits,800);render();pushRefresh();flushSoon(1500);mbCheck()}
+  if(m.t==='welcome'){okConn=true;myPeer=m.peer;peers.clear();(m.peers||[]).forEach(p=>peers.set(p.peer,p));syncPeers(m.peers);setConn(T('在线'),1);presence();askSync();svPull().catch(()=>{});fetchNews();setTimeout(syncLookFits,800);render();pushRefresh();flushSoon(1500);mbCheck()}
   else if(m.t==='peers'){(m.joined||[]).forEach(p=>peers.set(p.peer,p));(m.updated||[]).forEach(p=>peers.set(p.peer,p));(m.left||[]).forEach(id=>peers.delete(id));syncPeers([...(m.joined||[]),...(m.updated||[])]);
     if((m.joined||[]).some(p=>p.by===ME.u&&!p.presence?.mob))setTimeout(()=>{askSync();giveTok()},1500);
     if([...(m.joined||[]),...(m.updated||[])].some(p=>p.by===ME.u&&!p.presence?.mob))flushSoon(3000);
@@ -456,7 +575,12 @@ const mine=id=>{const p=peers.get(id);return !!p&&p.by===ME.u};
 function deskPeer(){let best=null;for(const p of peers.values())if(p.by===ME.u&&!p.presence?.mob)best=p;return best}
 function nm(p){return clean(p?.presence?.nick)||FL().find(f=>f[0]===p?.by)?.[1]||T('朋友')}
 function pn(p){return clean(p?.presence?.pn)||FL().find(f=>f[0]===p?.by)?.[2]||T('小钳')}
-const FL=()=>{const l=ls.get('fl',[]);return Array.isArray(l)?l.filter(x=>Array.isArray(x)&&typeof x[0]==='string'):[]};
+const FL=()=>{const l=ls.get('fl',[]),out=Array.isArray(l)?l.filter(x=>Array.isArray(x)&&typeof x[0]==='string'):[];
+  const seen=new Set(out.map(x=>x[0]));
+  try{Object.entries(SV.data.friends||{}).forEach(([by,f])=>{if(seen.has(by)||!f||typeof f!=='object')return;
+    out.push([by,clean(f.name)||'',clean(f.pn)||'',typeof f.pt==='string'?f.pt.slice(0,1200):'',f.look&&typeof f.look==='object'?cleanLook(f.look):null,
+      RELS[f.rel]?f.rel:'',RELS[f.crel]?f.crel:''])})}catch(e){}
+  return out};
 const isFriend=by=>FL().some(f=>f[0]===by);
 function friendPeer(by){let best=null;for(const p of peers.values())if(p.by===by&&!p.presence?.mob)best=p;return best}
 function friendMob(by){for(const p of peers.values())if(p.by===by&&p.presence?.mob)return p;return null}
@@ -466,6 +590,9 @@ function askSync(){const d=deskPeer();if(d){emit('poke',{to:d.peer,fr:'fsync'});
 let glog=ls.get('glog',[]);if(!Array.isArray(glog))glog=[];let notes=ls.get('notes',[]);if(!Array.isArray(notes))notes=[];
 const knocked={};
 function onTopic(m){const d=m.data||{};const from=peers.get(m.peer)||{peer:m.peer,by:m.by,presence:{}};
+  if(m.topic==='saveChanged'){if((d.rev||0)>(SV.baseRev||0))svPull().catch(()=>{});return}
+  if(m.topic==='mktNews'){if(d&&typeof d==='object'){GS.news=[d,...GS.news.filter(x=>!(x.t===d.t&&x.amt===d.amt&&x.name===d.name))].slice(0,20);
+    if(d.kind==='lottoDraw'){toast(newsTextM(d),4200);fetchGame()}if(tab==='mk')renderMk()}return}
   if(m.topic==='itemFit'){if(FIT_K.includes(d.k)&&typeof d.u==='string'&&UOK.test(d.u))applySharedFit(d.k,d.u,d.fit);return}
   if(m.topic==='poke'){if(!mine(d.to))return;
     if(d.fr==='mkt'){if(m.by===ME.u&&!from?.presence?.mob)mkSave(d);return}
@@ -481,7 +608,7 @@ function onTopic(m){const d=m.data||{};const from=peers.get(m.peer)||{peer:m.pee
     glog.push({k:d.k==='a'?'a':d.k==='s'?'s':'u',n:m.by===ME.u?T('你（电脑）'):nm(from),pn:clean(d.pn)||pn(from),t:d.t.slice(0,1200),me:m.by===ME.u,atMe,at:Date.now(),look:stkOf(d.t)?cleanLook(d.look||from?.presence?.look):undefined,e:d.k!=='a'&&d.k!=='s'?mE(d.e):undefined});
     glog=glog.slice(-150);ls.set('glog',glog);mark('gc');if(atMe)toast(T('📣 {0} 在大厅 @ 了你',nm(from)),3000);if(tab==='gc')renderLog()}}
 
-/* ---------- 股票（仅查看）：行情手机自己算（和电脑同一套算法，不用同步），持仓和贝壳由电脑发来 ---------- */
+/* ---------- 贝壳街：行情手机自己算（和电脑同一套算法），存档走服务器云同步 ---------- */
 const LIFE_STOCKS=[['kelp',['海藻科技','KelpTech','AlgenTech'],12,.18],['pearl',['珍珠重工','Pearl Works','Perlenwerke'],18,.11],['coral',['珊瑚地产','Coral Estates','Korallen-Immobilien'],24,.08],['mail',['深海邮局','Deep-Sea Post','Tiefsee-Post'],8,.25],['xq',['小钳股票','Xiaoqian Corp','Xiaoqian AG'],3000,.1]];
 /*LIFE_PRICE*/
 /* 全服同价：价格是「时间」的固定函数（每 2 分钟一档），所有人算出来都一样，不需要服务器。
@@ -500,63 +627,499 @@ function lifeStockPrice(id,s){const row=LIFE_STOCKS.find(x=>x[0]===id);if(!row)r
   lifeEvents(id,s).forEach(e=>{if(s>=e.t0)x+=e.size*Math.exp(-(s-e.t0)/240)});
   return Math.max(Math.max(1,Math.ceil(base*.3)),Math.min(base*4,Math.round(base*Math.exp(x))))}
 const MKI=LANG==='en'?1:LANG==='de'?2:0;let MK=ls.get('mk',null);
-function mkSave(d){if(!d||typeof d!=='object')return;const pos={};LIFE_STOCKS.forEach(([id])=>{const a=d.pos&&d.pos[id],n=Array.isArray(a)&&Number.isSafeInteger(a[0])&&a[0]>=0?a[0]:0,c=Array.isArray(a)&&Number.isFinite(a[1])&&a[1]>=0?a[1]:0;pos[id]=[n,c]});
-  MK={pos,coins:Number.isFinite(d.coins)?Math.max(0,Math.floor(d.coins)):0,on:!!d.on,got:Date.now()};ls.set('mk',MK);if(tab==='mk')renderMk()}
+function mkSave(d){if(!d||typeof d!=='object')return;MK=d;ls.set('mk',MK)}
 function mkChart(vals,color){const ns='http://www.w3.org/2000/svg',svg=document.createElementNS(ns,'svg');svg.setAttribute('viewBox','0 0 160 48');svg.setAttribute('role','img');
   const min=Math.min(...vals),max=Math.max(...vals),lo=min===max?min-1:min,rg=(min===max?max+1:max)-lo,pt=vals.map((v,i)=>[4+i*152/(vals.length-1),44-(v-lo)/rg*40]);
   const area=document.createElementNS(ns,'path');area.setAttribute('d','M'+pt.map(p=>p[0].toFixed(1)+' '+p[1].toFixed(1)).join(' L')+' L156 46 L4 46 Z');area.setAttribute('fill',color);area.setAttribute('opacity','.12');svg.appendChild(area);
   const line=document.createElementNS(ns,'polyline');line.setAttribute('points',pt.map(p=>p[0].toFixed(1)+','+p[1].toFixed(1)).join(' '));line.setAttribute('fill','none');line.setAttribute('stroke',color);line.setAttribute('stroke-width','2');line.setAttribute('stroke-linejoin','round');svg.appendChild(line);return svg}
 const cssVar=(n,f)=>{try{return getComputedStyle(document.documentElement).getPropertyValue(n).trim()||f}catch(e){return f}};
-function renderMk(){const box=$('mkv');if(!box)return;box.innerHTML='';const s=Math.floor(Date.now()/LIFE_SLOT),d=deskPeer(),fmt=v=>(Math.round(v*100)/100)+' 🐚';
-  const head=el('div','card home mk');head.append(el('b',null,T('🐚 贝壳街 · 股票（仅查看）')),el('br'),T('行情和电脑上的小钳一样；这里不能买卖，要买卖请在电脑上。'));box.appendChild(head);
-  const rows=LIFE_STOCKS.map(([id,n])=>{const hist=Array.from({length:12},(_,k)=>lifeStockPrice(id,s-11+k));return{id,name:n[MKI]||n[0],hist,price:hist[11]}});
-  const sum=el('div','card home mk');let value=0,cost=0;
-  if(MK){rows.forEach(r=>{const p=MK.pos[r.id]||[0,0];value+=p[0]*r.price;cost+=p[1]});const pl=Math.round((value-cost)*100)/100;
-    sum.append(el('div','row'),el('div','met'));sum.firstChild.append(el('span',null,T('贝壳')),el('b',null,MK.coins+' 🐚'));
-    [[T('持仓市值'),fmt(value)],[T('总盈亏'),(pl>0?'+':'')+fmt(pl)]].forEach(([k,v])=>{const c=el('div');c.append(k,el('b',pl>0&&k===T('总盈亏')?'up':pl<0&&k===T('总盈亏')?'down':'',v));sum.lastChild.appendChild(c)});
-    const mins=Math.max(0,Math.round((Date.now()-MK.got)/60000));sum.append(el('div','sub',(d?T('电脑在线 · '):T('电脑不在线，显示上次同步的数据 · '))+(mins<1?T('刚刚更新'):T('{0} 分钟前更新',mins))+(MK.on?'':T(' · 电脑上的小钳生活没开，交易暂停'))))}
-  else sum.append(el('b',null,T('还没有从电脑同步持仓')),el('br'),d?T('正在向电脑要…'):T('打开电脑上的小螃蟹，持仓就会同步过来。行情照常能看。'));
-  box.appendChild(sum);
-  rows.forEach(r=>{const change=r.price-r.hist[0],pct=r.hist[0]?change/r.hist[0]*100:0,tr=change>0?'up':change<0?'down':'flat',color=tr==='up'?cssVar('--up','#c74350'):tr==='down'?cssVar('--down','#238361'):cssVar('--mute','#9a8f84'),p=MK&&MK.pos[r.id]||[0,0],pf=Math.round((p[0]*r.price-p[1])*100)/100;
-    const c=el('div','card mk'),top=el('div','row'),l=el('div','row');l.append(el('span','sym',r.id==='xq'?'XQ':r.id.slice(0,2).toUpperCase()),el('b',null,r.name));
-    const right=el('div');right.append(el('span','px '+tr,'🐚 '+r.price),el('span','sub '+tr,'  '+(change>0?'▲ ':change<0?'▼ ':'• ')+(change>0?'+':'')+change+' · '+(pct>0?'+':'')+pct.toFixed(1)+'%'));top.append(l,right);c.appendChild(top);c.appendChild(mkChart(r.hist,color));
-    if(MK){const m=el('div','met');[[T('持有'),String(p[0])],[T('成本'),fmt(p[1])],[T('浮盈亏'),(pf>0?'+':'')+fmt(pf)]].forEach(([k,v])=>{const x=el('div');x.append(k,el('b',null,v));m.appendChild(x)});c.appendChild(m)}
-    box.appendChild(c)})}
-setInterval(()=>{if(tab==='mk'&&!document.hidden)renderMk()},30000);
+/* ---------- 服务器云存档：手机独立登录同一只螃蟹（配对码 u+k），电脑关了也能玩 ----------
+   存档权威在服务器；本机留上次同步的 base + 本地工作副本，断网改动先存本机，
+   连上后 CAS 写入，冲突三方合并（mergeSave 与桌面同一份代码），不盲覆盖、不丢存档。 */
+const L3=(zh,en,de)=>LANG==='en'?en:LANG==='de'?de:zh;
+let SV=ls.get('sv',null); /* {baseRev,baseData,data,localAt,dirty} */
+let svReady=false,svBusy=false,svPersist=null,svMsg='';
+function svSkeleton(){return{v:1,profile:{name:ME.n||'',pname:ME.p||'小钳',pers:'friendly',look:ME.look||null,aff:0},
+  home:{coins:0,pocket:0,pocketLog:[],inv:{},slots:[],unl:5,gameReceipts:[]},
+  life:{on:true,mem:[],reports:[],market:{pin:'xq',pos:{},lev:[],tip:null,newsCum:{win:0,loss:0}}},
+  hist:[],mom:[],plaza:[],friends:{},fond:{}}}
+function svEnsure(d){d=svObj(d);const sk=svSkeleton();
+  d.profile={...sk.profile,...svObj(d.profile)};d.home={...sk.home,...svObj(d.home)};
+  d.life={...sk.life,...svObj(d.life)};d.life.market={...sk.life.market,...svObj(d.life.market)};
+  if(!Array.isArray(d.hist))d.hist=[];if(!Array.isArray(d.mom))d.mom=[];if(!Array.isArray(d.plaza))d.plaza=[];
+  if(!Array.isArray(d.home.pocketLog))d.home.pocketLog=[];
+  if(!Array.isArray(d.life.market.lev))d.life.market.lev=[];
+  if(!d.life.market.pos||typeof d.life.market.pos!=='object')d.life.market.pos={};
+  LIFE_STOCKS.forEach(([id])=>{let p=d.life.market.pos[id];if(!p||typeof p!=='object')p=d.life.market.pos[id]={n:0,c:0};
+    p.n=Number.isSafeInteger(p.n)?Math.max(0,p.n):0;p.c=Number.isFinite(p.c)?Math.max(0,p.c):0});
+  d.home.coins=Number.isSafeInteger(d.home.coins)?Math.max(0,d.home.coins):0;
+  d.home.pocket=Number.isSafeInteger(d.home.pocket)?Math.max(0,d.home.pocket):0;
+  if(!d.friends||typeof d.friends!=='object')d.friends={};
+  if(!d.fond||typeof d.fond!=='object')d.fond={};
+  return d}
+if(!SV||typeof SV!=='object'||!SV.data)SV={baseRev:0,baseData:null,data:svSkeleton(),localAt:0,dirty:false};
+SV.data=svEnsure(SV.data);if(SV.baseData)SV.baseData=svEnsure(SV.baseData);
+const svPersistLocal=()=>ls.set('sv',SV);
+const svCoins=()=>SV.data.home.coins|0,svPocket=()=>SV.data.home.pocket|0;
+function svMoment(t,k){SV.data.mom.unshift({t:String(t).slice(0,80),at:Date.now(),...(k?{k}:{})});SV.data.mom=SV.data.mom.slice(0,300)}
+function svSideEffects(){const pr=SV.data.profile;
+  if(pr.pname)ME.p=clean(pr.pname)||ME.p;if(pr.name)ME.n=clean(pr.name)||ME.n;
+  if(pr.look&&typeof pr.look==='object')ME.look=cleanLook(pr.look,ME.c);
+  ls.set('me',ME);try{presence()}catch(e){}}
+async function svFlush(){
+  if(svBusy||!okConn)return false;svBusy=true;
+  try{for(let tries=0;tries<4;tries++){
+    if(SV.baseData&&svEq(SV.data,SV.baseData)){SV.dirty=false;svPersistLocal();return true}
+    const r=await req({t:'savePut',baseRev:SV.baseRev||0,data:SV.data},20000);
+    if(r?.ok){SV.baseRev=r.rev;SV.baseData=svClone(SV.data);SV.dirty=false;svPersist=r.persist;svReady=true;svPersistLocal();render();return true}
+    if(r?.err==='conflict'&&r.data){
+      const merged=mergeSave(SV.baseData,SV.data,r.data,(SV.localAt||0)>=(r.updatedAt||0));
+      SV.baseRev=r.rev;SV.baseData=svEnsure(r.data);SV.data=svEnsure(merged);SV.dirty=true;svPersistLocal();svSideEffects();continue}
+    SV.dirty=true;svPersistLocal();return false}
+  }catch(e){SV.dirty=true;svPersistLocal();return false}
+  finally{svBusy=false}}
+async function svPull(){
+  if(!okConn)return;
+  try{const r=await req({t:'saveGet'},20000);if(!r?.ok)return;
+    svPersist=r.persist;
+    if(!r.exists){svReady=true;await svFlush();render();return}
+    if(SV.baseRev&&r.rev<=SV.baseRev&&!SV.dirty){svReady=true;render();return}
+    const merged=mergeSave(SV.baseData,SV.data,r.data,(SV.localAt||0)>=(r.updatedAt||0));
+    SV.baseRev=r.rev;SV.baseData=svEnsure(r.data);SV.data=svEnsure(merged);
+    SV.dirty=!svEq(SV.data,SV.baseData);svReady=true;svPersistLocal();svSideEffects();render();
+    if(SV.dirty)await svFlush();
+  }catch(e){}}
+async function svMutate(fn){fn(SV.data);SV.data=svEnsure(SV.data);SV.localAt=Date.now();SV.dirty=true;svPersistLocal();render();
+  return svFlush()}
+/* 杠杆利息/爆仓：和桌面同一规则，手机打开贝壳街时结算 */
+function levEquityM(x,price){return x.side==='long'?x.n*price-x.debt:x.margin+x.n*(x.entry-price)-x.debt}
+function levCheckMobile(){const m=SV.data.life.market,now=Date.now(),s=Math.floor(now/LIFE_SLOT);let changed=false;
+  for(let i=m.lev.length-1;i>=0;i--){const x=m.lev[i],days=Math.floor((now-(x.lastInt||x.at||now))/86400000);
+    if(days>0){x.debt=Math.round((x.debt+(x.side==='long'?x.debt:x.n*x.entry)*.005*days)*100)/100;x.lastInt=(x.lastInt||x.at||now)+days*86400000;changed=true}
+    if(levEquityM(x,lifeStockPrice(x.id,s))<=x.margin*.1){m.lev.splice(i,1);changed=true;
+      svMoment(L3('💥 爆仓了！本金 🐚'+Math.round(x.margin)+' 没了。','💥 Liquidated! Margin 🐚'+Math.round(x.margin)+' gone.','💥 Liquidiert! Einsatz 🐚'+Math.round(x.margin)+' weg.'),'trade')}}
+  if(changed){SV.localAt=now;SV.dirty=true;svPersistLocal();svFlush().catch(()=>{})}
+  return changed}
+
+/* ---------- 贝壳街（手机版）：股票/小报/轮盘/彩票/刮刮乐，电脑关着也能玩 ---------- */
+let GS={loaded:false,sess:null,scratch:null,lotto:null,coins:null,msg:'',busy:false,pick:[],bet:100,news:[],qty:10,lev:2,scratchPct:0,scratchDown:false};
+const mkOpen={stock:false,news:false,roulette:false,lotto:false,scratch:false};
+const fmtN=n=>Math.floor(Number(n)||0).toLocaleString();
+const stockName=id=>{const r=LIFE_STOCKS.find(x=>x[0]===id);return r?(r[1][MKI]||r[1][0]):id};
+function gameErrM(e){return{limit:L3('今天次数用完了，明天再来','Out of tries today','Heute keine Versuche mehr'),
+  lottoLimit:L3('这一期买满啦，等下一期','Max tickets for this draw','Maximum für diese Ziehung'),
+  nums:L3('要选 6 个不一样的号（1–30）','Pick 6 different numbers (1–30)','6 verschiedene Zahlen (1–30)'),
+  broke:L3('贝壳不够，先攒一攒','Not enough shells','Nicht genug Muscheln'),
+  unknown:L3('还不知道贝壳数，等同步一下再试','Balance unknown yet, sync first','Stand noch unbekannt, erst synchronisieren'),
+  bet:L3('押注要在 10 到 100000 之间','Bet must be 10–100000','Einsatz 10–100000'),
+  active:L3('已经有一局在进行了，先打完那局','A game is already running','Es läuft schon ein Spiel'),
+  gone:L3('这一局已经结束了','This game is over','Dieses Spiel ist vorbei'),
+  early:L3('先开一个贝壳才能收手','Open one shell first','Erst eine Muschel öffnen'),
+  retired:L3('这个玩法下架啦','Retired game','Spiel eingestellt')}[e]||L3('没成功，等会儿再试','Failed, try again later','Hat nicht geklappt, später erneut')}
+async function fetchGame(){if(!okConn)return;
+  try{const r=await req({t:'gameState'},12000);if(r?.ok){GS.loaded=true;GS.sess=r.sess;GS.scratch=r.scratch;GS.lotto=r.lotto;GS.coins=r.coins;
+    if(tab==='mk')renderMk()}}catch(e){}}
+async function fetchNews(){if(!okConn)return;
+  try{const r=await req({t:'mktNewsGet'},10000);if(r?.ok&&Array.isArray(r.list)){GS.news=r.list;if(tab==='mk')renderMk()}}catch(e){}}
+function newsTextM(x){const nm=x.name||L3('一只小钳','A crab','Eine Krabbe'),sn=stockName(x.stock);
+  if(x.kind==='roulette')return x.loss?L3('💥 '+nm+' 玩轮盘亏了 🐚'+fmtN(x.amt),'💥 '+nm+' lost 🐚'+fmtN(x.amt)+' at roulette','💥 '+nm+' hat 🐚'+fmtN(x.amt)+' verloren'):L3('🎉 '+nm+' 玩轮盘赚了 🐚'+fmtN(x.amt),'🎉 '+nm+' won 🐚'+fmtN(x.amt)+' at roulette','🎉 '+nm+' hat 🐚'+fmtN(x.amt)+' gewonnen');
+  if(x.kind==='scratch')return L3('🎫 '+nm+' 刮出三个 '+(x.sym||'🦀')+'，拿到 🐚'+fmtN(x.amt),'🎫 '+nm+' scratched three '+(x.sym||'🦀')+', won 🐚'+fmtN(x.amt),'🎫 '+nm+' drei '+(x.sym||'🦀')+', 🐚'+fmtN(x.amt));
+  if(x.kind==='lottoDraw')return L3('🎟️ 彩票开奖：'+(x.nums||[]).join(' ')+'（奖池 🐚'+fmtN(x.amt)+'）','🎟️ Lottery: '+(x.nums||[]).join(' ')+' (pool 🐚'+fmtN(x.amt)+')','🎟️ Lotterie: '+(x.nums||[]).join(' ')+' (Topf 🐚'+fmtN(x.amt)+')');
+  if(x.kind==='lotto')return L3('🎟️ '+nm+' 中了 '+(x.match||'')+' 个号，拿到 🐚'+fmtN(x.amt),'🎟️ '+nm+' matched '+(x.match||'')+', won 🐚'+fmtN(x.amt),'🎟️ '+nm+' '+(x.match||'')+' Treffer, 🐚'+fmtN(x.amt));
+  if(x.cum)return x.kind==='win'?L3('🎉 '+nm+' 累计赚了 🐚'+fmtN(x.amt),'🎉 '+nm+' earned 🐚'+fmtN(x.amt)+' total','🎉 '+nm+' insgesamt 🐚'+fmtN(x.amt)+' verdient'):L3('🌧️ '+nm+' 累计亏了 🐚'+fmtN(x.amt),'🌧️ '+nm+' lost 🐚'+fmtN(x.amt)+' total','🌧️ '+nm+' insgesamt 🐚'+fmtN(x.amt)+' verloren');
+  if(x.kind==='liq')return L3('💥 '+nm+' 在'+sn+'爆仓，亏了 🐚'+fmtN(x.amt),'💥 '+nm+' liquidated on '+sn+', lost 🐚'+fmtN(x.amt),'💥 '+nm+' bei '+sn+' liquidiert, 🐚'+fmtN(x.amt)+' verloren');
+  return x.kind==='win'?L3('🎉 '+nm+' 靠'+sn+'赚了 🐚'+fmtN(x.amt),'🎉 '+nm+' earned 🐚'+fmtN(x.amt)+' on '+sn,'🎉 '+nm+' mit '+sn+' 🐚'+fmtN(x.amt)+' verdient'):L3('🌧️ '+nm+' 靠'+sn+'亏了 🐚'+fmtN(x.amt),'🌧️ '+nm+' lost 🐚'+fmtN(x.amt)+' on '+sn,'🌧️ '+nm+' mit '+sn+' 🐚'+fmtN(x.amt)+' verloren')}
+async function gameActM(fn){if(GS.busy)return;GS.busy=true;renderMk();
+  try{await svFlush();await fn();await svPull();await fetchGame()}
+  catch(e){GS.msg=L3('连不上服务器…等会儿再试','Cannot reach the server','Server nicht erreichbar')}
+  GS.busy=false;renderMk()}
+function foldM(key,title,sum,fill){const d=el('details','card fold');d.open=!!mkOpen[key];
+  const sm=el('summary');sm.append(el('span',null,title),el('span','sum',sum||''),el('span','chev','▾'));d.appendChild(sm);
+  const body=el('div','body');d.appendChild(body);fill(body);
+  d.addEventListener('toggle',()=>{mkOpen[key]=d.open});return d}
+function tipPriceM(now=Date.now()){const m=SV.data.life.market,day=new Date(now).toDateString(),
+  crowd=Math.floor(LPH('tip'+day,1)*20),own=m.tip&&m.tip.day===day?m.tip.count||0:0;return 100+(crowd+own)*20}
+async function tradeM(id,side){const s=Math.floor(Date.now()/LIFE_SLOT),price=lifeStockPrice(id,s),qty=GS.qty;
+  let err='';
+  await svMutate(d=>{const m=d.life.market,pos=m.pos[id];
+    if(side==='buy'){if(qty*price>d.home.coins){err=L3('贝壳不够啦','Not enough shells','Nicht genug Muscheln');return}
+      d.home.coins-=qty*price;pos.c+=qty*price;pos.n+=qty}
+    else{if(qty>pos.n){err=L3('持有的不够卖','Not enough shares','Nicht genug Aktien');return}
+      const avg=pos.n?pos.c/pos.n:0;pos.n-=qty;pos.c=pos.n?Math.max(0,pos.c-avg*qty):0;d.home.coins+=qty*price}
+    pos.c=Math.round(pos.c*100)/100;
+    svMoment('📈 '+L3((side==='buy'?'买入了 ':'卖出了 ')+qty+' 股 '+stockName(id),(side==='buy'?'Bought ':'Sold ')+qty+' '+stockName(id),(side==='buy'?'Gekauft: ':'Verkauft: ')+qty+' '+stockName(id)),'trade')});
+  GS.msg=err||L3('成交啦','Done','Erledigt');renderMk()}
+async function levTradeM(id,side){const s=Math.floor(Date.now()/LIFE_SLOT),price=lifeStockPrice(id,s),qty=GS.qty,lev=GS.lev;
+  const margin=Math.ceil(qty*price/lev);let err='';
+  await svMutate(d=>{if(margin>d.home.coins){err=L3('保证金不够，要 🐚'+margin,'Need 🐚'+margin+' margin','Einsatz 🐚'+margin+' nötig');return}
+    d.home.coins-=margin;
+    d.life.market.lev.push({id2:Date.now().toString(36)+Math.random().toString(36).slice(2,8),id,side,n:qty,entry:price,lev,margin,
+      debt:side==='long'?qty*price-margin:0,at:Date.now(),lastInt:Date.now()});
+    svMoment('📈 '+L3((side==='long'?'借钱买 ':'赌它跌 ')+qty+' 股 '+stockName(id)+'（'+lev+'x）',(side==='long'?'Long ':'Short ')+qty+' '+stockName(id)+' ('+lev+'x)',''), 'trade')});
+  GS.msg=err||L3('开好啦，跌/涨到线会爆仓，小心','Opened — mind the liquidation line','Eröffnet — Liquidationslinie beachten');renderMk()}
+async function levCloseM(idx){const s=Math.floor(Date.now()/LIFE_SLOT);let msg='';
+  await svMutate(d=>{const m=d.life.market,x=m.lev[idx];if(!x)return;
+    const pay=Math.max(0,Math.round(levEquityM(x,lifeStockPrice(x.id,s))));
+    m.lev.splice(idx,1);d.home.coins+=pay;
+    msg=L3('结束拿钱：拿回 🐚'+pay,'Closed: got back 🐚'+pay,'Geschlossen: 🐚'+pay+' zurück');
+    svMoment('📈 '+msg,'trade')});
+  GS.msg=msg;renderMk()}
+async function tipBuyM(){const now=Date.now(),price=tipPriceM(now);let msg='';
+  await svMutate(d=>{if(price>d.home.coins){msg=L3('小道消息要 🐚'+price+'，贝壳不够','Tip costs 🐚'+price+', not enough','Tipp kostet 🐚'+price);return}
+    d.home.coins-=price;const m=d.life.market,day=new Date(now).toDateString(),
+      count=(m.tip&&m.tip.day===day?m.tip.count||0:0)+1,s=Math.floor(now/LIFE_SLOT);
+    const spec=LIFE_STOCKS[Math.floor(LPH('tipstock'+day,count)*LIFE_STOCKS.length)],id=spec[0];
+    const real=LPH('tipreal'+day,count)<.6,trueUp=lifeStockPrice(id,s+720)>=lifeStockPrice(id,s),up=real?trueUp:!trueUp;
+    m.tip={day,count,id,up,at:now,price};
+    msg=L3('🤫 小道消息：'+stockName(id)+' 明天可能'+(up?'涨':'跌')+'（约六成是真的）','🤫 Tip: '+stockName(id)+' may '+(up?'rise':'fall')+' tomorrow (~60% true)','🤫 Tipp: '+stockName(id)+' könnte '+(up?'steigen':'fallen')+' (~60 % wahr)')});
+  GS.msg=msg;renderMk()}
+function renderMk(){const box=$('mkv');if(!box)return;if(GS.scratchDown)return;box.innerHTML='';
+  levCheckMobile();
+  const s=Math.floor(Date.now()/LIFE_SLOT),m=SV.data.life.market,lifeOn=!!SV.data.life.on;
+  const rows=LIFE_STOCKS.map(([id,n])=>{const hist=Array.from({length:12},(_,k)=>lifeStockPrice(id,s-11+k));
+    return{id,name:n[MKI]||n[0],hist,price:hist[11]}});
+  let value=0,cost=0,levPL=0;
+  rows.forEach(r=>{const p=m.pos[r.id]||{n:0,c:0};value+=p.n*r.price;cost+=p.c});
+  m.lev.forEach(x=>{levPL+=levEquityM(x,lifeStockPrice(x.id,s))-x.margin});
+  const pl=Math.round((value-cost+levPL)*100)/100;
+  const head=el('div','card home mk');
+  head.append(el('b',null,L3('🐚 贝壳街','🐚 Shell Street','🐚 Muschelstraße')),el('br'),
+    L3('贝壳 ','Shells ','Muscheln ')+fmtN(svCoins())+' 🐚 · '+L3('总盈亏 ','P/L ','G/V ')+(pl>0?'+':'')+pl+' 🐚',el('br'),
+    !okConn?L3('没连上服务器，显示本机存档，连上自动同步','Offline — showing local save, syncs when back','Offline — lokaler Stand, synchronisiert später')
+    :SV.dirty?L3('☁️ 同步中…','☁️ Syncing…','☁️ Synchronisiere…')
+    :svPersist===false?L3('☁️ 已同步到服务器（服务器没连数据库，重启可能丢）','☁️ Synced (server has no database; may be lost on restart)','☁️ Synchronisiert (Server ohne Datenbank)')
+    :L3('☁️ 已同步，电脑关着也能玩，回来自动合并','☁️ Synced — play with the computer off; it merges on return','☁️ Synchronisiert — auch bei ausgeschaltetem Computer'));
+  if(GS.msg)head.append(el('br'),el('b',null,GS.msg));
+  box.appendChild(head);
+  if(!lifeOn){const c=el('div','card home');c.append(el('b',null,L3('小钳自己的生活还没开','Xiaoqian’s life is off','Xiaoqians Leben ist aus')),el('br'),
+    L3('打开后贝壳街就能运作，手机电脑都一样。','Turn it on to use Shell Street on phone and computer.','Einschalten, dann geht die Muschelstraße überall.'));
+    const b=el('button','btn pri',L3('打开小钳的生活','Turn on','Einschalten'));b.onclick=()=>svMutate(d=>{d.life.on=true});
+    const a=el('div','acts');a.appendChild(b);c.appendChild(a);box.appendChild(c)}
+  const pinRow=rows.find(r=>r.id===m.pin)||rows[0];
+  box.appendChild(foldM('stock',L3('📈 股票','📈 Stocks','📈 Aktien'),
+    '📌 '+pinRow.name+' 🐚'+pinRow.price+' · '+L3('盈亏 ','P/L ','G/V ')+(pl>0?'+':'')+pl,body=>{
+    const help=el('details');const hs=el('summary',null,L3('？ 这几个词什么意思','? What do these mean','? Was heißt das'));
+    help.appendChild(hs);
+    [[L3('借钱买 ·杠杆','Borrow to buy · leverage','Leihen & kaufen · Hebel'),L3('借钱买，涨了赚更多，跌了也亏更多。','Borrow to buy: gains and losses are bigger.','Geliehen kaufen: Gewinn und Verlust größer.')],
+     [L3('赌它跌 ·做空','Bet it falls · short','Auf Fall wetten · Short'),L3('赌它跌，跌了赚钱，涨了亏钱。','Bet on a fall: profit if it drops.','Auf Fall wetten: Gewinn bei Kursfall.')],
+     [L3('结束拿钱 ·平仓','Close & take money','Schließen & Geld nehmen'),L3('把这单结束掉，拿回剩下的钱。','End the trade and take what is left.','Handel beenden und Rest nehmen.')],
+     [L3('爆仓','Liquidation','Liquidation'),L3('亏到线了，系统强制结束，本金没了。','Losses hit the line; margin is gone.','Verlustgrenze erreicht; Einsatz weg.')],
+     [L3('🤫 买小道消息 ·内幕消息','🤫 Buy a tip','🤫 Tipp kaufen'),L3('花钱买小道消息，猜明天涨跌，不一定真。','Pay for a rumor about tomorrow; may be false.','Gerücht für morgen kaufen; kann falsch sein.')]]
+     .forEach(([a,b])=>{const d=el('div','sub');d.append(el('b',null,a+'：'),b);help.appendChild(d)});
+    body.appendChild(help);
+    const qr=el('div','qrow');qr.appendChild(el('span','lab',L3('数量','Qty','Menge')));
+    [1,10,100,1000].forEach(n=>{const b=el('button','qbtn'+(GS.qty===n?' on':''),String(n));b.onclick=()=>{GS.qty=n;renderMk()};qr.appendChild(b)});
+    qr.appendChild(el('span','lab',L3('借钱倍数','Leverage','Hebel')));
+    [1,2,5,10].forEach(n=>{const b=el('button','qbtn'+(GS.lev===n?' on':''),n+'x');b.onclick=()=>{GS.lev=n;renderMk()};qr.appendChild(b)});
+    body.appendChild(qr);
+    const tipRow=el('div','qrow');
+    const tipB=el('button','btn',L3('🤫 买小道消息 ·内幕消息','🤫 Buy a tip · insider','🤫 Tipp kaufen')+' 🐚'+tipPriceM());
+    tipB.disabled=!lifeOn||GS.busy;tipB.onclick=()=>tipBuyM();tipRow.appendChild(tipB);
+    if(m.tip&&m.tip.day===new Date().toDateString())tipRow.appendChild(el('span','lab',
+      L3('今天的消息：'+stockName(m.tip.id)+' 可能'+(m.tip.up?'涨':'跌'),'Today: '+stockName(m.tip.id)+' may '+(m.tip.up?'rise':'fall'),'Heute: '+stockName(m.tip.id)+' '+(m.tip.up?'steigt':'fällt'))));
+    body.appendChild(tipRow);
+    const ordered=[...rows].sort((a,b)=>(b.id===m.pin)-(a.id===m.pin));
+    ordered.forEach(r=>{const change=r.price-r.hist[0],pct=r.hist[0]?change/r.hist[0]*100:0,
+      tr=change>0?'up':change<0?'down':'flat',color=tr==='up'?cssVar('--up','#c74350'):tr==='down'?cssVar('--down','#238361'):cssVar('--mute','#9a8f84'),
+      p=m.pos[r.id]||{n:0,c:0},pf=Math.round((p.n*r.price-p.c)*100)/100;
+      const c=el('div','stk-card mk'),top=el('div','row'),l=el('div','row');
+      l.append(el('span','sym',r.id==='xq'?'XQ':r.id.slice(0,2).toUpperCase()),el('b',null,(r.id===m.pin?'📌 ':'')+r.name));
+      const right=el('div');right.append(el('span','px '+tr,'🐚 '+r.price),
+        el('span','sub '+tr,'  '+(change>0?'▲ ':change<0?'▼ ':'• ')+(change>0?'+':'')+change+' · '+(pct>0?'+':'')+pct.toFixed(1)+'%'));
+      top.append(l,right);c.appendChild(top);c.appendChild(mkChart(r.hist,color));
+      const met=el('div','met');
+      [[T('持有'),String(p.n)],[T('成本'),(Math.round(p.c*100)/100)+' 🐚'],[T('浮盈亏'),(pf>0?'+':'')+pf+' 🐚']]
+        .forEach(([k,v])=>{const x=el('div');x.append(k,el('b',null,v));met.appendChild(x)});
+      c.appendChild(met);
+      const acts=el('div','acts');
+      const mkBtn=(label,fn,dis)=>{const b=el('button',null,label);b.disabled=!lifeOn||GS.busy||!!dis;b.onclick=fn;acts.appendChild(b);return b};
+      mkBtn(L3('买入','Buy','Kaufen'),()=>tradeM(r.id,'buy'));
+      mkBtn(L3('卖出','Sell','Verkaufen'),()=>tradeM(r.id,'sell'),p.n<1);
+      mkBtn(L3('借钱买 ·杠杆','Borrow · leverage','Leihen · Hebel'),()=>levTradeM(r.id,'long'));
+      mkBtn(L3('赌它跌 ·做空','Bet fall · short','Fall · Short'),()=>levTradeM(r.id,'short'));
+      mkBtn(r.id===m.pin?L3('已置顶','Pinned','Angeheftet'):L3('置顶','Pin','Anheften'),
+        ()=>svMutate(d=>{d.life.market.pin=r.id}),r.id===m.pin);
+      c.appendChild(acts);body.appendChild(c)});
+    if(m.lev.length){body.appendChild(el('h4',null,L3('借钱/做空的单子','Leverage / short positions','Hebel-/Short-Positionen')));
+      m.lev.forEach((x,i)=>{const price=lifeStockPrice(x.id,s),eq=Math.round(levEquityM(x,price)),
+        liq=x.side==='long'?(x.debt+x.margin*.1)/x.n:x.entry+(x.margin*.9-x.debt)/x.n;
+        const d=el('div','sub');d.append(el('b',null,stockName(x.id)+' '+(x.side==='long'?L3('借钱买','Long','Long'):L3('赌它跌','Short','Short'))+' '+x.lev+'x · '+x.n+L3(' 股',' shares',' Aktien')),
+          el('br'),L3('开仓价 ','Entry ','Einstieg ')+x.entry+' · '+L3('现在值 ','Now worth ','Jetzt ')+'🐚'+eq+' · '+L3('爆仓价 ','Liquidation ','Liquidation ')+Math.round(liq*100)/100);
+        const a=el('div','acts'),b=el('button',null,L3('结束拿钱 ·平仓','Close & take money','Schließen & Geld nehmen'));
+        b.disabled=GS.busy;b.onclick=()=>levCloseM(i);a.appendChild(b);d.appendChild(a);body.appendChild(d)})}
+  }));
+  box.appendChild(foldM('news',L3('📰 海鲜小报','📰 Seafood Gazette','📰 Meeresfrüchte-Zeitung'),
+    GS.news[0]?newsTextM(GS.news[0]).slice(0,40):L3('满 🐚10000 上小报','🐚10000+ makes the gazette','Ab 🐚10000 in der Zeitung'),body=>{
+    if(!GS.news.length){body.appendChild(el('div','sub',L3('还没有消息。赚/亏满 🐚10000、彩票开奖、刮刮乐大奖会上小报。','No news yet. Big wins/losses, lottery draws and scratch jackpots appear here.','Noch keine Nachrichten.')));return}
+    const ul=el('ul','news');GS.news.slice(0,20).forEach(x=>ul.appendChild(el('li',null,newsTextM(x))));body.appendChild(ul)}));
+  const sess=GS.sess;
+  box.appendChild(foldM('roulette',L3('🐚 轮盘开贝壳','🐚 Shell roulette','🐚 Muschel-Roulette'),
+    sess?L3('进行中 ×','Playing ×','Läuft ×')+(sess.mult||0):L3('9 个贝壳藏 2 个炸弹','2 bombs in 9 shells','2 Bomben in 9 Muscheln'),body=>{
+    body.appendChild(el('div','sub',L3('一个个开，倍数越开越高，开到炸弹全没。随时收手。','Open one by one; multiplier grows; bomb loses all. Cash out anytime.','Einzeln öffnen; Multiplikator steigt; Bombe = alles weg.')));
+    if(!sess){const qr=el('div','qrow');qr.appendChild(el('span','lab',L3('押注','Bet','Einsatz')));
+      [10,100,1000,10000].forEach(n=>{const b=el('button','qbtn'+(GS.bet===n?' on':''),'🐚'+n);b.onclick=()=>{GS.bet=n;renderMk()};qr.appendChild(b)});
+      const start=el('button','btn pri',L3('开始','Start','Start'));start.disabled=GS.busy||!okConn;
+      start.onclick=()=>gameActM(async()=>{const r=await req({t:'gameStart',kind:'roulette',bet:GS.bet},12000);
+        if(!r?.ok){GS.msg=gameErrM(r?.err);return}GS.sess=r.sess;mkOpen.roulette=true;GS.msg=''});
+      qr.appendChild(start);body.appendChild(qr)}
+    else{body.appendChild(el('div','sub',L3('押注 🐚','Bet 🐚','Einsatz 🐚')+fmtN(sess.bet)+' · ×'+(sess.mult||0)+
+      (sess.nextMult?L3('，下一步 ×',', next ×',', nächster ×')+sess.nextMult:'')));
+      const grid=el('div','game-grid');
+      for(let i=0;i<9;i++){const opened=sess.opened.includes(i),bomb=sess.done&&sess.bombs&&sess.bombs.includes(i);
+        const b=el('button','game-cell'+(opened?' open':bomb?' bomb':''),opened?'✨':bomb?'💥':'🐚');
+        b.disabled=GS.busy||opened||!!sess.done;
+        b.onclick=()=>gameActM(async()=>{const r=await req({t:'gameStep',sid:sess.sid,cell:i},12000);
+          if(!r?.ok){GS.msg=gameErrM(r?.err);return}GS.sess=r.sess;
+          if(r.sess.bust)GS.msg=L3('💥 炸了！🐚'+fmtN(sess.bet)+' 全没了','💥 Boom! Lost 🐚'+fmtN(sess.bet),'💥 Bumm! 🐚'+fmtN(sess.bet)+' weg');
+          else if(r.sess.done)GS.msg=L3('🎉 全开完了！拿到 🐚'+fmtN(r.sess.pay),'🎉 All open! Won 🐚'+fmtN(r.sess.pay),'🎉 Alles offen! 🐚'+fmtN(r.sess.pay))});
+        grid.appendChild(b)}
+      body.appendChild(grid);
+      if(!sess.done){const a=el('div','acts'),b=el('button','btn pri',L3('💰 收手拿钱','💰 Cash out','💰 Auszahlen'));
+        b.disabled=GS.busy||!sess.opened.length;
+        b.onclick=()=>gameActM(async()=>{const r=await req({t:'gameCash',sid:sess.sid},12000);
+          if(!r?.ok){GS.msg=gameErrM(r?.err);return}
+          GS.msg=L3('💰 收手！拿到 🐚'+fmtN(r.sess.pay)+'，已进云存档','💰 Cashed out 🐚'+fmtN(r.sess.pay)+', in cloud save','💰 Ausgezahlt 🐚'+fmtN(r.sess.pay));GS.sess=null});
+        a.appendChild(b);body.appendChild(a)}
+      else{const a=el('div','acts'),b=el('button','btn',L3('再来一局','Play again','Nochmal'));
+        b.onclick=()=>{GS.sess=null;renderMk()};a.appendChild(b);body.appendChild(a)}}
+  }));
+  const L=GS.lotto;
+  box.appendChild(foldM('lotto',L3('🎟️ 彩票','🎟️ Lottery','🎟️ Lotterie'),
+    L?L3('奖池 🐚','Pool 🐚','Topf 🐚')+fmtN(L.pool)+' · '+new Date(L.drawAt).toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'}):'',body=>{
+    body.appendChild(el('div','sub',L3('每 2 小时开奖。一张 🐚100，1–30 选 6：中 3 个 🐚300，中 4 个 🐚3,000，中 5 个 🐚30,000，6 个全中分奖池。','Draw every 2 hours. 🐚100, pick 6 of 1–30: match 3 = 🐚300, 4 = 🐚3,000, 5 = 🐚30,000, 6 splits the pool.','Alle 2 Stunden. 🐚100, 6 aus 1–30.')));
+    if(L){body.appendChild(el('div','sub',L3('奖池 ','Pool ','Topf ')+'🐚'+fmtN(L.pool)+' · '+L3('下次开奖 ','Next draw ','Nächste Ziehung ')+
+      new Date(L.drawAt).toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'})+' · '+L3('本期已卖 ','sold ','verkauft ')+L.ticketN));
+      if(L.last){const w=L.last.winners||[];
+        body.appendChild(el('div','sub',L3('上期开奖号：','Last draw: ','Letzte Ziehung: ')+L.last.nums.join(' ')+' · '+
+          (w.length?w.map(x=>(x.name||L3('一只小钳','a crab','eine Krabbe'))+' '+L3('中','matched','')+x.match+' 🐚'+fmtN(x.amt)).join(' · '):L3('没人中奖','no winners','keine Gewinner'))))}
+      if(L.myTickets&&L.myTickets.length)body.appendChild(el('div','sub',L3('你本期的票：','Your tickets: ','Deine Lose: ')+
+        L.myTickets.map(t=>t.join(' ')).join(' / ')))}
+    body.appendChild(el('div','sub',L3('选 6 个号（已选 '+GS.pick.length+'/6）','Pick 6 ('+GS.pick.length+'/6)','6 wählen ('+GS.pick.length+'/6)')));
+    const grid=el('div','lotto-grid');
+    for(let n=1;n<=30;n++){const on=GS.pick.includes(n),b=el('button','lotto-ball'+(on?' on':''),String(n));
+      b.onclick=()=>{GS.pick=on?GS.pick.filter(x=>x!==n):GS.pick.length>=6?GS.pick:[...GS.pick,n].sort((a,b2)=>a-b2);renderMk()};
+      grid.appendChild(b)}
+    body.appendChild(grid);
+    const a=el('div','acts');
+    const quick=el('button',null,L3('机选','Quick pick','Zufall'));
+    quick.onclick=()=>{const pool=Array.from({length:30},(_,i)=>i+1),out=[];
+      for(let i=0;i<6;i++)out.push(pool.splice(Math.floor(Math.random()*pool.length),1)[0]);
+      GS.pick=out.sort((x,y)=>x-y);renderMk()};
+    const buy=el('button','btn pri',L3('买一张 🐚100','Buy 🐚100','Kaufen 🐚100'));
+    buy.disabled=GS.busy||!okConn||GS.pick.length!==6;
+    buy.onclick=()=>gameActM(async()=>{const r=await req({t:'lottoBuy',nums:GS.pick},12000);
+      if(!r?.ok){GS.msg=gameErrM(r?.err);return}GS.lotto=r.lotto;GS.pick=[];
+      GS.msg=L3('🎟️ 买好啦，开奖后中奖自动进云存档','🎟️ Bought — winnings go to cloud save','🎟️ Gekauft — Gewinne in die Cloud')});
+    a.append(quick,buy);body.appendChild(a)}));
+  const sc=GS.scratch;
+  box.appendChild(foldM('scratch',L3('🎫 刮刮乐','🎫 Scratch card','🎫 Rubbellos'),
+    sc&&!sc.done?L3('刮开中…','Scratching…','Rubbeln…'):L3('一张 🐚100，三个一样中奖','🐚100, three of a kind wins','🐚100, drei gleiche gewinnen'),body=>{
+    body.appendChild(el('div','sub',L3('刮开 9 个格子，三个一样当场派彩：🦀 🐚30,000 · ⭐ 🐚3,000 · 🐚 🐚800 · 🦐 🐚250 · 🐙 🐚150 · 🐟 🐚80。','Scratch 9 squares; three of a kind pays: 🦀 🐚30,000 · ⭐ 🐚3,000 · 🐚 🐚800 · 🦐 🐚250 · 🐙 🐚150 · 🐟 🐚80.','9 Felder freirubbeln; drei gleiche gewinnen.')));
+    if(!sc){const a=el('div','acts'),b=el('button','btn pri',L3('买一张 🐚100','Buy 🐚100','Kaufen 🐚100'));
+      b.disabled=GS.busy||!okConn;
+      b.onclick=()=>gameActM(async()=>{const r=await req({t:'scratchBuy'},12000);
+        if(!r?.ok){GS.msg=gameErrM(r?.err);return}GS.scratch=r.scratch;GS.scratchPct=0;mkOpen.scratch=true;GS.msg=''});
+      a.appendChild(b);body.appendChild(a)}
+    else{const wrap=el('div','scratch-wrap'),cells=el('div','scratch-cells');
+      sc.cells.forEach(c=>cells.appendChild(el('div',null,c)));wrap.appendChild(cells);
+      if(!sc.done){const cv=el('canvas','scratch-cv');cv.id='scratchCv';wrap.appendChild(cv)}
+      body.appendChild(wrap);
+      const a=el('div','acts');
+      if(!sc.done){const rev=el('button','btn',L3('直接揭晓','Reveal','Aufdecken'));
+        rev.disabled=GS.busy;rev.onclick=()=>claimScratchM();a.appendChild(rev)}
+      else{body.appendChild(el('div','sub',sc.pay>0?L3('🎫 三个 '+sc.win+'！中奖 🐚'+fmtN(sc.pay)+'，已进云存档','🎫 Three '+sc.win+'! Won 🐚'+fmtN(sc.pay),'🎫 Drei '+sc.win+'! 🐚'+fmtN(sc.pay)):L3('没凑齐，下次好运','No match, better luck next time','Kein Treffer')));
+        const again=el('button','btn pri',L3('再刮一张 🐚100','Another 🐚100','Noch eins 🐚100'));
+        again.disabled=GS.busy||!okConn;
+        again.onclick=()=>gameActM(async()=>{const r=await req({t:'scratchBuy'},12000);
+          if(!r?.ok){GS.msg=gameErrM(r?.err);return}GS.scratch=r.scratch;GS.scratchPct=0;GS.msg=''});
+        a.appendChild(again)}
+      body.appendChild(a)}
+  }));
+  if(sc&&!sc.done)setupScratchM();
+}
+async function claimScratchM(){const sc=GS.scratch;if(!sc||sc.done)return;
+  await gameActM(async()=>{const r=await req({t:'scratchClaim',sid:sc.sid},12000);
+    if(!r?.ok){GS.msg=gameErrM(r?.err);return}GS.scratch=r.scratch;
+    GS.msg=r.scratch.pay>0?L3('🎫 中奖 🐚'+fmtN(r.scratch.pay)+'，已进云存档','🎫 Won 🐚'+fmtN(r.scratch.pay),'🎫 Gewonnen 🐚'+fmtN(r.scratch.pay)):L3('没凑齐','No match','Kein Treffer')})}
+/* 刮涂层：粗网格计数零像素读回、笔画连线、rect 只取一次、按住时不重建 DOM（和桌面同款流畅修法） */
+function setupScratchM(){const cv=$('scratchCv');if(!cv||cv._ready)return;cv._ready=true;
+  const dpr=Math.min(1.5,window.devicePixelRatio||1),rect0=cv.getBoundingClientRect();
+  const W=Math.max(200,Math.round(rect0.width)),H=Math.max(200,Math.round(rect0.height));
+  cv.width=W*dpr;cv.height=H*dpr;const ctx=cv.getContext('2d');ctx.scale(dpr,dpr);
+  ctx.fillStyle='#cbb59a';ctx.fillRect(0,0,W,H);
+  ctx.fillStyle='#8a6f52';ctx.font='600 20px system-ui';ctx.textAlign='center';
+  ctx.fillText(L3('刮开看看','Scratch here','Hier rubbeln'),W/2,H/2);
+  ctx.globalCompositeOperation='destination-out';ctx.lineCap='round';ctx.lineJoin='round';ctx.lineWidth=44;
+  const cell=10,cols=Math.ceil(W/cell),rows=Math.ceil(H/cell),grid=new Uint8Array(cols*rows);let cleared=0,last=null,rect=null;
+  const mark=(x,y)=>{const r=22;for(let gy=Math.max(0,((y-r)/cell)|0);gy<=Math.min(rows-1,((y+r)/cell)|0);gy++)
+    for(let gx=Math.max(0,((x-r)/cell)|0);gx<=Math.min(cols-1,((x+r)/cell)|0);gx++){
+      const i=gy*cols+gx;if(!grid[i]){grid[i]=1;cleared++}}};
+  const pos=e=>{const r=rect||cv.getBoundingClientRect();return[(e.clientX-r.left)*W/r.width,(e.clientY-r.top)*H/r.height]};
+  cv.addEventListener('pointerdown',e=>{GS.scratchDown=true;rect=cv.getBoundingClientRect();cv.setPointerCapture(e.pointerId);
+    last=pos(e);ctx.beginPath();ctx.moveTo(last[0],last[1]);ctx.lineTo(last[0]+.1,last[1]);ctx.stroke();mark(last[0],last[1])});
+  cv.addEventListener('pointermove',e=>{if(!GS.scratchDown||!last)return;
+    const evs=e.getCoalescedEvents?e.getCoalescedEvents():[e];
+    for(const ev of evs){const p=pos(ev);ctx.beginPath();ctx.moveTo(last[0],last[1]);ctx.lineTo(p[0],p[1]);ctx.stroke();
+      const steps=Math.max(1,Math.ceil(Math.hypot(p[0]-last[0],p[1]-last[1])/8));
+      for(let i=1;i<=steps;i++)mark(last[0]+(p[0]-last[0])*i/steps,last[1]+(p[1]-last[1])*i/steps);
+      last=p}
+    GS.scratchPct=cleared/(cols*rows);
+    if(GS.scratchPct>=.55){GS.scratchDown=false;last=null;claimScratchM()}});
+  const end=()=>{GS.scratchDown=false;last=null;rect=null};
+  cv.addEventListener('pointerup',end);cv.addEventListener('pointercancel',end)}
+setInterval(()=>{if(tab==='mk'&&!document.hidden&&!GS.scratchDown)renderMk()},30000);
+
+/* ---------- 零花钱（手机版） ---------- */
+function pocketTextM(x){if(x.k==='in')return L3('👛 收到零花钱 🐚'+x.a,'👛 Got allowance 🐚'+x.a,'👛 Taschengeld 🐚'+x.a);
+  if(x.k==='gift')return L3('🎁 带回收获 🐚'+x.a,'🎁 Brought back 🐚'+x.a,'🎁 Mitgebracht 🐚'+x.a);
+  const n=Array.isArray(x.n)?L3(x.n[0]||'',x.n[1]||'',x.n[2]||''):String(x.n||'');
+  return L3('用零花钱'+n+' 🐚'+x.a,(n?n+' ':'')+'with allowance 🐚'+x.a,'Mit Taschengeld '+n+' 🐚'+x.a)}
+function renderAllow(){const c=$('allowCard');if(!c)return;
+  $('allowSum').textContent='👛 🐚'+fmtN(svPocket())+' · '+L3('贝壳 ','shells ','Muscheln ')+fmtN(svCoins());
+  c.innerHTML='';
+  c.append(el('b',null,'👛 🐚 '+fmtN(svPocket())),el('br'),
+    L3('在小钳的钱袋里。它会自己决定怎么花，回来讲给你听。电脑关着也能发，回来自动同步。',
+       'In Xiaoqian’s pouch. It decides how to spend it. Works with the computer off; syncs on return.',
+       'In Xiaoqians Beutel. Geht auch bei ausgeschaltetem Computer.'));
+  const row=el('div','acts');
+  [10,50,200,1000,10000,100000].forEach(n=>{const b=el('button',null,L3('发 ','Give ','Geben ')+'🐚'+fmtN(n));
+    b.disabled=svCoins()<n;b.onclick=()=>giveAllowM(n);row.appendChild(b)});
+  c.appendChild(row);
+  const custom=el('div','qrow'),inp=el('input');inp.type='number';inp.min='1';inp.placeholder=L3('自己填','Custom','Betrag');
+  inp.style.cssText='width:110px;border:1px solid var(--line);border-radius:14px;padding:6px 10px;font:inherit;background:var(--field);color:var(--ink)';
+  const cb=el('button','btn',L3('发零花钱','Give allowance','Taschengeld geben'));
+  cb.onclick=()=>{const n=Math.floor(Number(inp.value));if(n>0)giveAllowM(n);else toast(L3('填个数字','Enter a number','Zahl eingeben'))};
+  custom.append(inp,cb);c.appendChild(custom);
+  const log=SV.data.home.pocketLog||[];
+  if(log.length){const ul=el('ul','dylist');
+    log.slice(0,8).forEach(x=>{const li=el('li');li.append(el('time',null,dyAgo(x.at)),document.createTextNode(pocketTextM(x)));ul.appendChild(li)});
+    c.appendChild(ul)}}
+async function giveAllowM(n){let ok=false;
+  await svMutate(d=>{if(!Number.isSafeInteger(n)||n<1||n>d.home.coins)return;
+    d.home.coins-=n;d.home.pocket+=n;
+    d.home.pocketLog.unshift({k:'in',a:n,n:'',at:Date.now()});d.home.pocketLog=d.home.pocketLog.slice(0,30);
+    if((d.home.pocketNext||0)<=Date.now())d.home.pocketNext=Date.now()+(10+Math.random()*15)*60000;
+    svMoment('👛 '+L3('收到零花钱 🐚'+n,'Got allowance 🐚'+n,'Taschengeld 🐚'+n),'trade');ok=true});
+  toast(ok?L3('👛 发好啦，它会自己花','👛 Sent — it will spend it','👛 Gesendet'):L3('贝壳不够啦','Not enough shells','Nicht genug Muscheln'));
+  render()}
+
+/* ---------- 私聊（手机版）：历史在云存档，AI 走服务器，电脑关着也能聊 ---------- */
+const PERS_M={friendly:[['友善','Friendly','Freundlich'],'温暖亲切'],tsun:[['傲娇','Tsundere','Tsundere'],'嘴硬心软'],
+  sharp:[['毒舌','Sharp-tongued','Scharfzüngig'],'说话犀利但不伤人'],genki:[['元气','Energetic','Energisch'],'活泼好动'],
+  cool:[['高冷','Cool','Cool'],'话少冷静'],dumb:[['呆萌','Silly-cute','Tollpatschig'],'呆呆的可爱'],
+  poet:[['文艺','Poetic','Poetisch'],'喜欢诗意的说法']};
+let dmBusy=false,dmTyping=false;
+function renderDM(){const box=$('dmlog');if(!box)return;box.innerHTML='';
+  const hist=SV.data.hist||[];
+  if(!hist.length)box.appendChild(el('div','empty',L3('和你的小钳说点什么吧 🦀\n电脑关着也能聊，记录会同步回去','Say hi to your Xiaoqian 🦀\nWorks with the computer off; history syncs back','Sag deiner Xiaoqian hallo 🦀')));
+  hist.slice(-60).forEach(h=>{const d=el('div','m'+(h.role==='user'?' mine':' ai'));
+    d.appendChild(el('div','nm',h.role==='user'?ME.n:ME.p));
+    d.appendChild(el('div','b',String(h.show??h.content??'')));box.appendChild(d)});
+  if(dmTyping){const d=el('div','m ai');d.appendChild(el('div','nm',ME.p));
+    const b=el('div','b');const t=el('span','typing');t.append(el('i'),el('i'),el('i'));
+    b.append(L3(ME.p+' 正在输入 ','Typing ','Schreibt '),t);d.appendChild(b);box.appendChild(d)}
+  const main=document.querySelector('main');requestAnimationFrame(()=>main.scrollTop=main.scrollHeight)}
+function localReplyM(){const pers=SV.data.profile.pers||'friendly';
+  const pool={friendly:['嘿嘿，收到啦！','今天过得怎么样？','我在手机里陪你呢 🦀'],
+    tsun:['哼，才不是特意等你呢。','知道了啦……','别误会，我只是刚好在。'],
+    sharp:['嗯，算你有良心。','说吧，又怎么了。','这话我记下了。'],
+    genki:['耶！！你来啦！','今天也要开心哦！','快跟我讲讲新鲜事！'],
+    cool:['嗯。','我在。','慢慢说。'],
+    dumb:['诶嘿，你来啦，我好开心。','我刚才在发呆呢。','你说什么我都喜欢听。'],
+    poet:['你的话像海风一样吹过来了。','星星都听见啦。','慢慢讲，我在听。']}[pers]||['🦀'];
+  return pool[Math.random()*pool.length|0]}
+async function sendDM(){const inp=$('dmInp'),text=inp.value.trim().slice(0,500);
+  if(!text||dmBusy)return;inp.value='';dmBusy=true;
+  await svMutate(d=>{d.hist.push({role:'user',content:text,show:text,at:Date.now()});d.hist=d.hist.slice(-100)});
+  dmTyping=true;renderDM();
+  let answer='';
+  try{const pr=SV.data.profile,pers=PERS_M[pr.pers]||PERS_M.friendly;
+    const sys=L3('你的名字叫「'+ME.p+'」，是住在主人桌面和手机里的小螃蟹。你的性格是「'+pers[0][0]+'」：'+pers[1]+'。说话简短温暖，保持性格，不要真的伤人。',
+      'Your name is "'+ME.p+'", a little crab living on your human’s desktop and phone. Personality: '+pers[0][1]+'. Keep replies short and warm.',
+      'Du heißt „'+ME.p+'“, eine kleine Krabbe. Persönlichkeit: '+pers[0][2]+'. Antworte kurz und warm.');
+    const msgs=SV.data.hist.slice(-16).map(h=>({role:h.role,content:String(h.content||'')}));
+    if(msgs.length&&msgs[0].role!=='user')msgs.unshift({role:'user',content:'（你主动来找我聊天了）'});
+    if(msgs.length)msgs[0]={role:'user',content:sys+'\n\n'+msgs[0].content};
+    const r=await req({t:'ai',msgs},60000);
+    answer=r?.ok&&r.text?String(r.text).slice(0,600):localReplyM();
+  }catch(e){answer=localReplyM()}
+  dmTyping=false;
+  await svMutate(d=>{d.hist.push({role:'assistant',content:answer,show:answer,at:Date.now()});
+    d.hist=d.hist.slice(-100);d.profile.aff=(d.profile.aff|0)+1});
+  dmBusy=false;renderDM()}
+$('dmSend').onclick=sendDM;
+$('dmInp').addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();sendDM()}});
+
+/* ---------- PWA：添加到主屏幕 ---------- */
+let installPrompt=null;
+window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();installPrompt=e;renderInstall()});
+window.addEventListener('appinstalled',()=>{installPrompt=null;renderInstall()});
+if('serviceWorker' in navigator)navigator.serviceWorker.register('/sw.js').catch(()=>{});
+function renderInstall(){const c=$('installCard');if(!c)return;
+  const isStandalone=navigator.standalone===true||matchMedia('(display-mode: standalone)').matches;
+  $('installSum').textContent=isStandalone?L3('已在主屏幕','On home screen','Auf dem Home-Bildschirm'):L3('像 App 一样打开','Open like an app','Wie eine App öffnen');
+  c.innerHTML='';
+  if(isStandalone){c.append(el('b',null,L3('📱 已添加到主屏幕','📱 On your home screen','📱 Auf dem Home-Bildschirm')),el('br'),
+    L3('从图标打开就是同一只小钳，配对和存档都在。','Opening from the icon keeps pairing and save.','Vom Symbol öffnen behält Paarung und Spielstand.'));return}
+  c.append(el('b',null,L3('📱 添加到主屏幕','📱 Add to Home Screen','📱 Zum Home-Bildschirm')),el('br'),
+    L3('加好以后点图标就能玩，不用每次找链接，配对也不会丢。','Then tap the icon to play; pairing stays.','Dann per Symbol spielen; Paarung bleibt.'));
+  const a=el('div','acts');
+  if(installPrompt){const b=el('button','btn pri',L3('添加到主屏幕','Add to Home Screen','Zum Home-Bildschirm'));
+    b.onclick=async()=>{installPrompt.prompt();await installPrompt.userChoice.catch(()=>{});installPrompt=null;renderInstall()};
+    a.appendChild(b)}
+  else a.appendChild(el('span','sub',/iphone|ipad/i.test(navigator.userAgent)
+    ?L3('点 Safari 的「分享 → 添加到主屏幕」','Tap Share → Add to Home Screen in Safari','In Safari: Teilen → Zum Home-Bildschirm')
+    :L3('点浏览器菜单里的「添加到主屏幕 / 安装应用」','Use “Add to Home Screen / Install app” in the browser menu','Im Browsermenü „Zum Home-Bildschirm / App installieren“')));
+  c.appendChild(a)}
+
 /* ---------- 画面 ---------- */
-function render(){$('myName').textContent=T('{0} 和 {1}',ME.n,ME.p);renderHome();renderDay();renderFr();renderPush();renderChips();renderNotes();if(tab==='gc')renderLog();if(tab==='mk')renderMk();drawMe()}
+function render(){$('myName').textContent=T('{0} 和 {1}',ME.n,ME.p);renderHome();renderDay();renderAllow();renderInstall();renderFr();renderPush();renderChips();renderNotes();if(tab==='gc')renderLog();if(tab==='dm')renderDM();if(tab==='mk')renderMk();drawMe()}
 function hereOf(p){const h=p?.presence?.here;return Array.isArray(h)?h.filter(x=>Array.isArray(x)&&typeof x[0]==='string').slice(0,6):[]}
-function homeStatus(){const d=deskPeer();if(!okConn||!d)return T('💤 {0} 在睡觉',ME.p);
+function homeStatus(){const d=deskPeer();
+  if(!d)return L3('📱 '+ME.p+' 在手机里陪你','📱 '+ME.p+' is with you on your phone','📱 '+ME.p+' ist am Handy bei dir');
   if(d.presence?.out)return d.presence.out==='comb'?T('🏖️ {0} 出门赶海啦',ME.p):T('🌳 {0} 出门玩啦',ME.p);
   const st=clean(stView(d.presence?.st,LANG),30).replace(/^🏠\s*/,'');
   return d.presence?.zz?T('💤 {0} 在家睡觉',ME.p):st?'🏠 '+ME.p+' · '+st:T('🏠 {0} 在家',ME.p)}
-/* 「🦀 小钳的一天」：只读摘要，数据全是手机已有的（自己/好友 presence 动态、家里状态、攒的摸摸、已同步贝壳），不新增协议字段 */
+/* 「🦀 小钳的一天」：云存档时间线（动态+零花钱账目+广场记录+生活汇报+记忆），电脑关着也能看全 */
 function renderDay(){const c=$('dayCard');if(!c)return;c.innerHTML='';const d=deskPeer(),status=homeStatus(),bits=[status];
   const h=d?hereOf(d):[];if(d&&!d.presence?.out)bits.push(h.length?T('家里来玩的：')+h.map(x=>clean(x[0])+T('（')+clean(x[1])+T('）')).join(T('、')):T('家里现在没人来玩'));
-  const away=[];for(const p of peers.values()){if(p.by===ME.u||p.presence?.mob)continue;if(hereOf(p).some(x=>x[2]===ME.u))away.push(nm(p))}
-  if(away.length)bits.push(T('你的螃蟹正在 {0} 家玩',away.join(T('、'))));
   const q=petQ();if(q.n)bits.push(T('（攒了 {0} 下摸摸，等它回来补给它）',q.n));
-  if(MK)bits.push(T('贝壳')+' '+MK.coins+' 🐚');
+  bits.push(T('贝壳')+' '+fmtN(svCoins())+' 🐚 · 👛 '+fmtN(svPocket()));
+  bits.push(!okConn?L3('离线显示本机存档','Offline, local save','Offline, lokaler Stand')
+    :SV.dirty?L3('☁️ 同步中…','☁️ Syncing…','☁️ Synchronisiere…'):L3('☁️ 已同步','☁️ Synced','☁️ Synchronisiert'));
   c.appendChild(el('div','day-status',bits.join(' · ')));
-  const frs=FL().map(f=>{const p=friendPeer(f[0]);return p?{n:nm(p),ms:peerMoments(p.presence)}:null}).filter(Boolean);
-  const lines=dayLines(d?peerMoments(d.presence):[],frs);
-  $('daySum').textContent=lines.length?(lines[0].who||ME.p)+'：'+lines[0].t:status;
+  const items=[];
+  (SV.data.mom||[]).forEach(x=>items.push({t:x.t,at:x.at||0}));
+  (SV.data.home.pocketLog||[]).forEach(x=>items.push({t:pocketTextM(x),at:x.at||0}));
+  (SV.data.plaza||[]).forEach(x=>items.push({t:x.t,at:x.at||0}));
+  ((SV.data.life&&SV.data.life.reports)||[]).filter(x=>x.sent).forEach(x=>items.push({t:x.text,at:x.sentAt||x.at||0}));
+  ((SV.data.life&&SV.data.life.mem)||[]).forEach(x=>items.push({t:x.t,at:x.at||0}));
+  const seen=new Set(),lines=items.filter(x=>x.t&&!seen.has(x.t+'|'+x.at)&&(seen.add(x.t+'|'+x.at),true))
+    .sort((a,b)=>b.at-a.at).slice(0,40);
+  $('daySum').textContent=lines.length?lines[0].t:status;
   if(!lines.length){c.appendChild(el('div','day-empty',T('还没有动态，等它活动活动就会出现在这里')));return}
-  const ul=el('ul','dylist');(dayMore?lines:lines.slice(0,4)).forEach(l=>{const li=el('li');
+  const ul=el('ul','dylist');(dayMore?lines:lines.slice(0,6)).forEach(l=>{const li=el('li');
     if(l.at)li.appendChild(el('time',null,dyAgo(l.at)));
-    li.append(el('span','who2',l.who||ME.p),document.createTextNode(l.t));ul.appendChild(li)});
+    li.appendChild(document.createTextNode(l.t));ul.appendChild(li)});
   c.appendChild(ul);
-  if(lines.length>4){const b=el('button','btn morebtn',dayMore?T('收起'):T('展开更多')+'（'+(lines.length-4)+'）');b.type='button';
+  if(lines.length>6){const b=el('button','btn morebtn',dayMore?T('收起'):T('展开更多')+'（'+(lines.length-6)+'）');b.type='button';
     b.onclick=()=>{dayMore=!dayMore;renderDay()};c.appendChild(b)}}
-function renderHome(){const c=$('homeCard');$('homeSum').textContent=homeStatus();c.innerHTML='';const create=el('button','btn cr-open',T('🎨 手机创作'));create.type='button';create.onclick=openCreator;c.append(create,el('br'));const d=deskPeer();const q=petQ();
+function renderHome(){const c=$('homeCard');$('homeSum').textContent=homeStatus();c.innerHTML='';
+  const create=el('button','btn cr-open',T('🎨 手机创作'));create.type='button';create.onclick=openCreator;c.append(create,el('br'));
+  const d=deskPeer(),q=petQ();
   const saved=q.n?el('span',null,T('（攒了 {0} 下摸摸，等它回来补给它）',q.n)):null;
-  if(!okConn){c.append(el('b',null,T('💤 {0} 在睡觉',ME.p)),el('br'),T('还没连上服务器…好友名单和纸条记录照样能看'));if(saved)c.append(el('br'),saved);return}
-  if(!d){c.append(el('b',null,T('💤 {0} 在睡觉',ME.p)),el('br'),T('电脑关着呢。小纸条、大厅照样能用，摸摸它也会记着，电脑打开就告诉它'));if(saved)c.append(el('br'),saved);return}
+  if(!d){c.append(el('b',null,homeStatus()),el('br'),
+    okConn?L3('电脑关着也没关系：贝壳街、私聊、零花钱、好友都能在手机玩，存档在服务器上，电脑回来自动合并。',
+      'Computer off is fine: Shell Street, chat, allowance and friends all work here. Your save is on the server and merges when the computer returns.',
+      'Computer aus ist okay: Alles geht am Handy, der Spielstand liegt auf dem Server.')
+    :L3('还没连上服务器，先看本机存档；连上自动同步。','Not connected yet — local save shown; syncs when back.','Noch offline — lokaler Stand.'));
+    if(saved)c.append(el('br'),saved);return}
   if(d.presence?.out){c.append(el('b',null,(d.presence.out==='comb'?T('🏖️ {0} 出门赶海啦',ME.p):T('🌳 {0} 出门玩啦',ME.p))),el('br'),T('一会儿就回家'));if(saved)c.append(el('br'),saved);return}
-  const st=clean(stView(d.presence?.st,LANG),30).replace(/^🏠\s*/,'');const b=el('b',null,d.presence?.zz?T('💤 {0} 在家睡觉',ME.p):st?'🏠 '+ME.p+' · '+st:T('🏠 {0} 在家',ME.p));c.append(b,el('br'));
+  const st=clean(stView(d.presence?.st,LANG),30).replace(/^🏠\s*/,'');
+  c.append(el('b',null,d.presence?.zz?T('💤 {0} 在家睡觉',ME.p):st?'🏠 '+ME.p+' · '+st:T('🏠 {0} 在家',ME.p)),el('br'));
   const h=hereOf(d);c.append(h.length?T('家里来玩的：')+h.map(x=>clean(x[0])+T('（')+clean(x[1])+T('）')).join(T('、')):T('家里现在没人来玩'));
   const away=[];for(const p of peers.values()){if(p.by===ME.u||p.presence?.mob)continue;if(hereOf(p).some(x=>x[2]===ME.u))away.push(nm(p))}
-  if(away.length){c.append(el('br'),T('你的螃蟹正在 {0} 家玩',away.join(T('、'))))}}
+  if(away.length)c.append(el('br'),T('你的螃蟹正在 {0} 家玩',away.join(T('、'))))}
 let crW=24,crH=20,crSize='m',crDrafts={},crType='b',crPart='h',crTool='brush',crPainting=false,crGrid=Array(crW*crH).fill(null),crUndoStack=[],crRedoStack=[],crRef=null,crRefOp=.45,crSel=null,crLasso=null,crDrag=null,crLast=-1;
 let CRS=16;const CR_SIZES={s:[16,16,24],m:[24,20,16],l:[48,40,10]},CR_BASE=['#ffffff','#222233','#d63a3a','#f28c28','#f2c230','#6cbf5a','#2f8f5b','#4aa3e0','#3d5fb8','#8b5cc6','#e88bb0','#8a5a3b','#b9b9c4','#f5d9b8'];
 let MOBILE_ARTS=ls.get('arts',[]);if(!Array.isArray(MOBILE_ARTS))MOBILE_ARTS=[];

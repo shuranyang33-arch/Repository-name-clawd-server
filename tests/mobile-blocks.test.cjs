@@ -13,21 +13,21 @@ const { blkState, dayLines } = ctx;
 const css = html.slice(html.indexOf('<style>'), html.indexOf('</style>'));
 
 test('friends tab blocks: common ones open by default, alerts folded', () => {
-  assert.deepEqual({ ...blkState(null) }, { day: true, mine: true, push: false, fr: true });
-  assert.deepEqual({ ...blkState('junk') }, { day: true, mine: true, push: false, fr: true });
+  assert.deepEqual({ ...blkState(null) }, { day: true, mine: true, allow: true, push: false, install: false, fr: true });
+  assert.deepEqual({ ...blkState('junk') }, { day: true, mine: true, allow: true, push: false, install: false, fr: true });
 });
 
 test('fold state is remembered and junk values fall back to defaults', () => {
   assert.deepEqual({ ...blkState({ push: true, fr: false, day: 'yes', other: true }) },
-    { day: true, mine: true, push: true, fr: false });
+    { day: true, mine: true, allow: true, push: true, install: false, fr: false });
   assert.match(html, /blkState\(ls\.get\('blk',null\)\)/); // restored on load
   assert.match(html, /ls\.set\('blk',blkOpen\)/); // saved on toggle
   assert.match(html, /aria-expanded/);
 });
 
 test('friends tab is four titled blocks with a one-line summary each, no nested fold', () => {
-  for (const k of ['day', 'mine', 'push', 'fr']) assert.match(html, new RegExp(`data-blk="${k}"`));
-  for (const id of ['daySum', 'homeSum', 'pushSum', 'frSum']) assert.ok(html.includes(`id="${id}"`), id);
+  for (const k of ['day', 'mine', 'allow', 'push', 'install', 'fr']) assert.match(html, new RegExp(`data-blk="${k}"`));
+  for (const id of ['daySum', 'homeSum', 'allowSum', 'pushSum', 'installSum', 'frSum']) assert.ok(html.includes(`id="${id}"`), id);
   for (const title of ['🦀 小钳的一天', '我的小钳', '提醒', '好友列表']) assert.ok(html.includes(title), title);
   assert.match(html, /data-blk="push"><button class="blk-head" type="button" aria-expanded="false"/);
   assert.ok(!html.includes("details.dy") && !html.includes("createElement('details')")); // friend moments flattened
@@ -43,9 +43,10 @@ test('day summary lines: own + friends moments, deduped, newest first, capped', 
   const many = dayLines(Array.from({ length: 20 }, (_, i) => ({ t: '动态' + i, at: 100 - i })), []);
   assert.equal(many.length, 12);
   assert.equal(dayLines(null, null).length, 0);
-  // read-only: built from existing presence fields, sends nothing new
+  // cloud timeline: built from the synced save, sends nothing itself
   const renderDay = html.slice(html.indexOf('function renderDay()'), html.indexOf('function renderHome()'));
-  assert.match(renderDay, /peerMoments\(d\.presence\)/);
+  assert.match(renderDay, /SV\.data\.mom/);
+  assert.match(renderDay, /pocketLog/);
   assert.ok(!/emit\(|send\(|req\(/.test(renderDay));
 });
 

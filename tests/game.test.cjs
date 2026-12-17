@@ -10,14 +10,14 @@ const admin = fs.readFileSync(path.join(root, 'admin.html'), 'utf8');
 
 function setup() {
   const clean = server.slice(server.indexOf('const MKT_NEWS'), server.indexOf('function mktNewsList'));
-  const game = server.slice(server.indexOf('/*GAME*/'), server.indexOf('/*/GAME*/'));
+  const game = server.slice(server.indexOf('/*SAVE*/'), server.indexOf('/*/GAME*/'));
   const gifts = [];
   const ctx = vm.createContext({
     console, crypto: require('node:crypto'), gifts,
     BAD: /badword/i,
     okBy: by => /^[a-z0-9]{8,40}$/i.test(by || ''),
     giftPush: (to, x) => gifts.push({ to, ...x }),
-    rooms: new Map(), wss: { clients: [] }, send: () => {},
+    rooms: new Map(), wss: { clients: [] }, send: () => {}, PERSIST: true, persistRecord: () => Promise.resolve(),
   });
   vm.runInContext(`
     class PMap extends Map { constructor() { super(); } }
@@ -300,4 +300,28 @@ test('scratch classic: 100 a card, 9 cells, three of a kind pays on the spot, EV
   assert.ok(page.includes('🎫 刮刮乐') && page.includes('三个一样的图案') && page.includes('scratch-coat') && page.includes("t:'scratchBuy'"));
   assert.ok(!page.includes('收集册') && !server.includes('收集册') && !admin.includes('收集册'));
   assert.ok(server.includes("'scratchBuy'") && server.includes("'scratchClaim'"));
+});
+
+test('mobile bets write a deduct mail for the desktop, desktop bets do not', () => {
+  const g = setup(); g.setCoins(A, 100000);
+  const r = g.gameStart(A, 'roulette', 1000, Date.now(), true);
+  assert.equal(r.ok, true);
+  let mail = g.GAME_MAIL.get(A) || [];
+  assert.equal(mail.filter(x => x.kind === 'deduct' && x.amt === 1000 && x.what === 'roulette').length, 1);
+  assert.equal(g.gameState(A).coins, 99000); // 影子余额已扣，手机连刷会被拦
+  const sc = g.scratchBuy(A, '小钳', Date.now(), true);
+  assert.equal(sc.ok, true);
+  const lo = g.lottoBuy(A, [1, 2, 3, 4, 5, 6], '小钳', Date.now(), true);
+  assert.equal(lo.ok, true);
+  mail = g.GAME_MAIL.get(A) || [];
+  assert.deepEqual([...mail.filter(x => x.kind === 'deduct').map(x => x.amt)], [1000, 100, 100]);
+  // 桌面下注不发扣款信（本地已扣）
+  g.setCoins(B, 100000);
+  assert.equal(g.scratchBuy(B, '小钳').ok, true);
+  assert.equal((g.GAME_MAIL.get(B) || []).filter(x => x.kind === 'deduct').length, 0);
+  // 服务器放行手机游戏、但信箱只给电脑
+  assert.match(server, /c\.mob && \['gameMail', 'gameMailAck'\]/);
+  assert.doesNotMatch(server, /if \(c\.mob \|\| !by\) return no\('bad'\);\n      const name = gameName/);
+  // 桌面拉信箱应用 deduct
+  assert.match(page, /x\.kind==='deduct'/);
 });

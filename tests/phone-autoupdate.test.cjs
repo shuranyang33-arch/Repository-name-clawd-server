@@ -33,7 +33,7 @@ test('phone: refreshes by itself when idle, shows a tap-to-refresh bar when busy
   c = client('', 'bbbbbbbbbbbb', false); await c.check(); assert.deepEqual(c.calls, { reload: 0, bar: 0 });                     // 没有版本号（本地打开）不检查
 });
 test('phone: checks when coming back to the foreground and every 10 minutes; creator or typed text counts as busy', () => {
-  assert.match(phone, /if\(!document\.hidden\)mCheck\(\)\}\);/);
+  assert.match(phone, /if\(!document\.hidden\)\{mCheck\(\);if\(okConn\)\{if\(SV\.dirty\)svFlush\(\)/); // 回前台查更新 + 云存档同步
   assert.match(phone, /setInterval\(mCheck,10\*60000\)/);
   assert.match(phone, /const mBusy=\(\)=>\{const cr=\$\('creator'\);if\(cr&&!cr\.hidden\)return true;if\(\$\('inp'\)&&\$\('inp'\)\.value\.trim\(\)\)return true;/);
 });

@@ -35,7 +35,7 @@ test('random born traits are gone; only the chosen personality drives things', (
   assert.ok(!html.includes('const TRS'));
   assert.ok(!html.includes('天生性格：'));
   // the only remaining LIFE.tr reference clears the old save field
-  assert.deepEqual(html.match(/LIFE\.tr/g), ['LIFE.tr']);
+  assert.deepEqual(html.match(/LIFE\.tr/g), ['LIFE.tr', 'LIFE.tr']); // 启动清理 + 云存档应用时清理
   assert.match(html, /delete LIFE\.tr;/);
   assert.match(html, /性格：','Personality: ','Persönlichkeit: '\)\+PERS\[PKEY\]\.n/);
 });

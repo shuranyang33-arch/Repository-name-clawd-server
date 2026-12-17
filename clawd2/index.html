@@ -1143,7 +1143,7 @@ function setChat0(v){wake();if(!v){$('tour').classList.remove('on');wsCloseView(
   if(v&&friends.length&&yGap>8){yGap=8;yardMoveUntil=Date.now()+400}wrap.classList.toggle('chat',v);fit();if(v){render();setTimeout(()=>q.focus(),80)}}
 $('close').onclick=()=>setChat(false);
 let hist=store.get('clawd-hist',[]);if(!Array.isArray(hist))hist=[];
-function save(){hist=hist.slice(-100);store.set('clawd-hist',hist);cloudSave()}
+function save(){hist=hist.slice(-100);store.set('clawd-hist',hist);cloudSave();try{srvSaveSoon()}catch(e){}}
 /* 举报 / 删除都要二次确认：按钮挨得近，误触一下就直接举报或删掉就糟了。默认选中「算了」 */
 async function confirmReport(del){const v=await choose(del?L3('删掉这个瓶子吗？','Delete this bottle?','Diese Flasche löschen?'):L3('确定要举报吗？举报后这个会被删掉，不能撤销。','Report this? It will be removed and this cannot be undone.','Wirklich melden? Der Inhalt wird entfernt, das lässt sich nicht rückgängig machen.'),[{label:T('算了'),value:false,go:true},{label:del?L3('删掉','Delete','Löschen'):L3('确定举报','Report','Melden'),value:true}]);return v===true}
 function aiRepBtn(box,text){const L=window.claudeLite;if(!L?.reportAI||!text)return;const b=document.createElement('button');b.type='button';b.className='airep';b.textContent='⚑';b.title=L3('举报这句话','Report this reply','Diese Antwort melden');b.onclick=async e=>{e.stopPropagation();if(!await confirmReport())return;b.disabled=true;b.textContent='✓';try{await L.reportAI(String(text).slice(0,500))}catch(_){}say(L3('已举报，谢谢你 🦀','Reported, thank you 🦀','Gemeldet, danke 🦀'),2200)};box.appendChild(b)}
@@ -1827,7 +1827,7 @@ setInterval(()=>{if(SCREEN)screenSense()},60000);
    主人只能提建议，听不听它自己决定。关系、心情、事件全由程序决定，故事先用写好的句子。 */
 let LIFE=store.get('clawd-life',{});if(!LIFE||typeof LIFE!=='object'||Array.isArray(LIFE))LIFE={};
 if(!Array.isArray(LIFE.mem))LIFE.mem=[];delete LIFE.tr; /* 旧版随机天生特点：直接清掉，不再用 */
-const saveLife=()=>store.set('clawd-life',LIFE);saveLife();
+const saveLife=()=>{store.set('clawd-life',LIFE);try{srvSaveSoon()}catch(e){}};saveLife();
 const LIFE_MAX=5,pickOne=a=>a[Math.random()*a.length|0];
 /*PERS*/
 const persIs=(...ks)=>ks.includes(PKEY);
@@ -1962,7 +1962,13 @@ function lifeMarketTick(refresh=true){if(!LIFE.on)return;lifeMarketEnsure();cons
   LIFE_STOCKS.forEach(([id])=>{m.p[id]=lifeStockPrice(id,s);m.h[id]=Array.from({length:12},(_,k)=>lifeStockPrice(id,s-11+k))});
   m.s=s;m.at=now;saveLife();levCheck(now);if(refresh)lifeRefreshMarketUI()}
 /* 手机「仅查看」股票：手机按同一套算法自己算行情，电脑只把持仓和贝壳发过去（手机问一次发一次；每次成交后也推给在线的手机） */
-function marketSnap(){lifeMarketEnsure();const pos={};LIFE_STOCKS.forEach(([id])=>{const o=LIFE.market.pos[id];pos[id]=[o.n,Math.round(o.c*100)/100]});return{pos,coins:Math.max(0,Math.floor(Number(HM.coins)||0)),on:!!LIFE.on,at:Date.now()}}
+function marketSnap(){lifeMarketEnsure();pocketEnsure();const pos={};LIFE_STOCKS.forEach(([id])=>{const o=LIFE.market.pos[id];pos[id]=[o.n,Math.round(o.c*100)/100]});
+ const day=(()=>{try{return timelineItems({mom:MOM,pocket:(HM.pocketLog||[]).map(x=>({t:pocketText(x),at:x.at,k:x.k})),plaza:PLAZALOG,reports:(LIFE.reports||[]).filter(x=>x.sent).map(x=>({t:x.text,at:x.sentAt||x.at})),mem:LIFE.mem}).slice(0,30).map(x=>({t:String(x.t).slice(0,160),at:x.at}))}catch(e){return[]}})();
+ return{pos,coins:Math.max(0,Math.floor(Number(HM.coins)||0)),on:!!LIFE.on,at:Date.now(),
+  lev:(LIFE.market.lev||[]).map(x=>({id:x.id,side:x.side,n:x.n,entry:x.entry,lev:x.lev,margin:x.margin,debt:x.debt})),
+  pin:LIFE.market.pin||'xq',tipPrice:lifeTipPrice(),tip:LIFE.market.tip&&LIFE.market.tip.day===new Date().toDateString()?{id:LIFE.market.tip.id,up:!!LIFE.market.tip.up}:null,
+  pocket:HM.pocket,plog:(HM.pocketLog||[]).slice(0,8).map(x=>({t:pocketText(x),at:x.at,a:x.a,k:x.k})),day,
+  chat:(hist||[]).slice(-30).map(h=>({r:h.role==='user'?'u':'a',t:String(h.show??h.content??'').slice(0,600)}))}}
 function marketToPhone(peer){if(!room||!peer)return;try{room.emit('poke',{to:peer,fr:'mkt',...marketSnap()}).catch(()=>{})}catch(e){}}
 function marketToPhones(){try{(room?.peers?.()||[]).filter(p=>p.isMe&&!p.sameTab&&p.presence?.mob).forEach(p=>marketToPhone(p.peer))}catch(e){}}
 
@@ -2002,7 +2008,7 @@ function levCheck(now=Date.now()){lifeMarketEnsure();const m=LIFE.market;let cha
 function lifeLevTrade(id,side,count,lev){if(!LIFE.on)return;lifeMarketEnsure();const spec=LIFE_STOCKS.find(x=>x[0]===id);if(!spec||![1,2,5,10].includes(lev)||!Number.isSafeInteger(count)||count<1)return;
   const m=LIFE.market,p=m.p[id],margin=Math.ceil(count*p/lev);
   if(margin>HM.coins){say(L3('保证金不够啦，要 🐚'+margin+'。','Not enough margin, need 🐚'+margin+'.','Nicht genug Einsatz, nötig 🐚'+margin+'.'),2600);lifeRefreshMarketUI();return}
-  HM.coins-=margin;m.lev.push({id,side,n:count,entry:p,lev,margin,debt:side==='long'?count*p-margin:0,at:Date.now(),lastInt:Date.now()});
+  HM.coins-=margin;m.lev.push({id2:Date.now().toString(36)+Math.random().toString(36).slice(2,8),id,side,n:count,entry:p,lev,margin,debt:side==='long'?count*p-margin:0,at:Date.now(),lastInt:Date.now()});
   saveHome();saveLife();homeRefresh();marketToPhones();
   const t=L3((side==='long'?'杠杆买入 ':'做空 ')+count+' 股 '+L3(...spec[1])+'（'+lev+'x，保证金 🐚'+margin+'）',(side==='long'?'Long ':'Short ')+count+' '+L3(...spec[1])+' ('+lev+'x, margin 🐚'+margin+')',(side==='long'?'Long ':'Short ')+count+' '+L3(...spec[1])+' ('+lev+'x, Einsatz 🐚'+margin+')');
   moment('📈 '+t,'trade');say(t+L3('。跌/涨到爆仓线本金就没了，小心。','. Hit the liquidation line and the margin is gone.','. An der Liquidationslinie ist der Einsatz weg.'),3800);lifeRefreshMarketUI()}
@@ -2056,6 +2062,7 @@ async function gameMailFetch(){if(GAMEUI.mailBusy||Date.now()-gameMailAt<3000)re
     const who=cleanName(x.fromName)||L3('一只小钳','a crab','eine Krabbe'),amt=Math.max(0,Math.floor(Number(x.amt))||0);let text='';
     if(x.kind==='stolen'){const take=Math.min(HM.coins,amt);HM.coins-=take;changed=true;text=L3('🥷 '+who+' 偷走了你 🐚'+take,'🥷 '+who+' stole 🐚'+take+' from you','🥷 '+who+' hat dir 🐚'+take+' geklaut')}
     else if(x.kind==='fine'){const take=Math.min(HM.coins,amt);HM.coins-=take;changed=true;text=L3('🚨 偷贝壳被抓，赔了双倍 🐚'+take,'🚨 Caught stealing, paid double: 🐚'+take,'🚨 Beim Klauen erwischt, doppelt gezahlt: 🐚'+take)}
+    else if(x.kind==='deduct'){const take=Math.min(HM.coins,amt);HM.coins-=take;changed=true;text=L3('📱 你在手机上玩贝壳街，扣了 🐚'+take,'📱 Shell Street on your phone: -🐚'+take,'📱 Muschelstraße am Handy: -🐚'+take)}
     else if(x.kind==='caughtNotice')text=L3('🪤 '+who+' 来偷你被抓了，赔你 🐚'+amt,'🪤 '+who+' tried to steal from you and got caught, pays you 🐚'+amt,'🪤 '+who+' wollte klauen, erwischt! Zahlt dir 🐚'+amt);
     else if(x.kind==='refund'){payIn=true;text=L3('🐚 玩法下架，押注退回 🐚'+amt+'，马上到账','🐚 Game retired, your 🐚'+amt+' is refunded','🐚 Spiel eingestellt, 🐚'+amt+' zurück')}
     else if(x.kind==='lottoWin'){payIn=true;const nums=Array.isArray(x.nums)?x.nums.join(' '):'';
@@ -2076,7 +2083,7 @@ async function gameMailFetch(){if(GAMEUI.mailBusy||Date.now()-gameMailAt<3000)re
 async function gameAct(fn){if(GAMEUI.busy)return;GAMEUI.busy=true;gameRefresh();
  try{await fn()}catch(e){GAMEUI.msg=L3('连不上服务器…等会儿再试','Cannot reach the server, try again later','Server nicht erreichbar, später erneut')}
  GAMEUI.busy=false;gameRefresh()}
-function gameDeduct(n){HM.coins=Math.max(0,HM.coins-n);saveHome();homeRefresh()}
+function gameDeduct(n){HM.coins=Math.max(0,HM.coins-n);try{srvNoteServerCoins(-n)}catch(e){}saveHome();homeRefresh()}
 function gameFold(key,title,summary,fill){const d=el('details','blk');const active=(key==='roulette'&&!!GAMEUI.sess)||(key==='scratch'&&!!GAMEUI.scratch&&!GAMEUI.scratch.done);
  /* 贝壳街五块默认全部折叠，只露标题+关键一行；开合状态存 clawd-fold 记住。
     进行中的轮盘/刮刮乐自动展开（压过存的折叠），但本次手动收起后不强行再开。 */
@@ -3217,6 +3224,180 @@ function buildRel0(){const box=$('rel');const top=box.scrollTop;box.innerHTML=''
   box.appendChild(foldBlock('other',L3('其他','More','Mehr'),L3('QQ群 · 反馈 · 备份 · 推荐码 · 云同步','QQ group · feedback · backup · referral · cloud','QQ-Gruppe · Feedback · Sicherung · Empfehlung · Cloud'),box=>{const qq=el('div','qq-community');qq.append(el('span','qq-label',L3('QQ 交流群','QQ group','QQ-Gruppe')),el('code',null,'1080653715'));const qqCopy=el('button',null,L3('复制群号','Copy number','Nummer kopieren'));qqCopy.type='button';qqCopy.title=L3('复制小钳 QQ 群号','Copy Xiaoqian QQ group number','QQ-Gruppennummer von Xiaoqian kopieren');qqCopy.onclick=()=>copyText('1080653715',L3('QQ群号已复制','QQ group number copied','QQ-Gruppennummer kopiert'),qqCopy);qq.appendChild(qqCopy);box.appendChild(qq);
   fbRel(box);bkRel(box);refRel(box);box.appendChild(el('div','note',cloudOK?T('☁️ 聊天记录和动态已同步到云端，换台电脑也在'):T('聊天记录存在这台电脑上')));}));
   box.scrollTop=top}
+/*SAVEMERGE*/
+/* 云存档三方合并：base=上次同步版，local=本机版，server=服务器最新版。
+   经济字段（贝壳/零花钱/库存/持仓/好感）按增量合并，两边都花/都赚不丢；
+   列表（私聊/动态/账目/记忆）按条数并集合并，重复话不丢也不翻倍；
+   标量（名字/性格/外观/置顶等）一边改了用改的，两边都改用较新的（preferLocal）。
+   没有 base（第一次同步）时经济字段取较大值，避免同一份存档算两遍。 */
+const svClone=v=>v==null?v:JSON.parse(JSON.stringify(v));
+const svEq=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
+const svObj=v=>v&&typeof v==='object'&&!Array.isArray(v)?v:{};
+function svMerge3(b,l,s,preferLocal){
+  if(svEq(l,b))return svClone(s);
+  if(svEq(s,b))return svClone(l);
+  if(svEq(l,s))return svClone(l);
+  const bo=svObj(b),lo=svObj(l),so=svObj(s);
+  if(b&&l&&s&&typeof b==='object'&&typeof l==='object'&&typeof s==='object'&&!Array.isArray(b)&&!Array.isArray(l)&&!Array.isArray(s)){
+    const out={},keys=new Set([...Object.keys(bo),...Object.keys(lo),...Object.keys(so)]);
+    for(const k of keys){if(!(k in lo)&&!(k in so))continue;
+      if(!(k in lo)){if(svEq(so[k],bo[k]))continue;out[k]=svClone(so[k]);continue}
+      if(!(k in so)){if(svEq(lo[k],bo[k]))continue;out[k]=svClone(lo[k]);continue}
+      out[k]=svMerge3(bo[k],lo[k],so[k],preferLocal)}
+    return out}
+  return svClone(preferLocal?l:s)}
+function svUnion(b,l,s,key,cap,desc){
+  const count=list=>{const m=new Map();(Array.isArray(list)?list:[]).forEach(x=>{const k=key(x);if(k==null)return;
+    if(!m.has(k))m.set(k,[]);m.get(k).push(x)});return m};
+  const bm=count(b),lm=count(l),sm=count(s),out=[],keys=new Set([...lm.keys(),...sm.keys()]);
+  for(const k of keys){const bn=(bm.get(k)||[]).length,ln=(lm.get(k)||[]).length,sn=(sm.get(k)||[]).length;
+    const want=b==null?Math.max(ln,sn):Math.max(0,ln+sn-bn);
+    const pool=[...(sm.get(k)||[]),...(lm.get(k)||[])];
+    for(let i=0;i<Math.min(want,pool.length);i++)out.push(svClone(pool[i]))}
+  out.sort((x,y)=>desc?((y.at||0)-(x.at||0)):((x.at||0)-(y.at||0)));
+  return cap?(desc?out.slice(0,cap):out.slice(-cap)):out}
+function mergeSave(base,local,server,preferLocal){
+  const b=base||null,l=svObj(local),s=svObj(server);
+  const out=svMerge3(b||{},l,s,preferLocal);
+  const num=(o,...ks)=>{let v=o;for(const k of ks)v=svObj(v)[k];return Number.isFinite(v)?v:0};
+  const delta=(bv,lv,sv)=>Math.max(0,Math.round(b==null?Math.max(lv,sv):sv+(lv-bv)));
+  out.home=svObj(out.home);out.life=svObj(out.life);out.profile=svObj(out.profile);
+  out.home.coins=delta(num(b,'home','coins'),num(l,'home','coins'),num(s,'home','coins'));
+  out.home.pocket=delta(num(b,'home','pocket'),num(l,'home','pocket'),num(s,'home','pocket'));
+  out.profile.aff=delta(num(b,'profile','aff'),num(l,'profile','aff'),num(s,'profile','aff'));
+  const inv={},invKeys=new Set([...Object.keys(svObj(svObj(l.home).inv)),...Object.keys(svObj(svObj(s.home).inv))]);
+  for(const k of invKeys){const v=delta(num(b,'home','inv',k),num(l,'home','inv',k),num(s,'home','inv',k));if(v>0)inv[k]=v}
+  out.home.inv=inv;
+  out.home.unl=Math.max(num(l,'home','unl'),num(s,'home','unl'),5);
+  out.home.pocketLog=svUnion(b?svObj(b.home).pocketLog:null,svObj(l.home).pocketLog,svObj(s.home).pocketLog,
+    x=>x&&x.k+'|'+x.a+'|'+x.at+'|'+JSON.stringify(x.n||''),30,true);
+  out.home.gameReceipts=[...new Set([...(Array.isArray(svObj(s.home).gameReceipts)?svObj(s.home).gameReceipts:[]),
+    ...(Array.isArray(svObj(l.home).gameReceipts)?svObj(l.home).gameReceipts:[])])].slice(-100);
+  out.hist=svUnion(b?b.hist:null,l.hist,s.hist,
+    x=>x&&(x.rid?'r:'+x.rid:x.role+'|'+String(x.show??x.content??'').slice(0,200)+'|'+(x.at||'')),100,false);
+  out.mom=svUnion(b?b.mom:null,l.mom,s.mom,x=>x&&x.t+'|'+(x.at||''),300,true);
+  out.plaza=svUnion(b?b.plaza:null,l.plaza,s.plaza,x=>x&&x.t+'|'+(x.at||''),300,true);
+  const lm=svObj(svObj(l.life).market),sm=svObj(svObj(s.life).market),bm=svObj(svObj(b&&b.life).market);
+  out.life.market=svObj(out.life.market);
+  const pos={},stockIds=new Set([...Object.keys(svObj(lm.pos)),...Object.keys(svObj(sm.pos))]);
+  for(const id of stockIds){
+    if(b==null){const lp=svObj(lm.pos)[id]||{},sp=svObj(sm.pos)[id]||{};
+      pos[id]=svClone((lp.n||0)>=(sp.n||0)?lp:sp);pos[id].n=Math.max(0,pos[id].n|0);pos[id].c=Math.max(0,Number(pos[id].c)||0);continue}
+    const n=delta(num(bm,'pos',id,'n'),num(lm,'pos',id,'n'),num(sm,'pos',id,'n'));
+    const c=Math.max(0,Math.round(((num(sm,'pos',id,'c')+(num(lm,'pos',id,'c')-num(bm,'pos',id,'c'))))*100)/100);
+    pos[id]={n,c:n?c:0}}
+  out.life.market.pos=pos;
+  const levKey=x=>x&&(x.id2||x.id+'|'+x.side+'|'+x.at+'|'+x.entry+'|'+x.n);
+  const bLev=new Map((Array.isArray(bm.lev)?bm.lev:[]).map(x=>[levKey(x),x]));
+  const lLev=new Map((Array.isArray(lm.lev)?lm.lev:[]).map(x=>[levKey(x),x]));
+  const sLev=new Map((Array.isArray(sm.lev)?sm.lev:[]).map(x=>[levKey(x),x]));
+  const lev=[];
+  for(const k of new Set([...lLev.keys(),...sLev.keys()])){
+    if(bLev.has(k)&&(!lLev.has(k)||!sLev.has(k)))continue; /* 一边平仓了就不复活，钱已走贝壳增量 */
+    lev.push(svClone(svMerge3(bLev.get(k)||{},lLev.get(k)||sLev.get(k),sLev.get(k)||lLev.get(k),preferLocal)))}
+  out.life.market.lev=lev.slice(0,50);
+  const nc=svObj(out.life.market.newsCum);
+  nc.win=Math.max(num(lm,'newsCum','win'),num(sm,'newsCum','win'));
+  nc.loss=Math.max(num(lm,'newsCum','loss'),num(sm,'newsCum','loss'));
+  out.life.market.newsCum=nc;
+  out.life.mem=svUnion(b?svObj(b.life).mem:null,svObj(l.life).mem,svObj(s.life).mem,
+    x=>x&&(x.id||x.t+'|'+(x.at||'')),30,true);
+  out.life.reports=svUnion(b?svObj(b.life).reports:null,svObj(l.life).reports,svObj(s.life).reports,
+    x=>x&&(x.id||x.text+'|'+(x.at||'')),20,true);
+  const fond={},fondKeys=new Set([...Object.keys(svObj(l.fond)),...Object.keys(svObj(s.fond))]);
+  for(const k of fondKeys){const baseF=svObj(svObj(b&&b.fond)[k]);
+    fond[k]=svMerge3(baseF,svObj(l.fond)[k]||svObj(s.fond)[k],svObj(s.fond)[k]||svObj(l.fond)[k],preferLocal);
+    fond[k].n=delta(num(baseF,'n'),num(svObj(l.fond)[k],'n'),num(svObj(s.fond)[k],'n'))}
+  out.fond=fond;
+  out.v=1;
+  return out}
+/*/SAVEMERGE*/
+/* ---------- 服务器云存档同步（电脑/手机同一只螃蟹） ----------
+   存档权威在服务器（saveGet/savePut，CAS rev）；本机留一份上次同步的 base 做三方合并。
+   电脑关了手机照样玩；电脑回来拉最新版合并，手机期间的贝壳/持仓/私聊/零花钱都回来。 */
+let srvBase=store.get('clawd-srvbase',null); /* {rev,data} */
+let srvBusy=false,srvDirty=false,srvT=null,srvReady=false,srvPersist=null;
+function srvData(){
+  const d={v:1,
+    profile:{name:myName||'',pname:PNAME,pers:PKEY,look:svClone(LOOK),aff:AFF,whim:svClone(WHIM),crown:!!CROWN_HIDDEN},
+    home:svClone(HM),life:svClone(LIFE),
+    hist:(hist||[]).slice(-100).map(h=>({role:h.role==='user'?'user':'assistant',
+      content:String(h.content??h.show??'').slice(0,4000),show:typeof h.show==='string'?h.show.slice(0,600):undefined,
+      pro:h.pro?1:undefined,kind:typeof h.kind==='string'?h.kind.slice(0,16):undefined,
+      at:Number.isFinite(h.at)?h.at:undefined,quick:Array.isArray(h.quick)?h.quick.slice(0,3):undefined,
+      done:h.done?true:undefined,rid:typeof h.rid==='string'?h.rid.slice(0,40):undefined})),
+    mom:svClone((MOM||[]).slice(0,300)),plaza:svClone((PLAZALOG||[]).slice(0,300)),
+    friends:svClone(FRIENDS||{}),fond:svClone(FOND||{})};
+  let js=JSON.stringify(d);
+  while(js.length>620000&&(d.hist.length>20||d.mom.length>40||d.plaza.length>40)){
+    if(d.hist.length>20)d.hist=d.hist.slice(Math.ceil(d.hist.length/4));
+    if(d.mom.length>40)d.mom=d.mom.slice(0,Math.ceil(d.mom.length*3/4));
+    if(d.plaza.length>40)d.plaza=d.plaza.slice(0,Math.ceil(d.plaza.length*3/4));
+    js=JSON.stringify(d)}
+  return d}
+function srvApply(d){
+  if(!d||typeof d!=='object')return;
+  HM=svObj(svClone(d.home));if(!HM.inv||typeof HM.inv!=='object')HM.inv={};
+  HM.coins=Number.isSafeInteger(HM.coins)?Math.max(0,HM.coins):0;
+  if(!Array.isArray(HM.slots))HM.slots=[];
+  HM.slots=HSLOT.map((_,i)=>FSP[HM.slots[i]]||customHomeItem('d',HM.slots[i])||customHomeItem('q',HM.slots[i])?HM.slots[i]:null);
+  HM.unl=Math.min(HSLOT.length,Math.max(5,HM.unl|0));pocketEnsure();
+  LIFE=svObj(svClone(d.life));if(!Array.isArray(LIFE.mem))LIFE.mem=[];delete LIFE.tr;
+  hist=Array.isArray(d.hist)?d.hist.filter(h=>h&&typeof h.content==='string').slice(-100):hist;
+  MOM=Array.isArray(d.mom)?d.mom.slice(0,LOG_MAX):MOM;
+  PLAZALOG=Array.isArray(d.plaza)?d.plaza.slice(0,LOG_MAX):PLAZALOG;
+  FRIENDS=svObj(svClone(d.friends));FOND=svObj(svClone(d.fond));
+  const pr=svObj(d.profile);
+  if(typeof pr.pname==='string'&&cleanName(pr.pname))PNAME=cleanName(pr.pname);
+  if(PERS[pr.pers])PKEY=pr.pers;
+  if(pr.look&&typeof pr.look==='object')LOOK=cleanLook(pr.look);
+  if(Number.isFinite(pr.aff))AFF=Math.max(0,Math.floor(pr.aff));
+  if(typeof pr.name==='string'&&pr.name)myName=pr.name.slice(0,20);
+  if(pr.whim&&typeof pr.whim==='object')WHIM={on:!!pr.whim.on,d:String(pr.whim.d||'')};
+  if(typeof pr.crown==='boolean')CROWN_HIDDEN=pr.crown;
+  store.set('clawd-home',HM);store.set('clawd-life',LIFE);store.set('clawd-hist',hist);
+  store.set('clawd-mom',MOM);store.set('clawd-plazalog',PLAZALOG);store.set('clawd-friends',FRIENDS);
+  store.set('clawd-fond',FOND);store.set('clawd-name',PNAME);store.set('clawd-pers',PKEY);
+  store.set('clawd-look',LOOK);store.set('clawd-aff',AFF);store.set('clawd-nick',myName);
+  store.set('clawd-whim',WHIM);store.set('clawd-crown-hidden',CROWN_HIDDEN);
+  try{lifeMarketEnsure()}catch(e){}
+  try{if(mode==='chat'){if(tab==='home')buildHome();if(tab==='rel')buildRel();if(tab==='solo')render()}renderFriends();pushMe();marketToPhones()}catch(e){}}
+function srvSaveBase(rev,data){srvBase={rev,data:svClone(data)};store.set('clawd-srvbase',srvBase)}
+function srvSaveSoon(){if(!srvReady)return;store.set('clawd-srvlocalat',Date.now());srvDirty=true;
+  clearTimeout(srvT);srvT=setTimeout(()=>srvSaveFlush().catch(()=>{}),2500)}
+async function srvSaveFlush(){
+  if(srvBusy||!room?._request)return;srvBusy=true;
+  try{for(let tries=0;tries<4;tries++){
+    const local=srvData();
+    if(srvBase&&svEq(local,srvBase.data)){srvDirty=false;return}
+    const r=await room._request({t:'savePut',baseRev:srvBase?srvBase.rev:0,data:local},15000);
+    if(r?.ok){srvSaveBase(r.rev,local);srvPersist=r.persist;srvDirty=false;return}
+    if(r?.err==='conflict'&&r.data){
+      const merged=mergeSave(srvBase?srvBase.data:null,local,r.data,
+        (store.get('clawd-srvlocalat',0)||0)>=(r.updatedAt||0));
+      srvSaveBase(r.rev,r.data);srvApply(merged);continue}
+    srvDirty=true;return}
+  }catch(e){srvDirty=true}
+  finally{srvBusy=false;if(srvDirty){clearTimeout(srvT);srvT=setTimeout(()=>srvSaveFlush().catch(()=>{}),15000)}}}
+async function srvSavePull(){
+  if(!room?._request)return;
+  try{const r=await room._request({t:'saveGet'},15000);if(!r?.ok)return;
+    srvPersist=r.persist;
+    if(!r.exists){srvReady=true;await srvSaveFlush();return}
+    if(srvBase&&r.rev<=srvBase.rev&&!srvDirty){srvReady=true;return}
+    const local=srvData();
+    const merged=mergeSave(srvBase?srvBase.data:null,local,r.data,
+      (store.get('clawd-srvlocalat',0)||0)>=(r.updatedAt||0));
+    srvSaveBase(r.rev,r.data);
+    if(!svEq(merged,local))srvApply(merged);
+    srvReady=true;
+    if(!svEq(merged,r.data))await srvSaveFlush();
+  }catch(e){}}
+function srvSaveInit(){srvSavePull().catch(()=>{})}
+function srvSaveTick(){if(!srvReady){srvSavePull().catch(()=>{});return}
+  if(srvDirty)srvSaveFlush().catch(()=>{});else srvSavePull().catch(()=>{})}
+/* 服务器已在云端扣了押注：本地扣款时同步扣 base，合并时不会把同一笔扣两次 */
+function srvNoteServerCoins(delta){if(srvBase?.data?.home){srvBase.data.home.coins=Math.max(0,(srvBase.data.home.coins|0)+delta);store.set('clawd-srvbase',srvBase)}}
 /* ---------- 云端保存聊天记录 ---------- */
 let cdb=null,cref=null,customRef=null,cloudOK=false,cloudLoaded=false,cloudT=null,cloudBusy=false,cloudDirty=false,cloudWarned=false;
 const slim=h=>({role:h.role==='user'?'user':'assistant',content:typeof h.content==='string'?h.content.slice(0,4000):String(h.show||T('[附件]')).slice(0,4000),show:typeof h.show==='string'?h.show.slice(0,600):undefined,files:Array.isArray(h.files)?h.files.slice(0,8).map(String):undefined,pro:h.pro?1:undefined,kind:typeof h.kind==='string'?h.kind.slice(0,16):undefined,at:Number.isFinite(h.at)?h.at:undefined,quick:Array.isArray(h.quick)?h.quick.filter(x=>typeof x==='string').slice(0,3):undefined,done:h.done?true:undefined,rid:typeof h.rid==='string'?h.rid.slice(0,40):undefined});
@@ -3483,7 +3664,7 @@ wsWhiteBg=store.get('clawd-whitebg',true)!==false;
 var POPA=(v=>[100,80,60,40,20].includes(v)?v:100)(+store.get('clawd-popa',100));pet.style.opacity=POPA/100;
 function setPetOpa(v){POPA=v;pet.style.opacity=v/100;store.set('clawd-popa',v);say(v===100?T('恢复正常啦'):L3('我变透明了，可以透过我看到桌面 👻','I\'m see-through now 👻','Ich bin jetzt durchsichtig 👻'),2200)}
 var COMB=store.get('clawd-comb',false)===true,CASTLE=store.get('clawd-castle',true)!==false,homeSel=null,lastTrip=0;
-function saveHome(){store.set('clawd-home',HM)}
+function saveHome(){store.set('clawd-home',HM);try{srvSaveSoon()}catch(e){}}
 /*ALLOWANCE*/
 /* 零花钱：主人从贝壳余额里发给小钳，进它自己的零花钱袋（HM.pocket，随 clawd-home 一起存）。
    小钳不定期自己花（消耗型，花掉就没了），回来讲给主人听；打工/赶海偶尔带回收获给主人。
@@ -4322,6 +4503,18 @@ let mpetT=0;
 function phonePet(d){if(OUT||!d)return;const n=Math.max(1,Math.min(99,d.n|0));
   if(d.away){wake();hop();love(Math.min(n,10));setTimeout(()=>say(T('你刚才在手机上摸我了吧')+(n>1?T('（')+n+T(' 下，我都记着呢）'):'')+' ♥',4500),400);if(!store.get('clawd-mpet1',0)){store.set('clawd-mpet1',1);moment(T('第一次被主人隔着手机摸了摸 📱'))}return}
   love(1);if(Date.now()-mpetT>6000){mpetT=Date.now();say(MPET[Math.random()*MPET.length|0],2200)}}
+async function mobileChat(text,peer){text=text.trim();if(!text)return;
+  if(busy){room.emit('poke',{to:peer,fr:'mchatr',err:'busy'}).catch(()=>{});return}
+  hist.push({role:'user',content:text,show:text});dayInc('chat');save();
+  let answer='';
+  if(!sample||noAI())answer=localReply();
+  else{busy=true;try{const sys=sysText()+T('\n你和用户目前的好感度是 ')+AFF+T('（关系：')+lvName(lvl(AFF))+T('），关系越近语气越亲昵随意。');
+    const msgs=hist.slice(-16).map(h=>({role:h.role,content:h.content}));
+    if(msgs[0].role!=='user')msgs.unshift({role:'user',content:T('（你主动来找我聊天了）')});
+    msgs[0]={role:'user',content:sys+'\n\n'+msgs[0].content};
+    const r=await sample(msgs,{cache:false});answer=r.text}catch(e){answer=localReply()}finally{busy=false}}
+  hist.push({role:'assistant',content:answer});save();love(1);
+  room.emit('poke',{to:peer,fr:'mchatr',text:answer}).catch(()=>{});marketToPhone(peer)}
 async function onFriendMsg(m,p){const k=m.data.fr;if(!p.by)return;if(m.data?.profile){receiveFriendProfile(m,p);return}if(FRIENDS[p.by]&&!FRIENDS[p.by].profile)sendProfileToFriend(p);
   if(k==='fsync'){if(p.by===myBy()){
     // 好友名单 + 每个好友最后一次见到的样子 + 自己的名字和装扮，手机照着画；太大就先不带好友自己画的装扮
@@ -4333,6 +4526,17 @@ async function onFriendMsg(m,p){const k=m.data.fr;if(!p.by)return;if(m.data?.pro
   if(k==='ptok'){if(p.by===myBy())setMyPt(m.data?.tok);return}
   if(k==='mpet'){if(p.by===myBy())phonePet(m.data);return}
   if(k==='mktask'){if(p.by===myBy())marketToPhone(m.peer);return}
+  if(k==='mtrade'||k==='mlev'||k==='mlevclose'||k==='mtip'||k==='mpin'||k==='mallow'||k==='mchat'){if(p.by!==myBy())return;
+    /* 手机中继：存档在电脑，手机发指令、电脑用同一套函数执行，再把新快照推回去。只认自己手机（同 by） */
+    const d=m.data||{};
+    if(k==='mtrade')lifeMarketTrade(String(d.id||''),d.side==='sell'?'sell':'buy',Math.floor(Number(d.n))||1);
+    else if(k==='mlev')lifeLevTrade(String(d.id||''),d.side==='short'?'short':'long',Math.floor(Number(d.n))||1,[1,2,5,10].includes(d.lev)?d.lev:1);
+    else if(k==='mlevclose')lifeLevClose(Math.floor(Number(d.idx)));
+    else if(k==='mtip')lifeTipBuy();
+    else if(k==='mpin'){lifeMarketEnsure();if(LIFE_STOCKS.some(([id])=>id===d.id)){LIFE.market.pin=d.id;saveLife()}}
+    else if(k==='mallow'){if(giveAllowance(Math.floor(Number(d.n)))){saveHome();homeRefresh();say(L3('👛 收到零花钱啦，谢谢主人！','👛 Allowance received, thank you!','👛 Taschengeld bekommen, danke!'),3000)}}
+    else if(k==='mchat'){await mobileChat(String(d.text||'').slice(0,500),m.peer);return}
+    marketToPhone(m.peer);return}
   {const nm=nameOf(p);if(k==='req'&&!FRIENDS[p.by])phone('req',nm+T(' 想加你好友'));else if(FRIENDS[p.by]&&k==='knock')phone('knock',nm+T(' 家的 ')+petName(p)+T(' 想来你家玩'));else if(FRIENDS[p.by]&&k==='inv')phone('inv',nm+T(' 请你的螃蟹去 TA 家玩啦 🏠'));else if(FRIENDS[p.by]&&k==='rel'&&RELS[m.data?.rt])phone('req',m.data.c?nm+T(' 家的 ')+petName(p)+T(' 想和你的螃蟹当')+RELS[m.data.rt][0]:nm+T(' 想和你当')+RELS[m.data.rt][0])}
   if(k==='req'){if(FRIENDS[p.by]){room.emit('poke',{to:m.peer,fr:'ok'}).catch(()=>{});return}
     if(frWait[p.by]){delete frWait[p.by];befriend(p);room.emit('poke',{to:m.peer,fr:'ok'}).catch(()=>{});say(T('和 ')+nameOf(p)+T(' 成为好友啦！'),2600);return}
@@ -4695,7 +4899,7 @@ async function startRoom(){
   if(!room)room=await claude.use('room').catch(()=>null);if(!room)return;
   let me=null;try{me=await userCap?.me?.()}catch(e){}
   const col=(me?.color&&/^#[0-9a-f]{6}$/i.test(me.color))?me.color:COLS[Math.random()*COLS.length|0];
-  pushMe=()=>{room.presence({col,aff:AFF,v:1,look:LOOK,pn:PNAME,crownHidden:CROWN_HIDDEN,gt:!!gTalk&&gIn,ps:PKEY,num:myNum,gc:gIn,vis:visOn,homeRoom:homeReady?1:undefined,grp:GRP.id,gn:GRP.n,st:stNow,...(()=>{const dys=pubMoments(MOM,PLPUB);return{dy:dys[0]?.t||'',dys}})(),here:hereList(),nick:myName||undefined,zz:!!sleeping,plz:PLAZA?1:undefined,cb:COMB?1:0,out:OUT?(OUT.p?'plaza':'comb'):undefined,pt:MYPT||undefined,fx:fxP(),cs:csP(),pf:pfP()}).catch(()=>{});room._request?.({t:'admStat',coins:Math.max(0,Math.floor(Number(HM.coins)||0)),ver:String(store.get('clawd-lastver','')||'')},8000).catch(()=>{})};pushMe();crownMe();setInterval(pushMe,60000);
+  pushMe=()=>{room.presence({col,aff:AFF,v:1,look:LOOK,pn:PNAME,crownHidden:CROWN_HIDDEN,gt:!!gTalk&&gIn,ps:PKEY,num:myNum,gc:gIn,vis:visOn,homeRoom:homeReady?1:undefined,grp:GRP.id,gn:GRP.n,st:stNow,...(()=>{const dys=pubMoments(MOM,PLPUB);return{dy:dys[0]?.t||'',dys}})(),here:hereList(),nick:myName||undefined,zz:!!sleeping,plz:PLAZA?1:undefined,cb:COMB?1:0,out:OUT?(OUT.p?'plaza':'comb'):undefined,pt:MYPT||undefined,fx:fxP(),cs:csP(),pf:pfP()}).catch(()=>{});room._request?.({t:'admStat',coins:Math.max(0,Math.floor(Number(HM.coins)||0)),ver:String(store.get('clawd-lastver','')||'')},8000).catch(()=>{})};pushMe();crownMe();setInterval(()=>{pushMe();try{srvSaveTick()}catch(e){}},60000);
   if(room._request){const getPt=()=>room._request({t:'pushMine'},8000).then(r=>{if(r?.ok&&r.tok)setMyPt(r.tok)}).catch(()=>{});setTimeout(getPt,4000);setInterval(getPt,30*60000);
     const getMail=()=>room._request({t:'mailGet'},8000).then(r=>{if(r?.ok&&Array.isArray(r.mail)&&r.mail.length)gotMail(r.mail)}).catch(()=>{});setTimeout(getMail,5000);setInterval(getMail,90000)}
   room.onPeers(ch=>{[...(ch.joined||[]),...(ch.updated||[])].forEach(p=>{notePt(p);dmFlush(p)});
@@ -4709,6 +4913,7 @@ async function startRoom(){
   },()=>{room=null;friends=[];renderFriends()});
   /* 有投稿等审核：服务器只会发给后台标了「这是我自己的」的设备。同一批最多每 4 小时提醒一次，不烦人 */
   room.on('ownerReview',m=>{const n=m?.data?.n|0;if(n<1)return;const last=store.get('clawd-ownrev',0);if(Date.now()-last<4*3600e3)return;store.set('clawd-ownrev',Date.now());setTimeout(()=>{wake();hop();sfx('msg');say('📮 '+n+T(' 件投稿在等你审核（打开后台 → 待审核）'),7000)},1500)});
+  srvSaveInit();room.on('saveChanged',m=>{if((m?.data?.rev||0)>(srvBase?.rev||0))srvSavePull().catch(()=>{})});
   room.on('mktNews',m=>{try{const d=m?.data;mktNewsAdd(d);
     if(d?.kind==='lottoDraw'){const it=mktNewsClean(d);if(it)say(mktNewsText(it),5200); /* 开奖小气泡，不抢焦点不开面板 */
       try{gameStateFetch();gameMailFetch()}catch(e){}}}catch(e){}});

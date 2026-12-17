@@ -20,21 +20,18 @@ test('computer answers a phone request and pushes holdings after each trade', ()
   assert.match(desk, /fr:'mkt',\.\.\.marketSnap\(\)/);
 });
 
-test('phone only accepts holdings from its own computer, and has no way to trade', () => {
-  assert.match(phone, /if\(d\.fr==='mkt'\)\{if\(m\.by===ME\.u&&!from\?\.presence\?\.mob\)mkSave\(d\);return\}/);
-  assert.doesNotMatch(phone, /fr:'mkbuy'|fr:'mksell'|fr:'mktrade'/);
-  assert.match(phone, /<button data-t="mk">股票<\/button>/);
+test('phone plays Shell Street itself from the cloud save, computer off included', () => {
+  assert.match(phone, /<button data-t="mk">贝壳街<\/button>/);
+  assert.match(phone, /<button data-t="dm">私聊<\/button>/);
   assert.match(phone, /<section id="s-mk">/);
-});
-
-test('phone sanitises the holdings it receives', () => {
-  const m = /function mkSave\(d\)\{[\s\S]*?if\(tab==='mk'\)renderMk\(\)\}/.exec(phone); assert.ok(m);
-  const store = {}, ctx = vm.createContext({ LIFE_STOCKS: [['kelp'], ['xq']], ls: { set: (k, v) => { store[k] = v }, get: () => null }, tab: 'fr', renderMk() {}, Date });
-  vm.runInContext(m[0] + ';globalThis.mkSave=mkSave; globalThis.get=()=>MK', ctx);
-  ctx.mkSave({ pos: { kelp: [3, 36.5], xq: ['x', -5] }, coins: 99.9, on: 1 });
-  const k = JSON.parse(JSON.stringify(ctx.get()));
-  assert.deepEqual(k.pos, { kelp: [3, 36.5], xq: [0, 0] });
-  assert.equal(k.coins, 99); assert.equal(k.on, true);
-  ctx.mkSave({ pos: null, coins: 'lots' });
-  assert.equal(ctx.get().coins, 0);
+  assert.match(phone, /t:'saveGet'/);
+  assert.match(phone, /t:'savePut',baseRev:SV\.baseRev/);
+  assert.match(phone, /mergeSave\(SV\.baseData,SV\.data,r\.data/); // conflict merges, never blind-overwrites
+  for (const fn of ['tradeM', 'levTradeM', 'levCloseM', 'tipBuyM', 'giveAllowM', 'sendDM', 'claimScratchM', 'renderAllow', 'renderDM', 'renderInstall'])
+    assert.ok(phone.includes('function ' + fn) || phone.includes('async function ' + fn), fn);
+  for (const t of ["t:'gameStart'", "t:'lottoBuy'", "t:'scratchBuy'", "t:'mktNewsGet'", "t:'ai'"])
+    assert.ok(phone.includes(t), t);
+  assert.match(phone, /beforeinstallprompt/); // PWA install
+  assert.match(phone, /serviceWorker.*register\('\/sw\.js'\)/);
+  assert.doesNotMatch(phone, /仅查看|不能买卖|要买卖请在电脑上/);
 });
