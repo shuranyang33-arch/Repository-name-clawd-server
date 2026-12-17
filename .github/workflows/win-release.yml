@@ -1,7 +1,9 @@
-# 小钳 Windows 正式发布 1.3.15：打包 → 建 GitHub Release v1.3.15 传 zip+setup
+# 小钳 Windows 正式发布：版本号自动从 app/package.json 的 version 和
+# app/main.js 的 APPV 读取，不用改这个文件。打包 → 建 GitHub Release 传 zip+setup
 # → 用 Secret 签名 lite/app.json 并提交回 main → Render 部署后旧版自动更新。
-# 只手动触发。Release v1.3.15 已存在、或 lite/app.json 已是 145 时直接失败，不重复发。
-# 前提：仓库 Secrets 里已有 CLAWD_UPDATE_KEY（私钥全文，release-page 在用同一把）name: win-release
+# 只手动触发。Release 已存在、或 lite/app.json 的 appv 不小于目标时直接失败，不重复发。
+# 前提：仓库 Secrets 里已有 CLAWD_UPDATE_KEY（私钥全文，release-page 在用同一把）。
+name: win-release
 
 on:
   workflow_dispatch:
@@ -12,11 +14,6 @@ permissions:
 concurrency:
   group: win-release
   cancel-in-progress: false
-
-env:
-  TAG: v1.3.15
-  APPV: '145'
-  ZIP_URL: https://github.com/shuranyang33-arch/Repository-name-clawd-server/releases/download/v1.3.15/xiaoqian-win.zip
 
 jobs:
   win:
@@ -30,7 +27,22 @@ jobs:
         with:
           ref: main
 
-      - name: 发布前检查（Secret / Release 不存在 / 还没发过 145）
+      - name: 读版本号（app/package.json + app/main.js 的 APPV）
+        working-directory: .
+        run: |
+          $ver = (Get-Content app/package.json -Raw | ConvertFrom-Json).version
+          if ($ver -notmatch '^\d+\.\d+\.\d+$') { throw "app/package.json 的 version 不对：$ver" }
+          $m = Select-String -Path app/main.js -Pattern 'const APPV = (\d+)' | Select-Object -First 1
+          if (-not $m) { throw 'app/main.js 里找不到 const APPV' }
+          $appv = $m.Matches[0].Groups[1].Value
+          $tag = "v$ver"
+          $zipUrl = "https://github.com/$env:GITHUB_REPOSITORY/releases/download/$tag/xiaoqian-win.zip"
+          "TAG=$tag" >> $env:GITHUB_ENV
+          "APPV=$appv" >> $env:GITHUB_ENV
+          "ZIP_URL=$zipUrl" >> $env:GITHUB_ENV
+          Write-Host "准备发 $tag（appv $appv）"
+
+      - name: 发布前检查（Secret / Release 不存在 / 还没发过这一版）
         working-directory: .
         env:
           GH_TOKEN: ${{ github.token }}
@@ -104,7 +116,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh release create $env:TAG app/dist/xiaoqian-win.zip app/installer/out/xiaoqian-setup.exe --title "小钳 $env:TAG" --notes "看门狗修复：页面停摆时外壳强制恢复点击穿透，不再整机点不了。页面减少抢焦点。"
+          gh release create $env:TAG app/dist/xiaoqian-win.zip app/installer/out/xiaoqian-setup.exe --title "小钳 $env:TAG" --notes "小钳 $env:TAG"
           if ($LASTEXITCODE -ne 0) { throw '建 Release 失败' }
 
       # release-app.js 把 CLAWD_UPDATE_KEY 当文件路径读（和 release-page.js 不同），
