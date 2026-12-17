@@ -10,13 +10,14 @@ vm.createContext(ctx);
 vm.runInContext(html.slice(html.indexOf('/*HEAL*/'), html.indexOf('/*/HEAL*/')), ctx);
 const { healActions } = ctx;
 const T0 = 1700000000000;
-const base = { hdrag: false, hdragT: 0, d: false, dT: 0, dragOS: false, dragOST: 0, polling: false, pollT: 0, asking: false, askOn: false, askBtns: 0 };
+const base = { hdrag: false, hdragT: 0, d: false, dT: 0, dragOS: false, dragOST: 0, polling: false, pollT: 0, asking: false, askT: 0, askOn: false, askBtns: 0 };
 
 test('healthy state needs no healing; normal drag/ask in progress is left alone', () => {
   assert.deepEqual([...healActions(base, T0)], []);
   assert.deepEqual([...healActions(null, T0)], []);
   assert.deepEqual([...healActions({ ...base, hdrag: true, hdragT: T0 - 5000 }, T0)], []); // still dragging
   assert.deepEqual([...healActions({ ...base, asking: true, askOn: true, askBtns: 2 }, T0)], []); // user deciding
+  assert.deepEqual([...healActions({ ...base, asking: true, askT: T0 - 1000, askOn: false, askBtns: 0 }, T0)], []); // ask grace period
   assert.deepEqual([...healActions({ ...base, polling: true, pollT: T0 - 1000 }, T0)], []);
 });
 
@@ -33,8 +34,9 @@ test('stuck flags are cleared: lost pointerup, hung IPC, broken ask box', () => 
 
 test('heal is wired: interval, global error fallback, timestamps, clickable overlays', () => {
   assert.match(html, /setInterval\(\(\)=>\{healNow\(\);/);
-  assert.match(html, /addEventListener\('error',\(\)=>setTimeout\(healNow,0\)\)/);
-  assert.match(html, /addEventListener\('unhandledrejection',\(\)=>setTimeout\(healNow,0\)\)/);
+  assert.match(html, /addEventListener\('error',healOnErr\)/);
+  assert.match(html, /addEventListener\('unhandledrejection',healOnErr\)/);
+  assert.match(html, /if\(n-healErrT<5000\)return/); // error fallback rate-limited
   assert.equal((html.match(/hdragT=Date\.now\(\)/g) || []).length, 4); // 2 drag starts + 2 move handlers
   assert.match(html, /function dragOn\(\)\{dragOS=true;dragOST=Date\.now\(\);/);
   assert.match(html, /el\.closest\('#ask,\.fr,\.more,\.castle,#bub\.invite,#ground,\.pgrip,#tour,#install'\)/);
@@ -49,6 +51,6 @@ test('startup never dies on bad local data; presence rebuilds are coalesced', ()
   assert.match(html, /const schedulePeersUI=\(\)=>\{if\(peersUIT\)return;peersUIT=setTimeout/);
   assert.match(html, /loadNames\(allFriends\)\.then\(schedulePeersUI\);schedulePeersUI\(\);/);
   assert.doesNotMatch(html, /loadNames\(allFriends\)\.then\(renderFriends\);renderFriends\(\);/);
-  assert.match(html, /addEventListener\('resize',\(\)=>\{lastSize='';/);
+  assert.doesNotMatch(html, /addEventListener\('resize',\(\)=>\{lastSize='';/); // regression: resize->fit loop froze the desktop, never restore
   assert.match(html, /finally\{res\(input&&v===true\?inp\.value\.trim\(\):v\)\}/); // choose always resolves
 });
