@@ -17,11 +17,14 @@
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);font:15px/1.5 -apple-system,"PingFang SC","Microsoft YaHei",system-ui,sans-serif}
 body{display:flex;flex-direction:column;padding-top:env(safe-area-inset-top)}
-header{display:flex;align-items:center;gap:12px;padding:14px 16px 10px}
-#me{width:88px;height:88px;margin:-12px -4px -10px -8px;cursor:pointer;flex:none;transition:transform .15s;touch-action:manipulation}
-#me.hop{transform:translateY(-8px)}
+header{display:flex;align-items:center;gap:14px;padding:12px 16px 8px}
+/* 我的小钳放大好摸：显示和抚摸热区一起放大（旧 88px → 最高 152px，小屏按屏宽收），底下垫一块同风格的软底，看得出能摸 */
+#me{width:min(42vw,152px);height:min(42vw,152px);cursor:pointer;flex:none;background:var(--soft);border-radius:14px;transition:transform .15s;touch-action:manipulation;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+#me:active{transform:scale(.97)}
+#me.hop{transform:translateY(-10px)}
+#me:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
 .who{flex:1;min-width:0}
-.who b{font-size:17px}
+.who b{font-size:19px}
 .who .s{color:var(--mute);font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .dot{display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--dot);margin-right:5px;vertical-align:1px}
 .dot.on{background:#5cb85c}
@@ -89,7 +92,7 @@ button.mupd{position:fixed;left:50%;top:calc(10px + env(safe-area-inset-top));tr
 #dlg .p{background:var(--bg);width:100%;border-radius:14px 14px 0 0;padding:16px 16px calc(16px + env(safe-area-inset-bottom))}
 #dlg textarea{width:100%;height:90px;border:1px solid var(--line);border-radius:14px;padding:8px 10px;font:inherit;margin:8px 0;background:var(--field);color:var(--ink)}
 #dlg .r{display:flex;gap:8px;justify-content:flex-end}
-.heart{position:fixed;pointer-events:none;font-size:18px;animation:up 1s ease-out forwards}
+.heart{position:fixed;pointer-events:none;font-size:24px;animation:up 1s ease-out forwards}
 @keyframes up{to{transform:translateY(-50px);opacity:0}}
 #pair{padding:24px 18px;text-align:center}
 #pair ol{text-align:left;line-height:1.9}
@@ -144,7 +147,7 @@ button.mupd{position:fixed;left:50%;top:calc(10px + env(safe-area-inset-top));tr
 .day-status{font-size:14px;color:var(--mute);word-break:break-word}
 .day-empty{color:var(--mute);font-size:13px;padding:6px 0 2px}
 .morebtn{margin-top:8px}
-@media(prefers-reduced-motion:reduce){.blk-chev{transition:none}}
+@media(prefers-reduced-motion:reduce){.blk-chev{transition:none}#me{transition:none}#me.hop{transform:none}}
 </style>
 </head>
 <body>
@@ -161,7 +164,7 @@ button.mupd{position:fixed;left:50%;top:calc(10px + env(safe-area-inset-top));tr
 </div>
 <div id="app" hidden style="display:contents">
 <header>
-  <canvas id="me" width="17" height="17" title="摸摸它"></canvas>
+  <canvas id="me" width="17" height="17" title="摸摸它" role="button" tabindex="0" aria-label="摸摸它"></canvas>
   <div class="who" style="padding-right:64px"><b id="myName">你</b><div class="s" id="myS"><span class="dot" id="dot"></span><span id="conn">连接中…</span></div></div>
 </header>
 <nav>
@@ -391,7 +394,8 @@ setInterval(()=>{pf++;drawMe()},500);
 /* 手机上摸它：电脑在线就让电脑上那只马上有反应；不在线（或出门了）就先攒着，等电脑上线一起补上 */
 const petQ=()=>{const q=ls.get('mpet',null);return q&&typeof q.n==='number'&&q.n>0?q:{n:0,at:0}};
 let lastLive=0;
-meCv.onclick=e=>{meCv.classList.add('hop');setTimeout(()=>meCv.classList.remove('hop'),160);heartAt(e.clientX,e.clientY-10);
+meCv.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();meCv.click()}};
+meCv.onclick=e=>{meCv.classList.add('hop');setTimeout(()=>meCv.classList.remove('hop'),160);const r=meCv.getBoundingClientRect();heartAt(e.clientX||r.left+r.width/2,(e.clientY||r.top+r.height/2)-10);
   const d=deskPeer();
   if(!deskAway()&&emit('poke',{to:d.peer,fr:'mpet',n:1})){
     const now=Date.now(),lines=(d.presence?.look?.cx?.b||myLook().cx?.b)?PET_NONCRAB:PET;toast(d.presence?.zz?T('（它在电脑那边被你摸醒了，揉了揉眼睛）'):now-lastLive>8000||Math.random()<.4?PET_LIVE[Math.random()*PET_LIVE.length|0]:lines[Math.random()*lines.length|0],1600);lastLive=now;return}
