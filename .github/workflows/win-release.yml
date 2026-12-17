@@ -1,0 +1,128 @@
+# 小钳 Windows 正式发布 1.3.15：打包 → 建 GitHub Release v1.3.15 传 zip+setup
+# → 用 Secret 签名 lite/app.json 并提交回 main → Render 部署后旧版自动更新。
+# 只手动触发。Release v1.3.15 已存在、或 lite/app.json 已是 145 时直接失败，不重复发。
+# 前提：仓库 Secrets 里已有 CLAWD_UPDATE_KEY（私钥全文，release-page 在用同一把）。
+name: win-release
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: win-release
+  cancel-in-progress: false
+
+env:
+  TAG: v1.3.15
+  APPV: '145'
+  ZIP_URL: https://github.com/shuranyang33-arch/Repository-name-clawd-server/releases/download/v1.3.15/xiaoqian-win.zip
+
+jobs:
+  win:
+    runs-on: windows-latest
+    timeout-minutes: 30
+    defaults:
+      run:
+        working-directory: app
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+
+      - name: 发布前检查（Secret / Release 不存在 / 还没发过 145）
+        working-directory: .
+        env:
+          GH_TOKEN: ${{ github.token }}
+          CLAWD_UPDATE_KEY: ${{ secrets.CLAWD_UPDATE_KEY }}
+        run: |
+          if (-not $env:CLAWD_UPDATE_KEY -or $env:CLAWD_UPDATE_KEY -notmatch '-----BEGIN') {
+            throw '缺少 Secret CLAWD_UPDATE_KEY（私钥全文），先去仓库 Settings → Secrets and variables → Actions 检查'
+          }
+          gh release view $env:TAG *> $null
+          if ($LASTEXITCODE -eq 0) { throw "Release $env:TAG 已存在，不重复发布；要重发先在 GitHub 上删掉它" }
+          $cur = (Get-Content lite/app.json -Raw | ConvertFrom-Json).appv
+          if ($cur -ge [int]$env:APPV) { throw "lite/app.json 已是 appv $cur，不重复发布" }
+          Write-Host "检查通过：当前 appv $cur，准备发 $env:TAG"
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+          cache-dependency-path: app/package-lock.json
+
+      - name: 装依赖
+        run: npm ci; if ($LASTEXITCODE -ne 0) { npm install }
+
+      - name: 生成页面（用仓库里的 clawd2/index.html）
+        env:
+          CLAWD_SRC: ../clawd2/index.html
+        run: node build-page.js https://repository-name-clawd-server.onrender.com
+
+      - name: 打包 Windows 版
+        run: npx electron-builder --win zip --x64
+        env:
+          CSC_IDENTITY_AUTO_DISCOVERY: 'false'
+
+      - name: 换图标 + 复制 Clawd.exe（旧版自动更新只认它，别删）
+        run: |
+          node seticon.mjs dist/win-unpacked/Xiaoqian.exe icon.ico
+          Copy-Item dist/win-unpacked/Xiaoqian.exe dist/win-unpacked/Clawd.exe
+          if (-not (Test-Path dist/win-unpacked/Xiaoqian.exe)) { throw '没有 Xiaoqian.exe' }
+          if (-not (Test-Path dist/win-unpacked/Clawd.exe)) { throw '没有 Clawd.exe' }
+
+      - name: 试着打开一下（单独数据文件夹，不碰正式存档）
+        run: |
+          $env:CLAWD_PROFILE = "$env:RUNNER_TEMP\clawd-profile"
+          New-Item -ItemType Directory -Force $env:CLAWD_PROFILE | Out-Null
+          $p = Start-Process -FilePath "dist\win-unpacked\Xiaoqian.exe" -PassThru
+          Start-Sleep -Seconds 25
+          if ($p.HasExited) { Write-Host "❌ 程序退出了，退出码 $($p.ExitCode)"; exit 1 }
+          Write-Host "✅ 跑了 25 秒还活着"
+          Stop-Process -Id $p.Id -Force -ErrorAction SilentlyContinue
+
+      - name: 压成 xiaoqian-win.zip
+        run: |
+          Remove-Item dist/xiaoqian-win.zip -ErrorAction SilentlyContinue
+          Compress-Archive -Path dist/win-unpacked/* -DestinationPath dist/xiaoqian-win.zip
+          Get-FileHash dist/xiaoqian-win.zip -Algorithm SHA256
+
+      - name: 打一键安装程序 xiaoqian-setup.exe
+        working-directory: app/installer
+        run: |
+          Copy-Item -Recurse -Force ..\dist\win-unpacked app-win
+          Copy-Item -Force ..\icon.ico .
+          npm i --no-save electron-builder@25.1.8
+          npx electron-builder --win nsis --x64 --prepackaged app-win
+          if (-not (Test-Path out/xiaoqian-setup.exe)) { throw '没有 xiaoqian-setup.exe' }
+        env:
+          CSC_IDENTITY_AUTO_DISCOVERY: 'false'
+
+      - name: 建 Release 并上传 zip + setup
+        working-directory: .
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create $env:TAG app/dist/xiaoqian-win.zip app/installer/out/xiaoqian-setup.exe --title "小钳 $env:TAG" --notes "看门狗修复：页面停摆时外壳强制恢复点击穿透，不再整机点不了。页面减少抢焦点。"
+          if ($LASTEXITCODE -ne 0) { throw '建 Release 失败' }
+
+      # release-app.js 把 CLAWD_UPDATE_KEY 当文件路径读（和 release-page.js 不同），
+      # 所以把 Secret 写到 runner 临时文件再传路径，用完删。不打印内容。
+      - name: 签名 lite/app.json 并提交回 main
+        working-directory: .
+        run: |
+          $keyFile = "$env:RUNNER_TEMP\update-key.pem"
+          Set-Content -Path $keyFile -Value $env:CLAWD_UPDATE_KEY -NoNewline
+          try {
+            $env:CLAWD_UPDATE_KEY = $keyFile
+            node app/release-app.js . app/dist/xiaoqian-win.zip $env:APPV $env:ZIP_URL
+            if ($LASTEXITCODE -ne 0) { throw '签名 lite/app.json 失败' }
+          } finally { Remove-Item $keyFile -Force -ErrorAction SilentlyContinue }
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add lite/app.json
+          git commit -m "Release $env:TAG auto-update (appv $env:APPV)"
+          git push origin main
+        env:
+          CLAWD_UPDATE_KEY: ${{ secrets.CLAWD_UPDATE_KEY }}
