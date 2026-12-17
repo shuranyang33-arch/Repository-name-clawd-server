@@ -1092,7 +1092,8 @@ wss.on('connection', (ws, req) => {
   if (by) LASTSEEN.set(by, Date.now());
   // 窗口 id：同一个窗口断线重连会带同一个 iid，旧的「幽灵连接」马上踢掉，不然朋友（和你自己）要等心跳清理才看到它消失，会多出一只「另一个窗口」。真正的第二个窗口 iid 不同，不受影响；老版本不带 iid，行为照旧
   const iid = (u.searchParams.get('iid') || '').replace(/[^a-z0-9]/gi, '').slice(0, 32);
-  if (iid.length >= 8 && rooms.has(room)) for (const x of [...rooms.get(room)]) if (x.by === by && x.iid === iid) { try { x.ws.terminate(); } catch {} }
+  // 光 terminate 不够：close 事件是异步的，新连接的 welcome 名单里还会带着旧的自己，桌面上就多出一只「另一个窗口」。先同步从房间删掉并广播 left，再断开
+  if (iid.length >= 8 && rooms.has(room)) for (const x of [...rooms.get(room)]) if (x.by === by && x.iid === iid) { rooms.get(room).delete(x); matchDetach(x); toRoom(room, { t: 'peers', left: [x.peer] }); try { x.ws.terminate(); } catch {} }
   const c = { ws, room, by, iid: iid.length >= 8 ? iid : '', ip: clientIp(req), peer: crypto.randomBytes(6).toString('hex'), t0: Date.now(), presence: {}, mob: u.searchParams.get('mob') === '1', alive: true, bucket: 40, last: Date.now() };
   // 手机网页连进来：一开始就标好「在手机上」，朋友家的螃蟹不会把它当成来串门的
   if (c.mob) c.presence = { mob: 1, vis: false };

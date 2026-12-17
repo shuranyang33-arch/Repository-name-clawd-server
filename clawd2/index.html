@@ -4181,7 +4181,7 @@ let FOF=store.get('clawd-fof',1),matchAskT=null;
 function setFof(v){FOF=v;store.set('clawd-fof',v);matchQueue();say(v===0?L3('朋友的朋友不能来你家','Friends of friends cannot visit','Freunde von Freunden dürfen nicht kommen'):v===1?L3('朋友的朋友来之前会先问你','You will be asked first','Du wirst vorher gefragt'):L3('朋友的朋友可以直接来','Friends of friends may come right in','Freunde von Freunden dürfen direkt kommen'),2600)}
 let matchFail=0;
 let MATCH=null,matchSent='',matchBusy=false,matchTimer=null,homeReady=false,homeOpening=false,homePeer='';
-function regularVisitors(){const seen=new Set();return visOn?allFriends.filter(p=>{const k=p.isMe?p.peer:(p.by||p.peer);if(seen.has(k)||!isFriend(p)||p.presence?.vis===false||!wantHere(p))return false;seen.add(k);return true}):[]}
+function regularVisitors(){const seen=new Set();return visOn?allFriends.filter(p=>{const k=p.isMe?p.peer:(p.by||p.peer);if(seen.has(k)||(p.isMe&&p.snap)||!isFriend(p)||p.presence?.vis===false||!wantHere(p))return false;seen.add(k);return true}):[]}
 function matchData(){const valid=by=>/^[a-z0-9]{8,40}$/i.test(by);return{blocked:Object.keys(BLOCK).filter(valid).slice(0,500),allowed:Object.keys(FRIENDS).filter(by=>valid(by)&&!BLOCK[by]&&(VMODE==='pick'?HOSTP[by]==='in':true)).slice(0,500),auto:VMODE==='auto'&&visOn?1:0,fof:FOF}}
 function matchQueue(){if(!MATCH)return;clearTimeout(matchTimer);matchTimer=setTimeout(matchSync,300)}
 async function matchSync(){if(!MATCH||!room?._request)return;if(matchBusy){matchQueue();return}const data=matchData(),key=JSON.stringify(data);if(key===matchSent)return;matchBusy=true;
@@ -4224,7 +4224,7 @@ async function matchVisit(p,viaFriend){clearTimeout(matchAskT);if(!p?.by||!(FRIE
   catch(e){console.warn('去朋友家失败：',e);if(e?.message==='asked'){say(L3('已经问过 TA 啦，等 TA 同意 🙏','Asked them; waiting for a yes 🙏','Gefragt; warte auf die Zusage 🙏'),3000);matchAskT=setTimeout(()=>say(L3('对方没有回应','No reply from them','Keine Antwort'),2600),65000);return}if(e?.message==='cool'){say(L3('刚申请过，10 分钟后再试','You just asked; try again in 10 minutes','Gerade erst gefragt; versuche es in 10 Minuten erneut'),3000);return}say(L3('暂时去不了，可能房间已满、主人没开门或朋友还没更新','The home may be full, closed, or not updated yet','Das Zuhause ist möglicherweise voll, geschlossen oder noch nicht aktualisiert'),3500)}}
 function pickFriends(){const regular=regularVisitors();
   if(!MATCH){eligible=homeReady?[]:regular;friends=eligible.slice(0,6)}
-  else{const ids=new Set(MATCH.members.map(x=>x.peer)),matched=allFriends.filter(p=>ids.has(p.peer)&&!p.sameTab&&!BLOCK[p.by]);
+  else{const ids=new Set(MATCH.members.map(x=>x.peer)),matched=allFriends.filter(p=>ids.has(p.peer)&&!p.sameTab&&!(p.isMe&&p.snap)&&!BLOCK[p.by]);
     const ord=new Map(MATCH.members.map((x,i)=>[x.peer,i]));matched.sort((a,b)=>ord.get(a.peer)-ord.get(b.peer)); // 房间里的先后顺序：所有人看到的左右顺序一致（房主在最前，然后是进来的先后）
     eligible=matched;
     friends=eligible.slice(0,10);matchQueue()}
@@ -4636,11 +4636,11 @@ const b64utf8=b=>{const s=atob(b),u=new Uint8Array(s.length);for(let i=0;i<s.len
 /* 和无 AI 版 shim 里一样的房间，只是网络换成一个 PowerShell 小进程 */
 function makeBridgeRoom(dk,uid,nickFn){
   const peers=new Map(),handlers={},peerCbs=[],pending={};let cp=null,myP='',welcomed=false,myPres={},backoff=2000,dead=false,reqN=0;
-  const deco=p=>({peer:p.peer,by:p.by,presence:p.presence||{},kind:'viewer',isMe:p.by===uid,sameTab:p.peer===myP});
+  const deco=p=>({peer:p.peer,by:p.by,presence:p.presence||{},kind:'viewer',isMe:p.by===uid,sameTab:p.peer===myP,snap:!!p._snap});
   const fire=ch=>{const all=[...peers.values()].map(deco);ch={peers:all,joined:(ch.joined||[]).map(deco),left:(ch.left||[]).map(deco),updated:(ch.updated||[]).map(deco)};peerCbs.forEach(f=>{try{f(ch)}catch(e){console.error(e)}})};
   function onMsg(m){
     if(m.t==='res'){const f=pending[m.id];if(f){delete pending[m.id];f(m)}return}
-    if(m.t==='welcome'){myP=m.peer;welcomed=true;bridgeOK=true;bridgeSt='';backoff=2000;peers.clear();(m.peers||[]).forEach(p=>peers.set(p.peer,p));if(Object.keys(myPres).length)send({t:'presence',data:myPres});fire({joined:m.peers})}
+    if(m.t==='welcome'){myP=m.peer;welcomed=true;bridgeOK=true;bridgeSt='';backoff=2000;peers.clear();(m.peers||[]).forEach(p=>{if(p.by===uid&&p.peer!==myP)p._snap=1;peers.set(p.peer,p)});if(Object.keys(myPres).length)send({t:'presence',data:myPres});fire({joined:m.peers})}
     else if(m.t==='peers'){(m.joined||[]).forEach(p=>peers.set(p.peer,p));(m.updated||[]).forEach(p=>peers.set(p.peer,p));const left=(m.left||[]).map(id=>peers.get(id)).filter(Boolean);(m.left||[]).forEach(id=>peers.delete(id));fire({joined:m.joined,updated:m.updated,left})}
     else if(m.t==='msg'){const f=handlers[m.topic];if(!f)return;try{f({topic:m.topic,data:m.data,peer:m.peer,by:m.by,isMe:m.by===uid,sameTab:m.peer===myP})}catch(e){console.error(e)}}}
   function down(why){if(!cp)return;cp=null;bridgeOK=false;if(why)bridgeSt=why;const gone=[...peers.values()].filter(p=>p.peer!==myP);welcomed=false;peers.clear();if(gone.length)fire({left:gone});if(!dead){setTimeout(connect,backoff);backoff=Math.min(60000,backoff*2)}}
