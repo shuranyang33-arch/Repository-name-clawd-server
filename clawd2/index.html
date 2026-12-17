@@ -178,6 +178,17 @@ textarea:focus{outline:2px solid var(--c);outline-offset:0}
 .game-tower{display:flex;flex-direction:column-reverse;align-items:center;gap:1px;margin-top:8px;font-size:20px;line-height:1.15}
 .game-msg{margin-top:8px;padding:7px 10px;border-radius:14px;background:var(--soft);font-size:12.5px;line-height:1.5}
 .game-mult{font-weight:700;color:var(--c);font-variant-numeric:tabular-nums}
+.lotto-grid{display:grid;grid-template-columns:repeat(6,1fr);gap:6px;margin-top:8px}
+.lotto-num{min-height:38px;border-radius:14px;border:1px solid var(--line);background:var(--soft);color:var(--ink);font:inherit;font-size:14px;cursor:pointer;font-variant-numeric:tabular-nums}
+.lotto-num.on{background:var(--c);border-color:var(--c);color:#fff;font-weight:700}
+.lotto-ball{display:inline-flex;align-items:center;justify-content:center;width:26px;height:26px;border-radius:50%;background:var(--c);color:#fff;font-weight:700;font-size:13px;margin-right:4px;font-variant-numeric:tabular-nums}
+.scratch-card{position:relative;margin-top:8px;border-radius:14px;padding:10px;background:linear-gradient(135deg,color-mix(in srgb,#e9b44c 22%,var(--paper)),var(--paper) 55%,color-mix(in srgb,var(--c) 16%,var(--paper)));border:1.5px dashed #e9b44c;overflow:hidden}
+.scratch-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+.scratch-cell{min-height:54px;border-radius:14px;background:var(--paper);border:1px solid var(--line);display:flex;align-items:center;justify-content:center;font-size:28px}
+.scratch-cell.win{background:color-mix(in srgb,#e9b44c 35%,var(--paper));border-color:#e9b44c;box-shadow:0 0 0 2px #e9b44c66}
+.scratch-coat{position:absolute;inset:0;width:100%;height:100%;touch-action:none;cursor:grab;border-radius:14px}
+.scratch-coat:active{cursor:grabbing}
+.scratch-bar{height:6px;border-radius:3px;background:var(--line);margin-top:8px;overflow:hidden}.scratch-bar i{display:block;height:100%;background:#e9b44c;transition:width .15s}
 .market-paused{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:8px;padding:8px 10px;border-radius:14px;background:var(--soft);font-size:12px}
 .hgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(118px,1fr));gap:6px}.hit{background:var(--soft);border-radius:14px;padding:5px 6px;display:flex;flex-wrap:wrap;align-items:center;gap:2px 4px;font-size:12.5px}.hit.fur{outline:1px solid var(--c)}.hit .he{font-size:16px}.hit .hn{flex:1;min-width:0;overflow-wrap:anywhere;line-height:1.25}.hit .hc{opacity:.7;white-space:nowrap;margin-left:auto}.hit .ha{display:flex;gap:4px;width:100%}
 .hb{font:inherit;font-size:12px;padding:2px 8px;white-space:nowrap;border-radius:999px;border:1px solid var(--line);background:var(--paper);color:var(--ink);cursor:pointer}.hb.go{background:var(--c);border-color:var(--c);color:#fff}.hb:disabled{opacity:.5;cursor:default}
@@ -1811,7 +1822,7 @@ async function toggleScreenSense(){if(!LITE||!window.lite?.invoke){say(L3('屏�
 setInterval(()=>{if(SCREEN)screenSense()},60000);
 /* ---------- 螃蟹自己的生活（单机） ----------
    性格只用主人选的那一种（7 种 + 随性），不再有随机天生特点；旧存档里的旧字段直接忽略。
-   开着时它自己去打工赚贝壳、每日主动汇报并可参与海产交易；开着广场的话，朋友关系会往前走：
+   开着时它自己去打工赚贝壳、每日主动汇报并可参与贝壳街；开着广场的话，朋友关系会往前走：
    认识 → 朋友 → 好朋友 → 暗恋 → 在一起，也会吵架、分手、和好。心情带回家（问它才说）。
    主人只能提建议，听不听它自己决定。关系、心情、事件全由程序决定，故事先用写好的句子。 */
 let LIFE=store.get('clawd-life',{});if(!LIFE||typeof LIFE!=='object'||Array.isArray(LIFE))LIFE={};
@@ -1955,17 +1966,17 @@ function marketSnap(){lifeMarketEnsure();const pos={};LIFE_STOCKS.forEach(([id])
 function marketToPhone(peer){if(!room||!peer)return;try{room.emit('poke',{to:peer,fr:'mkt',...marketSnap()}).catch(()=>{})}catch(e){}}
 function marketToPhones(){try{(room?.peers?.()||[]).filter(p=>p.isMe&&!p.sameTab&&p.presence?.mob).forEach(p=>marketToPhone(p.peer))}catch(e){}}
 
-/* 海鲜小报：单笔或累计赚/亏满 🐚10000 才全服通告，小额不刷屏；累计赚、累计亏分开记 */
+/* 海鲜小报：股票/轮盘满 🐚10000 才通告；彩票开奖号码必通告、中 3 起全通告；刮刮乐大奖（⭐2000 起）通告 */
 const MKT_NEWS_MIN=10000;let MKT_NEWS=[],MKT_NEWS_AT=0;
-function mktNewsClean(x){if(!x||typeof x!=='object')return null;const game=['steal','caught','roulette','stack','duel'].includes(x.kind);if(game?x.stock!=='game':(!['win','loss','liq'].includes(x.kind)||!LIFE_STOCKS.some(([id])=>id===x.stock)))return null;const amt=Math.floor(Number(x.amt)),min=(x.kind==='steal'||x.kind==='caught')?1:MKT_NEWS_MIN;if(!Number.isSafeInteger(amt)||amt<min||amt>100000000)return null;return{t:Number.isFinite(x.t)?x.t:Date.now(),name:String(x.name||'').replace(/[\u0000-\u001f\u007f-\u009f]/g,'').trim().slice(0,12),kind:x.kind,stock:x.stock,amt,cum:x.cum?1:0,loss:x.loss?1:0}}
+function mktNewsClean(x){if(!x||typeof x!=='object')return null;const game=['roulette','lotto','lottoDraw','scratch'].includes(x.kind);if(game?x.stock!=='game':(!['win','loss','liq'].includes(x.kind)||!LIFE_STOCKS.some(([id])=>id===x.stock)))return null;const amt=Math.floor(Number(x.amt)),min=x.kind==='lotto'?1:x.kind==='scratch'?2000:x.kind==='lottoDraw'?0:MKT_NEWS_MIN;if(!Number.isSafeInteger(amt)||amt<min||amt>100000000)return null;const out={t:Number.isFinite(x.t)?x.t:Date.now(),name:String(x.name||'').replace(/[\u0000-\u001f\u007f-\u009f]/g,'').trim().slice(0,12),kind:x.kind,stock:x.stock,amt,cum:x.cum?1:0,loss:x.loss?1:0};if(x.kind==='scratch'&&['🦀','⭐'].includes(x.sym))out.sym=x.sym;if(x.kind==='lotto'||x.kind==='lottoDraw'){const nums=Array.isArray(x.nums)?x.nums.map(n=>Math.floor(Number(n))).sort((a,b)=>a-b):[];if(nums.length===6&&nums.every(n=>n>=1&&n<=30)&&new Set(nums).size===6)out.nums=nums;else if(x.kind==='lottoDraw')return null;const match=Math.floor(Number(x.match));if(match>=3&&match<=6)out.match=match}return out}
 function mktNewsSet(list){const seen=new Set();MKT_NEWS=(Array.isArray(list)?list:[]).map(mktNewsClean).filter(x=>x&&!seen.has(x.t+'|'+x.name+'|'+x.kind+'|'+x.amt)&&(seen.add(x.t+'|'+x.name+'|'+x.kind+'|'+x.amt),true)).sort((a,b)=>b.t-a.t).slice(0,20);return MKT_NEWS}
 function mktNewsAdd(x){const it=mktNewsClean(x);if(!it)return false;const before=MKT_NEWS.length;mktNewsSet([it,...MKT_NEWS]);if(MKT_NEWS.length!==before||MKT_NEWS[0]===it||MKT_NEWS.some(y=>y.t===it.t&&y.amt===it.amt&&y.name===it.name))try{lifeRefreshMarketUI()}catch(e){}return true}
 function mktNewsFetch(){const now=Date.now();if(now-MKT_NEWS_AT<60000||typeof room==='undefined'||!room?._request)return;MKT_NEWS_AT=now;room._request({t:'mktNewsGet'},8000).then(r=>{if(r?.ok){mktNewsSet(r.list);try{lifeRefreshMarketUI()}catch(e){}}}).catch(()=>{MKT_NEWS_AT=0})}
 function mktNewsText(x){const spec=LIFE_STOCKS.find(([id])=>id===x.stock),sn=spec?L3(...spec[1]):x.stock,nm=x.name||L3('一只小钳','A crab','Eine Krabbe');
-  if(x.kind==='steal')return L3('🥷 '+nm+' 偷贝壳得手，偷了 🐚'+x.amt,'🥷 '+nm+' stole 🐚'+x.amt,'🥷 '+nm+' hat 🐚'+x.amt+' geklaut');
-  if(x.kind==='caught')return L3('🚨 '+nm+' 偷贝壳被抓，赔双倍 🐚'+x.amt,'🚨 '+nm+' got caught stealing, pays double 🐚'+x.amt,'🚨 '+nm+' beim Klauen erwischt, zahlt doppelt 🐚'+x.amt);
-  if(x.kind==='roulette'||x.kind==='stack')return x.loss?L3('💥 '+nm+' 玩'+(x.kind==='roulette'?'轮盘开贝壳':'叠叠乐')+'亏了 🐚'+x.amt,'💥 '+nm+' lost 🐚'+x.amt+' at '+(x.kind==='roulette'?'shell roulette':'crab stack'),'💥 '+nm+' hat 🐚'+x.amt+' verloren'):L3('🎉 '+nm+' 玩'+(x.kind==='roulette'?'轮盘开贝壳':'叠叠乐')+'赚了 🐚'+x.amt,'🎉 '+nm+' won 🐚'+x.amt+' at '+(x.kind==='roulette'?'shell roulette':'crab stack'),'🎉 '+nm+' hat 🐚'+x.amt+' gewonnen');
-  if(x.kind==='duel')return L3('✊ '+nm+' 对赌赢了，赚 🐚'+x.amt,'✊ '+nm+' won a duel, +🐚'+x.amt,'✊ '+nm+' hat ein Duell gewonnen, +🐚'+x.amt);
+  if(x.kind==='roulette')return x.loss?L3('💥 '+nm+' 玩轮盘开贝壳亏了 🐚'+x.amt,'💥 '+nm+' lost 🐚'+x.amt+' at shell roulette','💥 '+nm+' hat 🐚'+x.amt+' verloren'):L3('🎉 '+nm+' 玩轮盘开贝壳赚了 🐚'+x.amt,'🎉 '+nm+' won 🐚'+x.amt+' at shell roulette','🎉 '+nm+' hat 🐚'+x.amt+' gewonnen');
+  if(x.kind==='scratch')return L3('🎫 '+nm+' 刮刮乐刮出三个 '+(x.sym||'🦀')+'，拿到 🐚'+x.amt,'🎫 '+nm+' scratched three '+(x.sym||'🦀')+', won 🐚'+x.amt,'🎫 '+nm+' hat drei '+(x.sym||'🦀')+' freigerubbelt, 🐚'+x.amt);
+  if(x.kind==='lottoDraw')return L3('🎟️ 彩票开奖：'+(x.nums||[]).join(' ')+'（奖池 🐚'+x.amt+'）','🎟️ Lottery draw: '+(x.nums||[]).join(' ')+' (pool 🐚'+x.amt+')','🎟️ Lotterie-Ziehung: '+(x.nums||[]).join(' ')+' (Topf 🐚'+x.amt+')');
+  if(x.kind==='lotto')return L3('🎟️ '+nm+' 彩票中了 '+(x.match||'')+' 个号，拿到 🐚'+x.amt,'🎟️ '+nm+' matched '+(x.match||'')+' in the lottery, won 🐚'+x.amt,'🎟️ '+nm+' hatte '+(x.match||'')+' Treffer, gewonnen 🐚'+x.amt);
   if(x.cum)return x.kind==='win'?L3('🎉 '+nm+' 累计赚了 🐚'+x.amt,'🎉 '+nm+' has earned 🐚'+x.amt+' in total','🎉 '+nm+' hat insgesamt 🐚'+x.amt+' verdient'):L3('🌧️ '+nm+' 累计亏了 🐚'+x.amt,'🌧️ '+nm+' has lost 🐚'+x.amt+' in total','🌧️ '+nm+' hat insgesamt 🐚'+x.amt+' verloren');
   if(x.kind==='liq')return L3('💥 '+nm+' 在'+sn+'爆仓，亏了 🐚'+x.amt,'💥 '+nm+' got liquidated on '+sn+', lost 🐚'+x.amt,'💥 '+nm+' wurde bei '+sn+' liquidiert, 🐚'+x.amt+' verloren');
   return x.kind==='win'?L3('🎉 '+nm+' 靠'+sn+'赚了 🐚'+x.amt,'🎉 '+nm+' earned 🐚'+x.amt+' on '+sn,'🎉 '+nm+' hat mit '+sn+' 🐚'+x.amt+' verdient'):L3('🌧️ '+nm+' 靠'+sn+'亏了 🐚'+x.amt,'🌧️ '+nm+' lost 🐚'+x.amt+' on '+sn,'🌧️ '+nm+' hat mit '+sn+' 🐚'+x.amt+' verloren')}
@@ -2009,7 +2020,7 @@ function lifeTipBuy(now=Date.now()){if(!LIFE.on)return null;lifeMarketEnsure();c
   m.tip={day,count,id,up,at:now,price};saveHome();saveLife();homeRefresh();marketToPhones();
   say(L3('🤫 小道消息：'+L3(...spec[1])+' 明天可能'+(up?'涨':'跌')+'。真假自辨（约六成是真的）。','🤫 Tip: '+L3(...spec[1])+' may '+(up?'rise':'fall')+' tomorrow. About 60% of tips are true.','🤫 Tipp: '+L3(...spec[1])+' könnte morgen '+(up?'steigen':'fallen')+'. Etwa 60 % der Tipps stimmen.'),4200);
   lifeRefreshMarketUI();return m.tip}
-function lifeMarketTrade(id,side,count=1){if(!LIFE.on){say(L3('先开启小钳自己的生活，交易所才会继续运作。','Turn on Xiaoqian’s life first to resume trading.','Aktiviere zuerst Xiaoqians eigenes Leben, um den Handel fortzusetzen.'),2400);return}lifeMarketEnsure();const spec=LIFE_STOCKS.find(x=>x[0]===id);if(!spec)return;const m=LIFE.market,p=m.p[id],pos=m.pos[id];let profit=0;
+function lifeMarketTrade(id,side,count=1){if(!LIFE.on){say(L3('先开启小钳自己的生活，贝壳街才会继续运作。','Turn on Xiaoqian’s life first to resume trading.','Aktiviere zuerst Xiaoqians eigenes Leben, um den Handel fortzusetzen.'),2400);return}lifeMarketEnsure();const spec=LIFE_STOCKS.find(x=>x[0]===id);if(!spec)return;const m=LIFE.market,p=m.p[id],pos=m.pos[id];let profit=0;
   if(side==='buy'){if(!Number.isSafeInteger(count)||count<1||count>Math.floor(HM.coins/p)||!Number.isSafeInteger(pos.n+count)){say(L3('购买数量无效或贝壳不够啦，请重新选择。','Invalid quantity or not enough shells. Please choose again.','Ungültige Menge oder nicht genug Muscheln. Bitte erneut wählen.'),2600);lifeRefreshMarketUI();return}
     HM.coins-=p*count;pos.c+=p*count;pos.n+=count}else{if(!Number.isSafeInteger(count)||count<1||count>pos.n){say(L3('卖出数量无效或持有的股票不够，请重新选择。','Invalid quantity or not enough shares. Please choose again.','Ungültige Menge oder nicht genug Aktien. Bitte erneut wählen.'),2600);lifeRefreshMarketUI();return}
     const avg=pos.c/pos.n;profit=(p-avg)*count;pos.n-=count;pos.c=pos.n?Math.max(0,pos.c-avg*count):0;HM.coins+=p*count}delete lifeMarketAmounts[id];
@@ -2018,45 +2029,47 @@ function lifeMarketTrade(id,side,count=1){if(!LIFE.on){say(L3('先开启小钳�
   const mood=side==='buy'?((typeof persIs==='function'&&persIs('poet','dumb'))?L3('我想观察看看它会怎么走。','I’m curious to see where it goes.','Ich bin gespannt, wie es weitergeht.'):L3('先拿着看看吧。','Let’s hold it for a while.','Mal sehen, wie es läuft.')):(profit>=0?L3('这次赚到一点贝壳啦！','A few shells earned this time!','Diesmal ein paar Muscheln verdient!'):L3('这次亏了一点，我下次会更谨慎。','I lost a little this time; I’ll be more careful.','Diesmal etwas verloren, nächstes Mal bin ich vorsichtiger.'));
   const amt=Math.round(Math.abs(profit)*100)/100,pl=side==='buy'?['','','']:profit>0?['赚了 '+amt+' 🐚','earned '+amt+' 🐚','Gewinn '+amt+' 🐚']:profit<0?['亏了 '+amt+' 🐚','lost '+amt+' 🐚','Verlust '+amt+' 🐚']:['不赚不亏','broke even','weder Gewinn noch Verlust'],plz=pl[0]?'，'+pl[0]:'',ple=pl[1]?', '+pl[1]:'',pld=pl[2]?', '+pl[2]:''; // 卖出时把这笔赚了/亏了多少写进动态
   if(side==='sell')try{mktReport(id,profit)}catch(e){} const report=L3('我'+action+' '+L3(...spec[1])+plz+'，'+mood,'I '+action+' '+L3(...spec[1])+ple+'. '+mood,'Ich habe '+action+' '+L3(...spec[1])+pld+'. '+mood);lifeRemember('market',report);moment('📈 '+L3('我'+action+' '+L3(...spec[1])+plz,'I '+action+' '+L3(...spec[1])+ple,'Ich habe '+action+' '+L3(...spec[1])+pld),'trade');say(report,3800);lifeRefreshMarketUI()}
-/* ---------- 小游戏：偷贝壳 / 轮盘开贝壳 / 叠叠乐 / 对赌（服务器结算） ---------- */
-let GAMEUI={loaded:false,stealLeft:3,trapUntil:0,trapCost:2000,sess:null,duel:null,bet:100,msg:'',busy:false,open:{},fetching:false,mailBusy:false};
+/* ---------- 贝壳街小游戏：轮盘开贝壳 / 彩票（服务器结算） ---------- */
+let GAMEUI={loaded:false,sess:null,scratch:null,scratchPct:0,lotto:null,pick:[],bet:100,msg:'',busy:false,open:{},fetching:false,mailBusy:false};
 function gameFmt(n){return Math.floor(Number(n)||0).toLocaleString()}
 function gameErr(e){return {limit:L3('今天次数用完了，明天再来','Out of tries today, come back tomorrow','Heute keine Versuche mehr, morgen wieder'),
- same:L3('今天已经偷过 TA 了，换一个','You already stole from them today','Heute schon bei dieser Person geklaut'),
- protected:L3('TA 今天被偷太多次了，先放过 TA','They have been robbed enough today','Diese Person wurde heute schon oft beklaut'),
- poor:L3('TA 贝壳太少了，不忍心偷','They have too few shells to steal from','Zu wenige Muscheln zum Klauen'),
+ lottoLimit:L3('这一期买满啦，等下一期开奖','You bought the max for this draw, wait for the next one','Für diese Ziehung ist Schluss, warte auf die nächste'),
+ nums:L3('要选 6 个不一样的号（1–30）','Pick 6 different numbers (1–30)','Wähle 6 verschiedene Zahlen (1–30)'),
+ retired:L3('这个玩法下架啦','This game has been retired','Dieses Spiel gibt es nicht mehr'),
  broke:L3('你的贝壳不够，先攒一攒','Not enough shells, save up first','Nicht genug Muscheln, erst sparen'),
- unknown:L3('还不知道对方/你的贝壳数，等一分钟再试（要更新到新版）','Shell balance unknown yet, wait a minute (needs the new version)','Muschelstand noch unbekannt, kurz warten (neue Version nötig)'),
+ unknown:L3('还不知道你的贝壳数，等一分钟再试（要更新到新版）','Shell balance unknown yet, wait a minute (needs the new version)','Muschelstand noch unbekannt, kurz warten (neue Version nötig)'),
  bet:L3('押注要在 10 到 100000 之间','Bet must be 10 to 100000','Einsatz muss 10 bis 100000 sein'),
  active:L3('已经有一局在进行了，先打完那局','A game is already running, finish it first','Es läuft schon ein Spiel, erst beenden'),
  gone:L3('这一局已经结束了','This game is already over','Dieses Spiel ist schon vorbei'),
- early:L3('先开一个/叠一层才能收手','Open one / stack one layer before cashing out','Erst eins öffnen / eine Ebene stapeln'),
- full:L3('陷阱已经续满了','Trap is already maxed out','Falle ist schon voll verlängert'),
- picked:L3('已经出过拳了，不能改','You already picked, no changing','Schon gewählt, kein Ändern'),
+ early:L3('先开一个贝壳才能收手','Open one shell before cashing out','Erst eine Muschel öffnen'),
  bad:L3('没成功，等会儿再试','That did not work, try again later','Hat nicht geklappt, später erneut')}[e]||L3('没成功，等会儿再试','That did not work, try again later','Hat nicht geklappt, später erneut')}
 async function gameReq(o){if(typeof room==='undefined'||!room||typeof room._request!=='function')throw new Error('offline');return room._request(o,9000)}
-function gameRefresh(){try{lifeRefreshMarketUI()}catch(e){}}
+function gameRefresh(){const old=$('gameArea');if(!old)return;const holder=document.createElement('div');gameView(holder);const fresh=holder.firstElementChild;if(fresh)old.replaceWith(fresh)}
 async function gameStateFetch(){if(GAMEUI.fetching)return;GAMEUI.fetching=true;
- try{const r=await gameReq({t:'gameState'});if(r?.ok){GAMEUI.loaded=true;GAMEUI.stealLeft=r.stealLeft;GAMEUI.trapUntil=r.trapUntil;GAMEUI.trapCost=r.trapCost||2000;GAMEUI.sess=r.sess;GAMEUI.duel=r.duel;gameRefresh()}}catch(e){}
+ try{const r=await gameReq({t:'gameState'});if(r?.ok){GAMEUI.loaded=true;GAMEUI.sess=r.sess;if(r.scratch!==undefined)GAMEUI.scratch=r.scratch;GAMEUI.lotto=r.lotto;gameRefresh()}}catch(e){}
  GAMEUI.fetching=false}
 let gameMailAt=0;
 async function gameMailFetch(){if(GAMEUI.mailBusy||Date.now()-gameMailAt<3000)return;GAMEUI.mailBusy=true;gameMailAt=Date.now();
  try{const r=await gameReq({t:'gameMail'});const l=Array.isArray(r?.l)?r.l:[];
-  if(l.length){const seen=Array.isArray(HM.gameReceipts)?HM.gameReceipts:[];const ids=[];let changed=false,lastSay='';
+  if(l.length){const seen=Array.isArray(HM.gameReceipts)?HM.gameReceipts:[];const ids=[];let changed=false,lastSay='',payIn=false;
    for(const x of l){if(!x||typeof x.id!=='string')continue;ids.push(x.id);if(seen.includes(x.id))continue;seen.push(x.id);
     const who=cleanName(x.fromName)||L3('一只小钳','a crab','eine Krabbe'),amt=Math.max(0,Math.floor(Number(x.amt))||0);let text='';
-    if(x.kind==='stolen'){const take=Math.min(HM.coins,amt);HM.coins-=take;changed=true;text=L3('🥷 '+who+' 偷走了你 🐚'+take+'！设个陷阱防一下？','🥷 '+who+' stole 🐚'+take+' from you! Set a trap?','🥷 '+who+' hat dir 🐚'+take+' geklaut! Falle stellen?')}
+    if(x.kind==='stolen'){const take=Math.min(HM.coins,amt);HM.coins-=take;changed=true;text=L3('🥷 '+who+' 偷走了你 🐚'+take,'🥷 '+who+' stole 🐚'+take+' from you','🥷 '+who+' hat dir 🐚'+take+' geklaut')}
     else if(x.kind==='fine'){const take=Math.min(HM.coins,amt);HM.coins-=take;changed=true;text=L3('🚨 偷贝壳被抓，赔了双倍 🐚'+take,'🚨 Caught stealing, paid double: 🐚'+take,'🚨 Beim Klauen erwischt, doppelt gezahlt: 🐚'+take)}
     else if(x.kind==='caughtNotice')text=L3('🪤 '+who+' 来偷你被抓了，赔你 🐚'+amt,'🪤 '+who+' tried to steal from you and got caught, pays you 🐚'+amt,'🪤 '+who+' wollte klauen, erwischt! Zahlt dir 🐚'+amt);
-    else if(x.kind==='duelInvite')text=L3('✊ '+who+' 向你发起对赌，押 🐚'+amt+'，去海产页看看','✊ '+who+' challenged you for 🐚'+amt+', check the market page','✊ '+who+' fordert dich heraus, Einsatz 🐚'+amt);
-    else if(x.kind==='duelAccepted')text=L3('✊ '+who+' 接受了对赌，去出拳吧','✊ '+who+' accepted the duel, go pick','✊ '+who+' hat angenommen, wähle jetzt');
-    else if(x.kind==='duelTurn')text=L3('✊ 对赌轮到你出拳了','✊ Your turn to pick in the duel','✊ Du bist dran beim Duell');
+    else if(x.kind==='refund'){payIn=true;text=L3('🐚 玩法下架，押注退回 🐚'+amt+'，马上到账','🐚 Game retired, your 🐚'+amt+' is refunded','🐚 Spiel eingestellt, 🐚'+amt+' zurück')}
+    else if(x.kind==='lottoWin'){payIn=true;const nums=Array.isArray(x.nums)?x.nums.join(' '):'';
+     text=L3('🎟️ 彩票中了 '+x.match+' 个号！开奖号 '+nums+'，拿到 🐚'+gameFmt(amt),'🎟️ Lottery: matched '+x.match+'! Winning numbers '+nums+', you get 🐚'+gameFmt(amt),'🎟️ Lotterie: '+x.match+' Treffer! Gewinnzahlen '+nums+', du bekommst 🐚'+gameFmt(amt))}
+    else if(x.kind==='scratchWin'){payIn=true;
+     text=L3('🎫 刮刮乐中奖，拿到 🐚'+gameFmt(amt),'🎫 Scratch card win, you get 🐚'+gameFmt(amt),'🎫 Rubbellos-Gewinn, du bekommst 🐚'+gameFmt(amt))}
+    else if(x.kind==='duelInvite'||x.kind==='duelAccepted'||x.kind==='duelTurn')text=L3('✊ 朋友对赌下架啦，押注会退回','✊ Friend duel retired, bets are refunded','✊ Freundesduell eingestellt, Einsätze zurück');
     else if(x.kind==='duelDeclined')text=L3('✊ '+who+' 拒绝了对赌，押注已退回','✊ '+who+' declined the duel, bet refunded','✊ '+who+' hat abgelehnt, Einsatz zurück');
-    else if(x.kind==='duelRefund')text=L3('✊ 对赌超时，押注 🐚'+amt+' 已退回','✊ Duel timed out, 🐚'+amt+' refunded','✊ Duell abgelaufen, 🐚'+amt+' zurück');
+    else if(x.kind==='duelRefund')text=L3('✊ 对赌结束，押注 🐚'+amt+' 已退回','✊ Duel over, 🐚'+amt+' refunded','✊ Duell vorbei, 🐚'+amt+' zurück');
     else if(x.kind==='duelLost')text=L3('✊ 对赌输给了 '+who+'，🐚'+amt+' 没了','✊ Lost the duel to '+who+', 🐚'+amt+' gone','✊ Duell gegen '+who+' verloren, 🐚'+amt+' weg');
     if(text){moment(text,'trade');lastSay=text}}
    HM.gameReceipts=seen.slice(-100);saveHome();if(changed)homeRefresh();
    if(lastSay)say(lastSay,3600);
+   if(payIn)setTimeout(()=>giftGet(),600);
    if(ids.length)await gameReq({t:'gameMailAck',ids}).catch(()=>{});
    gameStateFetch()}}catch(e){}
  GAMEUI.mailBusy=false}
@@ -2064,8 +2077,8 @@ async function gameAct(fn){if(GAMEUI.busy)return;GAMEUI.busy=true;gameRefresh();
  try{await fn()}catch(e){GAMEUI.msg=L3('连不上服务器…等会儿再试','Cannot reach the server, try again later','Server nicht erreichbar, später erneut')}
  GAMEUI.busy=false;gameRefresh()}
 function gameDeduct(n){HM.coins=Math.max(0,HM.coins-n);saveHome();homeRefresh()}
-function gameFold(key,title,summary,fill){const d=el('details','blk');const active=(key==='roulette'||key==='stack')&&GAMEUI.sess?.kind===key||key==='duel'&&!!GAMEUI.duel;
- d.open=GAMEUI.open[key]??!!active;d.ontoggle=()=>{GAMEUI.open[key]=d.open};
+function gameFold(key,title,summary,fill){const d=el('details','blk');const active=(key==='roulette'&&!!GAMEUI.sess)||(key==='scratch'&&!!GAMEUI.scratch&&!GAMEUI.scratch.done);
+ d.open=GAMEUI.open[key]??(active||key==='stocks'||key==='news');d.ontoggle=()=>{GAMEUI.open[key]=d.open};
  const sm=el('summary');sm.append(el('span','blk-t',title),el('span','blk-s',summary));d.appendChild(sm);
  const b=el('div','blk-b');fill(b);d.appendChild(b);return d}
 function gameBetRow(b){const row=el('div','game-bet');row.append(el('span',null,L3('押注','Bet','Einsatz')));
@@ -2074,46 +2087,60 @@ function gameBetRow(b){const row=el('div','game-bet');row.append(el('span',null,
  row.appendChild(inp);
  [10,100,1000,10000].forEach(n=>{const c=el('button','hb','🐚'+n);c.onclick=()=>{GAMEUI.bet=n;gameRefresh()};row.appendChild(c)});
  row.append(el('span','game-sub',L3('你有 🐚','You have 🐚','Du hast 🐚')+gameFmt(HM.coins)));b.appendChild(row)}
-function gameFriends(){try{return typeof friendList==='function'?friendList():[]}catch(e){return[]}}
-function gameStealView(b){b.append(el('div','game-sub',L3('成功率约六成，偷对方 0.5%–2%（最多 🐚5000）。被抓赔双倍，还上小报。每天最多偷 3 次、同一人 1 次；对方太穷不偷。','About 60% success, steal 0.5%–2% (max 🐚5000). Caught = pay double and hit the gazette. Max 3 a day, once per person; too-poor friends are safe.','Ca. 60% Erfolg, 0,5%–2% klauen (max. 🐚5000). Erwischt = doppelt zahlen + Zeitung. Max. 3-mal täglich, einmal pro Person.')));
- const list=gameFriends();
- if(!list.length)b.append(el('div','game-row',L3('还没有好友，先加个好友吧','No friends yet, add one first','Noch keine Freunde, erst welche hinzufügen')));
- list.slice(0,12).forEach(fr=>{const row=el('div','game-row');row.append(el('span','grow','🦀 '+fr.pn+'（'+fr.name+'）'));
-  const btn=el('button','hb',L3('🥷 偷','🥷 Steal','🥷 Klauen'));btn.disabled=GAMEUI.busy||GAMEUI.stealLeft<=0;
-  btn.onclick=()=>gameAct(async()=>{const ok=await choose(L3('去偷 '+fr.pn+' 的贝壳？被抓要赔双倍。','Steal from '+fr.pn+'? Caught means paying double.','Bei '+fr.pn+' klauen? Erwischt heißt doppelt zahlen.'),[{label:L3('🥷 偷','🥷 Steal','🥷 Klauen'),value:'y',go:true},{label:L3('算了','Never mind','Lieber nicht'),value:null}]);
-   if(ok!=='y')return;const r=await gameReq({t:'gameSteal',to:fr.by});
-   if(!r?.ok){GAMEUI.msg=gameErr(r?.err);return}
-   GAMEUI.stealLeft=r.left;
-   if(r.win){GAMEUI.msg=L3('🥷 得手！偷到 🐚'+r.amt+'，马上到账','🥷 Got it! Stole 🐚'+r.amt+', arriving now','🥷 Erfolg! 🐚'+r.amt+' geklaut');moment(GAMEUI.msg,'trade');hop();heart(2);setTimeout(()=>giftGet(),600)}
-   else{GAMEUI.msg=L3('🚨 被抓了！赔双倍 🐚'+r.fine+(r.trap?'（对方有陷阱）':''),'🚨 Caught! Pay double 🐚'+r.fine+(r.trap?' (they had a trap)':''),'🚨 Erwischt! Doppelt zahlen 🐚'+r.fine);moment(GAMEUI.msg,'trade');setTimeout(()=>gameMailFetch(),600)}});
-  row.appendChild(btn);b.appendChild(row)});
- const trapOn=GAMEUI.trapUntil>Date.now(),row=el('div','game-row');
- row.append(el('span','grow',trapOn?L3('🪤 陷阱生效中，到 ','🪤 Trap active until ','🪤 Falle aktiv bis ')+new Date(GAMEUI.trapUntil).toLocaleDateString():L3('🪤 还没设陷阱（被偷成功率六成）','🪤 No trap yet (60% steal success against you)','🪤 Keine Falle (60% Klau-Erfolg gegen dich)')));
- const tb=el('button','hb',(trapOn?L3('续陷阱','Extend trap','Falle verlängern'):L3('设陷阱','Set trap','Falle stellen'))+' 🐚'+GAMEUI.trapCost);
- tb.disabled=GAMEUI.busy;tb.onclick=()=>gameAct(async()=>{if(HM.coins<GAMEUI.trapCost){GAMEUI.msg=gameErr('broke');return}
-  const r=await gameReq({t:'gameTrap'});if(!r?.ok){GAMEUI.msg=gameErr(r?.err);return}
-  gameDeduct(r.cost);GAMEUI.trapUntil=r.trapUntil;GAMEUI.msg=L3('🪤 陷阱设好了，7 天内小偷更容易被抓','🪤 Trap set, thieves are likelier to get caught for 7 days','🪤 Falle steht, Diebe werden 7 Tage eher erwischt')});
- row.appendChild(tb);b.appendChild(row);
- b.append(el('div','game-sub',L3('陷阱让偷你的人成功率从六成降到三成半，🐚'+GAMEUI.trapCost+' 管 7 天。','A trap drops steal success against you from 60% to 35%, 🐚'+GAMEUI.trapCost+' for 7 days.','Falle senkt Klau-Erfolg von 60% auf 35%, 🐚'+GAMEUI.trapCost+' für 7 Tage.')))}
+function lottoBalls(nums){const row=el('div','game-row');(nums||[]).forEach(n=>row.append(el('span','lotto-ball',String(n))));return row}
+function gameLottoView(b){const L=GAMEUI.lotto;
+ b.append(el('div','game-sub',L3('每 2 小时开一次奖。一张 🐚100，1–30 选 6 个号：中 3 个 🐚300，中 4 个 🐚3,000，中 5 个 🐚30,000，6 个全中平分奖池大奖（封顶 🐚2,000,000）。票钱全进奖池，没人中大奖就滚到下一期。','Draws every 2 hours. 🐚100 a ticket, pick 6 numbers from 1–30: match 3 = 🐚300, 4 = 🐚3,000, 5 = 🐚30,000, all 6 splits the jackpot (cap 🐚2,000,000). Ticket money goes into the pool; no jackpot winner means it rolls over.','Ziehung alle 2 Stunden. 🐚100 pro Los, 6 Zahlen aus 1–30: 3 Treffer = 🐚300, 4 = 🐚3.000, 5 = 🐚30.000, alle 6 teilen den Jackpot (max. 🐚2.000.000). Losgeld geht in den Topf; ohne Jackpot-Gewinner rollt er weiter.')));
+ if(!L){b.append(el('div','game-row',L3('连上服务器后能看奖池…','Connect to the server to see the pool…','Mit Server verbinden, um den Topf zu sehen…')));return}
+ const info=el('div','game-row');
+ info.append(el('span',null,L3('奖池 ','Pool ','Topf ')),el('span','game-mult','🐚 '+gameFmt(L.pool)),
+  el('span','game-sub',L3('下次开奖 ','Next draw ','Nächste Ziehung ')+new Date(L.drawAt).toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'})+' · '+L3('本期已卖 ','tickets sold ','verkauft ')+L.ticketN));
+ b.appendChild(info);
+ if(L.last){b.append(el('div','game-sub',L3('上期开奖号：','Last winning numbers:','Letzte Gewinnzahlen:')));b.appendChild(lottoBalls(L.last.nums));
+  const w=(L.last.winners||[]).filter(x=>x.match>=3);
+  b.append(el('div','game-sub',w.length?L3('上期中奖：','Last winners: ','Letzte Gewinner: ')+w.map(x=>(x.name||L3('一只小钳','a crab','eine Krabbe'))+' '+L3('中','matched ','')+x.match+L3('个',' ',' Treffer')+' 🐚'+gameFmt(x.amt)).join(' · '):L3('上期没人中奖，奖池滚到这一期','No winners last draw, pool rolled over','Keine Gewinner, Topf rollt weiter')))}
+ if(L.myTickets?.length){b.append(el('div','game-sub',L3('你本期的票（'+L.myTickets.length+'/'+L.maxTickets+'）：','Your tickets this draw ('+L.myTickets.length+'/'+L.maxTickets+'):','Deine Lose ('+L.myTickets.length+'/'+L.maxTickets+'):')));
+  L.myTickets.forEach(nums=>b.appendChild(lottoBalls(nums)))}
+ const pick=GAMEUI.pick;
+ b.append(el('div','game-sub',L3('选 6 个号（已选 '+pick.length+'/6）：','Pick 6 numbers ('+pick.length+'/6):','Wähle 6 Zahlen ('+pick.length+'/6):')));
+ const grid=el('div','lotto-grid');
+ for(let n=1;n<=30;n++){const on=pick.includes(n),c=el('button','lotto-num'+(on?' on':''),String(n));c.type='button';
+  c.setAttribute('aria-pressed',on);c.title=L3('号码 ','Number ','Zahl ')+n;
+  c.onclick=()=>{GAMEUI.pick=on?pick.filter(x=>x!==n):pick.length>=6?pick:[...pick,n].sort((a,b2)=>a-b2);gameRefresh()};
+  grid.appendChild(c)}
+ b.appendChild(grid);
+ const row=el('div','game-row');
+ const auto=el('button','hb',L3('🎲 机选','🎲 Quick pick','🎲 Zufall'));auto.type='button';
+ auto.onclick=()=>{const cells=Array.from({length:30},(_,i)=>i+1),out=[];for(let i=0;i<6;i++)out.push(cells.splice(Math.floor(Math.random()*cells.length),1)[0]);GAMEUI.pick=out.sort((a,b2)=>a-b2);gameRefresh()};
+ const clear=el('button','hb',L3('清空','Clear','Leeren'));clear.type='button';clear.disabled=!pick.length;
+ clear.onclick=()=>{GAMEUI.pick=[];gameRefresh()};
+ const buy=el('button','hb go',L3('🎟️ 买这张 🐚'+L.cost,'🎟️ Buy ticket 🐚'+L.cost,'🎟️ Los kaufen 🐚'+L.cost));buy.type='button';
+ buy.disabled=GAMEUI.busy||pick.length!==6||(L.myTickets?.length||0)>=L.maxTickets;
+ buy.onclick=()=>gameAct(async()=>{if(HM.coins<L.cost){GAMEUI.msg=gameErr('broke');return}
+  const r=await gameReq({t:'lottoBuy',nums:pick});if(!r?.ok){GAMEUI.msg=gameErr(r?.err);return}
+  gameDeduct(L.cost);GAMEUI.lotto=r.lotto;GAMEUI.pick=[];
+  GAMEUI.msg=L3('🎟️ 买好啦：'+r.nums.join(' ')+'，开奖后中奖会进信箱','🎟️ Ticket bought: '+r.nums.join(' ')+'. Winnings arrive by mail after the draw','🎟️ Los gekauft: '+r.nums.join(' ')+'. Gewinn kommt per Post');moment(GAMEUI.msg,'trade')});
+ row.append(auto,clear,buy,el('span','game-sub',L3('你有 🐚','You have 🐚','Du hast 🐚')+gameFmt(HM.coins)));
+ b.appendChild(row)}
 function gameSessInfo(b,s){const row=el('div','game-row');
  row.append(el('span',null,L3('押注 🐚','Bet 🐚','Einsatz 🐚')+gameFmt(s.bet)),
   el('span','game-mult',s.mult?('×'+s.mult+' = 🐚'+gameFmt(Math.floor(s.bet*s.mult))):L3('还没开张','Not started','Noch nichts')),
-  s.nextMult?el('span','game-sub',L3('下一步 ×','Next ×','Nächster ×')+s.nextMult+(s.nextProb!=null?L3('（塌的概率 ',' (collapse chance ',' (Einsturzchance ')+s.nextProb+'%)':'')):el('span'));
+  s.nextMult?el('span','game-sub',L3('下一步 ×','Next ×','Nächster ×')+s.nextMult):el('span'));
  b.appendChild(row)}
 function gameCashBtn(b,s){const btn=el('button','hb go',L3('💰 收手拿钱','💰 Cash out','💰 Auszahlen'));
- btn.disabled=GAMEUI.busy||!(s.opened.length||s.level);
+ btn.disabled=GAMEUI.busy||!s.opened.length;
  btn.onclick=()=>gameAct(async()=>{const r=await gameReq({t:'gameCash',sid:s.sid});
   if(!r?.ok){GAMEUI.msg=gameErr(r?.err);return}
   GAMEUI.sess=null;GAMEUI.msg=L3('💰 收手！拿到 🐚'+gameFmt(r.sess.pay)+'，马上到账','💰 Cashed out 🐚'+gameFmt(r.sess.pay)+', arriving now','💰 Ausgezahlt 🐚'+gameFmt(r.sess.pay));
   moment(GAMEUI.msg,'trade');hop();heart(3);setTimeout(()=>giftGet(),600)});return btn}
-function gameStartBtn(b,kind,label){const btn=el('button','hb go',label);btn.disabled=GAMEUI.busy||!!GAMEUI.sess;
- btn.onclick=()=>gameAct(async()=>{const bet=Math.max(10,Math.min(100000,Math.floor(GAMEUI.bet)||10));
-  if(HM.coins<bet){GAMEUI.msg=gameErr('broke');return}
-  const r=await gameReq({t:'gameStart',kind,bet});if(!r?.ok){GAMEUI.msg=gameErr(r?.err);return}
-  gameDeduct(bet);GAMEUI.sess=r.sess;GAMEUI.open[kind]=true;GAMEUI.msg=''});return btn}
 function gameRouletteView(b){const s=GAMEUI.sess?.kind==='roulette'?GAMEUI.sess:null;
  b.append(el('div','game-sub',L3('9 个贝壳里藏 2 个炸弹。一个个开，倍数越开越高，开到炸弹全没。随时收手。','2 bombs hide among 9 shells. Open one by one, multiplier grows, hit a bomb and lose it all. Cash out anytime.','2 Bomben in 9 Muscheln. Einzeln öffnen, Multiplikator steigt, Bombe = alles weg. Jederzeit auszahlen.')));
- if(!s){gameBetRow(b);const row=el('div','game-row');row.append(gameStartBtn(b,'roulette',L3('🐚 开始开贝壳','🐚 Start opening','🐚 Los geht’s')));b.appendChild(row);return}
+ if(!s){gameBetRow(b);const row=el('div','game-row');
+  const btn=el('button','hb go',L3('🐚 开始开贝壳','🐚 Start opening','🐚 Los geht’s'));btn.disabled=GAMEUI.busy;
+  btn.onclick=()=>gameAct(async()=>{const bet=Math.max(10,Math.min(100000,Math.floor(GAMEUI.bet)||10));
+   if(HM.coins<bet){GAMEUI.msg=gameErr('broke');return}
+   const r=await gameReq({t:'gameStart',kind:'roulette',bet});if(!r?.ok){GAMEUI.msg=gameErr(r?.err);return}
+   gameDeduct(bet);GAMEUI.sess=r.sess;GAMEUI.open.roulette=true;GAMEUI.msg=''});
+  row.appendChild(btn);b.appendChild(row);return}
  gameSessInfo(b,s);
  const grid=el('div','game-grid');
  for(let i=0;i<9;i++){const opened=s.opened.includes(i),bomb=s.done&&s.bombs?.includes(i);
@@ -2127,82 +2154,68 @@ function gameRouletteView(b){const s=GAMEUI.sess?.kind==='roulette'?GAMEUI.sess:
   grid.appendChild(c)}
  b.appendChild(grid);
  if(!s.done){const row=el('div','game-row');row.append(gameCashBtn(b,s));b.appendChild(row)}}
-function gameStackView(b){const s=GAMEUI.sess?.kind==='stack'?GAMEUI.sess:null;
- b.append(el('div','game-sub',L3('螃蟹一层层往上叠，倍数越来越高，塌的概率也越来越大。塌了全没，随时收手。','Stack crabs layer by layer. Multiplier and collapse chance both grow. Collapse loses all, cash out anytime.','Krabben stapeln. Multiplikator und Einsturzchance wachsen. Einsturz = alles weg, jederzeit auszahlen.')));
- if(!s){gameBetRow(b);const row=el('div','game-row');row.append(gameStartBtn(b,'stack',L3('🦀 开始叠','🦀 Start stacking','🦀 Stapeln starten')));b.appendChild(row);return}
- gameSessInfo(b,s);
- const tower=el('div','game-tower');tower.append(el('div',null,'🪨'));
- for(let i=0;i<s.level;i++)tower.append(el('div',null,'🦀'));
- if(s.bust)tower.append(el('div',null,'💥'));
- b.appendChild(tower);
- b.append(el('div','game-sub',L3('已经叠了 ','Stacked ','Gestapelt: ')+s.level+L3(' 层',' layers',' Ebenen')));
- if(!s.done){const row=el('div','game-row');
-  const up=el('button','hb go',L3('🦀 再叠一层','🦀 Stack one more','🦀 Noch eine Ebene'));up.disabled=GAMEUI.busy;
-  up.onclick=()=>gameAct(async()=>{const r=await gameReq({t:'gameStep',sid:s.sid});
-   if(!r?.ok){GAMEUI.msg=gameErr(r?.err);return}
-   GAMEUI.sess=r.sess.done&&!r.sess.bust?null:r.sess;
-   if(r.sess.bust){GAMEUI.msg=L3('💥 塌了！🐚'+gameFmt(s.bet)+' 全没了','💥 Collapsed! Lost all 🐚'+gameFmt(s.bet),'💥 Eingestürzt! 🐚'+gameFmt(s.bet)+' weg');moment(GAMEUI.msg,'trade');setTimeout(()=>{GAMEUI.sess=null;gameRefresh()},2600)}
-   else if(r.sess.done){GAMEUI.msg=L3('🎉 叠满了！拿到 🐚'+gameFmt(r.sess.pay),'🎉 Full tower! Won 🐚'+gameFmt(r.sess.pay),'🎉 Turm voll! 🐚'+gameFmt(r.sess.pay));moment(GAMEUI.msg,'trade');setTimeout(()=>giftGet(),600)}});
-  row.append(up,gameCashBtn(b,s));b.appendChild(row)}}
-function gameDuelView(b){const d=GAMEUI.duel;
- b.append(el('div','game-sub',L3('石头剪刀布三局两胜，双方各押一样多，赢家拿走全部（扣 5% 回收）。拒绝或超时全额退还。','Rock-paper-scissors, best of 3. Equal bets, winner takes the pot minus 5%. Decline or timeout refunds fully.','Schere-Stein-Papier, Best of 3. Gleiche Einsätze, Sieger nimmt alles minus 5%. Ablehnen/Timeout = volle Rückerstattung.')));
- if(!d){gameBetRow(b);const list=gameFriends();
-  if(!list.length)b.append(el('div','game-row',L3('还没有好友，先加个好友吧','No friends yet, add one first','Noch keine Freunde, erst welche hinzufügen')));
-  list.slice(0,12).forEach(fr=>{const row=el('div','game-row');row.append(el('span','grow','🦀 '+fr.pn+'（'+fr.name+'）'));
-   const btn=el('button','hb',L3('✊ 对赌','✊ Challenge','✊ Herausfordern'));btn.disabled=GAMEUI.busy;
-   btn.onclick=()=>gameAct(async()=>{const bet=Math.max(10,Math.min(100000,Math.floor(GAMEUI.bet)||10));
-    if(HM.coins<bet){GAMEUI.msg=gameErr('broke');return}
-    const ok=await choose(L3('向 '+fr.pn+' 发起对赌，押 🐚'+bet+'？对方接受后石头剪刀布三局两胜。','Challenge '+fr.pn+' for 🐚'+bet+'? Best-of-3 rock-paper-scissors if they accept.',''+fr.pn+' für 🐚'+bet+' herausfordern? Best of 3 Schere-Stein-Papier.'),[{label:L3('✊ 发起','✊ Challenge','✊ Los'),value:'y',go:true},{label:L3('算了','Never mind','Lieber nicht'),value:null}]);
-    if(ok!=='y')return;const r=await gameReq({t:'duelInvite',to:fr.by,bet,toName:fr.pn});
-    if(!r?.ok){GAMEUI.msg=gameErr(r?.err);return}
-    gameDeduct(bet);GAMEUI.duel=r.duel;GAMEUI.open.duel=true;GAMEUI.msg=L3('✊ 邀请发出了，等对方接受（10 分钟没接受自动退）','✊ Invite sent, waiting (auto-refund in 10 min)','✊ Einladung raus, warten (Rückerstattung nach 10 Min.)')});
-   row.appendChild(btn);b.appendChild(row)});return}
+async function scratchClaim(){const sc=GAMEUI.scratch;if(!sc||sc.done||GAMEUI.busy)return;
+ await gameAct(async()=>{const r=await gameReq({t:'scratchClaim',sid:sc.sid});if(!r?.ok){GAMEUI.msg=gameErr(r?.err);return}
+  GAMEUI.scratch=r.scratch;GAMEUI.scratchPct=100;
+  GAMEUI.msg=r.scratch.pay>0?L3('🎫 三个 '+r.scratch.win+'！中奖 🐚'+gameFmt(r.scratch.pay)+'，马上到账','🎫 Three '+r.scratch.win+'! Won 🐚'+gameFmt(r.scratch.pay)+', arriving now','🎫 Drei '+r.scratch.win+'! Gewonnen 🐚'+gameFmt(r.scratch.pay))
+   :L3('🎫 没凑齐三个一样的，这张没中','🎫 No three of a kind, no win this time','🎫 Keine drei gleichen, diesmal nichts');
+  moment(GAMEUI.msg,'trade');if(r.scratch.pay>0){hop();heart(3);setTimeout(()=>giftGet(),600)}})}
+function scratchCoatInit(cv,sc){const card=cv.parentElement;if(!card||!card.clientWidth)return;
+ const dpr=Math.min(2,window.devicePixelRatio||1),w=card.clientWidth,h=card.clientHeight;
+ cv.width=w*dpr;cv.height=h*dpr;const g=cv.getContext('2d');g.scale(dpr,dpr);
+ const grad=g.createLinearGradient(0,0,w,h);grad.addColorStop(0,'#c9ccd4');grad.addColorStop(.45,'#e8eaf0');grad.addColorStop(.55,'#b9bdc9');grad.addColorStop(1,'#d7dae2');
+ g.fillStyle=grad;g.fillRect(0,0,w,h);
+ g.fillStyle='#8a8f9d';for(let i=0;i<260;i++){g.globalAlpha=.25;g.fillRect(Math.random()*w,Math.random()*h,2,2)}g.globalAlpha=1;
+ g.fillStyle='#6d7282';g.font='700 17px system-ui,sans-serif';g.textAlign='center';
+ g.fillText(L3('✨ 按住涂抹，刮开我 ✨','✨ Hold and rub to scratch ✨','✨ Halten und rubbeln ✨'),w/2,h/2-4);
+ g.font='12px system-ui,sans-serif';g.fillText(L3('刮出三个一样的图案就中奖','Three of a kind wins','Drei gleiche gewinnen'),w/2,h/2+18);
+ let down=false,lastCheck=0;
+ const pos=e=>{const r=cv.getBoundingClientRect();return[e.clientX-r.left,e.clientY-r.top]};
+ const erase=(x,y)=>{g.globalCompositeOperation='destination-out';g.beginPath();g.arc(x,y,26,0,7);g.fill()};
+ const check=()=>{const now=Date.now();if(now-lastCheck<160)return;lastCheck=now;
+  try{const img=g.getImageData(0,0,cv.width,cv.height).data;let clear=0,total=0;
+   for(let i=3;i<img.length;i+=16*4){total++;if(img[i]<40)clear++}
+   GAMEUI.scratchPct=Math.round(clear/total*100);
+   const bar=card.parentElement?.querySelector('.scratch-bar i');if(bar)bar.style.width=GAMEUI.scratchPct+'%';
+   if(GAMEUI.scratchPct>=55){cv.remove();scratchClaim()}}catch(e){}};
+ cv.onpointerdown=e=>{down=true;try{cv.setPointerCapture(e.pointerId)}catch(err){}const[x,y]=pos(e);erase(x,y);check();e.preventDefault()};
+ cv.onpointermove=e=>{if(!down)return;const[x,y]=pos(e);erase(x,y);check()};
+ cv.onpointerup=cv.onpointercancel=()=>{down=false;check()}}
+function scratchBuyAct(){return gameAct(async()=>{if(HM.coins<50){GAMEUI.msg=gameErr('broke');return}
+  const r=await gameReq({t:'scratchBuy'});if(!r?.ok){GAMEUI.msg=gameErr(r?.err);return}
+  gameDeduct(50);GAMEUI.scratch=r.scratch;
+  GAMEUI.scratchPct=0;GAMEUI.open.scratch=true;GAMEUI.msg=''})}
+function gameScratchView(b){const sc=GAMEUI.scratch;
+ b.append(el('div','game-sub',L3('一张 🐚50，刮开 9 个格子，三个一样的图案就中奖，当场派彩：🦀🦀🦀 🐚20,000 · ⭐⭐⭐ 🐚2,000 · 🐚🐚🐚 🐚500 · 🦐🦐🦐 🐚150 · 🐙🐙🐙 🐚100 · 🐟🐟🐟 🐚50。没凑齐就没奖。','🐚50 a card. Scratch the 9 squares — three of a kind wins, paid on the spot: 🦀🦀🦀 🐚20,000 · ⭐⭐⭐ 🐚2,000 · 🐚🐚🐚 🐚500 · 🦐🦐🦐 🐚150 · 🐙🐙🐙 🐚100 · 🐟🐟🐟 🐚50. No match, no prize.','🐚50 pro Los. 9 Felder freirubbeln — drei gleiche gewinnen, sofort ausgezahlt: 🦀🦀🦀 🐚20.000 · ⭐⭐⭐ 🐚2.000 · 🐚🐚🐚 🐚500 · 🦐🦐🦐 🐚150 · 🐙🐙🐙 🐚100 · 🐟🐟🐟 🐚50. Kein Treffer, kein Preis.')));
+ if(sc){const card=el('div','scratch-card');const grid=el('div','scratch-grid');
+  (sc.cells||[]).forEach(sym=>grid.appendChild(el('div','scratch-cell'+(sc.done&&sc.win&&sym===sc.win?' win':''),sym)));
+  card.appendChild(grid);b.appendChild(card);
+  if(!sc.done){const cv=document.createElement('canvas');cv.className='scratch-coat';cv.setAttribute('aria-label',L3('刮刮乐涂层，按住涂抹刮开','Scratch coating, hold and rub','Rubbelbeschichtung'));
+   card.appendChild(cv);requestAnimationFrame(()=>scratchCoatInit(cv,sc));
+   const bar=el('div','scratch-bar');const fill=el('i');fill.style.width=(GAMEUI.scratchPct||0)+'%';bar.appendChild(fill);b.appendChild(bar);
+   const row=el('div','game-row');
+   row.append(el('span','game-sub',L3('刮开大半自动揭晓','Scratch most of it to reveal','Größtenteils wegrubbeln zum Aufdecken')));
+   const reveal=el('button','hb',L3('直接揭晓','Reveal now','Gleich aufdecken'));reveal.disabled=GAMEUI.busy;
+   reveal.onclick=()=>scratchClaim();row.appendChild(reveal);b.appendChild(row)}}
  const row=el('div','game-row');
- row.append(el('span','grow','🦀 '+(d.opName||L3('朋友','Friend','Freund'))+' · 🐚'+gameFmt(d.bet)+' · '+d.score[0]+' : '+d.score[1]));
- b.appendChild(row);
- if(d.last)b.append(el('div','game-sub',L3('上一局：你 ','Last round: you ','Letzte Runde: du ')+['','✊','✌️','✋'][d.last.mine]+L3(' 对方 ',' vs ',' gegen ')+['','✊','✌️','✋'][d.last.op]+(d.last.win>0?L3('，你赢了',', you won',', du gewinnst'):d.last.win<0?L3('，对方赢了',', they won',', Gegner gewinnt'):L3('，平局重来',', draw, replay',', unentschieden'))));
- if(d.status==='invite'&&d.mine){b.append(el('div','game-sub',L3('等对方接受…10 分钟没接受自动退还。','Waiting for them to accept… auto-refund in 10 min.','Warten auf Annahme… Rückerstattung nach 10 Min.')));
-  const r2=el('div','game-row');const cancel=el('button','hb',L3('取消邀请','Cancel invite','Einladung abbrechen'));cancel.disabled=GAMEUI.busy;
-  cancel.onclick=()=>gameAct(async()=>{const r=await gameReq({t:'duelRespond',did:d.did,accept:false});
-   if(!r?.ok){GAMEUI.msg=gameErr(r?.err);return}GAMEUI.duel=null;GAMEUI.msg=L3('✊ 邀请取消了，押注退回中','✊ Invite cancelled, refund on its way','✊ Abgebrochen, Rückerstattung unterwegs');setTimeout(()=>giftGet(),600)});
-  r2.appendChild(cancel);b.appendChild(r2);return}
- if(d.status==='invite'&&!d.mine){const r2=el('div','game-row');
-  const acc=el('button','hb go',L3('✊ 接受，押 🐚','✊ Accept, bet 🐚','✊ Annehmen, 🐚')+gameFmt(d.bet));acc.disabled=GAMEUI.busy;
-  acc.onclick=()=>gameAct(async()=>{if(HM.coins<d.bet){GAMEUI.msg=gameErr('broke');return}
-   const r=await gameReq({t:'duelRespond',did:d.did,accept:true});if(!r?.ok){GAMEUI.msg=gameErr(r?.err);return}
-   gameDeduct(d.bet);GAMEUI.duel=r.duel;GAMEUI.msg=L3('✊ 开始！选一个出拳','✊ Go! Pick one','✊ Los! Wähle eins')});
-  const dec=el('button','hb',L3('拒绝','Decline','Ablehnen'));dec.disabled=GAMEUI.busy;
-  dec.onclick=()=>gameAct(async()=>{const r=await gameReq({t:'duelRespond',did:d.did,accept:false});
-   if(!r?.ok){GAMEUI.msg=gameErr(r?.err);return}GAMEUI.duel=null;GAMEUI.msg=L3('✊ 已拒绝，没损失','✊ Declined, no loss','✊ Abgelehnt, kein Verlust')});
-  r2.append(acc,dec);b.appendChild(r2);return}
- if(d.status==='play'){b.append(el('div','game-sub',d.iPicked?L3('你已经出拳了，等对方…','You picked, waiting for them…','Du hast gewählt, warten…'):L3('第 ','Round ','Runde ')+d.round+L3(' 局，选一个（对方看不到你出什么）',' — pick one (they cannot see yours)',' — wähle eins (Gegner sieht deins nicht)')));
-  const r2=el('div','game-row');
-  [[1,'✊',L3('石头','Rock','Stein')],[2,'✌️',L3('剪刀','Scissors','Schere')],[3,'✋',L3('布','Paper','Papier')]].forEach(([v,e,n])=>{
-   const btn=el('button','hb',e+' '+n);btn.disabled=GAMEUI.busy||d.iPicked;
-   btn.onclick=()=>gameAct(async()=>{const r=await gameReq({t:'duelPick',did:d.did,pick:v});
-    if(!r?.ok){GAMEUI.msg=gameErr(r?.err);return}
-    const nd=r.duel;
-    if(nd.status==='done'){GAMEUI.duel=null;
-     if(nd.winner==='me'){GAMEUI.msg=L3('🎉 对赌赢了！拿到 🐚'+gameFmt(nd.pay),'🎉 Duel won! 🐚'+gameFmt(nd.pay),'🎉 Duell gewonnen! 🐚'+gameFmt(nd.pay));hop();heart(3);setTimeout(()=>giftGet(),600)}
-     else if(nd.winner==='op')GAMEUI.msg=L3('✊ 对赌输了，🐚'+gameFmt(d.bet)+' 没了','✊ Duel lost, 🐚'+gameFmt(d.bet)+' gone','✊ Duell verloren, 🐚'+gameFmt(d.bet)+' weg');
-     else{GAMEUI.msg=L3('✊ 对赌结束，押注退回','✊ Duel over, bet refunded','✊ Duell vorbei, Einsatz zurück');setTimeout(()=>giftGet(),600)}
-     moment(GAMEUI.msg,'trade')}
-    else GAMEUI.duel=nd});
-   r2.appendChild(btn)});
-  b.appendChild(r2)}}
-function gameView(body){if(!GAMEUI.loaded)gameStateFetch();
- const trapOn=GAMEUI.trapUntil>Date.now();
- body.append(
-  gameFold('steal',L3('🥷 偷贝壳','🥷 Steal shells','🥷 Muscheln klauen'),
-   L3('今天还能偷 ','Steals left today: ','Heute noch klauen: ')+GAMEUI.stealLeft+(trapOn?L3(' · 陷阱生效中',' · trap on',' · Falle an'):''),gameStealView),
+ const btn=el('button','hb go',sc&&sc.done?L3('🎫 再来一张 🐚50','🎫 Another card 🐚50','🎫 Noch ein Los 🐚50'):L3('🎫 买一张 🐚50','🎫 Buy a card 🐚50','🎫 Los kaufen 🐚50'));
+ btn.disabled=GAMEUI.busy||!!(sc&&!sc.done);
+ btn.onclick=()=>scratchBuyAct();
+ row.append(btn,el('span','game-sub',L3('你有 🐚','You have 🐚','Du hast 🐚')+gameFmt(HM.coins)));
+ b.appendChild(row)}
+function gameView(body){if(!GAMEUI.loaded||(GAMEUI.lotto&&GAMEUI.lotto.drawAt<=Date.now()))gameStateFetch();
+ const area=el('div');area.id='gameArea';
+ const L=GAMEUI.lotto;
+ area.append(
   gameFold('roulette',L3('🐚 轮盘开贝壳','🐚 Shell roulette','🐚 Muschel-Roulette'),
-   GAMEUI.sess?.kind==='roulette'?L3('进行中 ×','Playing ×','Läuft ×')+(GAMEUI.sess.mult||0):L3('9 选开，2 个炸弹','Open 9, 2 bombs','9 Muscheln, 2 Bomben'),gameRouletteView),
-  gameFold('stack',L3('🦀 叠叠乐','🦀 Crab stack','🦀 Krabbenstapel'),
-   GAMEUI.sess?.kind==='stack'?L3('已叠 ','Stacked ','Ebenen: ')+GAMEUI.sess.level+L3(' 层',' layers',''):L3('越叠倍数越高','Higher stack, higher multiplier','Höher = mehr'),gameStackView),
-  gameFold('duel',L3('✊ 朋友对赌','✊ Friend duel','✊ Freundesduell'),
-   GAMEUI.duel?L3('进行中 ','Playing ','Läuft ')+GAMEUI.duel.score[0]+' : '+GAMEUI.duel.score[1]:L3('石头剪刀布三局两胜','Best-of-3 rock-paper-scissors','Schere-Stein-Papier, Best of 3'),gameDuelView));
- if(GAMEUI.msg)body.append(el('div','game-msg',GAMEUI.msg))}
-function lifeMarketSetEnabled(on){LIFE.on=!!on;saveLife();if(LIFE.on){plazaNext=Math.min(plazaNext,Date.now()+60000);say(L3('好！我会自己打工交朋友，每天也给你报几件小事；有空还想去交易所看看 🦀','Okay! I’ll work, make friends, share a few little daily updates, and check the exchange when I can 🦀','Okay! Ich arbeite, finde Freunde, erzähle dir täglich Kleinigkeiten und schaue an der Börse vorbei 🦀'),3600)}else{if(OUT&&OUT.job)plazaBack(true);say(T('好，我就在家陪你'),2000)}
+   GAMEUI.sess?L3('进行中 ×','Playing ×','Läuft ×')+(GAMEUI.sess.mult||0):L3('9 选开，2 个炸弹','Open 9, 2 bombs','9 Muscheln, 2 Bomben'),gameRouletteView),
+  gameFold('lotto',L3('🎟️ 彩票','🎟️ Lottery','🎟️ Lotterie'),
+   L?L3('奖池 🐚','Pool 🐚','Topf 🐚')+gameFmt(L.pool)+' · '+new Date(L.drawAt).toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'})+L3(' 开奖',' draw',' Ziehung'):L3('每 2 小时开奖','Draws every 2 hours','Ziehung alle 2 Stunden'),gameLottoView),
+  gameFold('scratch',L3('🎫 刮刮乐','🎫 Scratch card','🎫 Rubbellos'),
+   GAMEUI.scratch&&!GAMEUI.scratch.done?L3('有一张没刮完','One card waiting','Ein Los wartet'):L3('一张 🐚50 · 三个一样中奖','🐚50 a card · three of a kind wins','🐚50 pro Los · drei gleiche gewinnen'),gameScratchView));
+ if(GAMEUI.msg)area.append(el('div','game-msg',GAMEUI.msg));
+ body.appendChild(area)}
+function lifeMarketSetEnabled(on){LIFE.on=!!on;saveLife();if(LIFE.on){plazaNext=Math.min(plazaNext,Date.now()+60000);say(L3('好！我会自己打工交朋友，每天也给你报几件小事；有空还想去贝壳街看看 🦀','Okay! I’ll work, make friends, share a few little daily updates, and visit Shell Street when I can 🦀','Okay! Ich arbeite, finde Freunde, erzähle dir täglich Kleinigkeiten und schaue in der Muschelstraße vorbei 🦀'),3600)}else{if(OUT&&OUT.job)plazaBack(true);say(T('好，我就在家陪你'),2000)}
   if(mode==='chat'&&tab==='dress')buildDress();else if(mode==='chat'&&tab==='home')buildHome()}
 function lifeOpenMarket(){HMVIEW='market';store.set('clawd-home-view',HMVIEW);setChat(true);setTab('home')}
 function lifeMarketChart(hist,color,label){const ns='http://www.w3.org/2000/svg',svg=document.createElementNS(ns,'svg');svg.setAttribute('viewBox','0 0 160 48');svg.setAttribute('class','market-chart');svg.setAttribute('role','img');svg.setAttribute('aria-label',label);
@@ -2217,32 +2230,36 @@ const lifeMarketAmounts={},lifeMarketLev={},lifeMarketChartOff=new Set();
 function duoBtn(cls,main,sub){const b=el('button',cls+' duo');b.type='button';b.append(el('span','bm',main),el('small','bs','· '+sub));return b}
 function lifeMarketView(d){lifeMarketEnsure();lifeMarketTick(false);const m=LIFE.market;
   const totalPnl=Math.round((LIFE_STOCKS.reduce((sum,[id])=>{const pos=m.pos[id];return sum+pos.n*m.p[id]-pos.c},0)+m.lev.reduce((sum,x)=>sum+levEquity(x,m.p[x.id])-x.margin,0))*100)/100,totalClass=totalPnl>0?'up':totalPnl<0?'down':'flat',totalText=(totalPnl>0?'+':'')+(Number.isInteger(totalPnl)?totalPnl:totalPnl.toFixed(2))+' 🐚';
-  /* 股票是独立一页：默认展开满版、不整块折叠（折了只剩一行、下面全空白）。
-     标题行常显置顶股+盈亏；置顶股排最前；每只股走势图默认小图、可单独折起。 */
+  /* 贝壳街总入口：股票 / 海鲜小报 / 轮盘开贝壳 / 彩票四块，整洁分块折叠。
+     股票与小报默认展开；标题行常显置顶股+盈亏；置顶股排最前。 */
   const panel=el('div','blk');panel.id='lifeMarket';panel.dataset.blk='market';
   const pinSpec=LIFE_STOCKS.find(([id])=>id===m.pin)||LIFE_STOCKS[0],pinHist=m.h[pinSpec[0]],pinStart=pinHist[0]||m.p[pinSpec[0]],pinPct=pinStart?(m.p[pinSpec[0]]-pinStart)/pinStart*100:0;
-  const head=el('div','market-head');head.append(el('span','blk-t',L3('📈 海产交易','📈 Exchange','📈 Börse')),el('span','blk-s','📌 '+L3(...pinSpec[1])+' 🐚'+m.p[pinSpec[0]]+' '+(pinPct>0?'▲ +':pinPct<0?'▼ ':'• ')+pinPct.toFixed(1)+'% · '+L3('盈亏 ','P/L ','G/V ')+totalText));
+  const head=el('div','market-head');head.append(el('span','blk-t',L3('🐚 贝壳街','🐚 Shell Street','🐚 Muschelstraße')),el('span','blk-s','📌 '+L3(...pinSpec[1])+' 🐚'+m.p[pinSpec[0]]+' '+(pinPct>0?'▲ +':pinPct<0?'▼ ':'• ')+pinPct.toFixed(1)+'% · '+L3('盈亏 ','P/L ','G/V ')+totalText));
   panel.appendChild(head);const body=el('div','blk-b market-board');panel.appendChild(body);
-  const hero=el('div','market-hero'),ht=el('div','market-hero-top');ht.append(el('h4',null,L3('📈 海产交易所','📈 Undersea Exchange','📈 Unterwasser-Börse')),el('span','market-balance','🐚 '+HM.coins));
-  const total=el('div','market-total'),totalLabel=el('span','market-total-label',L3('总盈亏','Total P/L','Gesamt-G/V')),totalValue=el('strong','market-total-value '+totalClass,totalText);total.title=L3('按当前持仓市值减去成本计算，不含已经卖出的交易。','Current holdings value minus cost; excludes shares already sold.','Aktueller Bestandswert abzüglich Kosten; bereits verkaufte Anteile sind nicht enthalten.');total.append(totalLabel,totalValue);
-  hero.append(ht,el('div','sub',L3('虚拟贝壳玩法 · 近 12 次报价（约 24 分钟）','Virtual shells · latest 12 quotes (about 24 min)','Virtuelle Muscheln · letzte 12 Kurse (ca. 24 Min.)')),total);body.appendChild(hero);
+  const hero=el('div','market-hero'),ht=el('div','market-hero-top');ht.append(el('h4',null,L3('🐚 贝壳街','🐚 Shell Street','🐚 Muschelstraße')),el('span','market-balance','🐚 '+HM.coins));
+  const total=el('div','market-total'),totalLabel=el('span','market-total-label',L3('股票总盈亏','Stocks P/L','Aktien-G/V')),totalValue=el('strong','market-total-value '+totalClass,totalText);total.title=L3('按当前持仓市值减去成本计算，不含已经卖出的交易。','Current holdings value minus cost; excludes shares already sold.','Aktueller Bestandswert abzüglich Kosten; bereits verkaufte Anteile sind nicht enthalten.');total.append(totalLabel,totalValue);
+  hero.append(ht,el('div','sub',L3('股票 · 海鲜小报 · 轮盘开贝壳 · 彩票 · 刮刮乐','Stocks · Seafood Gazette · Shell roulette · Lottery · Scratch card','Aktien · Meeresfrüchte-Blatt · Muschel-Roulette · Lotterie · Rubbellos')),total);body.appendChild(hero);
+  let stockBody,newsBody;
+  body.append(
+   gameFold('stocks',L3('📈 股票','📈 Stocks','📈 Aktien'),'📌 '+L3(...pinSpec[1])+' 🐚'+m.p[pinSpec[0]]+' · '+L3('盈亏 ','P/L ','G/V ')+totalText,b=>{stockBody=b}),
+   gameFold('news',L3('📰 海鲜小报','📰 Seafood Gazette','📰 Meeresfrüchte-Blatt'),MKT_NEWS.length?mktNewsText(MKT_NEWS[0]):L3('暂无大消息','No big news yet','Noch keine großen Nachrichten'),b=>{newsBody=b}));
+  gameView(body); // 轮盘开贝壳 + 彩票也在贝壳街里，不去广场页
   {const help=el('details','market-help');help.appendChild(el('summary',null,L3('？ 这几个词什么意思','? What do these words mean','? Was bedeuten diese Wörter')));
    [[L3('杠杆','Leverage','Hebel'),L3('借钱买，涨了赚更多，跌了也亏更多。','Borrow to buy: gains and losses both get bigger.','Mit geliehenen Muscheln kaufen: Gewinn und Verlust werden größer.')],
     [L3('做空','Short','Short'),L3('赌它跌，跌了赚钱，涨了亏钱。','Bet it falls: you earn if it drops, lose if it rises.','Auf Fallen setzen: fällt der Kurs, verdienst du; steigt er, verlierst du.')],
     [L3('平仓','Close','Schließen'),L3('把这单结束掉，拿回剩下的钱。','End this trade and take back what is left.','Diesen Handel beenden und den Rest zurücknehmen.')],
     [L3('爆仓','Liquidation','Liquidation'),L3('亏到线了，系统强制结束，本金没了。','Losses hit the line, it ends automatically and your stake is gone.','Der Verlust erreicht die Grenze, es endet automatisch und der Einsatz ist weg.')],
     [L3('内幕消息','Tip','Tipp'),L3('花钱买小道消息，猜明天涨跌，不一定真。','Pay for a rumor about tomorrow’s move; it may not be true.','Für ein Gerücht über morgen zahlen; es muss nicht stimmen.')]]
-   .forEach(([k,v])=>{const r=el('div','market-help-r');r.append(el('b',null,k),el('span',null,v));help.appendChild(r)});body.appendChild(help)}
+   .forEach(([k,v])=>{const r=el('div','market-help-r');r.append(el('b',null,k),el('span',null,v));help.appendChild(r)});stockBody.appendChild(help)}
   {const tipRow=el('div','market-tip'),tipPrice=lifeTipPrice(),tipBtn=duoBtn('hb',L3('🤫 买小道消息 🐚'+tipPrice,'🤫 Buy a rumor 🐚'+tipPrice,'🤫 Gerücht kaufen 🐚'+tipPrice),L3('内幕消息','Insider tip','Insider-Tipp'));tipBtn.title=L3('花钱买小道消息，猜明天涨跌，不一定真','Pay for a rumor about tomorrow; it may not be true','Für ein Gerücht über morgen zahlen; es muss nicht stimmen');tipBtn.disabled=!LIFE.on||HM.coins<tipPrice;tipBtn.onclick=()=>lifeTipBuy();
    const tipTxt=m.tip&&m.tip.day===new Date().toDateString()?L3('🤫 '+L3(...LIFE_STOCKS.find(([id])=>id===m.tip.id)[1])+' 明天可能'+(m.tip.up?'涨':'跌')+'（约六成真）','🤫 '+L3(...LIFE_STOCKS.find(([id])=>id===m.tip.id)[1])+' may '+(m.tip.up?'rise':'fall')+' tomorrow (~60% true)','🤫 '+L3(...LIFE_STOCKS.find(([id])=>id===m.tip.id)[1])+' morgen '+(m.tip.up?'rauf':'runter')+' (~60 % wahr)'):L3('小道消息，买的人越多越贵','Tips get pricier as more buy','Tipps werden teurer, je mehr kaufen');
-   tipRow.append(el('span',null,tipTxt),tipBtn);body.appendChild(tipRow)}
-  mktNewsFetch();{const paper=el('div','market-news mkt-paper');paper.appendChild(el('div','mkt-paper-t',L3('📰 海鲜小报','📰 Seafood Gazette','📰 Meeresfrüchte-Blatt')));
+   tipRow.append(el('span',null,tipTxt),tipBtn);stockBody.appendChild(tipRow)}
+  mktNewsFetch();{const paper=el('div','market-news mkt-paper');
    if(MKT_NEWS.length)MKT_NEWS.slice(0,5).forEach(x=>paper.appendChild(el('div','mkt-paper-i',mktNewsText(x))));
    else paper.appendChild(el('div','mkt-paper-i',L3('暂无大消息 · 单笔或累计赚/亏满 🐚10000 才上小报','No big news yet · earn or lose 🐚10000 to make the paper','Noch keine großen Nachrichten · ab 🐚10000 Gewinn/Verlust steht man hier')));
-   body.appendChild(paper)}
-  gameView(body);
-  {const ns=lifeNews(Math.floor(Date.now()/LIFE_SLOT)).slice(0,2);if(ns.length){const nb=el('div','market-news');ns.forEach(x=>nb.appendChild(el('div',null,'📰 '+L3(...x.text).replace('{n}',L3(...x.name)))));body.appendChild(nb)}body.appendChild(el('div','market-sync',L3('全服同价：所有小钳看到的行情一样','Shared prices: every crab sees the same market','Gleiche Kurse: alle Krabben sehen denselben Markt')))}
-  if(!LIFE.on){const paused=el('div','market-paused'),enable=el('button','hb go',L3('开启小钳的生活','Turn on Xiaoqian’s life','Xiaoqians eigenes Leben starten'));enable.type='button';enable.onclick=()=>lifeMarketSetEnabled(true);paused.append(el('span',null,L3('生活玩法暂停中，行情暂不更新。','Life mode is paused; prices are not updating.','Der Lebensmodus ist pausiert; Kurse werden nicht aktualisiert.')),enable);body.appendChild(paused)}
+   newsBody.appendChild(paper)}
+  {const ns=lifeNews(Math.floor(Date.now()/LIFE_SLOT)).slice(0,2);if(ns.length){const nb=el('div','market-news');ns.forEach(x=>nb.appendChild(el('div',null,'📰 '+L3(...x.text).replace('{n}',L3(...x.name)))));newsBody.appendChild(nb)}newsBody.appendChild(el('div','market-sync',L3('全服同价：所有小钳看到的行情一样','Shared prices: every crab sees the same market','Gleiche Kurse: alle Krabben sehen denselben Markt')))}
+  if(!LIFE.on){const paused=el('div','market-paused'),enable=el('button','hb go',L3('开启小钳的生活','Turn on Xiaoqian’s life','Xiaoqians eigenes Leben starten'));enable.type='button';enable.onclick=()=>lifeMarketSetEnabled(true);paused.append(el('span',null,L3('生活玩法暂停中，行情暂不更新。','Life mode is paused; prices are not updating.','Der Lebensmodus ist pausiert; Kurse werden nicht aktualisiert.')),enable);stockBody.appendChild(paused)}
   const symbols={kelp:'KELP',pearl:'PEARL',coral:'CORAL',mail:'DEEP',xq:'XQ'};
   [...LIFE_STOCKS].sort((a,b)=>(b[0]===m.pin)-(a[0]===m.pin)).forEach(([id,n])=>{const price=m.p[id],hist=m.h[id],start=hist[0]||price,change=price-start,pct=start?(change/start*100):0,pos=m.pos[id],profit=Math.round((pos.n*price-pos.c)*100)/100,trend=change>0?'up':change<0?'down':'flat',color=trend==='up'?'#c74350':trend==='down'?'#238361':'#9a8f84',stock=el('section','market-stock '+trend);const ssum=el('div','market-stock-head');ssum.append(el('span','market-symbol',symbols[id]),el('span','market-name',(m.pin===id?'📌 ':'')+L3(...n)),el('span','market-sum-price','🐚 '+price),el('span','market-change '+trend,(change>0?'▲ +':change<0?'▼ ':'• ')+pct.toFixed(1)+'%'));if(pos.n)ssum.appendChild(el('span','market-sum-pnl',L3('持有 ','','Bestand ')+pos.n+' · '+(profit>0?'+':'')+profit+' 🐚'));const chartBtn=el('button','hb chart-toggle',lifeMarketChartOff.has(id)?L3('📈 走势','📈 Chart','📈 Chart'):L3('📉 收起走势','📉 Hide chart','📉 Chart aus'));chartBtn.type='button';chartBtn.onclick=()=>{if(lifeMarketChartOff.has(id))lifeMarketChartOff.delete(id);else lifeMarketChartOff.add(id);lifeRefreshMarketUI()};ssum.appendChild(chartBtn);stock.appendChild(ssum);const sbody=stock;
     const pinBtn=el('button','hb'+(m.pin===id?' go':''),m.pin===id?L3('📌 已置顶','📌 Pinned','📌 Angeheftet'):L3('📌 置顶','📌 Pin','📌 Anheften'));pinBtn.type='button';pinBtn.title=L3('置顶后排最前，标题行露这只的涨跌','Pinned stock goes first and shows in the title','Angeheftete Aktie steht vorne und in der Titelzeile');pinBtn.onclick=()=>{m.pin=id;saveLife();lifeRefreshMarketUI()};ssum.appendChild(pinBtn);
@@ -2262,7 +2279,7 @@ function lifeMarketView(d){lifeMarketEnsure();lifeMarketTick(false);const m=LIFE
     m.lev.forEach((x,idx)=>{if(x.id!==id)return;const eq=Math.round(levEquity(x,price)),row=el('div','market-pos');
       row.appendChild(el('span',null,(x.side==='long'?L3('借钱买·杠杆 ','Borrow·Long ','Geliehen·Long '):L3('赌它跌·做空 ','Bet-fall·Short ','Fallen·Short '))+x.lev+'x · '+x.n+L3(' 股',' sh',' Akt')+' @'+x.entry+' · '+L3('权益 ','equity ','Wert ')+'🐚'+eq+' · '+L3('爆仓价 ','liq. ','Liq. ')+Math.round(levLiq(x)*10)/10));
       const closeBtn=duoBtn('hb',L3('结束拿钱','End & take money','Beenden & Geld holen'),L3('平仓','Close','Schließen'));closeBtn.title=L3('把这单结束掉，拿回剩下的钱','End this trade and take back what is left','Diesen Handel beenden und den Rest zurücknehmen');closeBtn.onclick=()=>lifeLevClose(idx);row.appendChild(closeBtn);sbody.appendChild(row)});
-    body.appendChild(stock)});
+    stockBody.appendChild(stock)});
   d.appendChild(panel)}
 function lifeRefreshMarketUI(){const old=$('lifeMarket');if(!old)return;const holder=document.createElement('div');lifeMarketView(holder);const fresh=holder.firstElementChild;if(fresh)old.replaceWith(fresh)}
 setInterval(lifeMarketTick,15000);
@@ -2304,18 +2321,18 @@ function lifeAdvice(t){let p=persAdviceP();const md=moodNow();if(md==='sulky')p-
 function buildLife(d){d.appendChild(el('h4',null,L3('🦀 螃蟹自己的生活','🦀 A life of its own','🦀 Ein eigenes Leben')));
   lifeEnsureReports();
   const r=el('div','opts');const b=el('button',LIFE.on?'on':'',LIFE.on?L3('✓ 开着','✓ On','✓ An'):L3('打开','Turn on','Einschalten'));b.type='button';
-  b.onclick=()=>{LIFE.on=!LIFE.on;saveLife();if(LIFE.on){plazaNext=Math.min(plazaNext,Date.now()+60000);say(L3('好！我会自己打工交朋友，每天也给你报几件小事；有空还想去交易所看看 🦀','Okay! I’ll work, make friends, share a few little daily updates, and check the exchange when I can 🦀','Okay! Ich arbeite, finde Freunde, erzähle dir täglich Kleinigkeiten und schaue an der Börse vorbei 🦀'),3600)}else{if(OUT&&OUT.job)plazaBack(true);say(T('好，我就在家陪你'),2000)}refreshCardLife()};r.appendChild(b);
+  b.onclick=()=>{LIFE.on=!LIFE.on;saveLife();if(LIFE.on){plazaNext=Math.min(plazaNext,Date.now()+60000);say(L3('好！我会自己打工交朋友，每天也给你报几件小事；有空还想去贝壳街看看 🦀','Okay! I’ll work, make friends, share a few little daily updates, and visit Shell Street when I can 🦀','Okay! Ich arbeite, finde Freunde, erzähle dir täglich Kleinigkeiten und schaue in der Muschelstraße vorbei 🦀'),3600)}else{if(OUT&&OUT.job)plazaBack(true);say(T('好，我就在家陪你'),2000)}refreshCardLife()};r.appendChild(b);
   if(LIFE.on){const a=el('button',null,L3('💬 提个建议','💬 Give advice','💬 Rat geben'));a.type='button';a.onclick=async()=>{const t=await ask(L3('想给 '+PNAME+' 提什么建议？听不听它自己决定。','What would you suggest to '+PNAME+'? It decides whether to listen.','Was rätst du '+PNAME+'? Ob es hört, entscheidet es selbst.'),true,[T('算了'),L3('说给它听','Tell it','Sag es')]);if(t)say(lifeAdvice(t),3600)};
     {const c=el('button',null,L3('💬 在聊天里提建议','💬 Give advice in chat','💬 Im Chat einen Rat geben'));c.type='button';c.onclick=()=>{LIFE_ADVICE_MODE=true;setChat(true);setTab('solo');say(L3('好呀，直接在聊天框里告诉我吧，我会自己决定要不要听。','Sure—tell me in the chat. I’ll decide whether to take the advice.','Gern—schreib mir im Chat. Ich entscheide selbst, ob ich den Rat annehme.'),3200)};r.appendChild(c)}
     const w=el('button',null,L3('❓ 问它怎么了','❓ Ask how it is','❓ Fragen, wie’s geht'));w.type='button';w.onclick=()=>lifeAsk();r.append(a,w)}
   d.appendChild(r);lifeDay();const md=moodNow();
   d.appendChild(el('div','note',L3('性格：','Personality: ','Persönlichkeit: ')+PERS[PKEY].n));
   if(LIFE.on)d.appendChild(el('div','note',L3('今天出门打工 ','Work trips today ','Heute gearbeitet ')+(LIFE.n|0)+'/'+LIFE_MAX+' · '+L3('一共赚了 🐚','earned 🐚','verdient 🐚')+(LIFE.sh|0)+(md?' · '+L3('心情：','mood: ','Laune: ')+({sad:'💔',sulky:'😤',happy:'😊'}[md]||''):'')));
-  else d.appendChild(el('div','note',L3('打开后它每天会主动汇报 2～3 件小事、自己打工赚贝壳；也开着广场的话，还会交朋友、谈恋爱、吵架。可以在海产交易所买卖虚拟股票。你只能提建议，听不听它自己决定。','When on, it shares 2–3 little daily updates and earns shells by working. With the plaza on, it also makes friends, falls in love and fights. Trade virtual shares at the exchange. You can give advice, but it decides whether to listen.','Wenn an, teilt es täglich 2–3 Kleinigkeiten und verdient Muscheln mit Arbeit. Mit aktivem Platz findet es Freunde, verliebt sich und streitet. An der Unterwasser-Börse lassen sich virtuelle Aktien handeln. Ratschläge darfst du geben, entscheiden tut es selbst.')))
+  else d.appendChild(el('div','note',L3('打开后它每天会主动汇报 2～3 件小事、自己打工赚贝壳；也开着广场的话，还会交朋友、谈恋爱、吵架。可以在贝壳街买卖虚拟股票、玩轮盘和彩票。你只能提建议，听不听它自己决定。','When on, it shares 2–3 little daily updates and earns shells by working. With the plaza on, it also makes friends, falls in love and fights. Trade virtual shares, play roulette and lottery on Shell Street. You can give advice, but it decides whether to listen.','Wenn an, teilt es täglich 2–3 Kleinigkeiten und verdient Muscheln mit Arbeit. Mit aktivem Platz findet es Freunde, verliebt sich und streitet. In der Muschelstraße lassen sich virtuelle Aktien handeln, Roulette und Lotterie spielen. Ratschläge darfst du geben, entscheiden tut es selbst.')))
   if(LIFE.on&&LIFE.mem.length)d.appendChild(el('div','note',L3('最近的小圈子记忆：','Recent little-circle memories: ','Letzte Erinnerungen aus dem Freundeskreis: ')+LIFE.mem.slice(0,3).map(x=>x.t).filter(Boolean).join(' · ')));
   if(LIFE.on){const reports=LIFE.reports.filter(x=>x.sent);if(!reports.length)d.appendChild(el('div','note',L3('今天的小汇报还在路上～','Today’s little updates are on their way~','Die kleinen Updates für heute kommen noch~')));
     reports.forEach(x=>{const box=el('div','note',x.text);const quick=el('div','opts');for(const reply of [L3('真棒！','That’s great!','Wie schön!'),L3('再讲讲～','Tell me more~','Erzähl mehr~'),L3('记得休息','Remember to rest','Denk ans Ausruhen')]){const rb=el('button',null,reply);rb.type='button';rb.disabled=x.replied;rb.onclick=()=>{lifeReplyReport(x.id,reply);quick.querySelectorAll('button').forEach(b=>b.disabled=true)};quick.appendChild(rb)}box.appendChild(quick);d.appendChild(box)})}
-  const marketLink=el('button','hb market-link',L3('📈 去广场海产交易所','📈 Open the Plaza exchange','📈 Zur Börse auf dem Platz'));marketLink.type='button';marketLink.onclick=lifeOpenMarket;d.appendChild(marketLink)}
+  const marketLink=el('button','hb market-link',L3('🐚 去贝壳街','🐚 Open Shell Street','🐚 Zur Muschelstraße'));marketLink.type='button';marketLink.onclick=lifeOpenMarket;d.appendChild(marketLink)}
 setInterval(()=>{lifeEnsureReports();proFlush();if(!LIFE.on||OUT||mode!=='pet'||asking||sleeping||busy||idle>60000)return;lifeDeliverReports();const m=moodNow();
   if(m==='sad'&&Math.random()<.5)queueProactive('mood',pickOne([L3('（躲在壳里啃海苔）','(nibbling seaweed inside its shell)','(knabbert Seetang in der Schale)'),L3('……','…','…')]),{preview:true});
   else if(m==='sulky'&&Math.random()<.4)queueProactive('mood',L3('哼。','Hmph.','Pff.'),{preview:true});
@@ -4098,7 +4115,7 @@ Object.assign(I18N.en,{'运气好还能捡到装扮，一共 14 件，广场的�
 Object.assign(I18N.en,{'🧑‍🎨 整个小人':'🧑‍🎨 Whole person','👒 装扮':'👒 Outfits','✨ 特效':'✨ Effects','🪑 沙堡家具':'🪑 Castle furniture','🍤 食物 / 喂食':'🍤 Food / feeding','这个分类目前还没有上架内容':'Nothing is listed in this category yet'});
 function buildHome(){const box=$('home'),ae=document.activeElement;if(ae&&/INPUT|TEXTAREA/.test(ae.tagName)&&box.contains(ae))return;const top=box.scrollTop;box.innerHTML='';
   const nav=el('div','home-tabs'),castle=el('div','home-view'),market=el('div','home-view'),shop=el('div','home-view');
-  [['castle',T('🏰 沙堡')],['market',L3('📈 海产交易','📈 Exchange','📈 Börse')],['shop',T('🏪 商店')]].forEach(([k,label])=>{const b=el('button',HMVIEW===k?'on':'',label);b.type='button';b.dataset.view=k;b.setAttribute('aria-pressed',HMVIEW===k);b.onclick=()=>{HMVIEW=k;store.set('clawd-home-view',k);if(k==='shop')showShopCategory('body');nav.querySelectorAll('button').forEach(x=>{const on=x===b;x.classList.toggle('on',on);x.setAttribute('aria-pressed',on)});castle.classList.toggle('off',k!=='castle');market.classList.toggle('off',k!=='market');shop.classList.toggle('off',k!=='shop');box.scrollTop=0};nav.appendChild(b)});
+  [['castle',T('🏰 沙堡')],['market',L3('🐚 贝壳街','🐚 Shell Street','🐚 Muschelstraße')],['shop',T('🏪 商店')]].forEach(([k,label])=>{const b=el('button',HMVIEW===k?'on':'',label);b.type='button';b.dataset.view=k;b.setAttribute('aria-pressed',HMVIEW===k);b.onclick=()=>{HMVIEW=k;store.set('clawd-home-view',k);if(k==='shop')showShopCategory('body');nav.querySelectorAll('button').forEach(x=>{const on=x===b;x.classList.toggle('on',on);x.setAttribute('aria-pressed',on)});castle.classList.toggle('off',k!=='castle');market.classList.toggle('off',k!=='market');shop.classList.toggle('off',k!=='shop');box.scrollTop=0};nav.appendChild(b)});
   castle.classList.toggle('off',HMVIEW!=='castle');market.classList.toggle('off',HMVIEW!=='market');shop.classList.toggle('off',HMVIEW!=='shop');
   box.append(nav,castle,market,shop);lifeMarketView(market);
   pocketEnsure();const en=energy(),placed=HM.slots.filter(Boolean).length,latest=HM.pocketLog[0];
@@ -4678,7 +4695,9 @@ async function startRoom(){
   },()=>{room=null;friends=[];renderFriends()});
   /* 有投稿等审核：服务器只会发给后台标了「这是我自己的」的设备。同一批最多每 4 小时提醒一次，不烦人 */
   room.on('ownerReview',m=>{const n=m?.data?.n|0;if(n<1)return;const last=store.get('clawd-ownrev',0);if(Date.now()-last<4*3600e3)return;store.set('clawd-ownrev',Date.now());setTimeout(()=>{wake();hop();sfx('msg');say('📮 '+n+T(' 件投稿在等你审核（打开后台 → 待审核）'),7000)},1500)});
-  room.on('mktNews',m=>{try{mktNewsAdd(m?.data)}catch(e){}});
+  room.on('mktNews',m=>{try{const d=m?.data;mktNewsAdd(d);
+    if(d?.kind==='lottoDraw'){const it=mktNewsClean(d);if(it)say(mktNewsText(it),5200); /* 开奖小气泡，不抢焦点不开面板 */
+      try{gameStateFetch();gameMailFetch()}catch(e){}}}catch(e){}});
   room.on('matchRoom',m=>matchApply(m.data));
   room.on('matchReq',async m=>{const d=m?.data;if(!d?.by||!visOn||BLOCK[d.by])return;const p=allPeers.find(x=>x.by===d.by),nm=p?petName(p):L3('有人','Someone','Jemand');
     const v=await choose(L3(nm+' 想来你家（是你朋友的朋友）','Friend of a friend wants to visit: '+nm,nm+' (Freund eines Freundes) möchte zu Besuch kommen'),[{label:L3('拒绝','Decline','Ablehnen'),value:0},{label:L3('同意','Allow','Erlauben'),value:1,go:true}],false,55000);

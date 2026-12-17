@@ -24,9 +24,10 @@ function setup() {
     const ADMSTAT = new PMap();
     ${clean}
     ${game}
-    globalThis.api = { GAME, GAME_SESS, GAME_MAIL, GAME_DUEL, ADMSTAT, MKT_NEWS, gameSteal, gameTrapBuy,
-      gameStart, gameStep, gameCash, gameState, duelInvite, duelRespond, duelPick, duelExpire,
-      stackMult, stackProb, ROUL_MULT, mktNewsClean };
+    globalThis.api = { GAME, GAME_SESS, GAME_MAIL, GAME_DUEL, LOTTO, ADMSTAT, MKT_NEWS,
+      gameStart, gameStep, gameCash, gameState, gameRetire,
+      lottoBuy, lottoEnsure, lottoSettle, lottoPublic, lottoPeriod, lottoNumsOK, scratchBuy, scratchClaim, scratchRoll, SCRATCH_COST, SCRATCH_SYMBOLS, SCRATCH_NEWS_MIN,
+      LOTTO_MS, LOTTO_COST, LOTTO_SEED, LOTTO_PRIZES, ROUL_MULT, mktNewsClean };
   `, ctx);
   const api = ctx.api;
   api.setCoins = (by, coins, t = Date.now()) => api.ADMSTAT.set(by, { coins, t });
@@ -35,75 +36,14 @@ function setup() {
 }
 const A = 'alice001', B = 'bob00002', C = 'carol003', D = 'dave0004';
 
-test('steal: amount bounds, payout gift, debit mail, news, limits', () => {
-  const g = setup(); g.setCoins(A, 100000); g.setCoins(B, 200000);
-  const r = g.gameSteal(A, B, '小钳一号');
-  assert.equal(r.ok, true);
-  assert.ok(r.amt >= 1000 && r.amt <= 4000, '0.5%-2% of 200000: ' + r.amt);
-  if (r.win) {
-    assert.ok(g.gifts.some(x => x.to === A && x.c === r.amt && x.game === 1));
-    assert.ok((g.GAME_MAIL.get(B) || []).some(x => x.kind === 'stolen' && x.amt === r.amt));
-    assert.ok([...g.MKT_NEWS.values()].some(x => x.kind === 'steal' && x.amt === r.amt));
-  } else {
-    assert.equal(r.fine, r.amt * 2);
-    assert.ok(g.gifts.some(x => x.to === B && x.c === r.fine));
-    assert.ok((g.GAME_MAIL.get(A) || []).some(x => x.kind === 'fine' && x.amt === r.fine));
-    assert.ok([...g.MKT_NEWS.values()].some(x => x.kind === 'caught' && x.amt === r.fine));
-  }
-  assert.equal(g.gameSteal(A, B, 'x').err, 'same'); // 同一人一天一次
-  g.setCoins(C, 200000); g.setCoins(D, 200000); g.setCoins('erin0005', 200000);
-  assert.equal(g.gameSteal(A, C, 'x').ok, true);
-  assert.equal(g.gameSteal(A, D, 'x').ok, true);
-  assert.equal(g.gameSteal(A, 'erin0005', 'x').err, 'limit'); // 每天最多 3 次
-});
-
-test('steal: poor/unknown/broke protection and stolen cap', () => {
-  const g = setup(); g.setCoins(A, 100000); g.setCoins(B, 500);
-  assert.equal(g.gameSteal(A, B, 'x').err, 'poor');
-  assert.equal(g.gameSteal(A, C, 'x').err, 'unknown'); // 没上报余额不能偷
-  g.setCoins(B, 1000000); g.setCoins(A, 100);
-  assert.equal(g.gameSteal(A, B, 'x').err, 'broke'); // 赔不起双倍
-  // 被偷者每天最多被偷 3 次
-  const h = setup(); h.setCoins(B, 500000);
-  for (const u of [A, C, D]) { h.setCoins(u, 100000); assert.equal(h.gameSteal(u, B, 'x').ok, true); }
-  h.setCoins('erin0005', 100000);
-  assert.equal(h.gameSteal('erin0005', B, 'x').err, 'protected');
-});
-
-test('steal success rate about 60%, trap drops it', () => {
-  const run = trap => {
-    const g = setup(); let wins = 0; const n = 300;
-    for (let i = 0; i < n; i++) {
-      const thief = 'thief' + String(i).padStart(4, '0'), victim = 'victim' + String(i).padStart(4, '0');
-      g.setCoins(thief, 100000); g.setCoins(victim, 100000);
-      if (trap) { const t = g.gameTrapBuy(victim); assert.equal(t.ok, true); }
-      if (g.gameSteal(thief, victim, 'x').win) wins++;
-    }
-    return wins / n;
-  };
-  const plain = run(false), trapped = run(true);
-  assert.ok(plain > .5 && plain < .7, 'plain ' + plain);
-  assert.ok(trapped > .25 && trapped < .45, 'trapped ' + trapped);
-});
-
-test('trap: cost deducted from shadow balance, extends 7 days', () => {
-  const g = setup(); g.setCoins(A, 10000);
-  const now = Date.now(), r = g.gameTrapBuy(A, now);
-  assert.equal(r.ok, true); assert.equal(r.cost, 2000);
-  assert.ok(Math.abs(r.trapUntil - (now + 7 * 864e5)) < 1000);
-  assert.equal(g.ADMSTAT.get(A).coins, 8000);
-  g.setCoins(B, 100);
-  assert.equal(g.gameTrapBuy(B).err, 'broke');
-});
-
-test('roulette: server layout hidden, cash out pays once, bust loses', () => {
+test('roulette kept: server layout hidden, cash out pays once, bust loses', () => {
   const g = setup(); g.setCoins(A, 100000);
   assert.equal(g.gameStart(A, 'roulette', 5).err, 'bet');
   assert.equal(g.gameStart(A, 'roulette', 100001).err, 'bet');
   const r = g.gameStart(A, 'roulette', 1000);
   assert.equal(r.ok, true);
   assert.equal(r.sess.bombs, undefined); // 炸弹位置不下发
-  assert.equal(g.gameStart(A, 'stack', 100).err, 'active'); // 同时只能一局
+  assert.equal(g.gameStart(A, 'roulette', 100).err, 'active'); // 同时只能一局
   const sess = g.GAME_SESS.get(r.sess.sid);
   assert.equal(sess.bombs.length, 2);
   const safe = [0, 1, 2, 3, 4, 5, 6, 7, 8].filter(i => !sess.bombs.includes(i));
@@ -117,7 +57,6 @@ test('roulette: server layout hidden, cash out pays once, bust loses', () => {
   const again = g.gameCash(A, r.sess.sid, '小钳一号'); // 重复收手不重复发钱
   assert.equal(again.sess.pay, 1600);
   assert.equal(g.gifts.filter(x => x.to === A && x.c === 1600).length, 1);
-  // 炸弹
   g.setCoins(B, 100000);
   const r2 = g.gameStart(B, 'roulette', 500);
   const s2 = g.GAME_SESS.get(r2.sess.sid);
@@ -126,33 +65,7 @@ test('roulette: server layout hidden, cash out pays once, bust loses', () => {
   assert.deepEqual([...boom.sess.bombs].sort(), [...s2.bombs].sort()); // 结束后才揭晓
 });
 
-test('stack: collapse layer hidden, multiplier grows, cash/bust settle', () => {
-  const g = setup();
-  assert.ok(g.stackProb(1) < g.stackProb(6) && g.stackProb(6) < g.stackProb(12));
-  assert.ok(g.stackMult(1) > 1 && g.stackMult(5) > g.stackMult(3));
-  g.setCoins(A, 100000);
-  const r = g.gameStart(A, 'stack', 1000);
-  assert.equal(r.sess.collapse, undefined);
-  const sess = g.GAME_SESS.get(r.sess.sid);
-  if (sess.collapse > 1) {
-    const step = g.gameStep(A, r.sess.sid);
-    assert.equal(step.sess.level, 1);
-    const cash = g.gameCash(A, r.sess.sid, 'x');
-    assert.equal(cash.sess.pay, Math.floor(1000 * g.stackMult(1)));
-  } else {
-    const step = g.gameStep(A, r.sess.sid);
-    assert.equal(step.sess.bust, 1); assert.equal(step.sess.pay, 0);
-  }
-  // 强制塌层验证
-  g.setCoins(B, 100000);
-  const r2 = g.gameStart(B, 'stack', 2000);
-  g.GAME_SESS.get(r2.sess.sid).collapse = 2;
-  assert.equal(g.gameStep(B, r2.sess.sid).sess.level, 1);
-  const bust = g.gameStep(B, r2.sess.sid);
-  assert.equal(bust.sess.bust, 1); assert.equal(bust.sess.pay, 0);
-});
-
-test('expired session auto-cashes or refunds, big win hits gazette', () => {
+test('roulette expired session auto-cashes or refunds, big win hits gazette', () => {
   const g = setup(); g.setCoins(A, 1000000);
   const t0 = Date.now();
   const r = g.gameStart(A, 'roulette', 100000, t0);
@@ -165,80 +78,221 @@ test('expired session auto-cashes or refunds, big win hits gazette', () => {
   assert.equal(st.sess, null);
   assert.ok(g.gifts.some(x => x.to === A && x.c === 220000));
   assert.ok([...g.MKT_NEWS.values()].some(x => x.kind === 'roulette' && x.amt === 120000));
-  // 没动过过期退押注
   g.setCoins(B, 50000);
-  const r2 = g.gameStart(B, 'stack', 5000, t0);
-  g.gameState(B, t0 + 31 * 60000);
+  g.gameStart(B, 'roulette', 5000, t0);
+  g.gameState(B, t0 + 31 * 60000); // 没动过过期退押注
   assert.ok(g.gifts.some(x => x.to === B && x.c === 5000));
 });
 
-test('duel: invite/decline refunds, accept deducts both, picks hidden', () => {
+test('retired games: new stack/duel/steal rejected, in-progress refunded once', () => {
   const g = setup(); g.setCoins(A, 100000); g.setCoins(B, 100000);
-  const inv = g.duelInvite(A, B, 1000, '甲', '乙');
-  assert.equal(inv.ok, true);
-  assert.equal(g.ADMSTAT.get(A).coins, 99000);
-  assert.ok((g.GAME_MAIL.get(B) || []).some(x => x.kind === 'duelInvite'));
-  assert.equal(g.duelInvite(A, C, 100, '甲', '丙').err, 'active');
-  const dec = g.duelRespond(B, inv.duel.did, false, '乙');
-  assert.equal(dec.ok, true);
-  assert.ok(g.gifts.some(x => x.to === A && x.c === 1000)); // 拒绝全额退
-  const inv2 = g.duelInvite(A, B, 2000, '甲', '乙');
-  const acc = g.duelRespond(B, inv2.duel.did, true, '乙');
-  assert.equal(acc.ok, true);
-  assert.equal(g.ADMSTAT.get(B).coins, 98000);
-  const pick = g.duelPick(A, inv2.duel.did, 1, '甲'); // 石头
-  assert.equal(pick.duel.iPicked, true);
-  assert.equal(g.duelPick(A, inv2.duel.did, 2, '甲').err, 'picked'); // 不能改拳
-  const viewB = g.gameState(B).duel;
-  assert.equal(viewB.opPicked, true);
-  assert.equal(viewB.last, null); // 对方出什么看不到
+  assert.equal(g.gameStart(A, 'stack', 1000).err, 'retired'); // 叠叠乐拒绝新局
+  // 进行中的叠叠乐：全额退押注 + 信箱通知，重复清理不重复退
+  g.GAME_SESS.set('stacksess1', { sid: 'stacksess1', by: A, kind: 'stack', bet: 7000, level: 3, done: 0, at: Date.now(), exp: Date.now() + 60000 });
+  // 进行中的对赌（双方都押了）：双方全额退
+  g.GAME_DUEL.set('duel00001', { did: 'duel00001', a: A, b: B, bet: 4000, status: 'play', accepted: 1, at: Date.now(), exp: Date.now() + 60000 });
+  // 没被接受的对赌邀请：只退邀请方
+  g.GAME_DUEL.set('duel00002', { did: 'duel00002', a: C, b: D, bet: 2500, status: 'invite', accepted: 0, at: Date.now(), exp: Date.now() + 60000 });
+  // 未用完的陷阱：退购买价
+  g.GAME.set(B, { day: '2026-12-17', betN: 0, trapUntil: Date.now() + 864e5 });
+  g.gameRetire();
+  assert.ok(g.gifts.some(x => x.to === A && x.c === 7000));
+  assert.ok(g.gifts.some(x => x.to === A && x.c === 4000));
+  assert.ok(g.gifts.some(x => x.to === B && x.c === 4000));
+  assert.ok(g.gifts.some(x => x.to === C && x.c === 2500));
+  assert.ok(!g.gifts.some(x => x.to === D));
+  assert.ok(g.gifts.some(x => x.to === B && x.c === 2000)); // 陷阱退款
+  assert.ok((g.GAME_MAIL.get(A) || []).filter(x => x.kind === 'refund').length >= 2);
+  const n = g.gifts.length;
+  g.gameRetire(); g.gameState(A); // 幂等
+  assert.equal(g.gifts.length, n);
+  // 服务器已无偷/对赌/叠叠乐入口函数，旧消息在 handler 里统一 retired
+  assert.ok(!server.includes('function gameSteal') && !server.includes('function duelInvite') && !server.includes('function stackMult'));
+  assert.match(server, /\['gameSteal', 'gameTrap', 'duelInvite', 'duelRespond', 'duelPick'\][^\n]*retired/);
 });
 
-test('duel: best of 3, winner takes pot minus 5%, big duel hits gazette', () => {
-  const g = setup(); g.setCoins(A, 1000000); g.setCoins(B, 1000000);
-  const inv = g.duelInvite(A, B, 50000, '甲', '乙');
-  g.duelRespond(B, inv.duel.did, true, '乙');
-  // 甲石头赢乙剪刀，两局结束
-  g.duelPick(A, inv.duel.did, 1, '甲'); let r = g.duelPick(B, inv.duel.did, 2, '乙');
-  assert.deepEqual([...r.duel.score], [0, 1]); // 乙视角
-  g.duelPick(A, inv.duel.did, 3, '甲'); r = g.duelPick(B, inv.duel.did, 3, '乙'); // 平局
-  assert.equal(r.duel.status, 'play');
-  g.duelPick(A, inv.duel.did, 1, '甲'); r = g.duelPick(B, inv.duel.did, 2, '乙');
-  assert.equal(r.duel.status, 'done'); assert.equal(r.duel.winner, 'op');
-  assert.equal(r.duel.pay, 95000); // 100000 总池扣 5%
-  assert.ok(g.gifts.some(x => x.to === A && x.c === 95000));
-  assert.ok([...g.MKT_NEWS.values()].some(x => x.kind === 'duel' && x.amt === 45000));
-  assert.ok((g.GAME_MAIL.get(B) || []).some(x => x.kind === 'duelLost'));
+test('lotto: buy validation, auto pick, pool grows, per-user cap, balance', () => {
+  const g = setup(); g.setCoins(A, 100000);
+  assert.equal(g.LOTTO_MS, 2 * 3600e3); // 每 2 小时开奖
+  assert.equal(g.lottoNumsOK([1, 2, 3, 4, 5, 6]), true);
+  assert.equal(g.lottoNumsOK([1, 1, 2, 3, 4, 5]), false);
+  assert.equal(g.lottoNumsOK([0, 2, 3, 4, 5, 31]), false);
+  assert.equal(g.lottoBuy(A, [1, 2, 3], '甲').err, 'nums');
+  assert.equal(g.lottoBuy(A, [1, 1, 2, 3, 4, 5], '甲').err, 'nums');
+  const before = g.lottoPublic(A);
+  assert.equal(before.pool, g.LOTTO_SEED);
+  assert.equal(before.drawAt, (before.period + 1) * g.LOTTO_MS);
+  const r = g.lottoBuy(A, [30, 5, 12, 1, 22, 9], '甲');
+  assert.equal(r.ok, true);
+  assert.deepEqual([...r.nums], [1, 5, 9, 12, 22, 30]); // 排序存
+  assert.equal(r.lotto.pool, g.LOTTO_SEED + 100); // 票钱进奖池
+  assert.equal(g.ADMSTAT.get(A).coins, 100000 - 100); // 影子余额扣票价
+  const auto = g.lottoBuy(A, null, '甲'); // 机选
+  assert.equal(auto.ok, true); assert.equal(g.lottoNumsOK(auto.nums), true);
+  assert.equal(auto.lotto.myTickets.length, 2);
+  assert.equal(auto.lotto.ticketN, 2);
+  g.setCoins(B, 50);
+  assert.equal(g.lottoBuy(B, [1, 2, 3, 4, 5, 6], '乙').err, 'broke');
+  assert.equal(g.lottoBuy(C, [1, 2, 3, 4, 5, 6], '丙').err, 'unknown'); // 没上报余额不能买
+  for (let i = 0; i < 18; i++) assert.equal(g.lottoBuy(A, null, '甲').ok, true);
+  assert.equal(g.lottoBuy(A, null, '甲').err, 'lottoLimit'); // 每人每期 20 张封顶
 });
 
-test('duel: invite timeout refunds, round timeout picker wins', () => {
-  const g = setup(); g.setCoins(A, 100000); g.setCoins(B, 100000);
-  const t0 = Date.now();
-  const inv = g.duelInvite(A, B, 3000, '甲', '乙', t0);
-  g.duelExpire(t0 + 11 * 60000);
-  assert.ok(g.gifts.some(x => x.to === A && x.c === 3000));
-  const inv2 = g.duelInvite(A, B, 4000, '甲', '乙', t0);
-  g.duelRespond(B, inv2.duel.did, true, '乙', t0);
-  g.duelPick(A, inv2.duel.did, 1, '甲', t0);
-  g.duelExpire(t0 + 4 * 60000); // 乙超时不出，甲赢
-  assert.ok(g.gifts.some(x => x.to === A && x.c === 7600));
+test('lotto settle: match 3/4/5 fixed prizes, mailbox, rollover with seed top-up', () => {
+  const g = setup();
+  const st = { period: 100, pool: 50000, last: null, tickets: [
+    { by: A, name: '甲', nums: [1, 2, 3, 10, 11, 12] },   // 中 3
+    { by: B, name: '乙', nums: [1, 2, 3, 4, 11, 12] },    // 中 4
+    { by: C, name: '丙', nums: [1, 2, 3, 4, 5, 12] },     // 中 5
+    { by: D, name: '丁', nums: [7, 8, 9, 10, 11, 12] },   // 中 0
+  ] };
+  g.lottoSettle(st, [1, 2, 3, 4, 5, 6]);
+  assert.ok(g.gifts.some(x => x.to === A && x.c === 300));
+  assert.ok(g.gifts.some(x => x.to === B && x.c === 3000));
+  assert.ok(g.gifts.some(x => x.to === C && x.c === 30000));
+  assert.ok(!g.gifts.some(x => x.to === D));
+  assert.ok((g.GAME_MAIL.get(C) || []).some(x => x.kind === 'lottoWin' && x.match === 5 && x.amt === 30000)); // 离线中奖进信箱
+  assert.ok([...g.MKT_NEWS.values()].some(x => x.kind === 'lotto' && x.amt === 30000)); // 大奖上小报
+  assert.deepEqual([...st.last.nums], [1, 2, 3, 4, 5, 6]);
+  assert.equal(st.tickets.length, 0);
+  assert.equal(st.pool, g.LOTTO_SEED); // 50000-33300=16700，系统补种子到 50000
 });
 
-test('client: four trilingual fold blocks, handlers, danger counts', () => {
-  for (const t of ['🥷 偷贝壳', '🐚 轮盘开贝壳', '🦀 叠叠乐', '✊ 朋友对赌',
-    'Steal shells', 'Shell roulette', 'Crab stack', 'Friend duel',
-    'Muscheln klauen', 'Muschel-Roulette', 'Krabbenstapel', 'Freundesduell'])
+test('lotto settle: jackpot split, cap, excess rolls over', () => {
+  const g = setup();
+  const st = { period: 101, pool: 3000000, last: null, tickets: [
+    { by: A, name: '甲', nums: [1, 2, 3, 4, 5, 6] },
+    { by: B, name: '乙', nums: [6, 5, 4, 3, 2, 1] },
+    { by: C, name: '丙', nums: [1, 2, 3, 10, 11, 12] }, // 中 3，固定奖先扣
+  ] };
+  g.lottoSettle(st, [1, 2, 3, 4, 5, 6]);
+  assert.ok(g.gifts.some(x => x.to === C && x.c === 300));
+  // 大奖封顶 200 万，两人平分各 100 万
+  assert.ok(g.gifts.some(x => x.to === A && x.c === 1000000));
+  assert.ok(g.gifts.some(x => x.to === B && x.c === 1000000));
+  assert.ok((g.GAME_MAIL.get(A) || []).some(x => x.kind === 'lottoWin' && x.match === 6));
+  assert.equal(st.pool, 3000000 - 300 - 2000000); // 超出封顶的滚入下期
+  // 没人中大奖：奖池扣固定奖后滚存
+  const h = setup();
+  const st2 = { period: 102, pool: 200000, last: null, tickets: [{ by: A, name: '甲', nums: [1, 2, 3, 10, 11, 12] }] };
+  h.lottoSettle(st2, [1, 2, 3, 4, 5, 6]);
+  assert.equal(st2.pool, 200000 - 300);
+});
+
+test('lotto ensure: draws at period boundary, tickets cleared, last shown', () => {
+  const g = setup(); g.setCoins(A, 100000);
+  const t0 = g.LOTTO_MS * 5000 + 1000; // 某一期刚开始
+  const r = g.lottoBuy(A, [1, 2, 3, 4, 5, 6], '甲', t0);
+  assert.equal(r.ok, true);
+  assert.equal(r.lotto.period, 5000);
+  const after = g.lottoPublic(A, t0 + g.LOTTO_MS); // 下一期：已开奖
+  assert.equal(after.period, 5001);
+  assert.equal(after.myTickets.length, 0);
+  assert.equal(after.last.period, 5000);
+  assert.equal(after.last.nums.length, 6);
+  assert.equal(g.lottoNumsOK(after.last.nums), true);
+  assert.ok(after.pool >= g.LOTTO_SEED);
+  const again = g.lottoPublic(A, t0 + g.LOTTO_MS + 1000); // 不重复开奖
+  assert.deepEqual([...again.last.nums], [...after.last.nums]);
+});
+
+test('client: Shell Street folds (stocks/news/roulette/lotto), trilingual, not on plaza', () => {
+  for (const t of ['🎟️ 彩票', '🐚 轮盘开贝壳', 'Lottery', 'Shell roulette', 'Lotterie', 'Muschel-Roulette',
+    '每 2 小时开一次奖', 'Draws every 2 hours', 'Ziehung alle 2 Stunden', '机选', 'Quick pick', 'Zufall'])
     assert.ok(page.includes(t), t);
-  for (const t of ["t:'gameSteal'", "t:'gameTrap'", "t:'gameStart'", "t:'gameStep'", "t:'gameCash'",
-    "t:'duelInvite'", "t:'duelRespond'", "t:'duelPick'", "t:'gameMail'", 'gameView(body)'])
+  for (const t of ["t:'lottoBuy'", "t:'gameStart'", "t:'gameStep'", "t:'gameCash'", "t:'gameMail'", 'gameView(body)'])
     assert.ok(page.includes(t), t);
-  for (const t of ['gameSteal', 'gameTrap', 'gameStart', 'gameStep', 'gameCash', 'duelInvite', 'duelRespond', 'duelPick'])
+  const marketSeg = page.slice(page.indexOf('function lifeMarketView'), page.indexOf('function buildHome'));
+  assert.ok(marketSeg.includes('gameView(body)')); // 轮盘+彩票收在贝壳街里
+  assert.ok(!page.includes('gameView(castle)')); // 不去广场页
+  for (const t of ['🐚 贝壳街', '🐚 Shell Street', '🐚 Muschelstraße', "gameFold('stocks'", "gameFold('news'", "gameFold('roulette'", "gameFold('lotto'"])
+    assert.ok(page.includes(t), t);
+  const order = ["gameFold('stocks'", "gameFold('news'", 'gameView(body)'].map(t => marketSeg.indexOf(t));
+  assert.ok(order[0] >= 0 && order[0] < order[1] && order[1] < order[2]); // 股票→小报→轮盘/彩票
+  assert.ok(!page.includes("gameFold('steal'") && !page.includes("gameFold('stack'") && !page.includes("gameFold('duel'"));
+  assert.ok(!page.includes("t:'gameSteal'") && !page.includes("t:'duelInvite'"));
+  for (const t of ['gameStart', 'gameStep', 'gameCash', 'lottoBuy'])
     assert.ok(server.includes("'" + t + "'"), t);
   assert.ok(server.includes('MKT_GAME_KINDS.includes(m.kind)')); // 小游戏通告防伪造
-  assert.ok(admin.includes('duel') && admin.includes('偷贝壳被抓'));
+  assert.ok(admin.includes('lotto') && admin.includes('彩票中') && admin.includes('刮刮乐刮出三个'));
+  assert.ok(!admin.includes('偷贝壳被抓'));
   const seg = page.slice(page.indexOf('/* ---------- 小游戏'), page.indexOf('function lifeMarketSetEnabled'));
   assert.doesNotMatch(seg, /clawd/i);
   for (const [p, n] of [['fit(', 40], ['setBounds', 2], ['through', 19], ['poll(', 5],
     ['setInterval', 50], ['resize', 9], ['unhandledrejection', 0]])
     assert.equal(page.split(p).length - 1, n, p);
+});
+
+test('lotto announce: draw numbers + all winners match>=3 to gazette, aggregated', () => {
+  const g = setup();
+  const st = { period: 200, pool: 50000, last: null, tickets: [
+    { by: A, name: '甲', nums: [1, 2, 3, 10, 11, 12] },
+    { by: A, name: '甲', nums: [1, 2, 3, 4, 11, 12] },
+    { by: B, name: '乙', nums: [7, 8, 9, 10, 11, 12] },
+  ] };
+  g.lottoSettle(st, [1, 2, 3, 4, 5, 6], 1700000000000);
+  const news = [...g.MKT_NEWS.values()];
+  const draw = news.find(x => x.kind === 'lottoDraw');
+  assert.ok(draw); assert.deepEqual([...draw.nums], [1, 2, 3, 4, 5, 6]); assert.equal(draw.amt, 50000);
+  const wins = news.filter(x => x.kind === 'lotto');
+  assert.equal(wins.length, 1); // 甲两张合并一条，乙没中不报
+  assert.equal(wins[0].name, '甲'); assert.equal(wins[0].amt, 3300); assert.equal(wins[0].match, 4);
+  assert.deepEqual([...wins[0].nums], [1, 2, 3, 4, 5, 6]);
+  assert.equal(st.last.winners.length, 2); // 离线上期名单含中 3
+  assert.ok(st.last.winners.some(w => w.match === 3 && w.amt === 300));
+  // 清洗：没号码的开奖通告不收；小额中奖通告收
+  assert.equal(g.mktNewsClean({ kind: 'lottoDraw', stock: 'game', amt: 50000 }), null);
+  assert.ok(g.mktNewsClean({ kind: 'lotto', stock: 'game', amt: 300, match: 3, nums: [1,2,3,4,5,6] }));
+  assert.ok(page.includes("kind==='lottoDraw'") && page.includes('彩票开奖') && page.includes('上期中奖'));
+  assert.ok(!page.includes('filter(x=>x.match>=5)')); // 上期名单不再只显中5+
+});
+
+test('scratch classic: 50 a card, 9 cells, three of a kind pays on the spot, EV ~44.5', () => {
+  const g = setup(); g.setCoins(A, 100000);
+  assert.equal(g.SCRATCH_COST, 50);
+  const ev = g.SCRATCH_SYMBOLS.reduce((s, [, amt, p]) => s + amt * p / 10000, 0);
+  assert.ok(ev > 43 && ev < 46, 'EV ' + ev); // 期望约 44.5
+  const prizeOf = Object.fromEntries(g.SCRATCH_SYMBOLS.map(([sym, amt]) => [sym, amt]));
+  let wins = 0, paid = 0;
+  for (let i = 0; i < 3000; i++) { const r = g.scratchRoll();
+    assert.equal(r.cells.length, 9);
+    const cnt = {}; r.cells.forEach(c => cnt[c] = (cnt[c] || 0) + 1);
+    const triples = Object.keys(cnt).filter(sy => cnt[sy] >= 3);
+    if (r.win) { wins++; paid += r.pay;
+      assert.deepEqual(triples, [r.win]); // 正好一个三连
+      assert.equal(cnt[r.win], 3); assert.equal(r.pay, prizeOf[r.win]);
+    } else { assert.deepEqual(triples, []); assert.equal(r.pay, 0); } }
+  assert.ok(wins / 3000 > 0.25 && wins / 3000 < 0.42, 'win rate ' + wins / 3000);
+  const r = g.scratchBuy(A, '甲');
+  assert.equal(r.ok, true); assert.equal(r.scratch.cells.length, 9); assert.equal(r.scratch.scratchColl, undefined);
+  assert.equal(g.scratchBuy(A, '甲').err, 'active'); // 一次一张
+  const sess = g.GAME_SESS.get(r.scratch.sid);
+  const c1 = g.scratchClaim(A, r.scratch.sid, '甲');
+  assert.equal(c1.scratch.done, 1); assert.equal(c1.scratch.pay, sess.pay); // 当场派彩
+  assert.equal(g.gifts.filter(x => x.to === A && x.c === sess.pay).length, sess.pay > 0 ? 1 : 0);
+  const giftN = g.gifts.filter(x => x.to === A).length;
+  g.scratchClaim(A, r.scratch.sid, '甲'); // 重复领不重复派
+  assert.equal(g.gifts.filter(x => x.to === A).length, giftN);
+  // 大奖上小报：造一张 ⭐ 中奖卡结算
+  g.setCoins(B, 100000);
+  const rb = g.scratchBuy(B, '乙'); const sb = g.GAME_SESS.get(rb.scratch.sid);
+  sb.cells = ['⭐','⭐','⭐','🦀','🐚','🦐','🐙','🐟','🦀']; sb.win = '⭐'; sb.pay = 2000;
+  g.scratchClaim(B, rb.scratch.sid, '乙');
+  const news = [...g.MKT_NEWS.values()].filter(x => x.kind === 'scratch');
+  assert.equal(news.length, 1); assert.equal(news[0].amt, 2000); assert.equal(news[0].sym, '⭐'); assert.equal(news[0].name, '乙');
+  assert.ok(g.gifts.some(x => x.to === B && x.c === 2000));
+  // 小奖不上小报
+  g.setCoins(C, 100000);
+  const rc = g.scratchBuy(C, '丙'); const sc2 = g.GAME_SESS.get(rc.scratch.sid);
+  sc2.cells = ['🐟','🐟','🐟','🦀','🐚','🦐','🐙','⭐','🦀']; sc2.win = '🐟'; sc2.pay = 50;
+  g.scratchClaim(C, rc.scratch.sid, '丙');
+  assert.equal([...g.MKT_NEWS.values()].filter(x => x.kind === 'scratch').length, 1);
+  // 彩票开奖不再碰刮刮乐（无收集册结算）
+  const st = { period: 300, pool: 50000, last: null, tickets: [] };
+  g.lottoSettle(st, [1, 2, 3, 4, 5, 6], 1700000000000);
+  assert.equal(st.last.winners.length, 0);
+  assert.ok([...g.MKT_NEWS.values()].some(x => x.kind === 'lottoDraw')); // 开奖通告保留
+  assert.ok(page.includes('🎫 刮刮乐') && page.includes('三个一样的图案') && page.includes('scratch-coat') && page.includes("t:'scratchBuy'"));
+  assert.ok(!page.includes('收集册') && !server.includes('收集册') && !admin.includes('收集册'));
+  assert.ok(server.includes("'scratchBuy'") && server.includes("'scratchClaim'"));
 });

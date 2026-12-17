@@ -25,10 +25,10 @@ test('insider tip: price rises with purchases, ~60% true over many days',()=>{co
   let real=0;for(let d=0;d<200;d++){const now=new Date(2026,0,1+d,12).getTime(),tip=c.lifeTipBuy(now),slot=Math.floor(now/120000);
     const trueUp=c.lifeStockPrice(tip.id,slot+720)>=c.lifeStockPrice(tip.id,slot);if(tip.up===trueUp)real++}
   assert.ok(real>90&&real<150,'real='+real)});
-test('market full page: header pinned+pnl, pinned first, small chart foldable, no blank fold',()=>{const c=setup();
+test('Shell Street stocks block: header pinned+pnl, pinned first, small chart foldable, no blank fold',()=>{const c=setup();
   const root={children:[],appendChild(x){this.children.push(x);return x}};c.lifeMarketView(root);
   const panel=root.children[0];assert.notEqual(panel.tag,'details');
-  const head=panel.children[0];assert.match(head.children[0].textContent,/海产交易/);
+  const head=panel.children[0];assert.match(head.children[0].textContent,/贝壳街/);
   assert.match(head.children[1].textContent,/📌/);assert.match(head.children[1].textContent,/🐚/);assert.match(head.children[1].textContent,/盈亏/);
   const findAll=(n,cls,out=[])=>{if((n.className||'').startsWith(cls))out.push(n);for(const k of n.children||[])findAll(k,cls,out);return out};
   const stocks=findAll(panel,'market-stock').filter(n=>n.tag==='section');assert.equal(stocks.length,5);
