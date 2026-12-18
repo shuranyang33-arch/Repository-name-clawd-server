@@ -9,3 +9,4 @@ for(const f of ['clawd2/index.html','mobile.html']){
 }
 test('desktop button wired',()=>{const h=fs.readFileSync(path.join(__dirname,'..','clawd2','index.html'),'utf8');assert.match(h,/st\.onclick=\(\)=>unwearAll\(\)/)});
 test('mobile button wired',()=>{const h=fs.readFileSync(path.join(__dirname,'..','mobile.html'),'utf8');assert.match(h,/id="crStrip"/);assert.match(h,/\$\('crStrip'\)\.onclick/)});
+test('switching to whole character auto-strips outfits (desktop+mobile)',()=>{const d=fs.readFileSync(path.join(__dirname,'..','clawd2','index.html'),'utf8');assert.match(d,/if\(it\.k==='b'\)LOOK=stripOutfits\(LOOK\)/);const m=fs.readFileSync(path.join(__dirname,'..','mobile.html'),'utf8');assert.match(m,/art\.k==='b'\?stripOutfits\(l\)/)});
