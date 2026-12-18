@@ -620,10 +620,10 @@ const ADM_STOCKS = [['kelp', '海藻科技', 'KELP', 12, .18], ['pearl', '珍珠
 const ADM_SLOT = 120000, ADM_CY = 2160;
 const aPH = (k, i) => { let h = 2166136261; for (let c = 0; c < k.length; c++) { h ^= k.charCodeAt(c); h = Math.imul(h, 16777619); } h ^= i | 0; h = Math.imul(h ^ h >>> 15, 2246822507); h = Math.imul(h ^ h >>> 13, 3266489909); h ^= h >>> 16; return (h >>> 0) / 4294967296; };
 const aPN = (k, x) => { const i = Math.floor(x), f = x - i, u = f * f * (3 - 2 * f); return (aPH(k, i) * (1 - u) + aPH(k, i + 1) * u) * 2 - 1; };
-function admEvents(id, s) { const w = Math.floor(s / 180), out = []; for (let k = w - 4; k <= w; k++) { if (aPH(id + 'e', k) < .16) { let size = (aPH(id + 'z', k) * 2 - 1) * .3; if (Math.abs(size) < .08) size = size < 0 ? -.08 : .08; out.push({ w: k, t0: k * 180 + Math.floor(aPH(id + 't', k) * 180), size, lead: 6 + Math.floor(aPH(id + 'l', k) * 24), real: aPH(id + 'r', k) < .6 }); } } return out; }
-function admCycle(id, c) { const off = Math.floor(aPH(id + 'o', 0) * ADM_CY), st = c * ADM_CY - off, A = .35 + .4 * aPH(id + 'A', c), pc = .4 + .3 * aPH(id + 'p', c); return { st, A, tc: st + Math.floor(pc * ADM_CY), pc, warn: aPH(id + 'W', c) < .65, lead: 20 + Math.floor(aPH(id + 'L', c) * 40) }; }
+function admEvents(id, s) { const w = Math.floor(s / 180), out = []; for (let k = w - 4; k <= w; k++) { if (aPH(id + 'e', k) < .16) { let size = (aPH(id + 'z', k) * 2 - 1) * .24; if (Math.abs(size) < .064) size = size < 0 ? -.064 : .064; out.push({ w: k, t0: k * 180 + Math.floor(aPH(id + 't', k) * 180), size, lead: 6 + Math.floor(aPH(id + 'l', k) * 24), real: aPH(id + 'r', k) < .6 }); } } return out; }
+function admCycle(id, c) { const off = Math.floor(aPH(id + 'o', 0) * ADM_CY), st = c * ADM_CY - off, A = .28 + .32 * aPH(id + 'A', c), pc = .4 + .3 * aPH(id + 'p', c); return { st, A, tc: st + Math.floor(pc * ADM_CY), pc, warn: aPH(id + 'W', c) < .65, lead: 20 + Math.floor(aPH(id + 'L', c) * 40) }; }
 function admBubble(id, s) { const off = Math.floor(aPH(id + 'o', 0) * ADM_CY), c = Math.floor((s + off) / ADM_CY); let x = 0;
-  for (let k = c - 1; k <= c; k++) { const y = admCycle(id, k), dt = s - y.tc; if (s < y.st) continue; x += dt < 0 ? y.A * Math.pow((s - y.st) / (y.tc - y.st), 1.8) : -.55 * y.A * Math.exp(-dt / 360); } return x; }
+  for (let k = c - 1; k <= c; k++) { const y = admCycle(id, k), dt = s - y.tc; if (s < y.st) continue; x += dt < 0 ? y.A * Math.pow((s - y.st) / (y.tc - y.st), 1.8) : -.5 * y.A * Math.exp(-dt / 360); } return x; }
 const ADM_NAMES = { kelp: ['海藻科技', '海带动力', '藻类工坊', '深海绿能'], pearl: ['珍珠重工', '贝母制造', '珍珠港务', '明珠机械'], coral: ['珊瑚地产', '礁湖置业', '珊瑚湾开发', '红礁地产'], mail: ['深海邮局', '海流快递', '潮汐邮政', '贝壳速递'], xq: ['小钳股票', '小钳控股', '钳子集团', '小钳实业'] };
 function admStockState(id, s) { if (s < BK_T0) return { gen: 0, phase: 'ok', t0: 0 };
   const eNow = Math.floor((s - BK_T0) / BK_EP); let gen = 0;
@@ -631,16 +631,16 @@ function admStockState(id, s) { if (s < BK_T0) return { gen: 0, phase: 'ok', t0:
   if (bkPH(id + 'bk', eNow) < .35) { const t0 = BK_T0 + eNow * BK_EP + 2400 + Math.floor(bkPH(id + 'bt', eNow) * 9600);
     if (s >= t0 + BK_GONE) gen++;
     else if (s >= t0) return { gen, phase: 'gone', t0 };
-    else if (s >= t0 - 720) return { gen, phase: 'distress', t0 }; }
+    else if (s >= t0 - 1440) return { gen, phase: 'distress', t0 }; }
   return { gen, phase: 'ok', t0: 0 }; }
 function admStockPrice(id, s) { const row = ADM_STOCKS.find(x => x[0] === id); if (!row) return 1; const base = row[3], vol = row[4];
   const st = admStockState(id, s); if (st.phase === 'gone') return 0;
   const base2 = Math.round(base * Math.min(8, Math.pow(1.7, st.gen))); // 补位新股是高价股
   const kid = st.gen ? id + '#' + st.gen : id;
-  let x = -.05 + .3 * aPN(kid + 'd', s / 3000) + vol * (.18 * (aPH(kid + 'w', s) * 2 - 1) + .4 * aPN(kid + 'a', s / 4) + .7 * aPN(kid + 'b', s / 36) + .8 * aPN(kid + 'c', s / 400) + .3 * aPN('mkt', s / 60)) + admBubble(kid, s) * (.45 + vol);
+  let x = -.05 + .3 * aPN(kid + 'd', s / 3000) + .8 * vol * (.18 * (aPH(kid + 'w', s) * 2 - 1) + .4 * aPN(kid + 'a', s / 4) + .7 * aPN(kid + 'b', s / 36) + .8 * aPN(kid + 'c', s / 400) + .3 * aPN('mkt', s / 60)) + admBubble(kid, s) * (.45 + vol);
   admEvents(kid, s).forEach(e => { if (s >= e.t0) x += e.size * Math.exp(-(s - e.t0) / 240); });
   let p = Math.max(Math.max(1, Math.ceil(base2 * .3)), Math.min(base2 * 4, Math.round(base2 * Math.exp(x))));
-  if (st.phase === 'distress') { const f = (s - (st.t0 - 720)) / 720; p = Math.max(0, Math.round(p * Math.pow(.02, f))); }
+  if (st.phase === 'distress') { const f = (s - (st.t0 - 1440)) / 1440; p = Math.max(0, Math.round(p * Math.pow(.02, f))); }
   return p; }
 function admStocks(now = Date.now()) { const s = Math.floor(now / ADM_SLOT);
   return ADM_STOCKS.map(([id, name0, sym]) => { const price = admStockPrice(id, s), name = ADM_NAMES[id][admStockState(id, s).gen % 4];

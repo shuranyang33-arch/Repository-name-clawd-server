@@ -13,17 +13,19 @@ function setup(coins=100000){
 // 找一个确定的破产事件
 function findBust(c){for(const[id]of c.LIFE_STOCKS)for(let e=0;e<40;e++){const t0=c.bkEvent(id,e);if(t0!=null)return{id,t0}}throw new Error('no bust')}
 
-test('bankruptcy: 1-day slide to near zero, 2 days delisted at 0, then pricier new company',()=>{
+test('bankruptcy: 2-day slide to near zero, 2 days delisted at 0, then pricier new company',()=>{
   const c=setup();const{id,t0}=findBust(c);const base=c.LIFE_STOCKS.find(x=>x[0]===id)[2];
-  assert.equal(c.lifeStockState(id,t0-721).phase,'ok');
-  assert.equal(c.lifeStockState(id,t0-360).phase,'distress');
+  assert.equal(c.lifeStockState(id,t0-1441).phase,'ok');
+  assert.equal(c.lifeStockState(id,t0-1440).phase,'distress');
+  assert.equal(c.lifeStockState(id,t0-720).phase,'distress'); // 预警期 2 天，中途还在滑
+  assert.ok(c.lifeStockPrice(id,t0-720)>Math.max(1,base*.1),'halfway through warning still sellable: '+c.lifeStockPrice(id,t0-720));
   assert.ok(c.lifeStockPrice(id,t0-1)<=Math.max(1,base*.1),'slides near zero: '+c.lifeStockPrice(id,t0-1));
   assert.equal(c.lifeStockState(id,t0).phase,'gone');
   assert.equal(c.lifeStockPrice(id,t0),0);assert.equal(c.lifeStockPrice(id,t0+1439),0);
   const after=c.lifeStockState(id,t0+1440);
   assert.equal(after.phase,'ok');assert.equal(after.gen,c.lifeStockState(id,t0).gen+1);
   // 新公司名字不同（三语都不同）且是高价股：均价明显高于原发行价
-  const n0=c.lifeStockName(id,t0-721),n1=c.lifeStockName(id,t0+1440);
+  const n0=c.lifeStockName(id,t0-1441),n1=c.lifeStockName(id,t0+1440);
   assert.notEqual(n0[0],n1[0]);assert.notEqual(n0[1],n1[1]);assert.notEqual(n0[2],n1[2]);
   let sum=0,n=0;for(let s=t0+1440;s<t0+1440+720*30;s+=12){const p=c.lifeStockPrice(id,s);if(p){sum+=p;n++}}
   assert.ok(sum/n>base*1.3,'new listing pricier: avg '+(sum/n).toFixed(1)+' vs base '+base);
@@ -61,6 +63,15 @@ test('server synthesizes bust/ipo gazette items; admin shows future 24h with hi/
   assert.match(server,/futHiAt/);assert.match(server,/未来 24 小时（仅后台/);
   assert.match(admin,/未来 24 小时/);assert.match(admin,/futHi/);assert.match(admin,/最高/);assert.match(admin,/最低/);
   assert.ok(!html.includes('pctFut')&&!phone.includes('pctFut'),'future chart admin-only');
+});
+
+test('volatility gentler: daily p5/p95 within -35%/+45%, median near 0, still lively',()=>{
+  const c=setup();const rets=[];const s0=14981040-720*400;
+  for(const[id]of c.LIFE_STOCKS)for(let s=s0;s<s0+720*360;s+=60){const a=c.lifeStockPrice(id,s);if(a>0)rets.push(c.lifeStockPrice(id,s+720)/a-1)}
+  rets.sort((a,b)=>a-b);const q=p=>rets[Math.floor(p*rets.length)];
+  assert.ok(q(.05)>-.35&&q(.05)<-.2,'p5 '+q(.05));assert.ok(q(.95)<.45&&q(.95)>.25,'p95 '+q(.95));
+  assert.ok(Math.abs(q(.5))<.05,'median '+q(.5));
+  assert.match(phone,/BK_SLIDE=1440/);assert.match(server,/t0 - 1440/);
 });
 test('danger zone counts unchanged',()=>{for(const[p,n]of[['fit(',40],['setBounds',2],['through',19],['poll(',5],['setInterval',50],['resize',9],['unhandledrejection',0]])
   assert.equal(html.split(p).length-1,n,p)});
