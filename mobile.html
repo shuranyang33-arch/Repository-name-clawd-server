@@ -729,7 +729,7 @@ function levCheckMobile(){const m=SV.data.life.market,now=Date.now(),s=Math.floo
   return changed}
 
 /* ---------- 贝壳街（手机版）：股票/小报/轮盘/彩票/刮刮乐，电脑关着也能玩 ---------- */
-let GS={loaded:false,sess:null,scratch:null,scratchBatch:null,lotto:null,coins:null,msg:'',busy:false,pick:[],bet:100,news:[],qtyBy:{},lev:2,scratchPct:0,scratchDown:false};
+let GS={loaded:false,sess:null,scratch:null,scratchBatch:null,lotto:null,coins:null,msg:'',busy:false,pick:[],bet:100,news:[],qtyBy:{},lev:2,scratchPct:0,scratchDown:false,scratchCv:null,scratchClaiming:null};
 const mkOpen={stock:false,news:false,roulette:false,lotto:false,scratch:false};
 const fmtN=n=>Math.floor(Number(n)||0).toLocaleString();
 const stockName=id=>{const r=LIFE_STOCKS.find(x=>x[0]===id);return r?(r[1][MKI]||r[1][0]):id};
@@ -744,7 +744,10 @@ function gameErrM(e){return{limit:L3('今天次数用完了，明天再来','Out
   early:L3('先开一个贝壳才能收手','Open one shell first','Erst eine Muschel öffnen'),
   retired:L3('这个玩法下架啦','Retired game','Spiel eingestellt')}[e]||L3('没成功，等会儿再试','Failed, try again later','Hat nicht geklappt, später erneut')}
 async function fetchGame(){if(!okConn)return;
-  try{const r=await req({t:'gameState'},12000);if(r?.ok){GS.loaded=true;GS.sess=r.sess;GS.scratch=r.scratch;GS.lotto=r.lotto;GS.coins=r.coins;
+  try{const r=await req({t:'gameState'},12000);if(r?.ok){const prevSid=GS.scratch?.sid;GS.loaded=true;GS.sess=r.sess;GS.scratch=r.scratch;GS.lotto=r.lotto;GS.coins=r.coins;
+    /* 同一张卡刷新别丢已刮的涂层；换卡/已揭晓才清画布和进度 */
+    if(r.scratch?.sid!==prevSid){GS.scratchPct=0;GS.scratchCv=null;if(GS.scratchClaiming!==r.scratch?.sid)GS.scratchClaiming=null}
+    if(r.scratch?.done){GS.scratchCv=null;GS.scratchClaiming=null}
     if(tab==='mk')renderMk()}}catch(e){}}
 async function fetchNews(){if(!okConn)return;
   try{const r=await req({t:'mktNewsGet'},10000);if(r?.ok&&Array.isArray(r.list)){GS.news=r.list;if(tab==='mk')renderMk()}}catch(e){}}
@@ -987,9 +990,9 @@ function renderMk(){const box=$('mkv');if(!box)return;if(GS.scratchDown)return;b
         svGameMoment('🎟️ '+L3('一键买了 '+r.count+' 张彩票，花了 🐚'+fmtN(r.totalCost),'Bought '+r.count+' lottery tickets for 🐚'+fmtN(r.totalCost),r.count+' Lotterielose für 🐚'+fmtN(r.totalCost)+' gekauft'))});
       bulk.appendChild(c)});
     body.appendChild(bulk)}));
-  const sc=GS.scratch;
+  const sc=GS.scratch,claiming=!!(sc&&!sc.done&&GS.scratchClaiming===sc.sid);
   box.appendChild(foldM('scratch',L3('🎫 刮刮乐','🎫 Scratch card','🎫 Rubbellos'),
-    sc&&!sc.done?L3('刮开中…','Scratching…','Rubbeln…'):L3('一张 🐚100，三个一样中奖','🐚100, three of a kind wins','🐚100, drei gleiche gewinnen'),body=>{
+    claiming?L3('揭晓中…','Revealing…','Wird aufgedeckt…'):sc&&!sc.done?L3('刮开中…','Scratching…','Rubbeln…'):L3('一张 🐚100，三个一样中奖','🐚100, three of a kind wins','🐚100, drei gleiche gewinnen'),body=>{
     body.appendChild(el('div','sub',L3('刮开 9 个格子，三个一样当场派彩：🦀 🐚30,000 · ⭐ 🐚3,000 · 🐚 🐚800 · 🦐 🐚250 · 🐙 🐚150 · 🐟 🐚80。','Scratch 9 squares; three of a kind pays: 🦀 🐚30,000 · ⭐ 🐚3,000 · 🐚 🐚800 · 🦐 🐚250 · 🐙 🐚150 · 🐟 🐚80.','9 Felder freirubbeln; drei gleiche gewinnen.')));
     const bt=GS.scratchBatch;
     if(bt&&Array.isArray(bt.results)){const net=bt.totalPay-bt.totalCost,wins=bt.results.filter(x=>x.pay>0).length;
@@ -1000,21 +1003,28 @@ function renderMk(){const box=$('mkv');if(!box)return;if(GS.scratchDown)return;b
     if(!sc){const a=el('div','acts'),b=el('button','btn pri',L3('买一张 🐚100','Buy 🐚100','Kaufen 🐚100'));
       b.disabled=GS.busy||!okConn;
       b.onclick=()=>gameActM(async()=>{const r=await req({t:'scratchBuy'},12000);
-        if(!r?.ok){GS.msg=gameErrM(r?.err);return}GS.scratch=r.scratch;GS.scratchBatch=null;GS.scratchPct=0;mkOpen.scratch=true;GS.msg=''});
+        if(!r?.ok){GS.msg=gameErrM(r?.err);return}GS.scratch=r.scratch;GS.scratchBatch=null;GS.scratchCv=null;GS.scratchClaiming=null;GS.scratchPct=0;mkOpen.scratch=true;GS.msg=''});
       a.appendChild(b);body.appendChild(a)}
     else{const wrap=el('div','scratch-wrap'),cells=el('div','scratch-cells');
       sc.cells.forEach(c=>cells.appendChild(el('div',null,c)));wrap.appendChild(cells);
-      if(!sc.done){const cv=el('canvas','scratch-cv');cv.id='scratchCv';wrap.appendChild(cv)}
+      /* 同一张卡重绘时复用原画布节点，刮开的涂层不重置；揭晓等待时不画涂层，
+         免得新建一张全涂层盖回去，看起来像刮开的又恢复了（和桌面同款修法） */
+      if(!sc.done&&!claiming){let cv=GS.scratchCv&&GS.scratchCv.dataset.sid===String(sc.sid)?GS.scratchCv:null;
+        if(!cv){cv=el('canvas','scratch-cv');cv.id='scratchCv';cv.dataset.sid=String(sc.sid)}
+        wrap.appendChild(cv)}
       body.appendChild(wrap);
-      if(!sc.done){const bar=el('div','scratch-bar');bar.appendChild(el('i'));body.appendChild(bar)}
+      if(!sc.done){const bar=el('div','scratch-bar'),fill=el('i');
+        fill.style.transform='scaleX('+(claiming?1:Math.min(1,(GS.scratchPct||0)/.38))+')';
+        bar.appendChild(fill);body.appendChild(bar)}
       const a=el('div','acts');
-      if(!sc.done){const rev=el('button','btn',L3('直接揭晓','Reveal','Aufdecken'));
+      if(!sc.done&&claiming){a.appendChild(el('span','sub',L3('揭晓中…','Revealing…','Wird aufgedeckt…')))}
+      else if(!sc.done){const rev=el('button','btn',L3('直接揭晓','Reveal','Aufdecken'));
         rev.disabled=GS.busy;rev.onclick=()=>claimScratchM();a.appendChild(rev)}
       else{body.appendChild(el('div','sub',sc.pay>0?L3('🎫 三个 '+sc.win+'！中奖 🐚'+fmtN(sc.pay)+'，已进云存档','🎫 Three '+sc.win+'! Won 🐚'+fmtN(sc.pay),'🎫 Drei '+sc.win+'! 🐚'+fmtN(sc.pay)):L3('没凑齐，下次好运','No match, better luck next time','Kein Treffer')));
         const again=el('button','btn pri',L3('再刮一张 🐚100','Another 🐚100','Noch eins 🐚100'));
         again.disabled=GS.busy||!okConn;
         again.onclick=()=>gameActM(async()=>{const r=await req({t:'scratchBuy'},12000);
-          if(!r?.ok){GS.msg=gameErrM(r?.err);return}GS.scratch=r.scratch;GS.scratchBatch=null;GS.scratchPct=0;GS.msg=''});
+          if(!r?.ok){GS.msg=gameErrM(r?.err);return}GS.scratch=r.scratch;GS.scratchBatch=null;GS.scratchCv=null;GS.scratchClaiming=null;GS.scratchPct=0;GS.msg=''});
         a.appendChild(again)}
       body.appendChild(a)}
     const bulk=el('div','acts');
@@ -1024,11 +1034,11 @@ function renderMk(){const box=$('mkv');if(!box)return;if(GS.scratchDown)return;b
       c.onclick=()=>scratchBuyManyM(n);bulk.appendChild(c)});
     body.appendChild(bulk);
   }));
-  if(sc&&!sc.done)setupScratchM();
+  if(sc&&!sc.done&&!claiming)setupScratchM();
 }
 function scratchBuyManyM(n){return gameActM(async()=>{const r=await req({t:'scratchBuyMany',count:n},12000);
   if(!r?.ok){GS.msg=gameErrM(r?.err);return}
-  GS.scratch=null;GS.scratchBatch=r;GS.scratchPct=0;mkOpen.scratch=true;
+  GS.scratch=null;GS.scratchBatch=r;GS.scratchCv=null;GS.scratchClaiming=null;GS.scratchPct=0;mkOpen.scratch=true;
   const net=r.totalPay-r.totalCost;
   GS.msg=L3('🎫 连刮 '+r.count+' 张：花了 🐚'+fmtN(r.totalCost)+'，中奖 🐚'+fmtN(r.totalPay)+'，'+pnlTextM(net),
     '🎫 Scratched '+r.count+' cards: cost 🐚'+fmtN(r.totalCost)+', won 🐚'+fmtN(r.totalPay)+', '+pnlTextM(net),
@@ -1036,15 +1046,20 @@ function scratchBuyManyM(n){return gameActM(async()=>{const r=await req({t:'scra
   svGameMoment('🎫 '+L3('刮刮乐连刮 '+r.count+' 张，中奖 🐚'+fmtN(r.totalPay)+'，'+pnlTextM(net),
     'Scratch bulk '+r.count+' cards, won 🐚'+fmtN(r.totalPay)+', '+pnlTextM(net),
     'Rubbellos-Paket '+r.count+' Lose, 🐚'+fmtN(r.totalPay)+' gewonnen, '+pnlTextM(net)))})}
-async function claimScratchM(){const sc=GS.scratch;if(!sc||sc.done)return;
-  await gameActM(async()=>{const r=await req({t:'scratchClaim',sid:sc.sid},12000);
-    if(!r?.ok){GS.msg=gameErrM(r?.err);return}GS.scratch=r.scratch;
+async function claimScratchM(){const sc=GS.scratch;if(!sc||sc.done||GS.busy||GS.scratchClaiming===sc.sid)return;GS.scratchDown=false;
+  /* 揭晓等服务器回话期间别清涂层引用：清了中间刷新会新建一张全涂层，看起来像刮开的又恢复了。
+     等待时界面不画涂层（格子露出来）；失败就把原来刮过的那张原样挂回去，进度不丢。 */
+  GS.scratchClaiming=sc.sid;let ok=false;
+  await gameActM(async()=>{try{const r=await req({t:'scratchClaim',sid:sc.sid},12000);
+    if(!r?.ok){GS.msg=gameErrM(r?.err);return}
+    ok=true;GS.scratchClaiming=null;GS.scratchCv=null;GS.scratch=r.scratch;GS.scratchPct=1;
     GS.msg=r.scratch.pay>0?L3('🎫 中奖 🐚'+fmtN(r.scratch.pay)+'，已进云存档','🎫 Won 🐚'+fmtN(r.scratch.pay),'🎫 Gewonnen 🐚'+fmtN(r.scratch.pay)):L3('没凑齐','No match','Kein Treffer');
     svGameMoment('🎫 '+L3('刮刮乐'+(r.scratch.pay>0?'中奖 🐚'+fmtN(r.scratch.pay):'没凑齐')+'，'+pnlTextM(r.scratch.pay-100),
       'Scratch card '+(r.scratch.pay>0?'won 🐚'+fmtN(r.scratch.pay):'no match')+', '+pnlTextM(r.scratch.pay-100),
-      'Rubbellos '+(r.scratch.pay>0?'gewonnen 🐚'+fmtN(r.scratch.pay):'kein Treffer')+', '+pnlTextM(r.scratch.pay-100)))})}
+      'Rubbellos '+(r.scratch.pay>0?'gewonnen 🐚'+fmtN(r.scratch.pay):'kein Treffer')+', '+pnlTextM(r.scratch.pay-100)))}finally{if(!ok)GS.scratchClaiming=null}})}
 /* 刮涂层：粗网格计数零像素读回、笔画连线、rect 只取一次、按住时不重建 DOM（和桌面同款流畅修法） */
-function setupScratchM(){const cv=$('scratchCv');if(!cv||cv._ready)return;cv._ready=true;
+function setupScratchM(){const cv=$('scratchCv');if(!cv)return;GS.scratchCv=cv;if(cv._ready)return;cv._ready=true;
+  if(GS.scratch)cv.dataset.sid=String(GS.scratch.sid);
   const dpr=Math.min(1.5,window.devicePixelRatio||1),rect0=cv.getBoundingClientRect();
   const W=Math.max(200,Math.round(rect0.width)),H=Math.max(200,Math.round(rect0.height));
   cv.width=W*dpr;cv.height=H*dpr;const ctx=cv.getContext('2d');ctx.scale(dpr,dpr);
@@ -1058,7 +1073,6 @@ function setupScratchM(){const cv=$('scratchCv');if(!cv||cv._ready)return;cv._re
   ctx.fillText(L3('刮开看看','Scratch here','Hier rubbeln'),W/2,H/2+22);
   ctx.globalCompositeOperation='destination-out';ctx.lineCap='round';ctx.lineJoin='round';ctx.lineWidth=68;
   const cell=8,cols=Math.ceil(W/cell),rows=Math.ceil(H/cell),grid=new Uint8Array(cols*rows);let cleared=0,last=null,rect=null;
-  const barI=cv.parentElement?.nextElementSibling?.querySelector?.('i');
   const mark=(x,y)=>{const r=34;for(let gy=Math.max(0,((y-r)/cell)|0);gy<=Math.min(rows-1,((y+r)/cell)|0);gy++)
     for(let gx=Math.max(0,((x-r)/cell)|0);gx<=Math.min(cols-1,((x+r)/cell)|0);gx++){
       const i=gy*cols+gx;if(!grid[i]){grid[i]=1;cleared++}}};
@@ -1072,6 +1086,8 @@ function setupScratchM(){const cv=$('scratchCv');if(!cv||cv._ready)return;cv._re
       for(let i=1;i<=steps;i++)mark(last[0]+(p[0]-last[0])*i/steps,last[1]+(p[1]-last[1])*i/steps);
       last=p}
     GS.scratchPct=cleared/(cols*rows);
+    /* 进度条每次现找：画布会被复用到新一轮 DOM 里，旧条子已经不在页面上了 */
+    const barI=cv.parentElement?.nextElementSibling?.querySelector?.('i');
     if(barI)barI.style.transform='scaleX('+Math.min(1,GS.scratchPct/.38)+')';
     if(GS.scratchPct>=.38){GS.scratchDown=false;last=null;claimScratchM()}});
   const end=()=>{GS.scratchDown=false;last=null;rect=null};

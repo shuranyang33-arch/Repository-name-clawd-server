@@ -2036,7 +2036,7 @@ function lifeMarketTrade(id,side,count=1){if(!LIFE.on){say(L3('先开启小钳�
   const amt=Math.round(Math.abs(profit)*100)/100,pl=side==='buy'?['','','']:profit>0?['赚了 '+amt+' 🐚','earned '+amt+' 🐚','Gewinn '+amt+' 🐚']:profit<0?['亏了 '+amt+' 🐚','lost '+amt+' 🐚','Verlust '+amt+' 🐚']:['不赚不亏','broke even','weder Gewinn noch Verlust'],plz=pl[0]?'，'+pl[0]:'',ple=pl[1]?', '+pl[1]:'',pld=pl[2]?', '+pl[2]:''; // 卖出时把这笔赚了/亏了多少写进动态
   if(side==='sell')try{mktReport(id,profit)}catch(e){} const report=L3('我'+action+' '+L3(...spec[1])+plz+'，'+mood,'I '+action+' '+L3(...spec[1])+ple+'. '+mood,'Ich habe '+action+' '+L3(...spec[1])+pld+'. '+mood);lifeRemember('market',report);moment('📈 '+L3('我'+action+' '+L3(...spec[1])+plz,'I '+action+' '+L3(...spec[1])+ple,'Ich habe '+action+' '+L3(...spec[1])+pld),'trade');say(report,3800);lifeRefreshMarketUI()}
 /* ---------- 贝壳街小游戏：轮盘开贝壳 / 彩票（服务器结算） ---------- */
-let GAMEUI={loaded:false,sess:null,scratch:null,scratchBatch:null,scratchPct:0,lotto:null,pick:[],bet:100,msg:'',busy:false,open:{},fetching:false,mailBusy:false};
+let GAMEUI={loaded:false,sess:null,scratch:null,scratchBatch:null,scratchPct:0,scratchClaiming:null,lotto:null,pick:[],bet:100,msg:'',busy:false,open:{},fetching:false,mailBusy:false};
 function gameFmt(n){return Math.floor(Number(n)||0).toLocaleString()}
 function gameErr(e){return {limit:L3('今天次数用完了，明天再来','Out of tries today, come back tomorrow','Heute keine Versuche mehr, morgen wieder'),
  lottoLimit:L3('这一期买满啦，等下一期开奖','You bought the max for this draw, wait for the next one','Für diese Ziehung ist Schluss, warte auf die nächste'),
@@ -2176,12 +2176,16 @@ function gameRouletteView(b){const s=GAMEUI.sess?.kind==='roulette'?GAMEUI.sess:
   grid.appendChild(c)}
  b.appendChild(grid);
  if(!s.done){const row=el('div','game-row');row.append(gameCashBtn(b,s));b.appendChild(row)}}
-async function scratchClaim(){const sc=GAMEUI.scratch;if(!sc||sc.done||GAMEUI.busy)return;GAMEUI.scratchDown=false;GAMEUI.scratchCv=null;
- await gameAct(async()=>{const r=await gameReq({t:'scratchClaim',sid:sc.sid});if(!r?.ok){GAMEUI.msg=gameErr(r?.err);return}
+async function scratchClaim(){const sc=GAMEUI.scratch;if(!sc||sc.done||GAMEUI.busy)return;GAMEUI.scratchDown=false;
+ /* 揭晓等服务器回话期间别清涂层引用：清了中间刷新会新建一张全涂层，看起来像刮开的又恢复了。
+    等待时界面不画涂层（格子露出来）；失败就把原来刮过的那张原样挂回去，进度不丢。 */
+ GAMEUI.scratchClaiming=sc.sid;let ok=false;
+ await gameAct(async()=>{try{const r=await gameReq({t:'scratchClaim',sid:sc.sid});if(!r?.ok){GAMEUI.msg=gameErr(r?.err);return}
+  ok=true;GAMEUI.scratchClaiming=null;GAMEUI.scratchCv=null;
   GAMEUI.scratch=r.scratch;GAMEUI.scratchPct=100;
   GAMEUI.msg=r.scratch.pay>0?L3('🎫 三个 '+r.scratch.win+'！中奖 🐚'+gameFmt(r.scratch.pay)+'，马上到账','🎫 Three '+r.scratch.win+'! Won 🐚'+gameFmt(r.scratch.pay)+', arriving now','🎫 Drei '+r.scratch.win+'! Gewonnen 🐚'+gameFmt(r.scratch.pay))
    :L3('🎫 没凑齐三个一样的，这张没中','🎫 No three of a kind, no win this time','🎫 Keine drei gleichen, diesmal nichts');
-  moment(GAMEUI.msg,'trade');if(r.scratch.pay>0){hop();heart(3);setTimeout(()=>giftGet(),600)}})}
+  moment(GAMEUI.msg,'trade');if(r.scratch.pay>0){hop();heart(3);setTimeout(()=>giftGet(),600)}}finally{if(!ok)GAMEUI.scratchClaiming=null}})}
 function scratchCoatInit(cv,sc){if(cv.dataset.init)return;const card=cv.parentElement;if(!card||!card.clientWidth)return;
  cv.dataset.init='1';cv.dataset.sid=String(sc.sid);GAMEUI.scratchCv=cv;
  const dpr=Math.min(1.5,window.devicePixelRatio||1),w=card.clientWidth,h=card.clientHeight;
@@ -2214,11 +2218,11 @@ function scratchCoatInit(cv,sc){if(cv.dataset.init)return;const card=cv.parentEl
  cv.onpointerup=cv.onpointercancel=cv.onlostpointercapture=()=>{down=false;GAMEUI.scratchDown=false;last=null;queue()}}
 function scratchBuyAct(){return gameAct(async()=>{if(HM.coins<100){GAMEUI.msg=gameErr('broke');return}
   const r=await gameReq({t:'scratchBuy'});if(!r?.ok){GAMEUI.msg=gameErr(r?.err);return}
-  gameDeduct(100);GAMEUI.scratch=r.scratch;GAMEUI.scratchBatch=null;GAMEUI.scratchCv=null;
+  gameDeduct(100);GAMEUI.scratch=r.scratch;GAMEUI.scratchBatch=null;GAMEUI.scratchCv=null;GAMEUI.scratchClaiming=null;
   GAMEUI.scratchPct=0;GAMEUI.open.scratch=true;GAMEUI.msg=''})}
 function scratchBuyManyAct(n){return gameAct(async()=>{if(HM.coins<n*100){GAMEUI.msg=gameErr('broke');return}
   const r=await gameReq({t:'scratchBuyMany',count:n});if(!r?.ok){GAMEUI.msg=gameErr(r?.err);return}
-  gameDeduct(r.totalCost);GAMEUI.scratch=null;GAMEUI.scratchCv=null;GAMEUI.scratchPct=0;GAMEUI.open.scratch=true;
+  gameDeduct(r.totalCost);GAMEUI.scratch=null;GAMEUI.scratchCv=null;GAMEUI.scratchClaiming=null;GAMEUI.scratchPct=0;GAMEUI.open.scratch=true;
   GAMEUI.scratchBatch=r;
   const net=r.totalPay-r.totalCost;
   GAMEUI.msg=L3('🎫 连刮 '+r.count+' 张：花了 🐚'+gameFmt(r.totalCost)+'，中奖 🐚'+gameFmt(r.totalPay)+'，'+(net>0?'净赚 🐚'+gameFmt(net):net<0?'净亏 🐚'+gameFmt(-net):'不赚不亏'),
@@ -2230,14 +2234,15 @@ function gameScratchView(b){const sc=GAMEUI.scratch;
  if(sc){const card=el('div','scratch-card');const grid=el('div','scratch-grid');
   (sc.cells||[]).forEach(sym=>grid.appendChild(el('div','scratch-cell'+(sc.done&&sc.win&&sym===sc.win?' win':''),sym)));
   card.appendChild(grid);b.appendChild(card);
-  if(!sc.done){let cv=GAMEUI.scratchCv&&GAMEUI.scratchCv.dataset.sid===String(sc.sid)?GAMEUI.scratchCv:null;
-   if(!cv){cv=document.createElement('canvas');cv.className='scratch-coat';cv.setAttribute('aria-label',L3('刮刮乐涂层，按住涂抹刮开','Scratch coating, hold and rub','Rubbelbeschichtung'))}
-   card.appendChild(cv);requestAnimationFrame(()=>scratchCoatInit(cv,sc));
-   const bar=el('div','scratch-bar');const fill=el('i');fill.style.transform='scaleX('+((GAMEUI.scratchPct||0)/100)+')';bar.appendChild(fill);b.appendChild(bar);
+  if(!sc.done){const claiming=GAMEUI.scratchClaiming===sc.sid;
+   if(!claiming){let cv=GAMEUI.scratchCv&&GAMEUI.scratchCv.dataset.sid===String(sc.sid)?GAMEUI.scratchCv:null;
+    if(!cv){cv=document.createElement('canvas');cv.className='scratch-coat';cv.setAttribute('aria-label',L3('刮刮乐涂层，按住涂抹刮开','Scratch coating, hold and rub','Rubbelbeschichtung'))}
+    card.appendChild(cv);requestAnimationFrame(()=>scratchCoatInit(cv,sc))}
+   const bar=el('div','scratch-bar');const fill=el('i');fill.style.transform='scaleX('+(claiming?1:((GAMEUI.scratchPct||0)/100))+')';bar.appendChild(fill);b.appendChild(bar);
    const row=el('div','game-row');
-   row.append(el('span','game-sub',L3('刮开大半自动揭晓','Scratch most of it to reveal','Größtenteils wegrubbeln zum Aufdecken')));
-   const reveal=el('button','hb',L3('直接揭晓','Reveal now','Gleich aufdecken'));reveal.disabled=GAMEUI.busy;
-   reveal.onclick=()=>scratchClaim();row.appendChild(reveal);b.appendChild(row)}}
+   row.append(el('span','game-sub',claiming?L3('揭晓中…','Revealing…','Wird aufgedeckt…'):L3('刮开大半自动揭晓','Scratch most of it to reveal','Größtenteils wegrubbeln zum Aufdecken')));
+   if(!claiming){const reveal=el('button','hb',L3('直接揭晓','Reveal now','Gleich aufdecken'));reveal.disabled=GAMEUI.busy;
+    reveal.onclick=()=>scratchClaim();row.appendChild(reveal)}b.appendChild(row)}}
  const bt=GAMEUI.scratchBatch;
  if(bt&&Array.isArray(bt.results)){const net=bt.totalPay-bt.totalCost,wins=bt.results.filter(x=>x.pay>0).length;
   b.append(el('div','game-sub',L3('⚡ 连刮汇总：'+bt.count+' 张中了 '+wins+' 张，花了 🐚'+gameFmt(bt.totalCost)+'，中奖 🐚'+gameFmt(bt.totalPay)+'，'+(net>0?'净赚 🐚'+gameFmt(net):net<0?'净亏 🐚'+gameFmt(-net):'不赚不亏'),

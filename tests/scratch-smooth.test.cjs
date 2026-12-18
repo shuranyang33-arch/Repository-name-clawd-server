@@ -24,6 +24,15 @@ test('scratch coat survives DOM rebuilds; refresh deferred while pointer is down
   assert.ok(page.includes('if(GAMEUI.scratchDown){setTimeout(lifeRefreshMarketUI,400);return}'));
 });
 
+test('claim pending does not repaint a fresh coat; failure restores the scratched canvas', () => {
+  const claim = page.slice(page.indexOf('async function scratchClaim'), page.indexOf('function scratchCoatInit'));
+  assert.ok(claim.includes('GAMEUI.scratchClaiming=sc.sid'), 'claim marks the card as revealing before waiting on the server');
+  assert.ok(!/scratchDown=false;GAMEUI\.scratchCv=null/.test(claim), 'coat reference is not cleared before the server replies (that rebuilt a full coat)');
+  assert.ok(claim.includes('finally{if(!ok)GAMEUI.scratchClaiming=null}'), 'failed claim clears the revealing flag so the scratched canvas comes back');
+  assert.ok(page.includes('const claiming=GAMEUI.scratchClaiming===sc.sid'), 'view knows a reveal is in flight');
+  assert.ok(page.includes('if(!claiming){let cv=GAMEUI.scratchCv'), 'no new coat canvas is created while revealing');
+});
+
 test('grid-mask progress: a few scribble rows reach the 55% reveal, one dot does not', () => {
   const w = 340, h = 194, R = 26, CELL = 10, cols = Math.ceil(w / CELL), rows = Math.ceil(h / CELL);
   const mask = new Uint8Array(cols * rows); let cleared = 0, last = null;
@@ -50,6 +59,27 @@ test('danger zone counts unchanged', () => {
   const count = re => (page.match(re) || []).length;
   for (const [p, n] of [['fit(', 40], ['setBounds', 2], ['through', 19], ['poll(', 5], ['setInterval', 50], ['resize', 9], ['unhandledrejection', 0]])
     assert.equal(count(new RegExp(p.replace(/[()]/g, '\\$&'), 'g')), n, p);
+});
+
+test('mobile scratch coat survives DOM rebuilds and claim pending (same fix as desktop)', () => {
+  const mob = fs.readFileSync(path.join(__dirname, '..', 'mobile.html'), 'utf8');
+  assert.ok(mob.includes('scratchCv:null,scratchClaiming:null'), 'mobile tracks coat canvas + revealing state');
+  assert.ok(mob.includes("GS.scratchCv.dataset.sid===String(sc.sid)"), 'same card reuses its canvas node (bitmap kept)');
+  assert.ok(mob.includes('if(!sc.done&&!claiming){let cv=GS.scratchCv'), 'no new coat canvas is created while revealing');
+  const setup = mob.slice(mob.indexOf('function setupScratchM'), mob.indexOf('setInterval(()=>{if(tab===\'mk\''));
+  assert.ok(setup.includes('GS.scratchCv=cv;if(cv._ready)return'), 're-appended canvas is not repainted');
+  assert.ok(setup.includes("const barI=cv.parentElement?.nextElementSibling?.querySelector?.('i')"),
+    'progress bar looked up live, not captured from a discarded DOM round');
+  assert.ok(mob.includes("fill.style.transform='scaleX('+(claiming?1:Math.min(1,(GS.scratchPct||0)/.38))+')'"),
+    'rebuilt bar restores scratched progress instead of resetting to zero');
+  const claim = mob.slice(mob.indexOf('async function claimScratchM'), mob.indexOf('function setupScratchM'));
+  assert.ok(claim.indexOf('GS.scratchClaiming=sc.sid') < claim.indexOf('await gameActM'),
+    'claim marks revealing before gameActM re-renders (that rebuilt a full coat)');
+  assert.ok(claim.indexOf('ok=true') < claim.indexOf('GS.scratchCv=null'),
+    'coat reference cleared only after the server confirms');
+  assert.ok(claim.includes('finally{if(!ok)GS.scratchClaiming=null}'),
+    'failed claim clears revealing flag so the scratched canvas comes back');
+  assert.ok(mob.includes('if(r.scratch?.sid!==prevSid)'), 'fetchGame only resets coat when the card actually changes');
 });
 
 test('mobile scratch: cream/orange coat, fat brush, low reveal threshold', () => {
