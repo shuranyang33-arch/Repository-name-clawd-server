@@ -82,10 +82,15 @@ test('mobile scratch coat survives DOM rebuilds and claim pending (same fix as d
   assert.ok(mob.includes('if(r.scratch?.sid!==prevSid)'), 'fetchGame only resets coat when the card actually changes');
 });
 
-test('mobile scratch: cream/orange coat, fat brush, low reveal threshold', () => {
+test('scratch coat: premium ivory matte, unified desktop+mobile, fat brush, low threshold', () => {
   const mob = fs.readFileSync(path.join(__dirname, '..', 'mobile.html'), 'utf8');
-  assert.ok(mob.includes("grd.addColorStop(0,'#fff6e6')") && mob.includes("'#efc493'"), 'cream-to-orange gradient coat');
-  assert.ok(!mob.includes("ctx.fillStyle='#cbb59a'"), 'old flat brown coat gone');
+  for (const src of [page, mob]) {
+    assert.ok(src.includes("addColorStop(0,'#f8f3ec')") && src.includes("'#e9ddcd'"), 'warm ivory matte coat');
+    assert.ok(src.includes('strokeRect(10.5,10.5') && src.includes('strokeRect(15.5,15.5'), 'double hairline frame');
+    assert.ok(src.includes('"Songti SC"') && src.includes("letterSpacing='7px'"), 'serif, wide-tracked label');
+    for (const ugly of ['#e9b44c', '#c9ccd4', '#fff6e6', '#efc493', '#cbb59a'])
+      assert.ok(!src.includes(ugly), 'no tacky gold/brown/silver coat color left: ' + ugly);
+  }
   assert.ok(mob.includes('ctx.lineWidth=68'), 'fat finger brush');
   assert.ok(mob.includes('GS.scratchPct>=.38'), 'reveal at 38%, not 55%');
   assert.ok(mob.includes('.scratch-cv{') && mob.includes('touch-action:none'), 'no scroll hijack while scratching');
