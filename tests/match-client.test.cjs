@@ -14,9 +14,9 @@ assert.ok(hereStart >= 0 && hereEnd > hereStart);
 function createClient() {
   const context = vm.createContext({ setTimeout: () => 1, clearTimeout: () => {}, setInterval: () => 1, console });
   vm.runInContext(`
-    let allFriends=[],friends=[],eligible=[],myPeer='host',visOn=true,BLOCK={},FRIENDS={},VMODE='auto',FOF=1,HOSTP={},hereKey='',hereT=null,room=null,OUT=null,tab='',mode='',requestData=null;
+    let matchAskT=null,allFriends=[],friends=[],eligible=[],myPeer='host',visOn=true,BLOCK={},FRIENDS={},VMODE='auto',FOF=1,HOSTP={},hereKey='',hereT=null,room=null,OUT=null,tab='',mode='',requestData=null;
     const settleJump=()=>{},rawName=p=>'public-'+p.by,isFriend=p=>!!p.friend,wantHere=()=>true,pushMe=()=>{},petName=p=>'pet',nameOf=p=>p.by;
-    const refreshYard=()=>{},buildHome=()=>{},say=()=>{},L3=x=>x,villPeer=()=>null;
+    const refreshYard=()=>{},buildHome=()=>{},say=()=>{},L3=x=>x,villPeer=()=>null;let plazaBackCalls=0;const plazaBack=async()=>{plazaBackCalls++;OUT=null};
     ${source.slice(start,end)}
     ${source.slice(hereStart,hereEnd)}
     globalThis.setPeers=x=>{allFriends=x};
@@ -30,7 +30,7 @@ function createClient() {
     globalThis.allowedNow=()=>matchData().allowed;
     globalThis.setFriends=x=>{FRIENDS=x};
     globalThis.gather=matchGather;
-    globalThis.request=()=>requestData;
+    globalThis.request=()=>requestData;globalThis.visit=matchVisit;globalThis.setOut=v=>{OUT=v};globalThis.setRoom=fn=>{room={_request:fn}};globalThis.plazaBackCalls=()=>plazaBackCalls;globalThis.matchNow=()=>MATCH;
   `, context);
   return context;
 }
@@ -153,4 +153,34 @@ test('the visitors list sent to other people uses each friend\u2019s public name
   const entry = c.here()[0];
   assert.equal(entry[1], 'public-' + friend.by);
   assert.notEqual(entry[1], friend.by, 'nameOf (which returns my remark) must not be what is broadcast');
+});
+
+test('visiting a friend while the crab is out recalls it first, then goes', async () => {
+  const c = createClient(); c.setFriends({ user00000002: {} }); c.setOut({ t: Date.now() });
+  const calls = [];
+  c.setRoom(async data => { calls.push(data.t);
+    if (data.t === 'matchOpen') return { ok: true, active: true, host: 'host', members: [{ peer: 'host', by: 'host00000001' }] };
+    return { ok: true, active: true, host: 'p2', members: [{ peer: 'p2', by: 'user00000002' }, { peer: 'host', by: 'host00000001' }] }; });
+  await c.visit({ by: 'user00000002', peer: 'p2' });
+  assert.equal(c.plazaBackCalls(), 1);
+  assert.deepEqual(calls, ['matchOpen', 'matchVisit']);
+  assert.equal(c.matchNow().host, 'p2');
+});
+
+test('a stale local room (server says inactive) reopens home and retries the visit once', async () => {
+  const c = createClient(); c.setFriends({ user00000002: {} });
+  c.setMatch({ host: 'host', matching: false, members: [{ peer: 'host', by: 'host00000001' }] });
+  const calls = [];
+  c.setRoom(async data => { calls.push(data.t);
+    if (data.t === 'matchOpen') return { ok: true, active: true, host: 'host', members: [{ peer: 'host', by: 'host00000001' }] };
+    if (calls.filter(t => t === 'matchVisit').length === 1) return { ok: false, err: 'inactive' };
+    return { ok: true, active: true, host: 'p2', members: [{ peer: 'p2', by: 'user00000002' }, { peer: 'host', by: 'host00000001' }] }; });
+  await c.visit({ by: 'user00000002', peer: 'p2' });
+  assert.deepEqual(calls, ['matchVisit', 'matchOpen', 'matchVisit']);
+  assert.equal(c.matchNow().host, 'p2');
+});
+
+test('friend card visit button does not depend on stale homeRoom presence', () => {
+  assert.ok(source.includes("if(MATCH?.host!==p.peer&&p.presence?.vis!==false)B(L3('去 TA 家'"));
+  assert.ok(!source.includes("p.presence?.homeRoom===1&&p.presence?.vis!==false)B(L3('去 TA 家'"));
 });
