@@ -2028,6 +2028,11 @@ function mktReport(stock,profit,kind){if(!Number.isFinite(profit)||!profit||!LIF
 const LEVS=[1,2,5,10],LEV_RATE=.008; /* 借的钱每天 0.8% 利息 */
 const TRADE_FEE=.003; /* 买卖手续费 0.3%，大单另有滑点，治钱生钱太快 */
 const tradeFee=amt=>Math.floor(amt*(TRADE_FEE+Math.min(.04,Math.max(0,amt-50000)/5000000)));
+/* 余额刚够时也能买：可买股数把手续费算进去，n*price+fee<=coins 的最大 n */
+const maxBuyShares=(price,coins)=>{if(!price||!(coins>=price))return 0;
+  let n=Math.floor(coins/(price*(1+TRADE_FEE+Math.min(.04,Math.max(0,coins-50000)/5000000))));
+  while(n>0&&n*price+tradeFee(n*price)>coins)n--;
+  while((n+1)*price+tradeFee((n+1)*price)<=coins)n++;return n};
 function levEquity(x,price){return x.side==='long'?x.n*price-x.debt:x.margin+x.n*(x.entry-price)-x.debt}
 function levLiq(x){return x.side==='long'?(x.debt+x.margin*.1)/x.n:x.entry+(x.margin*.9-x.debt)/x.n}
 /* 破产结算：退市(股价归零)或已换新公司时，旧持仓清零、旧杠杆单按 0 结算（做空赚满、借钱买亏光本金） */
@@ -2054,7 +2059,7 @@ function levCheck(now=Date.now()){lifeMarketEnsure();bustCheck(now);const m=LIFE
   if(changed){saveLife();try{marketToPhones()}catch(e){}}return changed}
 function lifeLevTrade(id,side,count,lev){if(!LIFE.on)return;lifeMarketEnsure();const spec=LIFE_STOCKS.find(x=>x[0]===id);if(!spec||![1,2,5,10].includes(lev)||!Number.isSafeInteger(count)||count<1)return;
   const m=LIFE.market,p=m.p[id];if(!p){say(L3('这家公司退市啦，等新公司上市。','Delisted — wait for the new listing.','Delistet — auf die neue Firma warten.'),2600);return}const margin=Math.ceil(count*p/lev),fee=tradeFee(count*p);
-  if(margin+fee>HM.coins){say(L3('保证金不够啦，要 🐚'+margin+'。','Not enough margin, need 🐚'+margin+'.','Nicht genug Einsatz, nötig 🐚'+margin+'.'),2600);lifeRefreshMarketUI();return}
+  if(margin+fee>HM.coins){say(L3('保证金不够啦，要 🐚'+(margin+fee)+'（含手续费 '+fee+'）。','Not enough margin, need 🐚'+(margin+fee)+' (incl. fee '+fee+').','Nicht genug Einsatz, nötig 🐚'+(margin+fee)+' (inkl. Gebühr '+fee+').'),2600);lifeRefreshMarketUI();return}
   HM.coins-=margin+fee;m.lev.push({id2:Date.now().toString(36)+Math.random().toString(36).slice(2,8),id,side,n:count,entry:p,lev,margin,g:lifeStockState(id,Math.floor(Date.now()/LIFE_SLOT)).gen,debt:side==='long'?count*p-margin:0,at:Date.now(),lastInt:Date.now()});
   saveHome();saveLife();homeRefresh();marketToPhones();
   const t=L3((side==='long'?'杠杆买入 ':'做空 ')+count+' 股 '+L3(...lifeStockName(spec[0],Math.floor(Date.now()/LIFE_SLOT)))+'（'+lev+'x，保证金 🐚'+margin+'）',(side==='long'?'Long ':'Short ')+count+' '+L3(...lifeStockName(spec[0],Math.floor(Date.now()/LIFE_SLOT)))+' ('+lev+'x, margin 🐚'+margin+')',(side==='long'?'Long ':'Short ')+count+' '+L3(...lifeStockName(spec[0],Math.floor(Date.now()/LIFE_SLOT)))+' ('+lev+'x, Einsatz 🐚'+margin+')');
@@ -2128,7 +2133,7 @@ async function gameMailFetch(){if(GAMEUI.mailBusy||Date.now()-gameMailAt<3000)re
    gameStateFetch()}}catch(e){}
  GAMEUI.mailBusy=false}
 async function gameAct(fn){if(GAMEUI.busy)return;GAMEUI.busy=true;gameRefresh();
- try{await fn()}catch(e){GAMEUI.msg=L3('连不上服务器…等会儿再试','Cannot reach the server, try again later','Server nicht erreichbar, später erneut')}
+ try{await fn()}catch(e){GAMEUI.msg=L3('连不上服务器…等会儿再试','Cannot reach the server, try again later','Server nicht erreichbar, später erneut');gameStateFetch()}
  GAMEUI.busy=false;gameRefresh()}
 function gameDeduct(n){HM.coins=Math.max(0,HM.coins-n);try{srvNoteServerCoins(-n)}catch(e){}saveHome();homeRefresh()}
 function gameFold(key,title,summary,fill){const d=el('details','blk');const active=(key==='roulette'&&!!GAMEUI.sess)||(key==='scratch'&&!!GAMEUI.scratch&&!GAMEUI.scratch.done);
@@ -2198,7 +2203,7 @@ function gameSessInfo(b,s){const row=el('div','game-row');
 function gameCashBtn(b,s){const btn=el('button','hb go',L3('💰 收手拿钱','💰 Cash out','💰 Auszahlen'));
  btn.disabled=GAMEUI.busy||!s.opened.length;
  btn.onclick=()=>gameAct(async()=>{const r=await gameReq({t:'gameCash',sid:s.sid});
-  if(!r?.ok){GAMEUI.msg=gameErr(r?.err);return}
+  if(!r?.ok){GAMEUI.msg=gameErr(r?.err);gameStateFetch();return}
   GAMEUI.sess=null;GAMEUI.msg=L3('💰 收手！拿到 🐚'+gameFmt(r.sess.pay)+'，马上到账','💰 Cashed out 🐚'+gameFmt(r.sess.pay)+', arriving now','💰 Ausgezahlt 🐚'+gameFmt(r.sess.pay));
   moment(GAMEUI.msg,'trade');hop();heart(3);setTimeout(()=>giftGet(),600)});return btn}
 function gameRouletteView(b){const s=GAMEUI.sess?.kind==='roulette'?GAMEUI.sess:null;
@@ -2207,7 +2212,7 @@ function gameRouletteView(b){const s=GAMEUI.sess?.kind==='roulette'?GAMEUI.sess:
   const btn=el('button','hb go',L3('🐚 开始开贝壳','🐚 Start opening','🐚 Los geht’s'));btn.disabled=GAMEUI.busy;
   btn.onclick=()=>gameAct(async()=>{const bet=Math.max(10,Math.min(100000,Math.floor(GAMEUI.bet)||10));
    if(HM.coins<bet){GAMEUI.msg=gameErr('broke');return}
-   const r=await gameReq({t:'gameStart',kind:'roulette',bet});if(!r?.ok){GAMEUI.msg=gameErr(r?.err);return}
+   const r=await gameReq({t:'gameStart',kind:'roulette',bet});if(!r?.ok){GAMEUI.msg=gameErr(r?.err);gameStateFetch();return}
    gameDeduct(bet);GAMEUI.sess=r.sess;GAMEUI.open.roulette=true;GAMEUI.msg=''});
   row.appendChild(btn);b.appendChild(row);return}
  gameSessInfo(b,s);
@@ -2216,7 +2221,7 @@ function gameRouletteView(b){const s=GAMEUI.sess?.kind==='roulette'?GAMEUI.sess:
   const c=el('button','game-cell'+(opened?' open':bomb?' bomb':''),opened?'✨':bomb?'💥':'🐚');
   c.disabled=GAMEUI.busy||opened||!!s.done;c.title=L3('贝壳 ','Shell ','Muschel ')+(i+1);
   c.onclick=()=>gameAct(async()=>{const r=await gameReq({t:'gameStep',sid:s.sid,cell:i});
-   if(!r?.ok){GAMEUI.msg=gameErr(r?.err);return}
+   if(!r?.ok){GAMEUI.msg=gameErr(r?.err);gameStateFetch();return}
    GAMEUI.sess=r.sess.done&&!r.sess.bust?null:r.sess;
    if(r.sess.bust){GAMEUI.msg=L3('💥 炸了！🐚'+gameFmt(s.bet)+' 全没了','💥 Boom! Lost all 🐚'+gameFmt(s.bet),'💥 Bumm! 🐚'+gameFmt(s.bet)+' weg');moment(GAMEUI.msg,'trade');setTimeout(()=>{GAMEUI.sess=null;gameRefresh()},2600)}
    else if(r.sess.done){GAMEUI.msg=L3('🎉 全开完了！拿到 🐚'+gameFmt(r.sess.pay),'🎉 All opened! Won 🐚'+gameFmt(r.sess.pay),'🎉 Alles offen! 🐚'+gameFmt(r.sess.pay));moment(GAMEUI.msg,'trade');setTimeout(()=>giftGet(),600)}});
@@ -2313,7 +2318,7 @@ function gameScratchView(b){const sc=GAMEUI.scratch;
  [5,10,20].forEach(n=>{const c=el('button','hb',L3(n+' 张 🐚'+(n*100),n+' cards 🐚'+(n*100),n+' Lose 🐚'+(n*100)));c.type='button';
   c.disabled=GAMEUI.busy||!!(sc&&!sc.done);c.onclick=()=>scratchBuyManyAct(n);bulk.appendChild(c)});
  b.appendChild(bulk)}
-function gameView(body){if(!GAMEUI.loaded||(GAMEUI.lotto&&GAMEUI.lotto.drawAt<=Date.now()))gameStateFetch();
+function gameView(body){if(!GAMEUI.loaded||(GAMEUI.lotto&&GAMEUI.lotto.drawAt<=Date.now())||(GAMEUI.sess&&GAMEUI.sess.exp&&Date.now()>GAMEUI.sess.exp))gameStateFetch();
  const area=el('div');area.id='gameArea';
  const L=GAMEUI.lotto;
  area.append(
@@ -2378,9 +2383,9 @@ function lifeMarketView(d){lifeMarketEnsure();lifeMarketTick(false);const m=LIFE
     const chartWrap=el('div','market-chartwrap');chartWrap.appendChild(lifeMarketChart(hist,color,L3(...n)+' · '+L3('最近 12 次报价','latest 12 quotes','letzte 12 Kurse')));
     const axis=el('div','market-axis');if(hist.length<2)axis.textContent=L3('走势图将在首次更新后出现','Chart starts after the first update','Der Chart erscheint nach der ersten Aktualisierung');else axis.append(el('span',null,L3('较早','Earlier','Früher')),el('span',null,L3('现在','Now','Jetzt')));chartWrap.appendChild(axis);sbody.appendChild(chartWrap);
     const metrics=el('div','market-metrics');[[L3('持有','Shares','Bestand'),String(pos.n)], [L3('成本','Cost','Kosten'),(Math.round(pos.c*100)/100)+' 🐚'], [L3('浮盈亏','P/L','G/V'),(profit>0?'+':'')+profit+' 🐚']].forEach(([label,value])=>{const cell=el('div','market-metric');cell.append(el('small',null,label),el('b',null,value));metrics.appendChild(cell)});sbody.appendChild(metrics);
-    const maxBuy=price?Math.min(Math.floor(HM.coins/price),Number.MAX_SAFE_INTEGER-pos.n):0,maxSell=pos.n,max=Math.max(maxBuy,maxSell),quantity=el('div','market-quantity'),info=el('div','market-quantity-info'),label=el('label',null,L3('交易数量','Trade quantity','Handelsmenge')),cost=el('span'),range=document.createElement('input');range.type='range';range.min=max?1:0;range.max=max;range.step=1;range.value=max?Math.min(lifeMarketAmounts[id]||1,max):0;range.id='market-quantity-'+id;range.disabled=!LIFE.on||!max;label.htmlFor=range.id;info.append(label,cost);quantity.append(info,range);sbody.appendChild(quantity);
+    const maxBuy=price?Math.min(maxBuyShares(price,HM.coins),Number.MAX_SAFE_INTEGER-pos.n):0,maxSell=pos.n,max=Math.max(maxBuy,maxSell),quantity=el('div','market-quantity'),info=el('div','market-quantity-info'),label=el('label',null,L3('交易数量','Trade quantity','Handelsmenge')),cost=el('span'),range=document.createElement('input');range.type='range';range.min=max?1:0;range.max=max;range.step=1;range.value=max?Math.min(lifeMarketAmounts[id]||1,max):0;range.id='market-quantity-'+id;range.disabled=!LIFE.on||!max;label.htmlFor=range.id;info.append(label,cost);quantity.append(info,range);sbody.appendChild(quantity);
     const actions=el('div','market-actions'),buy=el('button','hb go'),sell=el('button','hb');buy.type=sell.type='button';
-    const updateQuantity=()=>{const count=Number(range.value);lifeMarketAmounts[id]=count;cost.textContent=L3(count+' 股 · '+count*price+' 🐚 · 可买 '+maxBuy+' 股 / 可卖 '+maxSell+' 股',count+' shares · '+count*price+' 🐚 · buy up to '+maxBuy+' / sell up to '+maxSell,count+' Aktien · '+count*price+' 🐚 · Kauf max. '+maxBuy+' / Verkauf max. '+maxSell);buy.textContent=L3('买入 '+count+' 股','Buy '+count+' shares',count+' Aktien kaufen');sell.textContent=L3('卖出 '+count+' 股','Sell '+count+' shares',count+' Aktien verkaufen');buy.disabled=!LIFE.on||!price||count<1||count>maxBuy;sell.disabled=!LIFE.on||!price||count<1||count>maxSell};range.oninput=updateQuantity;updateQuantity();buy.onclick=()=>lifeMarketTrade(id,'buy',Number(range.value));sell.onclick=()=>lifeMarketTrade(id,'sell',Number(range.value));const sellAll=el('button','hb');sellAll.type='button';sellAll.textContent=L3('全部卖出','Sell all','Alle verkaufen');sellAll.disabled=!LIFE.on||maxSell<1;sellAll.onclick=()=>lifeMarketTrade(id,'sell',pos.n);const allIn=el('button','hb go');allIn.type='button';allIn.textContent=L3('梭哈','All in','All-in');allIn.title=L3('用全部贝壳买入（最多 '+maxBuy+' 股）','Buy with all your shells (up to '+maxBuy+' shares)','Mit allen Muscheln kaufen (bis zu '+maxBuy+' Aktien)');allIn.disabled=!LIFE.on||maxBuy<1;allIn.onclick=()=>lifeMarketTrade(id,'buy',Math.min(Math.floor(HM.coins/LIFE.market.p[id]),Number.MAX_SAFE_INTEGER-pos.n));actions.append(buy,sell,allIn,sellAll);sbody.appendChild(actions);
+    const updateQuantity=()=>{const count=Number(range.value);lifeMarketAmounts[id]=count;const fee=tradeFee(count*price);cost.textContent=L3(count+' 股 · 买要 '+(count*price+fee)+' 🐚（含手续费 '+fee+'）· 卖得 '+(count*price-fee)+' 🐚 · 可买 '+maxBuy+' 股 / 可卖 '+maxSell+' 股',count+' shares · buy '+(count*price+fee)+' 🐚 (incl. fee '+fee+') · sell '+(count*price-fee)+' 🐚 · buy up to '+maxBuy+' / sell up to '+maxSell,count+' Aktien · Kauf '+(count*price+fee)+' 🐚 (inkl. Gebühr '+fee+') · Verkauf '+(count*price-fee)+' 🐚 · Kauf max. '+maxBuy+' / Verkauf max. '+maxSell);buy.textContent=L3('买入 '+count+' 股','Buy '+count+' shares',count+' Aktien kaufen');sell.textContent=L3('卖出 '+count+' 股','Sell '+count+' shares',count+' Aktien verkaufen');buy.disabled=!LIFE.on||!price||count<1||count>maxBuy;sell.disabled=!LIFE.on||!price||count<1||count>maxSell};range.oninput=updateQuantity;updateQuantity();buy.onclick=()=>lifeMarketTrade(id,'buy',Number(range.value));sell.onclick=()=>lifeMarketTrade(id,'sell',Number(range.value));const sellAll=el('button','hb');sellAll.type='button';sellAll.textContent=L3('全部卖出','Sell all','Alle verkaufen');sellAll.disabled=!LIFE.on||maxSell<1;sellAll.onclick=()=>lifeMarketTrade(id,'sell',pos.n);const allIn=el('button','hb go');allIn.type='button';allIn.textContent=L3('梭哈','All in','All-in');allIn.title=L3('用全部贝壳买入（最多 '+maxBuy+' 股）','Buy with all your shells (up to '+maxBuy+' shares)','Mit allen Muscheln kaufen (bis zu '+maxBuy+' Aktien)');allIn.disabled=!LIFE.on||maxBuy<1;allIn.onclick=()=>lifeMarketTrade(id,'buy',Math.min(maxBuyShares(LIFE.market.p[id],HM.coins),Number.MAX_SAFE_INTEGER-pos.n));actions.append(buy,sell,allIn,sellAll);sbody.appendChild(actions);
     const levRow=el('div','market-lev');levRow.appendChild(el('span',null,L3('借钱倍数','Borrow ×','Leihfaktor')));let selLev=lifeMarketLev[id]||1;
     LEVS.forEach(lv=>{const b=el('button','hb'+(lv===selLev?' on':''),lv+'x');b.type='button';b.onclick=()=>{lifeMarketLev[id]=lv;lifeRefreshMarketUI()};levRow.appendChild(b)});
     const longBtn=duoBtn('hb go',L3('借钱买','Borrow to buy','Geliehen kaufen'),L3('杠杆','Leverage','Hebel')),shortBtn=duoBtn('hb',L3('赌它跌','Bet it falls','Auf Fallen setzen'),L3('做空','Short','Short'));longBtn.title=L3('借钱买，涨了赚更多，跌了也亏更多','Borrow to buy: gains and losses both get bigger','Mit geliehenen Muscheln kaufen: Gewinn und Verlust werden größer');shortBtn.title=L3('赌它跌，跌了赚钱，涨了亏钱','Bet it falls: earn if it drops, lose if it rises','Auf Fallen setzen: fällt der Kurs, verdienst du; steigt er, verlierst du');
@@ -3410,6 +3415,14 @@ function mergeSave(base,local,server,preferLocal){
     fond[k]=svMerge3(baseF,svObj(l.fond)[k]||svObj(s.fond)[k],svObj(s.fond)[k]||svObj(l.fond)[k],preferLocal);
     fond[k].n=delta(num(baseF,'n'),num(svObj(l.fond)[k],'n'),num(svObj(s.fond)[k],'n'))}
   out.fond=fond;
+  /* 好友和好感一样取并集：手机空骨架 friends:{} 不能把电脑的好友整批删掉（关系里有、菜单里没） */
+  const friends={},friendKeys=new Set([...Object.keys(svObj(l.friends)),...Object.keys(svObj(s.friends))]);
+  for(const k of friendKeys)friends[k]=svMerge3(svObj(svObj(b&&b.friends)[k]),
+    svObj(l.friends)[k]||svObj(s.friends)[k],svObj(s.friends)[k]||svObj(l.friends)[k],preferLocal);
+  if(!Object.keys(friends).length)for(const k of Object.keys(fond)){ /* 好友已被删空：从好感记录补回 */
+    if(!k.startsWith('u:'))continue;const by=k.slice(2),o=svObj(fond[k]);
+    if(/^[a-z0-9]{8,40}$/i.test(by))friends[by]={pn:String(o.pn||'小钳').slice(0,12),name:String(o.name||'朋友').slice(0,12)}}
+  out.friends=friends;
   out.fromDesktop=(l.fromDesktop||s.fromDesktop)?1:undefined;
   out.v=1;
   return out}
@@ -3451,7 +3464,7 @@ function srvApply(d){
   hist=Array.isArray(d.hist)?d.hist.filter(h=>h&&typeof h.content==='string').slice(-100):hist;
   MOM=Array.isArray(d.mom)?d.mom.slice(0,LOG_MAX):MOM;
   PLAZALOG=Array.isArray(d.plaza)?d.plaza.slice(0,LOG_MAX):PLAZALOG;
-  FRIENDS=svObj(svClone(d.friends));FOND=svObj(svClone(d.fond));
+  FRIENDS=svObj(svClone(d.friends));FOND=svObj(svClone(d.fond));try{healFriendsFromFond()}catch(e){}
   const pr=svObj(d.profile);
   if(typeof pr.pname==='string'&&cleanName(pr.pname))PNAME=cleanName(pr.pname);
   if(PERS[pr.pers])PKEY=pr.pers;
@@ -3579,6 +3592,15 @@ async function noteOffline(by){const f=FRIENDS[by];if(!f?.pt){say(T('TA 没开�
 let PLAZA=!!store.get('clawd-plaza',false),PALS=store.get('clawd-pals',{}),BLOCK=store.get('clawd-block',{}),BAG=store.get('clawd-bag',{});
 if(!PALS||typeof PALS!=='object'||Array.isArray(PALS))PALS={};Object.values(PALS).forEach(o=>{if(o&&typeof o==='object')delete o.pc});store.set('clawd-pals',PALS);
 if(!PALS||typeof PALS!=='object'||Array.isArray(PALS))PALS={};if(!BLOCK||typeof BLOCK!=='object'||Array.isArray(BLOCK))BLOCK={};if(!BAG||typeof BAG!=='object'||Array.isArray(BAG))BAG={};
+/* 好友自愈（只跑一次）：云合并曾把好友删掉但好感还在，从好感记录把缺的好友补回菜单。
+   一次性标记防以后主动删的好友被反复复活；屏蔽的不补。 */
+function healFriendsFromFond(){try{if(store.get('clawd-fheal',0))return 0;
+  if(Object.keys(FRIENDS).length){store.set('clawd-fheal',1);return 0}
+  let n=0;for(const [k,o] of Object.entries(FOND||{})){if(!k.startsWith('u:')||!o||typeof o!=='object')continue;
+    const by=k.slice(2);if(!/^[a-z0-9]{8,40}$/i.test(by)||BLOCK[by]||FRIENDS[by])continue;
+    FRIENDS[by]={num:numOf(by),pn:cleanName(o.pn)||'小钳',name:cleanName(o.name)||T('朋友'),t:Date.now()};n++}
+  if(n){store.set('clawd-friends',FRIENDS);store.set('clawd-fheal',1)}return n}catch(e){return 0}}
+healFriendsFromFond();
 let OUT=null,plazaNext=Date.now()+(60+Math.random()*90)*1000;window.plazaNews=[];
 const PZ={
  zh:{pl:['沙滩上','礁石边','小水洼里','海草丛里','码头边','贝壳市场','灯塔下面','沙堡旁边'],ac:['一起堆了个歪歪的沙堡','比赛横着跑，差一点点就赢了','一起躲浪花，被浇成了落汤蟹','交换了一颗小石头','一起晒太阳睡了个午觉','合唱了一首跑调的歌','一起追了半天海鸥','分着吃了一片海苔'],
