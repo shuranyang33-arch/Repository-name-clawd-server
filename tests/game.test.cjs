@@ -325,3 +325,11 @@ test('mobile bets write a deduct mail for the desktop, desktop bets do not', () 
   // 桌面拉信箱应用 deduct
   assert.match(page, /x\.kind==='deduct'/);
 });
+
+test('client: roulette desync resyncs instead of sticking', () => {
+  // 开始/开壳/收手失败或断线后拉最新状态；过期局打开界面自动同步
+  assert.ok(page.includes("t:'gameStart',kind:'roulette',bet});if(!r?.ok){GAMEUI.msg=gameErr(r?.err);gameStateFetch();return}"));
+  assert.ok(page.includes("t:'gameStep',sid:s.sid,cell:i});\n   if(!r?.ok){GAMEUI.msg=gameErr(r?.err);gameStateFetch();return}"));
+  assert.ok(page.includes("t:'gameCash',sid:s.sid});\n  if(!r?.ok){GAMEUI.msg=gameErr(r?.err);gameStateFetch();return}"));
+  assert.ok(page.includes('GAMEUI.sess.exp&&Date.now()>GAMEUI.sess.exp'));
+});

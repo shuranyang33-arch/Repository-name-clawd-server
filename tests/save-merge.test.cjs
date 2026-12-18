@@ -75,3 +75,16 @@ test('desktop and mobile share identical merge code', () => {
   assert.ok(c.length > 1000, 'mobile has merge code');
   assert.equal(c, a);
 });
+
+test('merge: empty friends on one side never deletes friends, fond heal restores', () => {
+  const b = base(); b.friends = { abcdefgh: { num: '12345678', pn: '小钳', name: '江月' } };
+  b.fond = { 'u:abcdefgh': { n: 50, pn: '小钳', name: '江月' } };
+  const local = base(); local.friends = { ...b.friends }; local.fond = { ...b.fond };
+  const server = base(); server.friends = {}; server.fond = { ...b.fond }; // 手机空骨架
+  const m = mergeSave(b, local, server, false);
+  assert.equal(m.friends.abcdefgh.name, '江月');
+  // 两边好友都空、只剩好感：从好感补回
+  const m2 = mergeSave(null, { ...base(), friends: {}, fond: b.fond }, { ...base(), friends: {}, fond: {} }, false);
+  assert.equal(m2.friends.abcdefgh.name, '江月');
+  assert.equal(m2.friends.abcdefgh.pn, '小钳');
+});

@@ -41,7 +41,7 @@ test('phone stock quantity is custom per stock like the computer', () => {
   assert.match(phone, /qtyBy:\{\}/);
   assert.match(phone, /qinp\.type='number';qinp\.inputMode='numeric'/); // type any number
   assert.match(phone, /qrange\.type='range'/); // and drag a slider, same as desktop
-  assert.match(phone, /maxBuy=r\.price\?Math\.min\(Math\.floor\(SV\.data\.home\.coins\/r\.price\)/);
+  assert.match(phone, /maxBuy=r\.price\?Math\.min\(maxBuyShares\(r\.price,SV\.data\.home\.coins\)/);
   assert.match(phone, /tradeM\(r\.id,'buy',qty\)/);
   assert.match(phone, /tradeM\(r\.id,'sell',qty\)/);
   assert.match(phone, /levTradeM\(r\.id,'long',qty\)/);

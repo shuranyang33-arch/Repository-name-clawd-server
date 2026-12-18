@@ -43,7 +43,7 @@ test('slider buys the chosen quantity, including spending the entire balance', (
   assert.equal(ui.range.max, 10);
   ui.range.value = '10';
   ui.range.oninput();
-  assert.match(ui.label.textContent, /10 股 · 100 🐚 · 可买 10 股 \/ 可卖 0 股/);
+  assert.match(ui.label.textContent, /10 股 · 买要 100 🐚（含手续费 0）· 卖得 100 🐚 · 可买 10 股 \/ 可卖 0 股/);
   ui.buy.onclick();
   assert.equal(context.HM.coins, 0);
   assert.equal(context.LIFE.market.pos.kelp.n, 10);
@@ -65,7 +65,7 @@ test('one slider sells part or all of a holding and updates its cost', () => {
   let ui = stock();
   ui.range.value = '4';
   ui.range.oninput();
-  assert.match(ui.label.textContent, /4 股 · 40 🐚 · 可买 0 股 \/ 可卖 10 股/);
+  assert.match(ui.label.textContent, /4 股 · 买要 40 🐚（含手续费 0）· 卖得 40 🐚 · 可买 0 股 \/ 可卖 10 股/);
   assert.equal(ui.buy.disabled, true);
   assert.equal(ui.sell.disabled, false);
   ui.sell.onclick();
@@ -210,4 +210,19 @@ test('friends only see the latest moment that is not a hidden trade', () => {
   assert.equal(pick(mom, false), '今天被摸了 3 次');
   assert.equal(pick(mom, true), '卖出了，赚了 20');
   assert.equal(pick([{ t: 'x', k: 'trade' }], false), '');
+});
+
+test('fee counted: balance exactly covering price+fee can buy, one shell less cannot', () => {
+  // 股价10，买100股=1000，手续费 floor(1000*0.003)=3，刚好1003能买100股
+  const exact = setup(1003); const ui = exact.stock();
+  assert.equal(ui.range.max, 100);
+  ui.range.value = '100'; ui.range.oninput();
+  assert.match(ui.label.textContent, /买要 1003 🐚（含手续费 3）· 卖得 997 🐚/);
+  assert.equal(ui.buy.disabled, false);
+  ui.buy.onclick();
+  assert.equal(exact.context.HM.coins, 0);
+  assert.equal(exact.context.LIFE.market.pos.kelp.n, 100);
+  // 1002只够99股（990+2），不能显示可买100
+  const short = setup(1002);
+  assert.equal(short.stock().range.max, 99);
 });

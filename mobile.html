@@ -485,6 +485,14 @@ function mergeSave(base,local,server,preferLocal){
     fond[k]=svMerge3(baseF,svObj(l.fond)[k]||svObj(s.fond)[k],svObj(s.fond)[k]||svObj(l.fond)[k],preferLocal);
     fond[k].n=delta(num(baseF,'n'),num(svObj(l.fond)[k],'n'),num(svObj(s.fond)[k],'n'))}
   out.fond=fond;
+  /* 好友和好感一样取并集：手机空骨架 friends:{} 不能把电脑的好友整批删掉（关系里有、菜单里没） */
+  const friends={},friendKeys=new Set([...Object.keys(svObj(l.friends)),...Object.keys(svObj(s.friends))]);
+  for(const k of friendKeys)friends[k]=svMerge3(svObj(svObj(b&&b.friends)[k]),
+    svObj(l.friends)[k]||svObj(s.friends)[k],svObj(s.friends)[k]||svObj(l.friends)[k],preferLocal);
+  if(!Object.keys(friends).length)for(const k of Object.keys(fond)){ /* 好友已被删空：从好感记录补回 */
+    if(!k.startsWith('u:'))continue;const by=k.slice(2),o=svObj(fond[k]);
+    if(/^[a-z0-9]{8,40}$/i.test(by))friends[by]={pn:String(o.pn||'小钳').slice(0,12),name:String(o.name||'朋友').slice(0,12)}}
+  out.friends=friends;
   out.fromDesktop=(l.fromDesktop||s.fromDesktop)?1:undefined;
   out.v=1;
   return out}
@@ -696,6 +704,12 @@ function svEnsure(d){d=svObj(d);const sk=svSkeleton();
   d.home.pocket=Number.isSafeInteger(d.home.pocket)?Math.max(0,d.home.pocket):0;
   if(!d.friends||typeof d.friends!=='object')d.friends={};
   if(!d.fond||typeof d.fond!=='object')d.fond={};
+  /* 好友自愈（只跑一次，和桌面同一规则）：好友被云合并删空、好感还在时从好感补回 */
+  try{if(!ls.get('fheal',0)){if(Object.keys(d.friends).length)ls.set('fheal',1);
+    else{let n=0;for(const k of Object.keys(d.fond)){if(!k.startsWith('u:'))continue;
+      const by=k.slice(2),o=svObj(d.fond[k]);
+      if(/^[a-z0-9]{8,40}$/i.test(by)){d.friends[by]={pn:clean(o.pn,12)||'小钳',name:clean(o.name,12)||'朋友'};n++}}
+      if(n)ls.set('fheal',1)}}}catch(e){}
   return d}
 if(!SV||typeof SV!=='object'||!SV.data)SV={baseRev:0,baseData:null,data:svSkeleton(),localAt:0,dirty:false};
 SV.data=svEnsure(SV.data);if(SV.baseData)SV.baseData=svEnsure(SV.baseData);
@@ -771,7 +785,13 @@ let GS={loaded:false,sess:null,scratch:null,scratchBatch:null,lotto:null,coins:n
 const mkOpen={stock:false,news:false,roulette:false,lotto:false,scratch:false};
 const fmtN=n=>Math.floor(Number(n)||0).toLocaleString();
 const stockName=id=>lifeStockName(id,Math.floor(Date.now()/LIFE_SLOT))[MKI]||id;
-const TRADE_FEE=.003,tradeFee=amt=>Math.floor(amt*(TRADE_FEE+Math.min(.04,Math.max(0,amt-50000)/5000000)));
+const TRADE_FEE=.003;
+const tradeFee=amt=>Math.floor(amt*(TRADE_FEE+Math.min(.04,Math.max(0,amt-50000)/5000000)));
+/* 余额刚够时也能买：可买股数把手续费算进去，n*price+fee<=coins 的最大 n */
+const maxBuyShares=(price,coins)=>{if(!price||!(coins>=price))return 0;
+  let n=Math.floor(coins/(price*(1+TRADE_FEE+Math.min(.04,Math.max(0,coins-50000)/5000000))));
+  while(n>0&&n*price+tradeFee(n*price)>coins)n--;
+  while((n+1)*price+tradeFee((n+1)*price)<=coins)n++;return n};
 function gameErrM(e){return{limit:L3('今天次数用完了，明天再来','Out of tries today','Heute keine Versuche mehr'),
   lottoLimit:L3('这一期买满啦，等下一期','Max tickets for this draw','Maximum für diese Ziehung'),
   nums:L3('要选 6 个不一样的号（1–30）','Pick 6 different numbers (1–30)','6 verschiedene Zahlen (1–30)'),
@@ -819,12 +839,12 @@ async function tradeM(id,side,qty){qty=Math.floor(Number(qty));if(!Number.isSafe
       const avg=pos.n?pos.c/pos.n:0;pnl=Math.round(qty*price-tradeFee(qty*price)-avg*qty);pos.n-=qty;pos.c=pos.n?Math.max(0,pos.c-avg*qty):0;d.home.coins+=qty*price-tradeFee(qty*price)}
     pos.c=Math.round(pos.c*100)/100;
     svMoment('📈 '+(side==='buy'
-      ?L3('买入了 '+qty+' 股 '+stockName(id)+'，花了 🐚'+fmtN(qty*price),'Bought '+qty+' '+stockName(id)+' for 🐚'+fmtN(qty*price),'Gekauft: '+qty+' '+stockName(id)+' für 🐚'+fmtN(qty*price))
+      ?L3('买入了 '+qty+' 股 '+stockName(id)+'，花了 🐚'+fmtN(qty*price+tradeFee(qty*price))+'（含手续费）','Bought '+qty+' '+stockName(id)+' for 🐚'+fmtN(qty*price+tradeFee(qty*price))+' (incl. fee)','Gekauft: '+qty+' '+stockName(id)+' für 🐚'+fmtN(qty*price+tradeFee(qty*price))+' (inkl. Gebühr)')
       :L3('卖出了 '+qty+' 股 '+stockName(id)+'，'+pnlTextM(pnl),'Sold '+qty+' '+stockName(id)+', '+pnlTextM(pnl),'Verkauft: '+qty+' '+stockName(id)+', '+pnlTextM(pnl))),'trade')});
   if(!err)delete GS.qtyBy[id];GS.msg=err||L3('成交啦','Done','Erledigt');renderMk()}
 async function levTradeM(id,side,qty){qty=Math.floor(Number(qty));if(!Number.isSafeInteger(qty)||qty<1)return;const s=Math.floor(Date.now()/LIFE_SLOT),price=lifeStockPrice(id,s),lev=GS.lev;
   if(!price){GS.msg=L3('这家公司退市啦，等新公司上市','Delisted — wait for the new listing','Delistet — auf die neue Firma warten');renderMk();return}const margin=Math.ceil(qty*price/lev),fee=tradeFee(qty*price);let err='';
-  await svMutate(d=>{if(margin+fee>d.home.coins){err=L3('保证金不够，要 🐚'+margin,'Need 🐚'+margin+' margin','Einsatz 🐚'+margin+' nötig');return}
+  await svMutate(d=>{if(margin+fee>d.home.coins){err=L3('保证金不够，要 🐚'+(margin+fee)+'（含手续费 '+fee+'）','Need 🐚'+(margin+fee)+' (incl. fee '+fee+')','Einsatz 🐚'+(margin+fee)+' nötig (inkl. Gebühr '+fee+')');return}
     d.home.coins-=margin+fee;
     d.life.market.lev.push({id2:Date.now().toString(36)+Math.random().toString(36).slice(2,8),id,side,n:qty,entry:price,lev,margin,g:lifeStockState(id,s).gen,
       debt:side==='long'?qty*price-margin:0,at:Date.now(),lastInt:Date.now()});
@@ -910,7 +930,7 @@ function renderMk(){const box=$('mkv');if(!box)return;if(GS.scratchDown)return;b
         .forEach(([k,v])=>{const x=el('div');x.append(k,el('b',null,v));met.appendChild(x)});
       c.appendChild(met);
       /* 和电脑版一样：每只股自选交易数量，可拖滑杆也可直接输数字 */
-      const maxBuy=r.price?Math.min(Math.floor(SV.data.home.coins/r.price),Number.MAX_SAFE_INTEGER-p.n):0,maxSell=p.n,maxQ=Math.max(maxBuy,maxSell);
+      const maxBuy=r.price?Math.min(maxBuyShares(r.price,SV.data.home.coins),Number.MAX_SAFE_INTEGER-p.n):0,maxSell=p.n,maxQ=Math.max(maxBuy,maxSell);
       let qty=maxQ?Math.min(Math.max(1,GS.qtyBy[r.id]||1),maxQ):0;GS.qtyBy[r.id]=qty;
       const qrow=el('div','qtyrow'),qlab=el('label','lab',L3('交易数量','Trade quantity','Handelsmenge')),
         qinp=el('input'),qrange=el('input'),qinfo=el('div','qtyinfo');
@@ -929,9 +949,10 @@ function renderMk(){const box=$('mkv');if(!box)return;if(GS.scratchDown)return;b
       mkBtn(L3('借钱买 ·杠杆','Borrow · leverage','Leihen · Hebel'),()=>levTradeM(r.id,'long',qty));
       mkBtn(L3('赌它跌 ·做空','Bet fall · short','Fall · Short'),()=>levTradeM(r.id,'short',qty));
       const syncQty=()=>{GS.qtyBy[r.id]=qty;
-        qinfo.textContent=L3(qty+' 股 · '+qty*r.price+' 🐚 · 可买 '+maxBuy+' 股 / 可卖 '+maxSell+' 股',
-          qty+' shares · '+qty*r.price+' 🐚 · buy up to '+maxBuy+' / sell up to '+maxSell,
-          qty+' Aktien · '+qty*r.price+' 🐚 · Kauf max. '+maxBuy+' / Verkauf max. '+maxSell);
+        const fee=tradeFee(qty*r.price);
+        qinfo.textContent=L3(qty+' 股 · 买要 '+(qty*r.price+fee)+' 🐚（含手续费 '+fee+'）· 卖得 '+(qty*r.price-fee)+' 🐚 · 可买 '+maxBuy+' 股 / 可卖 '+maxSell+' 股',
+          qty+' shares · buy '+(qty*r.price+fee)+' 🐚 (incl. fee '+fee+') · sell '+(qty*r.price-fee)+' 🐚 · buy up to '+maxBuy+' / sell up to '+maxSell,
+          qty+' Aktien · Kauf '+(qty*r.price+fee)+' 🐚 (inkl. Gebühr '+fee+') · Verkauf '+(qty*r.price-fee)+' 🐚 · Kauf max. '+maxBuy+' / Verkauf max. '+maxSell);
         buyB.textContent=L3('买入 '+qty+' 股','Buy '+qty+' shares',qty+' Aktien kaufen');
         sellB.textContent=L3('卖出 '+qty+' 股','Sell '+qty+' shares',qty+' Aktien verkaufen');
         buyB.disabled=!lifeOn||GS.busy||!r.price||qty<1||qty>maxBuy;
