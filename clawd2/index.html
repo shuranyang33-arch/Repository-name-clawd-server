@@ -2091,7 +2091,12 @@ function lifeMarketTrade(id,side,count=1){if(!LIFE.on){say(L3('先开启小钳�
 /* ---------- 贝壳街小游戏：轮盘开贝壳 / 彩票（服务器结算） ---------- */
 let GAMEUI={loaded:false,sess:null,scratch:null,scratchBatch:null,scratchPct:0,scratchClaiming:null,lotto:null,pick:[],bet:100,msg:'',busy:false,open:{},fetching:false,mailBusy:false};
 function gameFmt(n){return Math.floor(Number(n)||0).toLocaleString()}
-function gameErr(e){return {limit:L3('今天次数用完了，明天再来','Out of tries today, come back tomorrow','Heute keine Versuche mehr, morgen wieder'),
+function lottoLimitMsg(mine,maxT,count){const rem=Math.max(0,maxT-mine);
+ return rem<=0?L3('🎟️ 本期你已经买满 '+mine+'/'+maxT+' 张啦，等下一期开奖（不是钱不够）','🎟️ You already have the max '+mine+'/'+maxT+' tickets this draw — wait for the next one (not a shell problem)','🎟️ Du hast schon das Maximum '+mine+'/'+maxT+' Lose für diese Ziehung — auf die nächste warten (kein Muschelproblem)')
+ :L3('🎟️ 本期你已买 '+mine+'/'+maxT+' 张，还能买 '+rem+' 张；一键买 '+count+' 张会超上限，所以没买。可以买 '+rem+' 张以内的，或等下一期','🎟️ You have '+mine+'/'+maxT+' tickets this draw, '+rem+' left; buying '+count+' at once would pass the cap, so nothing was bought. Buy up to '+rem+', or wait for the next draw','🎟️ Du hast '+mine+'/'+maxT+' Lose, noch '+rem+' übrig; '+count+' auf einmal wäre über dem Limit, also nichts gekauft. Bis zu '+rem+' kaufen oder auf die nächste Ziehung warten')}
+function gameErr(e,r){if(e==='lottoLimit'&&r&&Number.isFinite(r.mine))return lottoLimitMsg(r.mine,r.maxTickets||20,r.count||1);
+ if(e==='broke'&&r&&Number.isFinite(r.cost))return L3('🐚 买 '+(r.count||1)+' 张要 🐚'+gameFmt(r.cost)+'，服务器看到你有 🐚'+gameFmt(r.coins||0)+'，不够，所以没买（余额没同步就等一分钟再试）','🐚 '+(r.count||1)+' ticket(s) cost 🐚'+gameFmt(r.cost)+', server sees 🐚'+gameFmt(r.coins||0)+' — not enough, nothing bought (if balance is stale, wait a minute)','🐚 '+(r.count||1)+' Los(e) kosten 🐚'+gameFmt(r.cost)+', Server sieht 🐚'+gameFmt(r.coins||0)+' — nicht genug, nichts gekauft');
+ return {limit:L3('今天次数用完了，明天再来','Out of tries today, come back tomorrow','Heute keine Versuche mehr, morgen wieder'),
  lottoLimit:L3('这一期买满啦，等下一期开奖','You bought the max for this draw, wait for the next one','Für diese Ziehung ist Schluss, warte auf die nächste'),
  nums:L3('要选 6 个不一样的号（1–30）','Pick 6 different numbers (1–30)','Wähle 6 verschiedene Zahlen (1–30)'),
  retired:L3('这个玩法下架啦','This game has been retired','Dieses Spiel gibt es nicht mehr'),
@@ -2178,19 +2183,19 @@ function gameLottoView(b){const L=GAMEUI.lotto;
  const clear=el('button','hb',L3('清空','Clear','Leeren'));clear.type='button';clear.disabled=!pick.length;
  clear.onclick=()=>{GAMEUI.pick=[];gameRefresh()};
  const buy=el('button','hb go',L3('🎟️ 买这张 🐚'+L.cost,'🎟️ Buy ticket 🐚'+L.cost,'🎟️ Los kaufen 🐚'+L.cost));buy.type='button';
- buy.disabled=GAMEUI.busy||pick.length!==6||(L.myTickets?.length||0)>=L.maxTickets;
+ buy.disabled=GAMEUI.busy||pick.length!==6;
  buy.onclick=()=>gameAct(async()=>{if(HM.coins<L.cost){GAMEUI.msg=gameErr('broke');return}
-  const r=await gameReq({t:'lottoBuy',nums:pick});if(!r?.ok){GAMEUI.msg=gameErr(r?.err);return}
+  const r=await gameReq({t:'lottoBuy',nums:pick});if(!r?.ok){GAMEUI.msg=gameErr(r?.err,r);gameStateFetch();return}
   gameDeduct(L.cost);GAMEUI.lotto=r.lotto;GAMEUI.pick=[];
   GAMEUI.msg=L3('🎟️ 买好啦：'+r.nums.join(' ')+'，开奖后中奖会进信箱','🎟️ Ticket bought: '+r.nums.join(' ')+'. Winnings arrive by mail after the draw','🎟️ Los gekauft: '+r.nums.join(' ')+'. Gewinn kommt per Post');moment(GAMEUI.msg,'trade')});
  row.append(auto,clear,buy,el('span','game-sub',L3('你有 🐚','You have 🐚','Du hast 🐚')+gameFmt(HM.coins)));
  b.appendChild(row);
  const bulk=el('div','game-row'),mine=L.myTickets?.length||0;
- bulk.appendChild(el('span','game-sub',L3('⚡ 一键机选买：','⚡ Quick-pick bulk:','⚡ Zufall im Paket:')));
+ bulk.appendChild(el('span','game-sub',L3('⚡ 一键机选买（本期还能买 '+(L.maxTickets-mine)+' 张）：','⚡ Quick-pick bulk ('+(L.maxTickets-mine)+' left this draw):','⚡ Zufall im Paket (noch '+(L.maxTickets-mine)+' übrig):')));
  [5,10,20].forEach(n=>{const c=el('button','hb',L3(n+' 张 🐚'+(n*L.cost),n+' tickets 🐚'+(n*L.cost),n+' Lose 🐚'+(n*L.cost)));c.type='button';
-  c.disabled=GAMEUI.busy||mine+n>L.maxTickets;
-  c.onclick=()=>gameAct(async()=>{if(HM.coins<n*L.cost){GAMEUI.msg=gameErr('broke');return}
-   const r=await gameReq({t:'lottoBuyMany',count:n});if(!r?.ok){GAMEUI.msg=gameErr(r?.err);return}
+  c.disabled=GAMEUI.busy;if(mine+n>L.maxTickets)c.title=lottoLimitMsg(mine,L.maxTickets,n);
+  c.onclick=()=>gameAct(async()=>{if(HM.coins<n*L.cost){GAMEUI.msg=L3('🐚 买 '+n+' 张要 🐚'+gameFmt(n*L.cost)+'，你有 🐚'+gameFmt(HM.coins)+'，不够，所以没买','🐚 '+n+' tickets cost 🐚'+gameFmt(n*L.cost)+', you have 🐚'+gameFmt(HM.coins)+' — not enough, nothing bought','🐚 '+n+' Lose kosten 🐚'+gameFmt(n*L.cost)+', du hast 🐚'+gameFmt(HM.coins)+' — nicht genug, nichts gekauft');return}
+   const r=await gameReq({t:'lottoBuyMany',count:n});if(!r?.ok){GAMEUI.msg=gameErr(r?.err,r);gameStateFetch();return}
    gameDeduct(r.totalCost);GAMEUI.lotto=r.lotto;GAMEUI.pick=[];
    GAMEUI.msg=L3('🎟️ 一键买好 '+r.count+' 张机选票，花了 🐚'+gameFmt(r.totalCost)+'，开奖后中奖会进信箱','🎟️ Bought '+r.count+' quick-pick tickets for 🐚'+gameFmt(r.totalCost)+'. Winnings arrive by mail','🎟️ '+r.count+' Zufallslose für 🐚'+gameFmt(r.totalCost)+' gekauft. Gewinn kommt per Post');
    moment(GAMEUI.msg,'trade')});

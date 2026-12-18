@@ -575,11 +575,12 @@ function lottoBuy(by, nums, name, now = Date.now(), mob = false) {
   const st = lottoEnsure(now);
   const pick = nums == null ? lottoDrawNums() : (Array.isArray(nums) ? nums.map(n => Math.floor(Number(n))).sort((a, b) => a - b) : null);
   if (!lottoNumsOK(pick)) return { ok: false, err: 'nums' };
-  if (st.tickets.filter(t => t.by === by).length >= LOTTO_MAX_TICKETS) return { ok: false, err: 'lottoLimit' };
+  const mine = st.tickets.filter(t => t.by === by).length;
+  if (mine >= LOTTO_MAX_TICKETS) return { ok: false, err: 'lottoLimit', mine, maxTickets: LOTTO_MAX_TICKETS, remaining: 0, count: 1 };
   if (st.tickets.length >= 10000) return { ok: false, err: 'limit' };
   const coins = gameCoins(by);
-  if (coins == null) return { ok: false, err: 'unknown' };
-  if (coins < LOTTO_COST) return { ok: false, err: 'broke' };
+  if (coins == null) return { ok: false, err: 'unknown', mine, maxTickets: LOTTO_MAX_TICKETS, remaining: LOTTO_MAX_TICKETS - mine, count: 1, cost: LOTTO_COST };
+  if (coins < LOTTO_COST) return { ok: false, err: 'broke', mine, maxTickets: LOTTO_MAX_TICKETS, remaining: LOTTO_MAX_TICKETS - mine, count: 1, cost: LOTTO_COST, coins };
   gameShadow(by, -LOTTO_COST); if (mob) gameDeductMail(by, LOTTO_COST, 'lotto');
   st.pool += LOTTO_COST;
   st.tickets.push({ by, name: name || '', nums: pick, at: now });
@@ -592,11 +593,13 @@ function lottoBuyMany(by, count, name, now = Date.now(), mob = false) {
   gameRetire(now);
   const st = lottoEnsure(now);
   if (![5, 10, 20].includes(count)) return { ok: false, err: 'bad' };
-  if (st.tickets.filter(t => t.by === by).length + count > LOTTO_MAX_TICKETS) return { ok: false, err: 'lottoLimit' };
+  const mine = st.tickets.filter(t => t.by === by).length;
+  // 失败要带清原因：已买几张/还能买几张/要花多少/服务器看到的余额，客户端别只说「买满/不够」
+  if (mine + count > LOTTO_MAX_TICKETS) return { ok: false, err: 'lottoLimit', mine, maxTickets: LOTTO_MAX_TICKETS, remaining: Math.max(0, LOTTO_MAX_TICKETS - mine), count, cost: LOTTO_COST * count };
   if (st.tickets.length + count > 10000) return { ok: false, err: 'limit' };
   const coins = gameCoins(by), totalCost = LOTTO_COST * count;
-  if (coins == null) return { ok: false, err: 'unknown' };
-  if (coins < totalCost) return { ok: false, err: 'broke' };
+  if (coins == null) return { ok: false, err: 'unknown', mine, maxTickets: LOTTO_MAX_TICKETS, remaining: LOTTO_MAX_TICKETS - mine, count, cost: totalCost };
+  if (coins < totalCost) return { ok: false, err: 'broke', mine, maxTickets: LOTTO_MAX_TICKETS, remaining: LOTTO_MAX_TICKETS - mine, count, cost: totalCost, coins };
   gameShadow(by, -totalCost); if (mob) gameDeductMail(by, totalCost, 'lotto');
   const numsList = [];
   for (let i = 0; i < count; i++) { const nums = lottoDrawNums(); numsList.push(nums);

@@ -50,7 +50,10 @@ test('lotto bulk: 5/10/20 machine picks, one deduction, pool, all-or-nothing cap
   assert.equal(r10.ok, true); assert.equal(r10.lotto.myTickets.length, 15);
   // 还剩 5 张额度，买 10 张整批拒绝：一张不买、不扣钱、奖池不变
   const poolBefore = g.lottoPublic(A).pool, coinsBefore = g.ADMSTAT.get(A).coins;
-  assert.equal(g.lottoBuyMany(A, 10, '甲').err, 'lottoLimit');
+  const lim = g.lottoBuyMany(A, 10, '甲');
+  assert.equal(lim.err, 'lottoLimit');
+  // 失败明细说清原因：已买 15/20、还能买 5、一键 10 张超上限（不是钱不够）
+  assert.deepEqual([lim.mine, lim.maxTickets, lim.remaining, lim.count, lim.cost], [15, 20, 5, 10, 1000]);
   assert.equal(g.lottoPublic(A).myTickets.length, 15);
   assert.equal(g.lottoPublic(A).pool, poolBefore);
   assert.equal(g.ADMSTAT.get(A).coins, coinsBefore);
@@ -58,7 +61,9 @@ test('lotto bulk: 5/10/20 machine picks, one deduction, pool, all-or-nothing cap
   assert.equal(g.lottoPublic(A).myTickets.length, 20);
   // 余额不够整批：拒绝且不扣
   g.setCoins(B, 1999);
-  assert.equal(g.lottoBuyMany(B, 20, '乙').err, 'broke');
+  const brk = g.lottoBuyMany(B, 20, '乙');
+  assert.equal(brk.err, 'broke');
+  assert.deepEqual([brk.count, brk.cost, brk.coins, brk.remaining], [20, 2000, 1999, 20]);
   assert.equal(g.lottoPublic(B).myTickets.length, 0);
   assert.equal(g.ADMSTAT.get(B).coins, 1999);
   assert.equal(g.lottoBuyMany(C, 5, '丙').err, 'unknown');
@@ -115,6 +120,11 @@ test('bulk UI: desktop + mobile buttons, trilingual, summary, danger zone untouc
   }
   assert.ok(server.includes("'lottoBuyMany'") && server.includes("'scratchBuyMany'"));
   assert.ok(page.includes('scratchBuyManyAct') && page.includes('GAMEUI.scratchBatch'));
+  // 超上限按钮不再静默灰掉：可点、提示说清已买/还能买（桌面+手机三语）
+  for (const src of [page, mobile])
+    for (const t of ['还能买', '会超上限，所以没买', '不是钱不够', 'left', 'noch '])
+      assert.ok(src.includes(t), t);
+  assert.ok(!page.includes('mine+n>L.maxTickets;') && !mobile.includes('mine+n>maxT;'));
   assert.ok(mobile.includes('scratchBuyManyM') && mobile.includes('GS.scratchBatch'));
   // 桌面危险区调用数与既有基线一致（game.test 同款钉子）
   for (const [p, n] of [['fit(', 40], ['setBounds', 2], ['through', 19], ['poll(', 5],
