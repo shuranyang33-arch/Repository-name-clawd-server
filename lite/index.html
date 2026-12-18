@@ -3060,20 +3060,26 @@ function stView(s,lang){if(typeof s!=='string'||!s)return s;const to=ST_L[lang]?
   const m=s.match(/^🏠 和 (.+) 一起玩$/)||s.match(/^🏠 Playing with (.+)$/)||s.match(/^🏠 Spielt mit (.+)$/);if(!m)return s;const names=m[1].split(/、|, /).filter(Boolean).slice(0,2);return to==='zh'?'🏠 和 '+names.join('、')+' 一起玩':(to==='en'?'🏠 Playing with ':'🏠 Spielt mit ')+names.join(', ')}
 let stNow='',stPushed=0;
 setInterval(()=>{const s2=curStatus();if(s2===stNow)return;stNow=s2;petTip=PNAME+' · '+s2+(desktop?.Menu?T('\n右键有更多玩法和设置'):'');pet.setAttribute('aria-label',petTip.replace(/\n/g,' '));if(Date.now()-stPushed>8000){stPushed=Date.now();pushMe()}else setTimeout(()=>{if(Date.now()-stPushed>7000){stPushed=Date.now();pushMe()}},8500);if(tab==='rel'&&mode==='chat')buildRel()},3000);
-const LOG_MAX=5000; // 动态 / 见闻不再只留 40 条：实际不设上限（5000 条只是防止存储被撑爆的保险，几年都攒不满）
+const LOG_MAX=20000; // 动态不设上限：20000 条只是防存储撑爆的保险，相同动态会合并计数，正常用一辈子也攒不满
 let MOM=store.get('clawd-mom',[]);if(!Array.isArray(MOM))MOM=[];const momSeen={};
 let PLPUB=!!store.get('clawd-plpub',false); // 交易动态要不要让朋友看到（默认不让）
 /*MOMENTS*/
 /* 给朋友看的动态：最近 10 条。交易动态（零花钱/股票，k='trade'）默认过滤掉，除非主人打开 PLPUB。
    广播时 dy 仍带最新一条（旧客户端只认 dy），dys 带最近 10 条（新客户端读这个）。 */
 const MOM_PUB_MAX=10;
-function pubMoments(mom,pub){return(Array.isArray(mom)?mom:[]).filter(m=>m&&typeof m.t==='string'&&m.t&&(pub||m.k!=='trade')).slice(0,MOM_PUB_MAX).map(m=>({t:m.t.slice(0,80),at:Number.isFinite(m.at)?m.at:0}))}
-function peerMoments(presence){const clean=m=>({t:String(m.t).slice(0,80),at:Number.isFinite(m.at)?m.at:0});
+/* 一样的动态合成一条带次数：相邻同文案合并，n 累加，时间取最新一条 */
+function groupMoments(list){const out=[];for(const m of(Array.isArray(list)?list:[])){if(!m||typeof m.t!=='string'||!m.t)continue;
+  const n=Math.max(1,Math.min(99999,m.n|0||1)),last=out[out.length-1];
+  if(last&&last.t===m.t){last.n+=n;if(Number.isFinite(m.at))last.at=Math.max(last.at||0,m.at)}
+  else out.push({...m,n})}return out}
+function pubMoments(mom,pub){return groupMoments((Array.isArray(mom)?mom:[]).filter(m=>m&&m.t&&(pub||m.k!=='trade')))
+  .slice(0,MOM_PUB_MAX).map(m=>({t:m.t.slice(0,80),at:Number.isFinite(m.at)?m.at:0,...(m.n>1?{n:m.n}:{})}))}
+function peerMoments(presence){const clean=m=>({t:String(m.t).slice(0,80),at:Number.isFinite(m.at)?m.at:0,...(m.n>1?{n:Math.min(99999,m.n|0)}:{})});
   if(Array.isArray(presence?.dys))return presence.dys.filter(m=>m&&typeof m.t==='string'&&m.t&&m.k!=='trade').slice(0,MOM_PUB_MAX).map(clean);
   if(typeof presence?.dy==='string'&&presence.dy)return[{t:presence.dy.slice(0,80),at:0}]; /* 旧客户端只有一条 */
   return[]}
 /*/MOMENTS*/
-function moment(t,k){MOM.unshift({t:String(t).slice(0,80),at:Date.now(),...(k?{k}:{})});MOM=MOM.slice(0,LOG_MAX);store.set('clawd-mom',MOM);pushMe();cloudSave();if(tab==='rel'&&mode==='chat')buildRel()}
+function moment(t,k){t=String(t).slice(0,80);const top=MOM[0];if(top&&top.t===t&&(top.k||'')===(k||'')){top.n=Math.min(99999,(top.n|0||1)+1);top.at=Date.now()}else MOM.unshift({t,at:Date.now(),...(k?{k}:{})});MOM=MOM.slice(0,LOG_MAX);store.set('clawd-mom',MOM);pushMe();cloudSave();if(tab==='rel'&&mode==='chat')buildRel()}
 function momentOnce(k,t){if(Date.now()-(momSeen[k]||0)<3600000)return;momSeen[k]=Date.now();moment(t)}
 const today=()=>new Date().toDateString();
 /* 随性模式：开着时每天早上自己挑当天的性格 */
@@ -3119,7 +3125,7 @@ function plainBlock(title,summary,fill){const d=el('div','blk');const hd=el('div
    来源：动态 clawd-mom / 零花钱账目 HM.pocketLog / 广场·出门记录 PLAZALOG / 生活汇报 LIFE.reports（已送达）/ 生活记忆 LIFE.mem。
    同一件事在多处都有时（动态+账目、汇报+记忆、打工动态+记忆）只留更详细的一条。主人私有：不改 presence/dys 外发，trade 仍按原开关。 */
 /*TIMELINE*/
-const TL_CAP=400,TL_WINDOW=15*60000; /* 每种来源取最近 400 条拼，够翻很久，也不会拖慢界面 */
+const TL_CAP=5000,TL_WINDOW=15*60000; /* 动态不设上限：每种来源取最近 5000 条拼，分页看更多 */
 function tlNorm(t){return String(t||'').toLowerCase().replace(/[^\p{L}\p{N}]+/gu,'')}
 function tlAmt(t){const m=String(t||'').match(/🐚\s*(\d+)/);return m?Number(m[1]):null}
 function tlOverlap(a,b){if(a.length<2||b.length<2)return a===b?1:0;const set=new Set();for(let i=0;i<a.length-1;i++)set.add(a.slice(i,i+2));
@@ -3137,7 +3143,7 @@ function tlSimilar(a,b){if(Math.abs(a.at-b.at)>TL_WINDOW)return false;
   return tlOverlap(na,nb)>=.55&&(sameAmt||Math.abs(a.at-b.at)<=2*60000)}
 function timelineItems(src){src=src||{};const prio={mem:4,report:4,plaza:3,mom:2,pocket:1},all=[];
   const push=(list,fn)=>{(Array.isArray(list)?list:[]).slice(0,TL_CAP).forEach(x=>{const it=fn(x);if(it&&it.t&&Number.isFinite(it.at)){it._n=tlNorm(it.t);it._a=tlAmt(it.t);all.push(it)}})};
-  push(src.mom,x=>x&&typeof x.t==='string'?{t:x.t,at:x.at,src:'mom',trade:x.k==='trade'}:null);
+  push(src.mom,x=>x&&typeof x.t==='string'?{t:x.t,at:x.at,src:'mom',trade:x.k==='trade',n:Math.max(1,x.n|0||1)}:null);
   push(src.pocket,x=>x&&typeof x.t==='string'?{t:x.t,at:x.at,src:'pocket',k:x.k,trade:true}:null);
   push(src.plaza,x=>x&&typeof x.t==='string'?{t:x.t,at:x.at,src:'plaza',k:x.k}:null);
   push(src.reports,x=>x&&typeof x.t==='string'?{t:x.t,at:x.at,src:'report'}:null);
@@ -3145,14 +3151,17 @@ function timelineItems(src){src=src||{};const prio={mem:4,report:4,plaza:3,mom:2
   all.sort((a,b)=>b.at-a.at||prio[b.src]-prio[a.src]);
   const kept=[];
   for(const it of all){let merged=false;
-    for(let i=Math.max(0,kept.length-400);i<kept.length;i++){const k=kept[i];if(k.at-it.at>TL_WINDOW)continue;
+    for(let i=kept.length-1;i>=0;i--){const k=kept[i];if(k.at-it.at>TL_WINDOW)break; /* kept 按时间新到旧，超出窗口就不用再比 */
       if(k.srcs.has(it.src))continue; /* 同一来源的两条是两件事，不合并 */
       if(!tlSimilar(k,it))continue;
       const better=it.t.length>k.t.length||(it.t.length===k.t.length&&prio[it.src]>prio[k.src])?it:k;
       kept[i]={...better,trade:!!(k.trade||it.trade),srcs:new Set([...k.srcs,it.src])};merged=true;break}
     if(!merged)kept.push({...it,srcs:new Set([it.src])})}
   kept.sort((a,b)=>b.at-a.at||prio[b.src]-prio[a.src]);
-  return kept.map(({srcs,_n,_a,...rest})=>rest)}
+  const grouped=[];for(const it of kept){const last=grouped[grouped.length-1]; /* 一样的合成一条带次数 */
+    if(last&&last.t===it.t){last.n=(last.n||1)+(it.n||1);last.trade=!!(last.trade||it.trade)}
+    else grouped.push({...it,n:it.n||1})}
+  return grouped.map(({srcs,_n,_a,...rest})=>rest)}
 /*/TIMELINE*/
 function pocketText(x){if(!x)return'';
   if(x.k==='in')return '👛 '+L3('收到零花钱 🐚'+x.a,'Got allowance 🐚'+x.a,'Taschengeld bekommen 🐚'+x.a);
@@ -3181,7 +3190,7 @@ function buildRel0(){const box=$('rel');const top=box.scrollTop;box.innerHTML=''
      box.appendChild(el('div','note',L3('这条时间线只有你看得到。朋友会在你的名片上看到最近 10 条动态（交易动态看上面的开关）。','Only you can see this timeline. Friends see your latest 10 updates on your card (trading updates follow the switch above).','Diese Zeitleiste siehst nur du. Freunde sehen deine letzten 10 Updates auf deiner Karte (Handelsnews wie oben eingestellt).')));
      if(!items.length){box.appendChild(el('div','note',PNAME+T(' 还没发过动态，过一阵子再来看看')));return}
      const ul=el('ul','tl');let shown=0;
-     const add=n=>{items.slice(shown,shown+n).forEach(m=>{const li=el('li');li.append(el('time',null,ago(m.at)),el('span','tl-t',m.t+(m.trade&&!PLPUB?' 🔒':'')));ul.appendChild(li)});shown=Math.min(items.length,shown+n)};
+     const add=n=>{items.slice(shown,shown+n).forEach(m=>{const li=el('li');li.append(el('time',null,ago(m.at)),el('span','tl-t',m.t+(m.n>1?' ×'+m.n:'')+(m.trade&&!PLPUB?' 🔒':'')));ul.appendChild(li)});shown=Math.min(items.length,shown+n)};
      add(Math.min(tlShown,items.length));box.appendChild(ul);
      if(shown<items.length){const more=el('button','hb tl-more');more.type='button';
        const label=()=>more.textContent=L3('看更多（还有 '+(items.length-shown)+' 条）','Show more ('+(items.length-shown)+' left)','Mehr zeigen (noch '+(items.length-shown)+')');
@@ -3205,7 +3214,7 @@ function buildRel0(){const box=$('rel');const top=box.scrollTop;box.innerHTML=''
       let info=[FLV[f][1],ps&&PERS[ps].n,st].filter(Boolean).join(' · ');
       if(p){const hs=hereOf(p);if(hs.length)info+='\n'+T('🏠 家里有：')+hs.map(x=>cleanName(x[1])).join(T('、'))}
       dd.appendChild(el('div','sub',info));
-      {const dys=p?peerMoments(p.presence):[];if(dys.length){dd.appendChild(el('div','sub',L3('📣 TA 的动态','📣 Their updates','📣 Neuigkeiten')));const ul=el('ul','dylist');dys.forEach(m=>{const li=el('li');if(m.at)li.appendChild(el('time',null,ago(m.at)));li.appendChild(document.createTextNode(m.t));ul.appendChild(li)});dd.appendChild(ul)}}
+      {const dys=p?peerMoments(p.presence):[];if(dys.length){dd.appendChild(el('div','sub',L3('📣 TA 的动态','📣 Their updates','📣 Neuigkeiten')));const ul=el('ul','dylist');dys.forEach(m=>{const li=el('li');if(m.at)li.appendChild(el('time',null,ago(m.at)));li.appendChild(document.createTextNode(m.t+(m.n>1?' ×'+m.n:'')));ul.appendChild(li)});dd.appendChild(ul)}}
       const profile=isF?FRIENDS[by]?.profile:null;if(profile){const cardLine=[profile.country,profile.city].filter(Boolean).join(' · ');const langs=profile.l?.filter(x=>LNM[x]).map(x=>LNM[x]).join('/');const detail=[cardLine,langs].filter(Boolean).join(' · ');if(detail)dd.appendChild(el('div','sub',T('🪪 名片：')+detail))}
       if(p&&Array.isArray(p.presence?.cs)){const fc=el('div','fcastle');fc.innerHTML=castleMini(p.presence.cs.filter(x=>HD[x]),!!p.presence.cs.includes('umb'),true);fc.append(el('span',null,T('🏰 TA 的沙堡')+(p.presence.cs.filter(x=>HD[x]).length?T('：')+p.presence.cs.filter(x=>HD[x]).map(x=>HD[x].e).join(''):'')));dd.appendChild(fc)}const ac=el('div','ra');const B=(txt,fn,cls)=>{const x=el('button','hostb'+(cls?' '+cls:''),txt);x.type='button';x.onclick=fn;ac.appendChild(x);return x};
       if(p&&isF&&!p.isMe){const here=friends.some(x=>x.peer===p.peer),atHome=MATCH?.host===myPeer;
@@ -3276,7 +3285,7 @@ function mergeSave(base,local,server,preferLocal){
     ...(Array.isArray(svObj(l.home).gameReceipts)?svObj(l.home).gameReceipts:[])])].slice(-100);
   out.hist=svUnion(b?b.hist:null,l.hist,s.hist,
     x=>x&&(x.rid?'r:'+x.rid:x.role+'|'+String(x.show??x.content??'').slice(0,200)+'|'+(x.at||'')),100,false);
-  out.mom=svUnion(b?b.mom:null,l.mom,s.mom,x=>x&&x.t+'|'+(x.at||''),300,true);
+  out.mom=svUnion(b?b.mom:null,l.mom,s.mom,x=>x&&x.t+'|'+(x.at||''),5000,true);
   out.plaza=svUnion(b?b.plaza:null,l.plaza,s.plaza,x=>x&&x.t+'|'+(x.at||''),300,true);
   const lm=svObj(svObj(l.life).market),sm=svObj(svObj(s.life).market),bm=svObj(svObj(b&&b.life).market);
   out.life.market=svObj(out.life.market);
@@ -3331,12 +3340,12 @@ function srvData(){
       pro:h.pro?1:undefined,kind:typeof h.kind==='string'?h.kind.slice(0,16):undefined,
       at:Number.isFinite(h.at)?h.at:undefined,quick:Array.isArray(h.quick)?h.quick.slice(0,3):undefined,
       done:h.done?true:undefined,rid:typeof h.rid==='string'?h.rid.slice(0,40):undefined})),
-    mom:svClone((MOM||[]).slice(0,300)),plaza:svClone((PLAZALOG||[]).slice(0,300)),
+    mom:svClone((MOM||[]).slice(0,5000)),plaza:svClone((PLAZALOG||[]).slice(0,300)),
     friends:svClone(FRIENDS||{}),fond:svClone(FOND||{})};
   let js=JSON.stringify(d);
-  while(js.length>620000&&(d.hist.length>20||d.mom.length>40||d.plaza.length>40)){
+  while(js.length>620000&&(d.hist.length>20||d.mom.length>200||d.plaza.length>40)){
     if(d.hist.length>20)d.hist=d.hist.slice(Math.ceil(d.hist.length/4));
-    if(d.mom.length>40)d.mom=d.mom.slice(0,Math.ceil(d.mom.length*3/4));
+    if(d.mom.length>200)d.mom=d.mom.slice(0,Math.ceil(d.mom.length*3/4));
     if(d.plaza.length>40)d.plaza=d.plaza.slice(0,Math.ceil(d.plaza.length*3/4));
     js=JSON.stringify(d)}
   return d}
@@ -3424,7 +3433,7 @@ async function cloudInit(uid){try{cdb=await claude.use('db');if(!cdb)return;cref
   cloudOK=true;cloudLoaded=true;if(cloudDirty||!snap.exists||(snap.data().t|0)<local){cloudDirty=false;cloudSave()}}catch(e){cdb=null;cref=null;customRef=null;cloudLoaded=false;if(e?.code!=='invalid_argument'){console.warn('读取云端作品失败：',e);if(!cloudWarned){cloudWarned=true;say(T('云端同步失败，请检查网络'),4000)}}}}
 function cloudSave(){if(!cref)return;if(!cloudLoaded){cloudDirty=true;return}clearTimeout(cloudT);cloudT=setTimeout(cloudFlush,4000)}
 async function cloudFlush(){if(!cref||!cloudLoaded)return;if(cloudBusy){cloudDirty=true;return}cloudBusy=true;
-  try{const t=Date.now(),serialize=x=>({id:x.id,n:x.n,u:x.u,k:x.k,z:validSize(x.z),sleep:x.sleep||'',code:/^CLAWD-/i.test(String(x.code||''))?'':String(x.code||''),mine:!!x.mine,got:!!x.got,...(cleanItemFit(x.fit)?{fit:cleanItemFit(x.fit)}:{})});const body={t,hist:hist.slice(-100).map(slim),glog:glog.slice(-60),mom:MOM.slice(0,40),items:ITEMS.filter(x=>!isCustomItem(x)).map(serialize)},customBody={t,items:ITEMS.filter(isCustomItem).map(serialize)};
+  try{const t=Date.now(),serialize=x=>({id:x.id,n:x.n,u:x.u,k:x.k,z:validSize(x.z),sleep:x.sleep||'',code:/^CLAWD-/i.test(String(x.code||''))?'':String(x.code||''),mine:!!x.mine,got:!!x.got,...(cleanItemFit(x.fit)?{fit:cleanItemFit(x.fit)}:{})});const body={t,hist:hist.slice(-100).map(slim),glog:glog.slice(-60),mom:MOM.slice(0,5000),items:ITEMS.filter(x=>!isCustomItem(x)).map(serialize)},customBody={t,items:ITEMS.filter(isCustomItem).map(serialize)};
     let js=JSON.stringify(body);while(js.length>240000&&body.hist.length>10){body.hist=body.hist.slice(Math.ceil(body.hist.length/4));js=JSON.stringify(body)}
     await customRef.set(customBody);await cref.set(JSON.parse(js));store.set('clawd-ct',t);cloudOK=true;cloudWarned=false}catch(e){console.warn('云端同步失败：',e);cloudOK=false;if(!cloudWarned){cloudWarned=true;say(T('云端同步失败，请检查网络'),4000)}if(e?.code==='invalid_argument'||e?.code==='revoked'||e?.code==='not_granted'){cref=null;customRef=null}}
   finally{cloudBusy=false;if(cloudDirty){cloudDirty=false;cloudSave()}}}
