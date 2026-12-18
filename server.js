@@ -455,6 +455,31 @@ function scratchBuy(by, name, now = Date.now(), mob = false) {
   GAME_SESS.set(sess.sid, sess);
   return { ok: true, scratch: scratchPublic(sess) };
 }
+/* 一键连刮 5/10/20 张：整批先校验（余额/每日次数/有没有没刮完的），一次扣款，
+   服务器逐张定结果并当场结算，总奖金只发一次；大奖仍逐张上小报。 */
+function scratchBuyMany(by, count, name, now = Date.now(), mob = false) {
+  gameRetire(now);
+  lottoEnsure(now);
+  if (![5, 10, 20].includes(count)) return { ok: false, err: 'bad' };
+  if (scratchActive(by, now)) return { ok: false, err: 'active' };
+  const r = gameRec(by, now);
+  if (r.betN + count > 50) return { ok: false, err: 'limit' };
+  const coins = gameCoins(by), totalCost = SCRATCH_COST * count;
+  if (coins == null) return { ok: false, err: 'unknown' };
+  if (coins < totalCost) return { ok: false, err: 'broke' };
+  r.betN += count; GAME.set(by, r); gameShadow(by, -totalCost); if (mob) gameDeductMail(by, totalCost, 'scratch');
+  const results = []; let totalPay = 0;
+  for (let i = 0; i < count; i++) {
+    const { cells, win, pay } = scratchRoll();
+    const sess = { sid: crypto.randomBytes(8).toString('hex'), by, kind: 'scratch', bet: SCRATCH_COST, cells, win, pay,
+      name: name || '', done: 1, at: now, exp: now + GAME_SESS_MS };
+    GAME_SESS.set(sess.sid, sess);
+    if (pay >= SCRATCH_NEWS_MIN) gameNews('scratch', name || '', pay, 0, { sym: win });
+    totalPay += pay; results.push({ cells, win, pay });
+  }
+  gamePay(by, totalPay);
+  return { ok: true, count, totalCost, totalPay, results };
+}
 function scratchClaim(by, sid, name, now = Date.now()) {
   const sess = GAME_SESS.get(String(sid || ''));
   if (!sess || sess.by !== by || sess.kind !== 'scratch') return { ok: false, err: 'gone' };
@@ -549,6 +574,25 @@ function lottoBuy(by, nums, name, now = Date.now(), mob = false) {
   st.tickets.push({ by, name: name || '', nums: pick, at: now });
   LOTTO.set('state', st);
   return { ok: true, nums: pick, lotto: lottoPublic(by, now) };
+}
+/* 一键机选买 5/10/20 张：整批先校验（本期剩余张数/余额/全服上限），一次扣款，
+   号码全由服务器机选，票钱全进奖池；不够买满整批就一张不买，不半途失败。 */
+function lottoBuyMany(by, count, name, now = Date.now(), mob = false) {
+  gameRetire(now);
+  const st = lottoEnsure(now);
+  if (![5, 10, 20].includes(count)) return { ok: false, err: 'bad' };
+  if (st.tickets.filter(t => t.by === by).length + count > LOTTO_MAX_TICKETS) return { ok: false, err: 'lottoLimit' };
+  if (st.tickets.length + count > 10000) return { ok: false, err: 'limit' };
+  const coins = gameCoins(by), totalCost = LOTTO_COST * count;
+  if (coins == null) return { ok: false, err: 'unknown' };
+  if (coins < totalCost) return { ok: false, err: 'broke' };
+  gameShadow(by, -totalCost); if (mob) gameDeductMail(by, totalCost, 'lotto');
+  const numsList = [];
+  for (let i = 0; i < count; i++) { const nums = lottoDrawNums(); numsList.push(nums);
+    st.tickets.push({ by, name: name || '', nums, at: now }); }
+  st.pool += totalCost;
+  LOTTO.set('state', st);
+  return { ok: true, count, totalCost, numsList, lotto: lottoPublic(by, now) };
 }
 function gameState(by, now = Date.now()) {
   gameRetire(now);
@@ -1331,7 +1375,7 @@ wss.on('connection', (ws, req) => {
       // 有数据库时等真正落盘再回 ok，手机/电脑才敢把本地标成已同步；落盘失败回错误，客户端保留 dirty 重试
       persistRecord('save', by).then(() => send(ws, { t: 'res', id: m.id, ...r }))
         .catch(e => { console.log('云存档落盘失败：', e.message); send(ws, { t: 'res', id: m.id, ok: false, err: 'persist', rev: r.rev }); });
-    } else if (['gameState', 'gameSteal', 'gameTrap', 'gameStart', 'gameStep', 'gameCash', 'lottoBuy', 'scratchBuy', 'scratchClaim', 'gameMail', 'gameMailAck', 'duelInvite', 'duelRespond', 'duelPick'].includes(m.t)) {
+    } else if (['gameState', 'gameSteal', 'gameTrap', 'gameStart', 'gameStep', 'gameCash', 'lottoBuy', 'lottoBuyMany', 'scratchBuy', 'scratchBuyMany', 'scratchClaim', 'gameMail', 'gameMailAck', 'duelInvite', 'duelRespond', 'duelPick'].includes(m.t)) {
       const no = err => send(ws, { t: 'res', id: m.id, ok: false, err });
       if (!by) return no('bad');
       if (c.mob && ['gameMail', 'gameMailAck'].includes(m.t)) return no('bad'); // 信箱只给电脑拉/确认，手机不能替电脑销账
@@ -1342,7 +1386,9 @@ wss.on('connection', (ws, req) => {
       if (m.t === 'gameStep') return send(ws, { t: 'res', id: m.id, ...gameStep(by, m.sid, Math.floor(Number(m.cell)), name) });
       if (m.t === 'gameCash') return send(ws, { t: 'res', id: m.id, ...gameCash(by, m.sid, name) });
       if (m.t === 'lottoBuy') return send(ws, { t: 'res', id: m.id, ...lottoBuy(by, m.nums == null ? null : m.nums, name, Date.now(), !!c.mob) });
+      if (m.t === 'lottoBuyMany') return send(ws, { t: 'res', id: m.id, ...lottoBuyMany(by, Math.floor(Number(m.count)), name, Date.now(), !!c.mob) });
       if (m.t === 'scratchBuy') return send(ws, { t: 'res', id: m.id, ...scratchBuy(by, name, Date.now(), !!c.mob) });
+      if (m.t === 'scratchBuyMany') return send(ws, { t: 'res', id: m.id, ...scratchBuyMany(by, Math.floor(Number(m.count)), name, Date.now(), !!c.mob) });
       if (m.t === 'scratchClaim') return send(ws, { t: 'res', id: m.id, ...scratchClaim(by, m.sid, name) });
       if (m.t === 'gameMail') return send(ws, { t: 'res', id: m.id, ok: true, l: GAME_MAIL.get(by) || [] });
       const ids = Array.isArray(m.ids) ? m.ids.filter(x => typeof x === 'string').slice(0, 50) : [];
