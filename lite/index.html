@@ -2464,8 +2464,27 @@ setInterval(()=>{lifeEnsureReports();proFlush();if(!LIFE.on||OUT||mode!=='pet'||
 let FOND=store.get('clawd-fond',{});if(!FOND||typeof FOND!=='object')FOND={};
 const fkey=p=>p.by?'u:'+p.by:'pn:'+petName(p);
 const fond=p=>FOND[fkey(p)]?.n|0;
-function bump(p,n,why){const k=fkey(p),o=FOND[k]||{n:0};const before=Math.floor(o.n/20);o.n=(o.n|0)+n;o.pn=petName(p);if(p.presence?.look)o.look=cleanLook(p.presence.look);if(!(p.isMe&&!p.sameTab))o.name=nameOf(p);o.ps=persOf(p)||o.ps;FOND[k]=o;store.set('clawd-fond',FOND);
-  if(Math.floor(o.n/20)>before)setTimeout(()=>say(T('和')+petName(p)+T('更熟了！好感 ♥ ')+o.n,2600),900);renderFriendTitles()}
+/* 感情线：不是每个好友都走表白。只有性格合、常一起玩（互动≥8 次）、且好感最高的那一位能心动；其他再熟也只是好朋友。心动过的人锁定，不会被后来者顶掉。在一起仍须两边主人点头 */
+const RSTAGE=[[0,'🌱','刚认识','Just met','Gerade kennengelernt'],[10,'🐚','玩伴','Playmates','Spielkameraden'],[30,'💗','心动萌芽','A little spark','Ein kleiner Funke'],[80,'💞','暗恋中','Secret crush','Heimlich verliebt'],[150,'💘','快表白了','Almost confessing','Fast ein Geständnis']];
+const RCOMPAT={friendly:['friendly','genki','dumb','poet','cool'],tsun:['friendly','genki','dumb'],sharp:['cool','poet','genki'],genki:['friendly','tsun','dumb','sharp'],cool:['poet','friendly','sharp'],dumb:['friendly','genki','tsun'],poet:['cool','friendly','sharp']};
+const playsOf=o=>o&&o.plays!=null?o.plays|0:(o?.n|0); /* 老存档没记互动次数，用好感近似 */
+function sparkKey(){const es=Object.entries(FOND).filter(([,o])=>o);
+  const locked=es.filter(([,o])=>(o.rs|0)>=2); /* 已经心动过的锁定，不会被后来者顶掉 */
+  const pool=locked.length?locked:es.filter(([,o])=>(o.n|0)>=10&&playsOf(o)>=8&&(RCOMPAT[PKEY]||[]).includes(o.ps));
+  let best=null,bn=-1,bp=-1;for(const[k,o]of pool){const n=o.n|0,pl=playsOf(o);if(n>bn||(n===bn&&pl>bp)){best=k;bn=n;bp=pl}}return best}
+function romanceStage(n,cr,key){if(cr==='ql')return{label:L3('💞 在一起','💞 Together','💞 Zusammen'),next:null};
+  if(key&&key!==sparkKey()){ /* 不是心动的那位：封顶好朋友，不显示心动进度 */
+    if(n>=30)return{label:L3('🐚 好朋友','🐚 Good friends','🐚 Gute Freunde'),next:null};
+    if(n>=10)return{label:RSTAGE[1][1]+' '+L3(RSTAGE[1][2],RSTAGE[1][3],RSTAGE[1][4]),next:null}}
+  let i=0;RSTAGE.forEach(([t],k)=>{if(n>=t)i=k});const nx=RSTAGE[i+1];return{label:RSTAGE[i][1]+' '+L3(RSTAGE[i][2],RSTAGE[i][3],RSTAGE[i][4]),next:nx?{at:nx[0],label:nx[1]+' '+L3(nx[2],nx[3],nx[4])}:null}}
+function bump(p,n,why){const k=fkey(p),o=FOND[k]||{n:0};const oldN=o.n|0,before=Math.floor(oldN/20);o.n=oldN+n;o.plays=playsOf(o)+1;o.pn=petName(p);if(p.presence?.look)o.look=cleanLook(p.presence.look);if(!(p.isMe&&!p.sameTab))o.name=nameOf(p);o.ps=persOf(p)||o.ps;FOND[k]=o;
+  let crossed=null;if(sparkKey()===k){let i=0;RSTAGE.forEach(([t],j)=>{if(o.n>=t)i=j});
+    if(o.rs==null)o.rs=(Array.isArray(o.log)&&o.log.length)?i:Math.min(i,1); /* 老存档已播报过的不重复播 */
+    if(i>(o.rs|0)&&i>=1){crossed=RSTAGE[i];o.rs=i}}
+  if(crossed){const st=romanceStage(o.n,null,k);o.log=[...(Array.isArray(o.log)?o.log:[]),{at:Date.now(),n:o.n,s:st.label}].slice(-12);
+    setTimeout(()=>{moment(L3('💗 '+PNAME+' 和 '+petName(p)+' 进入「'+st.label+'」','💗 '+PNAME+' and '+petName(p)+' reached “'+st.label+'”','💗 '+PNAME+' und '+petName(p)+' erreichten „'+st.label+'“'));say(L3('我和 '+petName(p)+' 好像更亲近了… '+st.label,'I feel closer to '+petName(p)+'… '+st.label,'Ich fühle mich '+petName(p)+' näher… '+st.label),3000)},900)}
+  store.set('clawd-fond',FOND);
+  if(!crossed&&Math.floor(o.n/20)>before)setTimeout(()=>say(T('和')+petName(p)+T('更熟了！好感 ♥ ')+o.n,2600),900);renderFriendTitles()}
 function persOf(p){const k=p.presence?.ps;return PERS[k]?k:null}
 function renderFriendTitles(){document.querySelectorAll('#friends .fr').forEach(el=>{const p=friends.find(f=>f.peer===el.dataset.peer);if(p)el.setAttribute('aria-label',friendCrownName(p)+(persOf(p)?T('（')+PERS[persOf(p)].n+T('）'):'')+' · '+nameOf(p)+T(' 的 · 和你 ♥ ')+fond(p)+(p.by&&crelOf(p.by)?' · '+relTag(crelOf(p.by),true):'')+T('\n单击戳，右键更多'))})}
 async function friendMenu(p){
@@ -3330,6 +3349,8 @@ function buildRel0(){const box=$('rel');const top=box.scrollTop;box.innerHTML=''
       let info=[FLV[f][1],ps&&PERS[ps].n,st].filter(Boolean).join(' · ');
       if(p){const hs=hereOf(p);if(hs.length)info+='\n'+T('🏠 家里有：')+hs.map(x=>cleanName(x[1])).join(T('、'))}
       dd.appendChild(el('div','sub',info));
+      {const rs=romanceStage(n,cr,k);dd.appendChild(el('div','sub',L3('💗 感情线：','💗 Romance: ','💗 Romanze: ')+rs.label+(rs.next?L3(' · 再 ♥'+(rs.next.at-n)+' 到「'+rs.next.label+'」',' · ♥'+(rs.next.at-n)+' to “'+rs.next.label+'”',' · ♥'+(rs.next.at-n)+' bis „'+rs.next.label+'“'):'')));
+       const logs=Array.isArray(o.log)?o.log.slice(-3).reverse():[];logs.forEach(x=>dd.appendChild(el('div','sub','💌 '+ago(x.at)+' · '+x.s+' ♥'+x.n)))}
       {const dys=p?peerMoments(p.presence):[];if(dys.length){const det=el('details','dyfold');det.open=dyOpen.has(k);det.ontoggle=()=>{if(det.open)dyOpen.add(k);else dyOpen.delete(k)};det.appendChild(el('summary',null,L3('📣 TA 的动态 · '+dys.length+' 条','📣 Their updates · '+dys.length,'📣 Neuigkeiten · '+dys.length)));const ul=el('ul','dylist');dys.forEach(m=>{const li=el('li');if(m.at)li.appendChild(el('time',null,ago(m.at)));li.appendChild(document.createTextNode(m.t+(m.n>1?' ×'+m.n:'')));ul.appendChild(li)});det.appendChild(ul);dd.appendChild(det)}}
       const profile=isF?FRIENDS[by]?.profile:null;if(profile){const cardLine=[profile.country,profile.city].filter(Boolean).join(' · ');const langs=profile.l?.filter(x=>LNM[x]).map(x=>LNM[x]).join('/');const detail=[cardLine,langs].filter(Boolean).join(' · ');if(detail)dd.appendChild(el('div','sub',T('🪪 名片：')+detail))}
       if(p&&Array.isArray(p.presence?.cs)){const fc=el('div','fcastle');fc.innerHTML=castleMini(p.presence.cs.filter(x=>HD[x]),!!p.presence.cs.includes('umb'),true);fc.append(el('span',null,T('🏰 TA 的沙堡')+(p.presence.cs.filter(x=>HD[x]).length?T('：')+p.presence.cs.filter(x=>HD[x]).map(x=>HD[x].e).join(''):'')));dd.appendChild(fc)}const ac=el('div','ra');const B=(txt,fn,cls)=>{const x=el('button','hostb'+(cls?' '+cls:''),txt);x.type='button';x.onclick=fn;ac.appendChild(x);return x};
@@ -4646,7 +4667,7 @@ const CPICK={friendly:['gm','jm','xd'],tsun:['jy','xd','ql'],sharp:['jy','xd'],g
 async function crabWish(force){if(!room||asking||busy||sleeping||mode!=='pet')return;
   const ps=allFriends.filter(p=>!p.isMe&&!p.sameTab&&p.by&&FRIENDS[p.by]&&!crelOf(p.by)&&fond(p)>=30&&(force||Date.now()-(CASK[p.by]||0)>20*3600000));if(!ps.length)return;
   ps.sort((a,b)=>fond(b)-fond(a));const p=Math.random()<.6?ps[0]:ps[Math.random()*ps.length|0];CASK[p.by]=Date.now();store.set('clawd-cask',CASK);
-  let c=(CPICK[PKEY]||CPICK.friendly).filter(k=>k!=='ql'||(fond(p)>=80&&!loverOf('crel')));if(!c.length)c=['xd'];const rt=c[Math.random()*c.length|0];
+  let c=(CPICK[PKEY]||CPICK.friendly).filter(k=>k!=='ql'||(fond(p)>=80&&!loverOf('crel')&&sparkKey()==='u:'+p.by)); /* 情侣只问心动的那位，其他好友只当兄弟闺蜜 */if(!c.length)c=['xd'];const rt=c[Math.random()*c.length|0];
   wake();hop();
   const v=await choose(T('我想和 ')+petName(p)+T('（')+nameOf(p)+T(' 家的）当「')+RELS[rt][0]+T('」')+RELS[rt][1]+T('！可以吗？'),[{label:T('不行'),value:0},{label:T('去吧 ')+RELS[rt][1],value:1,go:true}],false,60000);
   if(v===1){relWait['crel'+p.by]={rt,at:Date.now()};room.emit('poke',{to:p.peer,fr:'rel',rt,c:1}).then(()=>say(T('我去问问 ')+petName(p)+T('！'),2200)).catch(()=>{})}
@@ -5204,11 +5225,9 @@ function fbRel(box){box.appendChild(el('h4',null,L3('💬 一键反馈','💬 Fe
   box.appendChild(el('div','note',L3('只会带上版本、平台和语言，不带聊天记录。','Only version, platform and language are attached — no chat history.','Nur Version, Plattform und Sprache werden angehängt – kein Chatverlauf.')))}
 /* ---------- 新手教程：第一次打开时自动出来，之后在「设置 → 新手教程 📖」 ---------- */
 function tourSteps(){return[
-  {e:'👋',h:T('你好，我是 ')+PNAME,p:[LITE?T('单击戳我，双击打开面板，按住能把我拖到别的地方。'):T('单击戳我，双击和我聊天，按住能把我拖到别的地方。'),T('在我身上点右键，所有功能都在菜单里。'),T('花一分钟，带你看看能玩什么 👇')]},
-  {e:'🏖️',h:T('挂机：派我去赶海'),p:[T('打开「广场 🏖️」，点「现在去赶海 🌊」，我就去海边了。出门时桌上只剩沙堡，回来会带贝壳 🐚。'),T('运气好还能捡到装扮，一共 14 件，广场的沙堡页有收集墙。体力 3 格，每 10 分钟回 1 格。'),T('贝壳能在广场的商店买东西、布置沙堡。也可以约好友一起去。')],go:T('带我去广场'),fn:()=>{HMVIEW='castle';store.set('clawd-home-view',HMVIEW);setTab('home')}},
-  {e:'🎨',h:T('自己画装扮'),p:[T('打开「换装 👒」，里面有「🎨 像素工坊」。'),T('先选做哪个部位，再在格子上画，淡色的是我的身体。画在头顶就是帽子。'),T('保存后马上就能穿，还会生成兑换码，发给朋友就能一起穿。也可以装进漂流瓶扔进大海，让别人赶海时捡到。')],go:T('带我去画'),fn:()=>{setTab('dress');openWS()}},
-  {e:'📱',h:T('手机上也能看到我'),p:[T('右键我 →「手机 📱」→「在手机上打开（扫码）」，用手机相机扫一下。'),T('iPhone 在 Safari 里点「分享 → 添加到主屏幕」，以后从主屏幕打开，就像一个小 App。'),T('在手机上点「打开提醒」→ 允许，朋友的纸条和私聊就会推到手机，电脑关机也收得到。')].concat(LITE?[]:[T('（网页版要开着右键菜单里的「去朋友家串门 🏠」，默认是开的）')]),go:T('现在扫码'),fn:()=>openPhone()},
-  {e:'💌',h:T('和朋友一起玩'),p:[T('右键 →「朋友 → 加好友…」可以加好友。'),T('聊天顶上能切换：和我聊、👥 大厅（所有人一起聊）、💌 好友私聊。好友不在线时，私聊会推到 TA 手机上。'),T('在「关系」里能看「🦀 小钳的一天」：我去哪了、花了什么、带回什么，全在一条时间线里。'),T('有问题或想法？「关系 → 其他 → 一键反馈」写一句话就能发给我家主人。'),T('想再看这份教程，就在右键菜单「设置 → 新手教程 📖」里。')]}]}
+  {e:'👋',h:L3('你好，我是 '+PNAME,'Hi, I’m '+PNAME,'Hallo, ich bin '+PNAME),p:[L3('30 秒认识我：单击戳我，双击打开面板，右键全是功能。','30 seconds: click to poke me, double-click for the panel, right-click for everything.','30 Sekunden: anklicken zum Stupsen, Doppelklick fürs Panel, Rechtsklick für alles.'),L3('我会自己生活、交朋友、花零花钱，回来讲给你听。','I live my own life, make friends, spend allowance, and tell you about it.','Ich lebe mein eigenes Leben, finde Freunde, gebe Taschengeld aus und erzähle dir davon.')]},
+  {e:'🏖️',h:L3('先派我去赶海','Send me beachcombing first','Schick mich zuerst an den Strand'),p:[L3('广场里点「现在去赶海」，我带贝壳回来。贝壳能买东西、布置沙堡、玩贝壳街。','In the plaza, send me beachcombing and I’ll bring shells back for shopping, decorating and Shell Street.','Am Platz schickst du mich Strandgut suchen; Muscheln sind für Einkäufe, Burg und Muschelstraße.'),L3('换装页能给我换装，也能自己画小人。','Outfits lets you dress me up or draw your own character.','Bei Outfits kannst du mich anziehen oder eine eigene Figur malen.')],go:L3('带我去广场','Take me to the plaza','Zum Platz'),fn:()=>{HMVIEW='castle';store.set('clawd-home-view',HMVIEW);setTab('home')}},
+  {e:'💌',h:L3('加好友，一起玩','Add friends and play together','Freunde hinzufügen'),p:[L3('右键 → 朋友 → 加好友。螃蟹会串门、聊天，玩熟了还会谈恋爱，进展都在「关系」里。','Right-click → Friends → Add friend. Crabs visit, chat, and may fall in love; follow it under Friends.','Rechtsklick → Freunde → Freund hinzufügen. Krabben besuchen sich, chatten und verlieben sich vielleicht; alles steht unter Freunde.'),L3('右键 → 手机，扫码后电脑关着也能在手机看我。','Right-click → Phone and scan: you can check on me even when the PC is off.','Rechtsklick → Handy und scannen: Du siehst mich auch bei ausgeschaltetem PC.')],go:L3('现在扫码','Scan now','Jetzt scannen'),fn:()=>openPhone()}]}
 Object.assign(I18N.en,{"新手教程 📖":"Tutorial 📖","你好，我是 ":"Hi, I'm ","单击戳我，双击打开面板，按住能把我拖到别的地方。":"Click to poke me, double-click to open the panel, hold to drag me around.","单击戳我，双击和我聊天，按住能把我拖到别的地方。":"Click to poke me, double-click to chat, hold to drag me around.","在我身上点右键，所有功能都在菜单里。":"Right-click me: everything is in that menu.","花一分钟，带你看看能玩什么 👇":"Give me a minute and I'll show you around 👇",
   "挂机：派我去赶海":"Idle: send me beachcombing","打开「广场 🏖️」，点「现在去赶海 🌊」，我就去海边了。出门时桌上只剩沙堡，回来会带贝壳 🐚。":"Open \"Plaza 🏖️\" and send me beachcombing. While I'm out only the castle stays on your desk; I come back with shells 🐚.","运气好还能捡到装扮，一共 14 件，广场的沙堡页有收集墙。体力 3 格，每 10 分钟回 1 格。":"With luck I find outfits too: 14 in all, shown on the castle collection wall in Plaza. I have 3 energy, 1 comes back every 10 minutes.","贝壳能在广场的商店买东西、布置沙堡。也可以约好友一起去。":"Spend shells in the Plaza shop and decorate the castle. You can also go with a friend.","带我去广场":"Take me to the plaza",
   "自己画装扮":"Draw your own outfit","打开「换装 👒」，里面有「🎨 像素工坊」。":"Open \"Outfits 👒\" and find the \"🎨 Pixel workshop\".","先选做哪个部位，再在格子上画，淡色的是我的身体。画在头顶就是帽子。":"Pick a slot, then paint on the grid. The pale part is my body; paint above my head for a hat.","保存后马上就能穿，还会生成兑换码，发给朋友就能一起穿。也可以装进漂流瓶扔进大海，让别人赶海时捡到。":"Save it and I wear it right away. You also get a code to share with friends, or throw it out in a bottle for someone to find on the beach.","带我去画":"Take me to draw",
@@ -5233,7 +5252,7 @@ function tour(i){const S=tourSteps();tourAt=Math.max(0,Math.min(S.length-1,i|0))
   const last=tourAt===S.length-1,n=el('button','tn',last?T('开始玩吧 🦀'):T('下一步'));n.type='button';n.onclick=()=>last?tourEnd():tour(tourAt+1);r.appendChild(n);
   box.append(x,el('div','te',s.e),el('h3','cute',s.h),b,d,r);box.classList.add('on');box.setAttribute('aria-label',T('新手教程 📖')+' '+(tourAt+1)+'/'+S.length);box.onkeydown=e=>{if(e.key==='Escape')tourEnd()};hop();setTimeout(()=>n.focus(),60)}
 function tourEnd(){$('tour').classList.remove('on')}
-function tourSoon(){setTimeout(function t(){if($('ask').classList.contains('on')||OUT){setTimeout(t,3000);return}tour(0)},6000)}
+function tourSoon(){setTimeout(function t(){if($('ask').classList.contains('on')||OUT){setTimeout(t,3000);return}tour(0)},2500)}
 draw();showAff();showName();render();applyPW();startRoom();
 if(LITE){const trip=store.get('clawd-update-trip',null);if(trip&&Number.isFinite(trip.t)&&Number.isFinite(trip.dur)&&trip.dur>0&&trip.dur<=120000){localStorage.removeItem('clawd-update-trip');OUT=trip;const sign=trip.sign||(trip.job!=null?JOBS[trip.job]?.[0]+' '+L3('打工中','at work','bei der Arbeit'):trip.with?'🌊 '+T('和 ')+trip.with.pn+T(' 赶海中'):trip.p?'🏖️ '+T('出去玩了'):'🌊 '+T('赶海中'));outVisual('',sign);OUT.tm=setTimeout(()=>plazaBack(false),Math.max(0,trip.t+trip.dur-Date.now()))}}
 (async()=>{
