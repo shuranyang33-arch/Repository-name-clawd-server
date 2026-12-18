@@ -208,6 +208,7 @@ textarea:focus{outline:2px solid var(--c);outline-offset:0}
 .rel .delb{margin-top:4px;min-height:26px;padding:0 8px;border-radius:999px;border:1px solid var(--line);background:transparent;color:var(--ink);font:inherit;font-size:11.5px;font-weight:400;cursor:pointer;opacity:.7}.rel .delb.sure{background:#d64545;border-color:#d64545;color:#fff;opacity:1}
 .rel ul{list-style:none;margin:0;padding:0}.rel li{padding:6px 0;border-bottom:1px dashed var(--line)}.rel li time{font-size:11.5px;opacity:.55;margin-right:6px}
 .rel .dylist{max-height:172px;overflow-y:auto;margin-top:2px;padding-right:2px}.rel .dylist li:last-child{border-bottom:0}
+.rel .dyfold{margin-top:2px}.rel .dyfold>summary{cursor:pointer;list-style:none;display:flex;align-items:center;gap:4px;font-size:12px;opacity:.65;padding:2px 0}.rel .dyfold>summary::-webkit-details-marker{display:none}.rel .dyfold>summary::after{content:"▾";font-size:11px;opacity:.7;transition:transform .15s}.rel .dyfold[open]>summary::after{transform:rotate(180deg)}.rel .dyfold>summary:focus-visible{outline:2px solid var(--c);outline-offset:-2px;border-radius:8px}
 .allow{background:color-mix(in srgb,var(--soft) 55%,var(--paper));border-radius:14px;padding:10px;margin-bottom:8px}
 .allow .hhd{margin-bottom:2px}.allow .sub{font-size:12px;opacity:.65;line-height:1.5}
 .allow .hrow{margin:8px 0 0}.allow .hb{min-height:28px;padding:2px 10px}
@@ -3258,7 +3259,7 @@ function pocketText(x){if(!x)return'';
   if(x.k==='gift')return '🎁 '+L3('带回收获给主人 🐚'+x.a,'Brought back 🐚'+x.a+' for you','Für dich mitgebracht: 🐚'+x.a);
   const n=Array.isArray(x.n)?L3(...x.n):String(x.n||'');
   return L3('用零花钱'+n+' 🐚'+x.a,(n?n+' ':'')+'with allowance 🐚'+x.a,'Mit Taschengeld '+n+' 🐚'+x.a)}
-let relOpen=null;
+let relOpen=null;const dyOpen=new Set(); /* 朋友动态折叠：默认收起，展开过的记住，界面重建不收回去 */
 /* 「关系」页给每个朋友画像素头像，一页就两万多个 <rect>，约 300MB。面板没开着（或不在这一页）时别建，关掉聊天就清空 */
 function buildRel(){if(mode!=='chat'||tab!=='rel'){const b=$('rel');if(b.firstChild)b.textContent='';return}const ae=document.activeElement;if(ae&&/INPUT|TEXTAREA/.test(ae.tagName)&&$('rel').contains(ae))return;buildRel0()}
 let tlShown=20; /* 时间线已展开条数：界面重建时不收回去 */
@@ -3304,7 +3305,7 @@ function buildRel0(){const box=$('rel');const top=box.scrollTop;box.innerHTML=''
       let info=[FLV[f][1],ps&&PERS[ps].n,st].filter(Boolean).join(' · ');
       if(p){const hs=hereOf(p);if(hs.length)info+='\n'+T('🏠 家里有：')+hs.map(x=>cleanName(x[1])).join(T('、'))}
       dd.appendChild(el('div','sub',info));
-      {const dys=p?peerMoments(p.presence):[];if(dys.length){dd.appendChild(el('div','sub',L3('📣 TA 的动态','📣 Their updates','📣 Neuigkeiten')));const ul=el('ul','dylist');dys.forEach(m=>{const li=el('li');if(m.at)li.appendChild(el('time',null,ago(m.at)));li.appendChild(document.createTextNode(m.t+(m.n>1?' ×'+m.n:'')));ul.appendChild(li)});dd.appendChild(ul)}}
+      {const dys=p?peerMoments(p.presence):[];if(dys.length){const det=el('details','dyfold');det.open=dyOpen.has(k);det.ontoggle=()=>{if(det.open)dyOpen.add(k);else dyOpen.delete(k)};det.appendChild(el('summary',null,L3('📣 TA 的动态 · '+dys.length+' 条','📣 Their updates · '+dys.length,'📣 Neuigkeiten · '+dys.length)));const ul=el('ul','dylist');dys.forEach(m=>{const li=el('li');if(m.at)li.appendChild(el('time',null,ago(m.at)));li.appendChild(document.createTextNode(m.t+(m.n>1?' ×'+m.n:'')));ul.appendChild(li)});det.appendChild(ul);dd.appendChild(det)}}
       const profile=isF?FRIENDS[by]?.profile:null;if(profile){const cardLine=[profile.country,profile.city].filter(Boolean).join(' · ');const langs=profile.l?.filter(x=>LNM[x]).map(x=>LNM[x]).join('/');const detail=[cardLine,langs].filter(Boolean).join(' · ');if(detail)dd.appendChild(el('div','sub',T('🪪 名片：')+detail))}
       if(p&&Array.isArray(p.presence?.cs)){const fc=el('div','fcastle');fc.innerHTML=castleMini(p.presence.cs.filter(x=>HD[x]),!!p.presence.cs.includes('umb'),true);fc.append(el('span',null,T('🏰 TA 的沙堡')+(p.presence.cs.filter(x=>HD[x]).length?T('：')+p.presence.cs.filter(x=>HD[x]).map(x=>HD[x].e).join(''):'')));dd.appendChild(fc)}const ac=el('div','ra');const B=(txt,fn,cls)=>{const x=el('button','hostb'+(cls?' '+cls:''),txt);x.type='button';x.onclick=fn;ac.appendChild(x);return x};
       if(p&&isF&&!p.isMe){const here=friends.some(x=>x.peer===p.peer),atHome=MATCH?.host===myPeer;
