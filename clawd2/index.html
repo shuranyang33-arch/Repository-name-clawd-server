@@ -1468,7 +1468,7 @@ function rawName(p){if(p.isMe&&!p.sameTab)return p.presence?.mob?T('你（手机
 async function loadNames(list){if(!userCap?.profiles)return;const ids=list.map(p=>p.by).filter(Boolean);if(!ids.length)return;try{const ps=await userCap.profiles(ids);ids.forEach(id=>{if(ps?.[id]?.name)names[id]=ps[id].name})}catch(e){}}
 /* 朋友的外观每次渲染都重新清洗 + 扫描像素很贵（大画的小人拖菜单就卡）：按外观对象缓存，朋友换装时 presence.look 是新对象，自然失效 */
 function lookOf(p){const src=p.presence?.look;if(src&&typeof src==='object'){let l=LKC.get(src);if(!l){l=cleanLook(src);LKC.set(src,l);FRL.add(l)}return l}const l=cleanLook(src);l.c=colOf(p),l.h='none';return l}
-function tinted(p){return pixels(false,false,lookOf(p),0).map(rect).join('')}
+function tinted(p){return rects(pixels(false,false,lookOf(p),0))}
 function renderFriends(){
   const box=$('friends');box.innerHTML='';
   const oi=p=>{const i=yardOrder.indexOf(p.peer);return i<0?1e9:i};const row=MATCH&&!meeting?friends.slice():friends.map((p,k)=>[p,k]).sort((a,b)=>oi(a[0])-oi(b[0])||a[1]-b[1]).map(x=>x[0]);yardOrder=row.map(p=>p.peer);
@@ -2695,7 +2695,7 @@ function itemBtns(row,k){ITEMS.filter(it=>it.k===k).forEach(it=>{const w=el('spa
     if(it.code){const c=el('button','cp','📋');c.type='button';c.title=T('复制兑换码');c.setAttribute('aria-label',T('复制「')+it.n+T('」的兑换码'));c.onclick=()=>copyText(it.code,T('「')+it.n+T('」的兑换码已复制，发给朋友吧'),c);w.appendChild(c)}
     if(it.sk){const r=el('button','cp','🚩');r.type='button';r.title=T('这个不太好：举报并删掉');r.onclick=()=>reportSea(it);w.appendChild(r)}
     row.appendChild(w)})}
-function artSvg(u){const D=cxDim(u),C=cxCol(u),p=cxPx(u);let o='',x0=99,y0=99,x1=-99,y1=-99;[...p].forEach((ch,i)=>{const c=C(ch);if(!c)return;const x=(i%D.w)*D.s+D.x0,y=(i/D.w|0)*D.s+D.y0;o+=rect([x,y,c,D.s,D.s]);x0=Math.min(x0,x);y0=Math.min(y0,y);x1=Math.max(x1,x+D.s);y1=Math.max(y1,y+D.s)});if(x1<x0)return'<svg viewBox="-5 -10 24 20" preserveAspectRatio="xMidYMid meet" style="image-rendering:pixelated"></svg>';return'<svg viewBox="'+x0+' '+y0+' '+(x1-x0)+' '+(y1-y0)+'" preserveAspectRatio="xMidYMid meet" style="image-rendering:pixelated" aria-hidden="true">'+o+'</svg>'}
+function artSvg(u){const D=cxDim(u),C=cxCol(u),p=cxPx(u);const list=[];let x0=99,y0=99,x1=-99,y1=-99;[...p].forEach((ch,i)=>{const c=C(ch);if(!c)return;const x=(i%D.w)*D.s+D.x0,y=(i/D.w|0)*D.s+D.y0;list.push([x,y,c,D.s,D.s]);x0=Math.min(x0,x);y0=Math.min(y0,y);x1=Math.max(x1,x+D.s);y1=Math.max(y1,y+D.s)});const o=rects(list);if(x1<x0)return'<svg viewBox="-5 -10 24 20" preserveAspectRatio="xMidYMid meet" style="image-rendering:pixelated"></svg>';return'<svg viewBox="'+x0+' '+y0+' '+(x1-x0)+' '+(y1-y0)+'" preserveAspectRatio="xMidYMid meet" style="image-rendering:pixelated" aria-hidden="true">'+o+'</svg>'}
 function artEl(u,cls='he'){const d=el('span',cls);d.innerHTML=artSvg(u);return d}
 function adaptItemSize(it,next){next=validSize(next);const old=validSize(it.z);if(next===old)return;const worn=CXK.includes(it.k)&&LOOK.cx?.[it.k]===it.u;it.z=next;it.code=longCode(it.n,it.u,it.k,it.z,it.sleep);store.set('clawd-items',ITEMS);cloudSave();if(worn)wear(it);else buildDress()}
 function fitPreviewLook(it,fit,role){const base=role==='person'?TPL_LOOK():{c:LOOK.c,h:'none',x:'none',s:'none',g:'none',f:'none'};
@@ -2706,7 +2706,7 @@ function openFitEditor(it){if(!FIT_K.includes(it.k)){say(T('整个人、家具�
   const back=el('button','ghost',T('← 返回作品'));back.type='button';back.onclick=buildDress;const top=el('div','wsb');top.appendChild(back);d.appendChild(top);
   d.appendChild(el('h4',null,T('🧩 饰品适配 · ')+it.n));d.appendChild(el('div','note',T('通用规则会按模板大小自动适配新旧作品；这里单独调整这件饰品。发布后，持有它的联网用户会同步到调整。')));
   const modes=el('div','opts'),preview=el('div','fit-preview'),value=el('div','fit-value'),controls=el('div'),status=el('div','fit-status');
-  const update=()=>{modes.querySelectorAll('button').forEach(b=>b.classList.toggle('on',b.dataset.role===role));preview.innerHTML='<svg viewBox="-5.5 -10.5 25 21" aria-hidden="true">'+pixels(false,false,fitPreviewLook(it,fit,role),0).map(rect).join('')+'</svg>';
+  const update=()=>{modes.querySelectorAll('button').forEach(b=>b.classList.toggle('on',b.dataset.role===role));preview.innerHTML='<svg viewBox="-5.5 -10.5 25 21" aria-hidden="true">'+rects(pixels(false,false,fitPreviewLook(it,fit,role),0))+'</svg>';
     const v=fit[role];value.textContent=T('大小 ')+Math.round(v.scale*100)+'% · '+T('左右 ')+v.dx.toFixed(1)+' · '+T('上下 ')+v.dy.toFixed(1)};
   [['crab',T('🦀 螃蟹穿')],['person',T('🧑 小人穿')]].forEach(([key,label])=>{const b=el('button',key===role?'on':'',label);b.type='button';b.dataset.role=key;b.onclick=()=>{role=key;status.textContent='';update();renderControls()};modes.appendChild(b)});
   function renderControls(){controls.innerHTML='';const addRow=(label,minus,plus,change,minusTitle,plusTitle)=>{const row=el('div','fit-controls');row.appendChild(el('span',null,label));const a=el('button','ghost',minus),b=el('button','ghost',plus);a.type=b.type='button';a.title=T(minusTitle);b.title=T(plusTitle);a.onclick=()=>{change(-1);update()};b.onclick=()=>{change(1);update()};row.append(a,b);controls.appendChild(row)};
@@ -2803,7 +2803,7 @@ function openWSOld(){const d=$('dress');d.innerHTML='';if(!wsPix){wsPal=[];wsHis
   let onion=wsMF()&&wsFi>0?wsFr[wsFi-1]:null;const bg=i=>wsC(wsPix[i])||(onion&&wsC(onion[i])?'color-mix(in srgb,'+wsC(onion[i])+' 30%,transparent)':body.has(i)?'color-mix(in srgb,'+LOOK.c+' 35%,transparent)':guide?.has(i)?'color-mix(in srgb,'+guide.get(i)+' 30%,transparent)':'');
   /* 呆毛也画成淡色描边（和桌面上一样，头顶画了东西就不显示） */
   const ahoge=document.createElementNS('http://www.w3.org/2000/svg','svg');ahoge.setAttribute('viewBox','-5 -10 24 20');ahoge.setAttribute('aria-hidden','true');
-  const showAhoge=()=>{if(wsSlot==='b'||PK){ahoge.innerHTML='';return}ahoge.innerHTML=pixels(false,false,{...wsLook,c:'color-mix(in srgb,'+LOOK.c+' 45%,transparent)'},0).filter(p=>p[5]).map(rect).join('')};
+  const showAhoge=()=>{if(wsSlot==='b'||PK){ahoge.innerHTML='';return}ahoge.innerHTML=rects(pixels(false,false,{...wsLook,c:'color-mix(in srgb,'+LOOK.c+' 45%,transparent)'},0).filter(p=>p[5]))};
   const paint=i=>{wsPix[i]=wsColor;cells[i].style.background=bg(i);wsLook=wsPreviewLook();showAhoge();drawPreview()};
   for(let i=0;i<N;i++){const c=el('i');c.style.background=bg(i);cells.push(c);g.appendChild(c)}
   const refreshGrid=()=>{onion=wsMF()&&wsFi>0?wsFr[wsFi-1]:null;cells.forEach((c,i)=>c.style.background=bg(i))};
@@ -3082,7 +3082,7 @@ PACKS=PACKS.filter(p=>p&&typeof p.id==='string'&&Array.isArray(p.s)).map(p=>({..
 const pkSave=()=>{const ok=store.set('clawd-epk',PACKS);if(!ok)say(L3('表情包保存失败，请检查本机存储空间。','Could not save the sticker pack. Check device storage.','Das Stickerpaket konnte nicht gespeichert werden. Prüfe den Speicherplatz.'),4000);return ok};
 /* 自己的 + 买到的（买的记录在服务器上，换电脑也在） */
 function allPacks(){const have=new Set(PACKS.map(pkStr));return PACKS.concat(SHOP.filter(x=>x.k==='e'&&(x.m||OWN.has(x.id))&&!have.has(x.u)).map(x=>({id:'s'+x.id,n:x.n,a:x.a,s:pkParse(x.u)||[],shop:1})).filter(p=>p.s.length))}
-function pkSvg(u){const D=cxDim(u),C=cxCol(u);let o='',x0=99,y0=99,x1=-99,y1=-99;[...cxPx(u)].forEach((ch,i)=>{const c=C(ch);if(!c)return;const x=(i%D.w)+D.x0,y=(i/D.w|0)+D.y0;o+=rect([x,y,c]);x0=Math.min(x0,x);x1=Math.max(x1,x);y0=Math.min(y0,y);y1=Math.max(y1,y)});
+function pkSvg(u){const D=cxDim(u),C=cxCol(u);const list=[];let x0=99,y0=99,x1=-99,y1=-99;[...cxPx(u)].forEach((ch,i)=>{const c=C(ch);if(!c)return;const x=(i%D.w)+D.x0,y=(i/D.w|0)+D.y0;list.push([x,y,c]);x0=Math.min(x0,x);x1=Math.max(x1,x);y0=Math.min(y0,y);y1=Math.max(y1,y)});const o=rects(list);
   if(x1<x0){x0=-5;x1=18;y0=-10;y1=9}const s=Math.max(x1-x0+1,y1-y0+1,12)+1,cx=(x0+x1+1)/2,cy=(y0+y1+1)/2; // 只框住画了的那块，表情显得大
   return '<svg viewBox="'+(cx-s/2)+' '+(cy-s/2)+' '+s+' '+s+'" aria-hidden="true">'+o+'</svg>'}
 function pkStkEl(e){const d=el('div','stk pk'),frames=cxFr(e.u),pal=e.u.includes('~')?'~'+e.u.split('~')[1]:'';d.innerHTML=pkSvg(e.u);d.setAttribute('role','img');d.setAttribute('aria-label',T('表情：')+e.l);d.title=e.l+(e.p?' · '+e.p:'');if(frames.length>1){let i=0;const timer=setInterval(()=>{if(!d.isConnected){clearInterval(timer);return}i=(i+1)%frames.length;d.innerHTML=pkSvg(frames[i]+pal)},300)}return d}
@@ -3174,8 +3174,13 @@ function groupMoments(list){const out=[];for(const m of(Array.isArray(list)?list
   const n=Math.max(1,Math.min(99999,m.n|0||1)),last=out[out.length-1];
   if(last&&last.t===m.t){last.n+=n;if(Number.isFinite(m.at))last.at=Math.max(last.at||0,m.at)}
   else out.push({...m,n})}return out}
-function pubMoments(mom,pub){return groupMoments((Array.isArray(mom)?mom:[]).filter(m=>m&&m.t&&(pub||m.k!=='trade')))
-  .slice(0,MOM_PUB_MAX).map(m=>({t:m.t.slice(0,80),at:Number.isFinite(m.at)?m.at:0,...(m.n>1?{n:m.n}:{})}))}
+function pubMoments(mom,pub){const out=[]; /* 只取最近 10 组就停：动态攒到几千条时，每次广播都全量分组很费 */
+  for(const m of(Array.isArray(mom)?mom:[])){if(!m||typeof m.t!=='string'||!m.t||(!pub&&m.k==='trade'))continue;
+    const last=out[out.length-1];
+    if(last&&last.t===m.t){last.n+=Math.max(1,Math.min(99999,m.n|0||1));if(Number.isFinite(m.at))last.at=Math.max(last.at||0,m.at);continue}
+    if(out.length>=MOM_PUB_MAX)break;
+    out.push({t:m.t,at:m.at,n:Math.max(1,Math.min(99999,m.n|0||1))})}
+  return out.map(m=>({t:m.t.slice(0,80),at:Number.isFinite(m.at)?m.at:0,...(m.n>1?{n:m.n}:{})}))}
 function peerMoments(presence){const clean=m=>({t:String(m.t).slice(0,80),at:Number.isFinite(m.at)?m.at:0,...(m.n>1?{n:Math.min(99999,m.n|0)}:{})});
   if(Array.isArray(presence?.dys))return presence.dys.filter(m=>m&&typeof m.t==='string'&&m.t&&m.k!=='trade').slice(0,MOM_PUB_MAX).map(clean);
   if(typeof presence?.dy==='string'&&presence.dy)return[{t:presence.dy.slice(0,80),at:0}]; /* 旧客户端只有一条 */
@@ -3219,8 +3224,11 @@ function foldSaved(saved,key,open){const o=saved&&typeof saved==='object'&&!Arra
 /*/FOLD*/
 function foldBlock(key,title,summary,fill){const det=el('details','blk foldblk');det.dataset.blk=key;det.open=foldOpen(store.get('clawd-fold',{}),key);
   const sm=el('summary');sm.appendChild(el('span','blk-t',title));if(summary)sm.appendChild(el('span','blk-s',summary));det.appendChild(sm);
-  const body=el('div','blk-b');det.appendChild(body);fill(body);
-  det.addEventListener('toggle',()=>store.set('clawd-fold',foldSaved(store.get('clawd-fold',{}),key,det.open)));return det}
+  const body=el('div','blk-b');det.appendChild(body);
+  /* 折着的块先不建里面：好感表/漂流瓶这些一建就是几千个节点，面板每次重建都白付一遍。第一次展开时再建，之后保留 */
+  let built=false;const build=()=>{if(built)return;built=true;fill(body)};
+  if(det.open)build();
+  det.addEventListener('toggle',()=>{if(det.open)build();store.set('clawd-fold',foldSaved(store.get('clawd-fold',{}),key,det.open))});return det}
 function plainBlock(title,summary,fill){const d=el('div','blk');const hd=el('div','blk-h');hd.appendChild(el('span','blk-t',title));
   if(summary)hd.appendChild(el('span','blk-s',summary));d.appendChild(hd);const body=el('div','blk-b');d.appendChild(body);fill(body);return d}
 /* ---------- 「小钳的一天」时间线：只读拼现有记录，不新建存档、不外发 ----------
@@ -3242,7 +3250,8 @@ function tlSimilar(a,b){if(Math.abs(a.at-b.at)>TL_WINDOW)return false;
   /* 带回收获会写进赶海回来的广场记录里，账目那条是同一笔 */
   const giftPlaza=(a.src==='pocket'&&a.k==='gift'&&b.src==='plaza')||(b.src==='pocket'&&b.k==='gift'&&a.src==='plaza');
   if(giftPlaza&&sameAmt&&Math.abs(a.at-b.at)<=2*60000&&/带回|brought|mitgebracht/.test(a.t+b.t))return true;
-  return tlOverlap(na,nb)>=.55&&(sameAmt||Math.abs(a.at-b.at)<=2*60000)}
+  if(!sameAmt&&Math.abs(a.at-b.at)>2*60000)return false; /* 下面 overlap 再高也过不了，先别算二元组（几千条时这是大头） */
+  return tlOverlap(na,nb)>=.55}
 function timelineItems(src){src=src||{};const prio={mem:4,report:4,plaza:3,mom:2,pocket:1},all=[];
   const push=(list,fn)=>{(Array.isArray(list)?list:[]).slice(0,TL_CAP).forEach(x=>{const it=fn(x);if(it&&it.t&&Number.isFinite(it.at)){it._n=tlNorm(it.t);it._a=tlAmt(it.t);all.push(it)}})};
   push(src.mom,x=>x&&typeof x.t==='string'?{t:x.t,at:x.at,src:'mom',trade:x.k==='trade',n:Math.max(1,x.n|0||1)}:null);
@@ -3274,6 +3283,7 @@ let relOpen=null;const dyOpen=new Set(); /* 朋友动态折叠：默认收起，
 /* 「关系」页给每个朋友画像素头像，一页就两万多个 <rect>，约 300MB。面板没开着（或不在这一页）时别建，关掉聊天就清空 */
 function buildRel(){if(mode!=='chat'||tab!=='rel'){const b=$('rel');if(b.firstChild)b.textContent='';return}const ae=document.activeElement;if(ae&&/INPUT|TEXTAREA/.test(ae.tagName)&&$('rel').contains(ae))return;buildRel0()}
 let tlShown=20; /* 时间线已展开条数：界面重建时不收回去 */
+let tlCache=null; /* 时间线拼一次要扫几千条记录：数据没变就复用，关系页重建不再重算 */
 function buildRel0(){const box=$('rel');const top=box.scrollTop;box.innerHTML='';
   const seen=new Set(),list=[];
   Object.entries(FOND).forEach(([k,o])=>{if(!o||typeof o!=='object')return;const p=allFriends.find(x=>fkey(x)===k);seen.add(k);list.push({k,o,p})});
@@ -3282,8 +3292,11 @@ function buildRel0(){const box=$('rel');const top=box.scrollTop;box.innerHTML=''
   
   box.appendChild(plainBlock(L3('🦀 我的卡片','🦀 My card','🦀 Meine Karte'),PERS[PKEY]?.n||'',box=>{const card=el('div','card');card.appendChild(avatar(LOOK));const info=el('div');info.append(el('div','rn',myCrownName()+' · '+(PERS[PKEY]?.n||'')),el('div','st',stNow||curStatus()));{const h=hereList();info.appendChild(el('div','st',T('🏠 我家现在有：')+(h.length?h.map(x=>x[0]+'（'+x[1]+'）').join(T('、')):T('没人来玩'))))}card.appendChild(info);box.appendChild(card);placeRel(box);
   buildPers(box,buildRel)}));
-  {const items=timelineItems({mom:MOM,pocket:(HM.pocketLog||[]).map(x=>({t:pocketText(x),at:x.at,k:x.k})),plaza:PLAZALOG,
-      reports:(LIFE.reports||[]).filter(x=>x.sent).map(x=>({t:x.text,at:x.sentAt||x.at})),mem:LIFE.mem});
+  {const tlKey=[LANG,MOM.length,MOM[0]?.at,MOM[0]?.n,PLAZALOG.length,PLAZALOG[0]?.at,(HM.pocketLog||[]).length,HM.pocketLog?.[0]?.at,
+      (LIFE.reports||[]).length,(LIFE.reports||[]).filter(x=>x.sent).length,(LIFE.mem||[]).length,LIFE.mem?.[LIFE.mem.length-1]?.at].join('|');
+   if(!tlCache||tlCache.key!==tlKey)tlCache={key:tlKey,items:timelineItems({mom:MOM,pocket:(HM.pocketLog||[]).map(x=>({t:pocketText(x),at:x.at,k:x.k})),plaza:PLAZALOG,
+      reports:(LIFE.reports||[]).filter(x=>x.sent).map(x=>({t:x.text,at:x.sentAt||x.at})),mem:LIFE.mem})};
+   const items=tlCache.items;
    const md=moodNow(),moodTxt=md?({sad:'💔',sulky:'😤',happy:'😊'}[md]||'')+(LIFE.m?.why?' '+LIFE.m.why:''):'';
    box.appendChild(foldBlock('day',L3('🦀 小钳的一天','🦀 Xiaoqian’s day','🦀 Xiaoqians Tag'),
      moodTxt?L3('心情 ','mood ','Laune ')+moodTxt:(items.length?ago(items[0].at):''),box=>{
@@ -4370,7 +4383,7 @@ function castleSVG(){const o=[],front=[],hits=[];const R=(x,y,w,h,f,extra='')=>o
     hits.push(`<rect data-s="${i}" x="${s.x-6}" y="${s.y-12}" width="12" height="12" fill="transparent" style="cursor:pointer"/>`);
     if(!id&&i<HM.unl)o.push(`<text x="${s.x}" y="${s.y-2.2}" font-size="5" text-anchor="middle" fill="#c49a62" pointer-events="none">+</text>`);
     if(i===HM.unl)o.push(`<text x="${s.x}" y="${s.y-2.4}" font-size="4" text-anchor="middle" pointer-events="none">🔒</text>`)});
-  const bedI=HM.slots.indexOf('bed');const crabAt=(look,x,yb,sl)=>o.push(`<g transform="translate(${x},${yb-6}) scale(.6)">${pixels(sl,false,look,0).map(rect).join('')}</g>`);
+  const bedI=HM.slots.indexOf('bed');const crabAt=(look,x,yb,sl)=>o.push(`<g transform="translate(${x},${yb-6}) scale(.6)">${rects(pixels(sl,false,look,0))}</g>`);
   /* 螃蟹站在空着的格子上，不挡家具；没空位就站在缝里 */
   const free=HSLOT.map((s,i)=>[s.x,s.y,i]).filter(([,,i])=>!HM.slots[i]&&i<HM.unl&&i!==homeSel).map(([x,y])=>[x,y]),spots=[...free,[30,65],[46,65],[61,65],[36,47],[57,47]];let si=0;
   const me=spots[si++];crabAt(LOOK,me[0]-4,me[1],sleeping);
@@ -4449,10 +4462,15 @@ Object.assign(I18N.en,{'运气好还能捡到装扮，一共 14 件，广场的�
 Object.assign(I18N.en,{'🧑‍🎨 整个小人':'🧑‍🎨 Whole person','👒 装扮':'👒 Outfits','✨ 特效':'✨ Effects','🪑 沙堡家具':'🪑 Castle furniture','🍤 食物 / 喂食':'🍤 Food / feeding','这个分类目前还没有上架内容':'Nothing is listed in this category yet'});
 function buildHome(){const box=$('home'),ae=document.activeElement;if(ae&&/INPUT|TEXTAREA/.test(ae.tagName)&&box.contains(ae))return;const top=box.scrollTop;box.innerHTML='';
   const nav=el('div','home-tabs'),castle=el('div','home-view'),market=el('div','home-view'),shop=el('div','home-view');
-  [['castle',T('🏰 沙堡')],['market',L3('🐚 贝壳街','🐚 Shell Street','🐚 Muschelstraße')],['shop',T('🏪 商店')]].forEach(([k,label])=>{const b=el('button',HMVIEW===k?'on':'',label);b.type='button';b.dataset.view=k;b.setAttribute('aria-pressed',HMVIEW===k);b.onclick=()=>{HMVIEW=k;store.set('clawd-home-view',k);if(k==='shop')showShopCategory('body');nav.querySelectorAll('button').forEach(x=>{const on=x===b;x.classList.toggle('on',on);x.setAttribute('aria-pressed',on)});castle.classList.toggle('off',k!=='castle');market.classList.toggle('off',k!=='market');shop.classList.toggle('off',k!=='shop');box.scrollTop=0};nav.appendChild(b)});
+  [['castle',T('🏰 沙堡')],['market',L3('🐚 贝壳街','🐚 Shell Street','🐚 Muschelstraße')],['shop',T('🏪 商店')]].forEach(([k,label])=>{const b=el('button',HMVIEW===k?'on':'',label);b.type='button';b.dataset.view=k;b.setAttribute('aria-pressed',HMVIEW===k);b.onclick=()=>{HMVIEW=k;store.set('clawd-home-view',k);buildView(k);if(k==='shop')showShopCategory('body');nav.querySelectorAll('button').forEach(x=>{const on=x===b;x.classList.toggle('on',on);x.setAttribute('aria-pressed',on)});castle.classList.toggle('off',k!=='castle');market.classList.toggle('off',k!=='market');shop.classList.toggle('off',k!=='shop');box.scrollTop=0};nav.appendChild(b)});
   castle.classList.toggle('off',HMVIEW!=='castle');market.classList.toggle('off',HMVIEW!=='market');shop.classList.toggle('off',HMVIEW!=='shop');
-  box.append(nav,castle,market,shop);lifeMarketView(market);
-  pocketEnsure();const en=energy(),placed=HM.slots.filter(Boolean).length,latest=HM.pocketLog[0];
+  box.append(nav,castle,market,shop);
+  /* 三个视图只建当前看的那个：贝壳街+商店全建一遍是几千个节点，开面板/每次刷新都白付。切过去时再建，建好保留（刮刮乐涂层不丢） */
+  const builtViews=new Set();let showShopCategory=null;
+  const buildView=k=>{if(builtViews.has(k))return;builtViews.add(k);
+    if(k==='market'){lifeMarketView(market);return}
+    if(k==='shop'){buildShopView();return}
+    pocketEnsure();const en=energy(),placed=HM.slots.filter(Boolean).length,latest=HM.pocketLog[0];
   castle.appendChild(foldBlock('status',L3('🦀 状态','🦀 Status','🦀 Status'),'🐚 '+HM.coins+' · '+'⚡'.repeat(en)+'·'.repeat(3-en)+' · '+outStatusText(),buildStatusBlk));
   castle.appendChild(foldBlock('allow',L3('👛 小钳的零花钱','👛 Xiaoqian’s allowance','👛 Xiaoqians Taschengeld'),
     '👛 🐚 '+HM.pocket+(latest?' · '+pocketText(latest):''),box=>buildAllowance(box)));
@@ -4462,11 +4480,15 @@ function buildHome(){const box=$('home'),ae=document.activeElement;if(ae&&/INPUT
     (PLAZA?T('广场交友已开启'):L3('广场交友关着','Plaza visits off','Plaza-Besuche aus'))+(MATCH?' · '+(MATCH.host===myPeer?L3('在家等客人','Waiting for visitors','Wartet auf Gäste'):L3('正在串门','Visiting a home','Zu Besuch')):''),buildOutBlk));
   castle.appendChild(foldBlock('bottle',T('🍾 漂流瓶'),
     BTLN>0?L3(BTLN+' 个还在海上漂',BTLN+' still floating',BTLN+' treiben noch'):(BTLR.length?L3(BTLR.length+' 封回信',BTLR.length+' replies',BTLR.length+' Antworten'):''),box=>buildBtl(box)));
+  };
+  function buildShopView(){
   const shopTabs=el('div','shop-tabs'),shopContent=el('div','shop-category'),redeem=el('div','shop-redeem');
   const shopCategories=[['body',T('🧑‍🎨 整个小人')],['outfits',T('👒 装扮')],['effects',T('✨ 特效')],['furniture',T('🪑 沙堡家具')],['food',T('🍤 食物 / 喂食')]];
-  function showShopCategory(key){SHOPCAT=key;shopTabs.querySelectorAll('button').forEach(b=>{const on=b.dataset.category===key;b.classList.toggle('on',on);b.setAttribute('aria-pressed',on)});shopContent.innerHTML='';buildShopCat(key,shopContent);box.scrollTop=0}
+  showShopCategory=function(key){SHOPCAT=key;shopTabs.querySelectorAll('button').forEach(b=>{const on=b.dataset.category===key;b.classList.toggle('on',on);b.setAttribute('aria-pressed',on)});shopContent.innerHTML='';buildShopCat(key,shopContent);box.scrollTop=0}
   shopCategories.forEach(([key,label])=>{const b=el('button',SHOPCAT===key?'on':'',label);b.type='button';b.dataset.category=key;b.setAttribute('aria-pressed',SHOPCAT===key);b.onclick=()=>showShopCategory(key);shopTabs.appendChild(b)});
   shop.append(shopTabs,shopContent,redeem);buildSpecial(redeem,'code');showShopCategory(SHOPCAT);
+  }
+  buildView(HMVIEW);
   box.scrollTop=top}
 
 /* ---------- 手机网页版：扫码在手机上打开 ---------- */
@@ -4784,11 +4806,11 @@ $('tCreator').title=L3('打开创作者中心','Open the Creator Center','Kreati
 $('tCreator').setAttribute('aria-label',L3('创作者中心','Creator Center','Kreativzentrum'));
 $('tCreator').onclick=()=>{DSUB='mine';store.set('clawd-dsub',DSUB);queueTab('dress')};
 $('tDress').onclick=()=>{if(DSUB==='mine'){DSUB='base';store.set('clawd-dsub',DSUB)}queueTab('dress')};$('tHome').onclick=()=>queueTab('home');$('tRel').onclick=()=>queueTab('rel');
-function drawPreview(){const s=$('pvs');if(!s)return;if(!wsPack&&wsOutputType==='pack'&&wsFr.length){const u=wsStickerU();s.innerHTML=okE(u)?pkSvg(u):'';return}if(wsLook&&(wsSlot==='d'||wsSlot==='q')){s.innerHTML=artSvg(wsU());return}s.innerHTML=pixels(wsSleepMode,false,wsLook||LOOK,frame,true).map(rect).join('')}
+function drawPreview(){const s=$('pvs');if(!s)return;if(!wsPack&&wsOutputType==='pack'&&wsFr.length){const u=wsStickerU();s.innerHTML=okE(u)?pkSvg(u):'';return}if(wsLook&&(wsSlot==='d'||wsSlot==='q')){s.innerHTML=artSvg(wsU());return}s.innerHTML=rects(pixels(wsSleepMode,false,wsLook||LOOK,frame,true))}
 function setLook(k,v){LOOK={...LOOK,[k]:v};if(v==null)delete LOOK[k];if(LOOK.cx&&k in LOOK.cx&&k!=='cx'){LOOK.cx={...LOOK.cx};delete LOOK.cx[k]}LOOK=cleanLook(LOOK);store.set('clawd-look',LOOK);draw();buildDress();pushMe();lastSize='';fit();hop();desktop?.app?.dock?.setIcon(icon()).catch(()=>{})}
 const DOPEN=new Set(['b']);
 function cardLook(k,o){const l={c:LOOK.c,h:'none',x:'none',s:'none',g:'none',f:'none'};if(LOOK.e)l.e=LOOK.e;if(o.u){l.cx={[k]:o.u};l.cxZ={[k]:validSize(o.z)};if(k==='b'&&o.sleep)l.cxSleep={b:o.sleep}}else if(o.id&&k!=='b'&&k!=='u')l[k]=o.id;return cleanLook(l)}
-function miniSvg(l){const big=cxWide(l)>1||cxHigh(l)>6;return '<svg viewBox="'+(big?'-5.5 -10.5 25 21':'-1.5 -6.5 17 17')+'" aria-hidden="true">'+pixels(false,false,l,0).map(rect).join('')+'</svg>'}
+function miniSvg(l){const big=cxWide(l)>1||cxHigh(l)>6;return '<svg viewBox="'+(big?'-5.5 -10.5 25 21':'-1.5 -6.5 17 17')+'" aria-hidden="true">'+rects(pixels(false,false,l,0))+'</svg>'}
 function buildAcc(d){
   {const r=el('div','opts');const b=el('button',null,T('🎲 随便穿一套'));b.type='button';b.onclick=()=>rollOutfit();r.appendChild(b);
    const a=el('button',ROLL?'on':'',ROLL?T('它想穿啥就穿啥：开'):T('它想穿啥就穿啥：关'));a.type='button';a.title=T('打开后，它每隔几个小时会自己换一身');a.onclick=()=>toggleRoll();r.appendChild(a);
@@ -4855,8 +4877,8 @@ $('cSolo').onclick=()=>queueTab('solo');
 $('cGroup').onclick=()=>{if(room)queueTab('group');else say(T('还没连上服务器，等一下再试'),2400)};
 $('cDM').onclick=()=>{if(!room){say(T('还没连上服务器，等一下再试'),2400);return}if(dmWith&&tab==='dm'){dmWith=null;renderDM();return}queueTab('dm')};
 function avatarViewBox(p){let x0=-1.5,y0=-6.5,x1=15.5,y1=10.5;for(const [x,y,,h,w] of p){if(!Number.isFinite(x)||!Number.isFinite(y))continue;x0=Math.min(x0,x-.25);y0=Math.min(y0,y-.25);x1=Math.max(x1,x+(w||1.02)+.25);y1=Math.max(y1,y+(h||1.02)+.25)}const side=Math.max(x1-x0,y1-y0);return[(x0+x1-side)/2,(y0+y1-side)/2,side,side].join(' ')}
-function avatar(look){const a=document.createElement('div'),p=pixels(false,false,cleanLook(look),0);a.className='av';a.innerHTML='<svg viewBox="'+avatarViewBox(p)+'">'+p.map(rect).join('')+'</svg>';return a}
-function stkEl(id,look){const d=el('div','stk'),clean=cleanLook(look),p=stkPix(id,pixels(id==='晚安',false,clean,0),E,clean);const a=(STK.find(s=>s[0]===id)||[])[1]||'';d.innerHTML='<svg viewBox="'+avatarViewBox(p)+'" class="'+a+'">'+p.map(rect).join('')+'</svg>';d.setAttribute('role','img');d.setAttribute('aria-label',T('贴纸：')+T(id));d.title=T(id);return d}
+function avatar(look){const a=document.createElement('div'),p=pixels(false,false,cleanLook(look),0);a.className='av';a.innerHTML='<svg viewBox="'+avatarViewBox(p)+'">'+rects(p)+'</svg>';return a}
+function stkEl(id,look){const d=el('div','stk'),clean=cleanLook(look),p=stkPix(id,pixels(id==='晚安',false,clean,0),E,clean);const a=(STK.find(s=>s[0]===id)||[])[1]||'';d.innerHTML='<svg viewBox="'+avatarViewBox(p)+'" class="'+a+'">'+rects(p)+'</svg>';d.setAttribute('role','img');d.setAttribute('aria-label',T('贴纸：')+T(id));d.title=T(id);return d}
 function openStk(){closeAt();const box=$('stkpick');box.innerHTML='';STK.forEach(([id])=>{const b=el('button');b.type='button';b.append(stkEl(id,LOOK),el('span',null,T(id)));b.onclick=()=>sendStk(id);box.appendChild(b)});
   const ps=allPacks();ps.forEach(pk=>{box.appendChild(el('h5',null,'😆 '+pk.n));pk.s.forEach(s=>{const b=el('button');b.type='button';b.append(pkStkEl({u:s.u,l:s.l}),el('span',null,s.l));b.onclick=()=>sendPk(pk,s);box.appendChild(b)})});
   if(!ps.length){const h=el('h5','pkhint',T('想发自己画的表情包？在「换装 → 我画的」里做一套 😆'));h.onclick=()=>{closeStk();setTab('dress');DSUB='mine';store.set('clawd-dsub',DSUB);buildDress()};box.appendChild(h)}
@@ -5026,6 +5048,13 @@ async function toggleBridge(){
     if(st!=='granted'){say(T('需要「完整权限」才能连过去 😢'),2800);return}}
   BRIDGE=!BRIDGE;store.set('clawd-bridge',BRIDGE);store.set('clawd-bdef2',1);say(BRIDGE?T('出发！去朋友家串门啦 🦀🏠'):T('串完门，回家啦'),1800);setTimeout(()=>location.reload(),1200)}
 async function askBridgeSrv(){const t=await ask(T('朋友服务器的网址（空着就用默认的）'),true,[T('算了'),T('保存')]);if(typeof t!=='string')return;store.set('clawd-bsrv',String(t).trim());if(BRIDGE)setTimeout(()=>location.reload(),600);else say(T('存好啦'),1500)}
+/* presence 更新很频繁（每位朋友每分钟广播一次）：面板重建合并成最多 1.5 秒一次，
+   不然开着面板时每隔几秒就整页重画一遍，点什么都卡。桌面上的好友精灵仍立即更新 */
+let presRefreshT=0;
+function presRefresh(){if(presRefreshT||mode!=='chat')return;presRefreshT=setTimeout(()=>{presRefreshT=0;
+  if(mode!=='chat')return;
+  if(tab==='rel')buildRel();
+  else if(tab==='group'||tab==='dm'){setTab(tab,false);}},1500)}
 async function startRoom(){
   userCap=await claude.use('user').catch(()=>null);
   try{const id=await userCap?.id?.();if(id){myUid=id;myNum=numOf(id);cloudInit(id);const ps=await userCap.profiles([id]);profName=ps?.[id]?.name||'';myName=store.get('clawd-nick','')||profName}}catch(e){}
@@ -5045,10 +5074,10 @@ async function startRoom(){
     const mine=ch.peers.find(p=>p.sameTab);if(MATCH&&(!mine||myPeer&&mine.peer!==myPeer))matchApply({active:false,reason:'disconnected'});if(mine){myPeer=mine.peer;if(homePeer!==mine.peer){homePeer=mine.peer;homeReady=false;setTimeout(()=>matchEnsure(true),300)}}crownMe();
     const before=new Set(friends.map(p=>p.peer));
     allFriends=ch.peers.filter(p=>!p.sameTab&&p.kind==='viewer'&&!p.presence?.mob&&!BLOCK[p.by]);allPeers=ch.peers.filter(p=>!p.sameTab&&p.kind==='viewer'&&!BLOCK[p.by]);pickFriends();
-    if((ch.joined||[]).some(p=>!p.isMe&&isFriend(p)&&p.presence?.vis!==false))setTimeout(matchGather,2500);loadNames(allFriends).then(renderFriends);renderFriends();renderFriendTitles();showGTalk();if(tab==='rel'&&mode==='chat')buildRel();if(memOpen&&grpMgr)showMembers();
+    if((ch.joined||[]).some(p=>!p.isMe&&isFriend(p)&&p.presence?.vis!==false))setTimeout(matchGather,2500);loadNames(allFriends).then(renderFriends);renderFriends();renderFriendTitles();showGTalk();presRefresh();if(memOpen&&grpMgr)showMembers();
     ch.joined.forEach(p=>{if(friends.some(f=>f.peer===p.peer)&&!before.has(p.peer)){if(p.by)onlSeen[p.by]=Date.now();setTimeout(()=>{const q=allFriends.find(x=>x.peer===p.peer)||p;say(nameOf(q)+T(' 家的')+petName(q)+T('来串门啦！'),2600)},1500);return}
       if(onlAlert&&!p.isMe&&p.by&&!p.presence?.mob&&isFriend(p)&&Date.now()-(onlSeen[p.by]||0)>3600000){onlSeen[p.by]=Date.now();setTimeout(()=>{const q=allFriends.find(x=>x.peer===p.peer)||p;phone('onl',nameOf(q)+' '+T('上线啦 👋'));wake();hop();say(nameOf(q)+' '+T('上线啦 👋'),2600)},1500)}});
-    grpLabel();if(mode==='chat'&&(tab==='solo'||tab==='group'||tab==='dm'))setTab(tab,false);
+    grpLabel();
   },()=>{room=null;friends=[];renderFriends()});
   /* 有投稿等审核：服务器只会发给后台标了「这是我自己的」的设备。同一批最多每 4 小时提醒一次，不烦人 */
   room.on('ownerReview',m=>{const n=m?.data?.n|0;if(n<1)return;const last=store.get('clawd-ownrev',0);if(Date.now()-last<4*3600e3)return;store.set('clawd-ownrev',Date.now());setTimeout(()=>{wake();hop();sfx('msg');say('📮 '+n+T(' 件投稿在等你审核（打开后台 → 待审核）'),7000)},1500)});
