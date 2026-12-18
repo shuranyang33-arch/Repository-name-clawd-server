@@ -4,6 +4,7 @@ const http = require('http');
 const fs = require('fs');
 const path = require('path');
 const crypto = require('crypto');
+const zlib = require('zlib');
 const { WebSocketServer } = require('ws');
 
 const PORT = +process.env.PORT || 8787;
@@ -960,9 +961,21 @@ function adminApi(req, res) {
 const fileOr = f => { try { return fs.readFileSync(path.join(__dirname, f)); } catch { return null; } };
 // 手机页的版本号（内容的指纹）：手机页开着的时候靠它发现有新版并自己刷新
 const pageVer = b => crypto.createHash('sha1').update(b).digest('hex').slice(0, 12);
+const gzCache = new Map(); // 压缩结果缓存（按内容指纹），免得每次请求重新压
 const server = http.createServer((req, res) => {
   const p = (req.url || '/').split(/[?#]/)[0];
-  const out = (type, body, cache) => { res.writeHead(200, { 'content-type': type, 'cache-control': cache || 'no-cache' }); res.end(body); };
+  const out = (type, body, cache) => {
+    const headers = { 'content-type': type, 'cache-control': cache || 'no-cache' };
+    // 文本页面先压缩再发，省 Render 免费流量（更新包 951KB → 约 351KB）；只对声明支持 gzip 的客户端压
+    const buf = Buffer.isBuffer(body) ? body : Buffer.from(String(body));
+    if (buf.length > 1024 && /^(text\/|application\/(json|javascript|manifest))/.test(type) && /\bgzip\b/.test(req.headers['accept-encoding'] || '')) {
+      const key = crypto.createHash('sha1').update(buf).digest('hex');
+      if (!gzCache.has(key)) { if (gzCache.size > 8) gzCache.clear(); gzCache.set(key, zlib.gzipSync(buf, { level: 6 })); }
+      headers['content-encoding'] = 'gzip'; headers['vary'] = 'Accept-Encoding';
+      res.writeHead(200, headers); return res.end(gzCache.get(key));
+    }
+    res.writeHead(200, headers); res.end(body);
+  };
   if (p === '/m/ver') { const b = fileOr('mobile.html'); if (b) return out('text/plain; charset=utf-8', pageVer(b), 'no-store'); }
   if (p === '/m' || p === '/m/') {
     const b = fileOr('mobile.html');
