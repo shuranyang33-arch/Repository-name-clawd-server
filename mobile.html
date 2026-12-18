@@ -1467,6 +1467,17 @@ $('crSave').onclick=()=>{crCommitSel();const u=crArtwork();if(!u){toast(T('先�
 document.addEventListener('pointerdown',e=>{if(e.pointerType!=='mouse'&&e.target.closest?.('button:not(:disabled)'))navigator.vibrate?.(10)},{passive:true});
 const RELS={gm:['闺蜜','👭'],xd:['兄弟','🍻'],jm:['姐妹','🌸'],jy:['基友','😎'],ql:['情侣','💞']};
 function relLine(f){const r=f&&RELS[f[5]],c=f&&RELS[f[6]];return [r&&T('{0} 和你是{1}',r[1],T(r[0])),c&&T('🦀{0} 螃蟹们是{1}',c[1],T(c[0]))].filter(Boolean).join(' · ')}
+const RSTAGE=[[0,'🌱','刚认识','Just met','Gerade kennengelernt'],[10,'🐚','玩伴','Playmates','Spielkameraden'],[30,'💗','心动萌芽','A little spark','Ein kleiner Funke'],[80,'💞','暗恋中','Secret crush','Heimlich verliebt'],[150,'💘','快表白了','Almost confessing','Fast ein Geständnis']];
+/* 和桌面同一套判定：只有性格合+常一起玩+好感最高的那一位能心动，其他封顶好朋友 */
+const RCOMPAT={friendly:['friendly','genki','dumb','poet','cool'],tsun:['friendly','genki','dumb'],sharp:['cool','poet','genki'],genki:['friendly','tsun','dumb','sharp'],cool:['poet','friendly','sharp'],dumb:['friendly','genki','tsun'],poet:['cool','friendly','sharp']};
+function sparkKeyM(){const fond=SV?.data?.fond||{},my=SV?.data?.profile?.pers;const plays=o=>o&&o.plays!=null?o.plays|0:(o?.n|0);
+  const es=Object.entries(fond).filter(([,o])=>o),locked=es.filter(([,o])=>(o.rs|0)>=2);
+  const pool=locked.length?locked:es.filter(([,o])=>(o.n|0)>=10&&plays(o)>=8&&(RCOMPAT[my]||[]).includes(o.ps));
+  let best=null,bn=-1,bp=-1;for(const[k,o]of pool){const n=o.n|0,pl=plays(o);if(n>bn||(n===bn&&pl>bp)){best=k;bn=n;bp=pl}}return best}
+function romanceLine(f){if(!f)return'';if(f[6]==='ql')return L3('💗 感情线：💞 在一起','💗 Romance: 💞 Together','💗 Romanze: 💞 Zusammen');const n=SV?.data?.fond?.['u:'+f[0]]?.n|0;
+  if('u:'+f[0]!==sparkKeyM()){if(n>=30)return L3('💗 感情线：🐚 好朋友','💗 Romance: 🐚 Good friends','💗 Romanze: 🐚 Gute Freunde')+' ♥'+n;
+    if(n>=10)return L3('💗 感情线：','💗 Romance: ','💗 Romanze: ')+RSTAGE[1][1]+' '+L3(RSTAGE[1][2],RSTAGE[1][3],RSTAGE[1][4])+' ♥'+n}
+  let i=0;RSTAGE.forEach(([t],k)=>{if(n>=t)i=k});const nx=RSTAGE[i+1];return L3('💗 感情线：','💗 Romance: ','💗 Romanze: ')+RSTAGE[i][1]+' '+L3(RSTAGE[i][2],RSTAGE[i][3],RSTAGE[i][4])+' ♥'+n+(nx?L3(' · 再 ♥'+(nx[0]-n),' · ♥'+(nx[0]-n)+' to next',' · ♥'+(nx[0]-n)+' bis zur nächsten Stufe'):'')}
 /* 朋友动态：新版 presence.dys 最近 10 条，旧版只有 dy 一条。交易动态发送端已过滤，这里再挡一道。 */
 function peerMoments(pr){const clean=m=>({t:String(m.t).slice(0,80),at:Number.isFinite(m.at)?m.at:0,...(m.n>1?{n:Math.min(99999,m.n|0)}:{})});
   if(Array.isArray(pr?.dys))return pr.dys.filter(m=>m&&typeof m.t==='string'&&m.t&&m.k!=='trade').slice(0,10).map(clean);
@@ -1479,7 +1490,7 @@ function renderFr(){const box=$('frList');box.innerHTML='';const fl=FL();const f
   box.appendChild(el('h4',null,T('在线 · {0}',on.length)));
   if(!on.length)box.appendChild(el('div','empty',T('好友们现在都不在线')));
   on.forEach(({f,p})=>{const card=el('div','card fr');const cv=el('canvas');crab(cv,cleanLook(p.presence?.look,p.presence?.col),!!p.presence?.zz);
-    const t=el('div','t');t.appendChild(el('div','n',T('{0} 和 {1}',nm(p),pn(p))));{const rl=relLine(fl.find(x=>x[0]===f[0]));if(rl)t.appendChild(el('div','sub rel',rl))}
+    const t=el('div','t');t.appendChild(el('div','n',T('{0} 和 {1}',nm(p),pn(p))));{const ff=fl.find(x=>x[0]===f[0]),rl=relLine(ff);if(rl)t.appendChild(el('div','sub rel',rl));t.appendChild(el('div','sub rel',romanceLine(ff)))}
     let sub=p.presence?.zz?T('💤 睡着了'):(clean(stView(p.presence?.st,LANG),30)||T('在线'));
     const h=hereOf(p);if(h.length)sub+='\n'+T('🏠 家里有：')+h.map(x=>clean(x[0])+T('（')+clean(x[1])+T('）')).join(T('、'))+(h.some(x=>x[2]===ME.u)?T('（你的螃蟹也在）'):'');
     t.appendChild(el('div','sub',sub));
@@ -1488,7 +1499,7 @@ function renderFr(){const box=$('frList');box.innerHTML='';const fl=FL();const f
     const nb=el('button',null,T('✉️ 小纸条'));nb.onclick=()=>noteTo(p);a.appendChild(nb);
     if(!h.some(x=>x[2]===ME.u)){const kb=el('button',null,knocked[p.by]?T('等 TA 回应…'):T('🚪 敲门'));kb.disabled=!!knocked[p.by];kb.onclick=()=>knock(p);a.appendChild(kb)}
     t.appendChild(a);card.append(cv,t);box.appendChild(card)});
-  if(off.length){box.appendChild(el('h4',null,T('不在线 · {0}',off.length)));off.forEach(({f,mob})=>{const card=el('div','card fr off');const cv=el('canvas');crab(cv,cleanLook(f[4],'#b9a89d'),true);const t=el('div','t');t.append(el('div','n',T('{0} 和 {1}',f[1]||T('朋友'),f[2]||T('小钳'))),el('div','sub',mob?T('📱 在手机上'):T('离线')));if(relLine(f))t.appendChild(el('div','sub rel',relLine(f)));
+  if(off.length){box.appendChild(el('h4',null,T('不在线 · {0}',off.length)));off.forEach(({f,mob})=>{const card=el('div','card fr off');const cv=el('canvas');crab(cv,cleanLook(f[4],'#b9a89d'),true);const t=el('div','t');t.append(el('div','n',T('{0} 和 {1}',f[1]||T('朋友'),f[2]||T('小钳'))),el('div','sub',mob?T('📱 在手机上'):T('离线')));if(relLine(f))t.appendChild(el('div','sub rel',relLine(f)));t.appendChild(el('div','sub rel',romanceLine(f)));
     card.style.opacity='.8';const a=el('div','acts'),nb=el('button',null,f[3]?T('✉️ 留言（推到 TA 手机）'):T('✉️ 留言'));nb.onclick=()=>noteOff(f);a.appendChild(nb);t.appendChild(a);card.append(cv,t);box.appendChild(card)})}}
 const mkMid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
 /* 给不在线的好友留言：放进服务器信箱（TA 电脑上线会收到，在「💌 好友」里），TA 开了手机提醒的话再推到 TA 手机 */
