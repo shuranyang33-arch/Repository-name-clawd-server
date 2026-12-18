@@ -61,6 +61,17 @@ test('broadcast keeps dy for old clients and adds dys for new ones', () => {
   assert.match(html, /最近 10 条动态/); // owner-facing note updated
 });
 
+test('friend-card moments fold away by default, expandable, state kept across rebuilds', () => {
+  assert.match(html, /const dyOpen=new Set\(\)/); // empty = every friend's updates start folded
+  assert.match(html, /el\('details','dyfold'\);det\.open=dyOpen\.has\(k\)/);
+  assert.match(html, /det\.ontoggle=\(\)=>\{if\(det\.open\)dyOpen\.add\(k\);else dyOpen\.delete\(k\)\}/);
+  assert.match(html, /📣 TA 的动态 · '\+dys\.length\+' 条/); // folded title still shows the count
+  assert.match(html, /\.rel \.dyfold>summary\{cursor:pointer/);
+  // folding touches only the moments list: friend rows and visiting stay as they were
+  assert.match(html, /B\(L3\('去 TA 家','Visit','Besuchen'\),\(\)=>matchVisit\(p\)\)/);
+  assert.match(html, /top\.onclick=\(\)=>\{relOpen=relOpen===k\?null:k;buildRel\(\)/);
+});
+
 test('mobile page reads dys with dy fallback; server caps the broadcast list', () => {
   const mobile = fs.readFileSync(path.join(__dirname, '..', 'mobile.html'), 'utf8');
   assert.match(mobile, /function peerMoments\(pr\)/);
