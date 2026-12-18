@@ -2035,7 +2035,7 @@ function lifeMarketTrade(id,side,count=1){if(!LIFE.on){say(L3('先开启小钳�
   const amt=Math.round(Math.abs(profit)*100)/100,pl=side==='buy'?['','','']:profit>0?['赚了 '+amt+' 🐚','earned '+amt+' 🐚','Gewinn '+amt+' 🐚']:profit<0?['亏了 '+amt+' 🐚','lost '+amt+' 🐚','Verlust '+amt+' 🐚']:['不赚不亏','broke even','weder Gewinn noch Verlust'],plz=pl[0]?'，'+pl[0]:'',ple=pl[1]?', '+pl[1]:'',pld=pl[2]?', '+pl[2]:''; // 卖出时把这笔赚了/亏了多少写进动态
   if(side==='sell')try{mktReport(id,profit)}catch(e){} const report=L3('我'+action+' '+L3(...spec[1])+plz+'，'+mood,'I '+action+' '+L3(...spec[1])+ple+'. '+mood,'Ich habe '+action+' '+L3(...spec[1])+pld+'. '+mood);lifeRemember('market',report);moment('📈 '+L3('我'+action+' '+L3(...spec[1])+plz,'I '+action+' '+L3(...spec[1])+ple,'Ich habe '+action+' '+L3(...spec[1])+pld),'trade');say(report,3800);lifeRefreshMarketUI()}
 /* ---------- 贝壳街小游戏：轮盘开贝壳 / 彩票（服务器结算） ---------- */
-let GAMEUI={loaded:false,sess:null,scratch:null,scratchPct:0,lotto:null,pick:[],bet:100,msg:'',busy:false,open:{},fetching:false,mailBusy:false};
+let GAMEUI={loaded:false,sess:null,scratch:null,scratchBatch:null,scratchPct:0,lotto:null,pick:[],bet:100,msg:'',busy:false,open:{},fetching:false,mailBusy:false};
 function gameFmt(n){return Math.floor(Number(n)||0).toLocaleString()}
 function gameErr(e){return {limit:L3('今天次数用完了，明天再来','Out of tries today, come back tomorrow','Heute keine Versuche mehr, morgen wieder'),
  lottoLimit:L3('这一期买满啦，等下一期开奖','You bought the max for this draw, wait for the next one','Für diese Ziehung ist Schluss, warte auf die nächste'),
@@ -2130,7 +2130,18 @@ function gameLottoView(b){const L=GAMEUI.lotto;
   gameDeduct(L.cost);GAMEUI.lotto=r.lotto;GAMEUI.pick=[];
   GAMEUI.msg=L3('🎟️ 买好啦：'+r.nums.join(' ')+'，开奖后中奖会进信箱','🎟️ Ticket bought: '+r.nums.join(' ')+'. Winnings arrive by mail after the draw','🎟️ Los gekauft: '+r.nums.join(' ')+'. Gewinn kommt per Post');moment(GAMEUI.msg,'trade')});
  row.append(auto,clear,buy,el('span','game-sub',L3('你有 🐚','You have 🐚','Du hast 🐚')+gameFmt(HM.coins)));
- b.appendChild(row)}
+ b.appendChild(row);
+ const bulk=el('div','game-row'),mine=L.myTickets?.length||0;
+ bulk.appendChild(el('span','game-sub',L3('⚡ 一键机选买：','⚡ Quick-pick bulk:','⚡ Zufall im Paket:')));
+ [5,10,20].forEach(n=>{const c=el('button','hb',L3(n+' 张 🐚'+(n*L.cost),n+' tickets 🐚'+(n*L.cost),n+' Lose 🐚'+(n*L.cost)));c.type='button';
+  c.disabled=GAMEUI.busy||mine+n>L.maxTickets;
+  c.onclick=()=>gameAct(async()=>{if(HM.coins<n*L.cost){GAMEUI.msg=gameErr('broke');return}
+   const r=await gameReq({t:'lottoBuyMany',count:n});if(!r?.ok){GAMEUI.msg=gameErr(r?.err);return}
+   gameDeduct(r.totalCost);GAMEUI.lotto=r.lotto;GAMEUI.pick=[];
+   GAMEUI.msg=L3('🎟️ 一键买好 '+r.count+' 张机选票，花了 🐚'+gameFmt(r.totalCost)+'，开奖后中奖会进信箱','🎟️ Bought '+r.count+' quick-pick tickets for 🐚'+gameFmt(r.totalCost)+'. Winnings arrive by mail','🎟️ '+r.count+' Zufallslose für 🐚'+gameFmt(r.totalCost)+' gekauft. Gewinn kommt per Post');
+   moment(GAMEUI.msg,'trade')});
+  bulk.appendChild(c)});
+ b.appendChild(bulk)}
 function gameSessInfo(b,s){const row=el('div','game-row');
  row.append(el('span',null,L3('押注 🐚','Bet 🐚','Einsatz 🐚')+gameFmt(s.bet)),
   el('span','game-mult',s.mult?('×'+s.mult+' = 🐚'+gameFmt(Math.floor(s.bet*s.mult))):L3('还没开张','Not started','Noch nichts')),
@@ -2202,8 +2213,17 @@ function scratchCoatInit(cv,sc){if(cv.dataset.init)return;const card=cv.parentEl
  cv.onpointerup=cv.onpointercancel=cv.onlostpointercapture=()=>{down=false;GAMEUI.scratchDown=false;last=null;queue()}}
 function scratchBuyAct(){return gameAct(async()=>{if(HM.coins<100){GAMEUI.msg=gameErr('broke');return}
   const r=await gameReq({t:'scratchBuy'});if(!r?.ok){GAMEUI.msg=gameErr(r?.err);return}
-  gameDeduct(100);GAMEUI.scratch=r.scratch;GAMEUI.scratchCv=null;
+  gameDeduct(100);GAMEUI.scratch=r.scratch;GAMEUI.scratchBatch=null;GAMEUI.scratchCv=null;
   GAMEUI.scratchPct=0;GAMEUI.open.scratch=true;GAMEUI.msg=''})}
+function scratchBuyManyAct(n){return gameAct(async()=>{if(HM.coins<n*100){GAMEUI.msg=gameErr('broke');return}
+  const r=await gameReq({t:'scratchBuyMany',count:n});if(!r?.ok){GAMEUI.msg=gameErr(r?.err);return}
+  gameDeduct(r.totalCost);GAMEUI.scratch=null;GAMEUI.scratchCv=null;GAMEUI.scratchPct=0;GAMEUI.open.scratch=true;
+  GAMEUI.scratchBatch=r;
+  const net=r.totalPay-r.totalCost;
+  GAMEUI.msg=L3('🎫 连刮 '+r.count+' 张：花了 🐚'+gameFmt(r.totalCost)+'，中奖 🐚'+gameFmt(r.totalPay)+'，'+(net>0?'净赚 🐚'+gameFmt(net):net<0?'净亏 🐚'+gameFmt(-net):'不赚不亏'),
+   '🎫 Scratched '+r.count+' cards: cost 🐚'+gameFmt(r.totalCost)+', won 🐚'+gameFmt(r.totalPay)+', '+(net>0?'net +🐚'+gameFmt(net):net<0?'net -🐚'+gameFmt(-net):'broke even'),
+   '🎫 '+r.count+' Lose gerubbelt: 🐚'+gameFmt(r.totalCost)+' Einsatz, 🐚'+gameFmt(r.totalPay)+' gewonnen, '+(net>0?'netto +🐚'+gameFmt(net):net<0?'netto -🐚'+gameFmt(-net):'±0'));
+  moment(GAMEUI.msg,'trade');if(r.totalPay>0){hop();heart(3);setTimeout(()=>giftGet(),600)}})}
 function gameScratchView(b){const sc=GAMEUI.scratch;
  b.append(el('div','game-sub',L3('一张 🐚100，刮开 9 个格子，三个一样的图案就中奖，当场派彩：🦀🦀🦀 🐚30,000 · ⭐⭐⭐ 🐚3,000 · 🐚🐚🐚 🐚800 · 🦐🦐🦐 🐚250 · 🐙🐙🐙 🐚150 · 🐟🐟🐟 🐚80。没凑齐就没奖。','🐚100 a card. Scratch the 9 squares — three of a kind wins, paid on the spot: 🦀🦀🦀 🐚30,000 · ⭐⭐⭐ 🐚3,000 · 🐚🐚🐚 🐚800 · 🦐🦐🦐 🐚250 · 🐙🐙🐙 🐚150 · 🐟🐟🐟 🐚80. No match, no prize.','🐚100 pro Los. 9 Felder freirubbeln — drei gleiche gewinnen, sofort ausgezahlt: 🦀🦀🦀 🐚30.000 · ⭐⭐⭐ 🐚3.000 · 🐚🐚🐚 🐚800 · 🦐🦐🦐 🐚250 · 🐙🐙🐙 🐚150 · 🐟🐟🐟 🐚80. Kein Treffer, kein Preis.')));
  if(sc){const card=el('div','scratch-card');const grid=el('div','scratch-grid');
@@ -2217,12 +2237,23 @@ function gameScratchView(b){const sc=GAMEUI.scratch;
    row.append(el('span','game-sub',L3('刮开大半自动揭晓','Scratch most of it to reveal','Größtenteils wegrubbeln zum Aufdecken')));
    const reveal=el('button','hb',L3('直接揭晓','Reveal now','Gleich aufdecken'));reveal.disabled=GAMEUI.busy;
    reveal.onclick=()=>scratchClaim();row.appendChild(reveal);b.appendChild(row)}}
+ const bt=GAMEUI.scratchBatch;
+ if(bt&&Array.isArray(bt.results)){const net=bt.totalPay-bt.totalCost,wins=bt.results.filter(x=>x.pay>0).length;
+  b.append(el('div','game-sub',L3('⚡ 连刮汇总：'+bt.count+' 张中了 '+wins+' 张，花了 🐚'+gameFmt(bt.totalCost)+'，中奖 🐚'+gameFmt(bt.totalPay)+'，'+(net>0?'净赚 🐚'+gameFmt(net):net<0?'净亏 🐚'+gameFmt(-net):'不赚不亏'),
+   '⚡ Bulk summary: '+wins+' of '+bt.count+' cards won, cost 🐚'+gameFmt(bt.totalCost)+', won 🐚'+gameFmt(bt.totalPay)+', '+(net>0?'net +🐚'+gameFmt(net):net<0?'net -🐚'+gameFmt(-net):'broke even'),
+   '⚡ Paket-Ergebnis: '+wins+' von '+bt.count+' Losen gewonnen, 🐚'+gameFmt(bt.totalCost)+' Einsatz, 🐚'+gameFmt(bt.totalPay)+' gewonnen, '+(net>0?'netto +🐚'+gameFmt(net):net<0?'netto -🐚'+gameFmt(-net):'±0'))));
+  bt.results.forEach((x,i)=>b.append(el('div','game-sub',(i+1)+'. '+(x.cells||[]).join('')+' '+(x.pay>0?L3('三个 '+x.win+'，中奖 🐚'+gameFmt(x.pay),'Three '+x.win+', won 🐚'+gameFmt(x.pay),'Drei '+x.win+', 🐚'+gameFmt(x.pay)):L3('没中','No win','Kein Treffer')))))}
  const row=el('div','game-row');
  const btn=el('button','hb go',sc&&sc.done?L3('🎫 再来一张 🐚100','🎫 Another card 🐚100','🎫 Noch ein Los 🐚100'):L3('🎫 买一张 🐚100','🎫 Buy a card 🐚100','🎫 Los kaufen 🐚100'));
  btn.disabled=GAMEUI.busy||!!(sc&&!sc.done);
  btn.onclick=()=>scratchBuyAct();
  row.append(btn,el('span','game-sub',L3('你有 🐚','You have 🐚','Du hast 🐚')+gameFmt(HM.coins)));
- b.appendChild(row)}
+ b.appendChild(row);
+ const bulk=el('div','game-row');
+ bulk.appendChild(el('span','game-sub',L3('⚡ 一键连刮：','⚡ Bulk scratch:','⚡ Paket rubbeln:')));
+ [5,10,20].forEach(n=>{const c=el('button','hb',L3(n+' 张 🐚'+(n*100),n+' cards 🐚'+(n*100),n+' Lose 🐚'+(n*100)));c.type='button';
+  c.disabled=GAMEUI.busy||!!(sc&&!sc.done);c.onclick=()=>scratchBuyManyAct(n);bulk.appendChild(c)});
+ b.appendChild(bulk)}
 function gameView(body){if(!GAMEUI.loaded||(GAMEUI.lotto&&GAMEUI.lotto.drawAt<=Date.now()))gameStateFetch();
  const area=el('div');area.id='gameArea';
  const L=GAMEUI.lotto;
