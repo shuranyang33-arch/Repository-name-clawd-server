@@ -30,7 +30,7 @@ jobs:
       - name: 装依赖
         run: npm ci || npm install
 
-      - name: 生成 appx 映射文件（electron-builder 自带 makeappx 在新版 Windows 上可能报错，只取它的 mapping.txt）
+      - name: 打 appx 包（electron-builder 直接出包，不再走 mapping.txt / MakeAppx）
         shell: pwsh
         env:
           CSC_IDENTITY_AUTO_DISCOVERY: 'false'
@@ -38,31 +38,26 @@ jobs:
           $ErrorActionPreference = 'Continue'
           $PSNativeCommandUseErrorActionPreference = $false
           # 不要加 -c.appx.artifactName=...：electron-builder 25 会把 -c 后面的 .appx... 当配置文件路径打开而报错。
-          # 这一步只要 mapping.txt，最终包名由下一步 MakeAppx 的 /p 决定。
+          # 实测它能直接生成 dist\小钳 <版本号>.appx（未签名，商店包本就如此），改名后直接上传，不需要 mapping.txt。
           npx electron-builder --win appx --x64 2>&1 | Tee-Object -FilePath builder.log
           Write-Host "electron-builder 退出码: $LASTEXITCODE"
-          if (-not (Test-Path 'dist\__appx-x64\mapping.txt')) {
-            Write-Host '没有生成 dist\__appx-x64\mapping.txt，打包日志最后 40 行：'
+          $ver = (Get-Content package.json -Raw | ConvertFrom-Json).version
+          $appx = Get-ChildItem 'dist\*.appx' -ErrorAction SilentlyContinue |
+            Sort-Object LastWriteTime -Descending | Select-Object -First 1
+          if (-not $appx) {
+            Write-Host '没有生成 dist\*.appx，打包日志最后 40 行：'
             Get-Content builder.log -Tail 40
             Get-ChildItem dist -Recurse -ErrorAction SilentlyContinue | Select-Object -First 30 FullName
             exit 1
           }
-          Write-Host 'mapping.txt 已生成（electron-builder 最后一步报错没关系，下一步用微软官方 MakeAppx 打包）'
+          $dest = "dist\xiaoqian-store-$ver.appx"
+          if ($appx.FullName -ne (Join-Path (Get-Location) $dest)) {
+            Copy-Item $appx.FullName $dest -Force
+          }
+          Get-Item $dest | Select-Object Name, Length
+          (Get-FileHash $dest -Algorithm SHA256).Hash
+          Write-Host "appx 已生成: $dest"
           exit 0
-
-      - name: 用微软官方 MakeAppx 打包
-        shell: pwsh
-        run: |
-          $ver = (Get-Content package.json -Raw | ConvertFrom-Json).version
-          $makeappx = Get-ChildItem "${env:ProgramFiles(x86)}\Windows Kits\10\bin\*\x64\makeappx.exe" -ErrorAction SilentlyContinue |
-            Sort-Object FullName -Descending | Select-Object -First 1
-          if (-not $makeappx) { Write-Host '这台机器上没找到 Windows SDK 的 makeappx.exe'; exit 1 }
-          Write-Host "MakeAppx: $($makeappx.FullName)"
-          Write-Host "版本号: $ver"
-          & $makeappx.FullName pack /o /f dist\__appx-x64\mapping.txt /p "dist\xiaoqian-store-$ver.appx"
-          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-          Get-Item "dist\xiaoqian-store-$ver.appx" | Select-Object Name, Length
-          (Get-FileHash "dist\xiaoqian-store-$ver.appx" -Algorithm SHA256).Hash
 
       - name: 核对包内清单的身份和版本
         shell: pwsh
