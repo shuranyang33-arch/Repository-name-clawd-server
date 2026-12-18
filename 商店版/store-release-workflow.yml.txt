@@ -35,9 +35,14 @@ jobs:
         env:
           CSC_IDENTITY_AUTO_DISCOVERY: 'false'
         run: |
-          npx electron-builder --win appx --x64 -c.appx.artifactName=xiaoqian-store.appx
+          $ErrorActionPreference = 'Continue'
+          $PSNativeCommandUseErrorActionPreference = $false
+          npx electron-builder --win appx --x64 -c.appx.artifactName=xiaoqian-store.appx 2>&1 | Tee-Object -FilePath builder.log
+          Write-Host "electron-builder 退出码: $LASTEXITCODE"
           if (-not (Test-Path 'dist\__appx-x64\mapping.txt')) {
-            Write-Host '没有生成 dist\__appx-x64\mapping.txt，打包在更早一步就失败了，看上面的日志'
+            Write-Host '没有生成 dist\__appx-x64\mapping.txt，打包日志最后 40 行：'
+            Get-Content builder.log -Tail 40
+            Get-ChildItem dist -Recurse -ErrorAction SilentlyContinue | Select-Object -First 30 FullName
             exit 1
           }
           Write-Host 'mapping.txt 已生成（electron-builder 最后一步报错没关系，下一步用微软官方 MakeAppx 打包）'
@@ -75,6 +80,13 @@ jobs:
             exit 1
           }
           Write-Host '包内版本核对通过'
+
+      - if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: builder-log
+          path: 商店版/builder.log
+          retention-days: 7
 
       - uses: actions/upload-artifact@v4
         with:
