@@ -1161,11 +1161,6 @@ function matchResume(c, r, old, blocked, allowed, auto) {
   MATCH_USERS.set(c.by, r); matchBroadcast(r);
   return { ok: true, ...matchState(c) };
 }
-// 关门只关自己家：作为客人待在朋友家时，presence 里 vis:false 不能把人踢回家（不然关门的人去串门，60 秒内必被踢）；螃蟹出门（out）则不管在哪都离开
-function matchPresenceLeave(c) {
-  if (c.presence?.out) { matchLeave(c, 'closed'); return; }
-  if (c.presence?.vis === false && MATCH_USERS.get(c.by)?.host === c) matchLeave(c, 'closed');
-}
 function matchOpen(c, blocked, allowed, auto = false, autoJoin = false) {
   if (c.mob || c.presence?.out) return { ok: false, err: 'closed' };
   const existing = MATCH_USERS.get(c.by);
@@ -1305,7 +1300,7 @@ wss.on('connection', (ws, req) => {
       // 动态列表封顶：最近 10 条、每条 80 字，免得有人塞一大包广播给全房间
       if (Array.isArray(c.presence.dys)) c.presence.dys = c.presence.dys.filter(x => x && typeof x.t === 'string' && x.t).slice(0, 10).map(x => ({ t: x.t.slice(0, 80), at: Number.isFinite(x.at) ? x.at : 0, ...(x.n > 1 ? { n: Math.min(99999, x.n | 0) } : {}) }));
       else if ('dys' in c.presence) delete c.presence.dys;
-      matchPresenceLeave(c);
+      if (c.presence.vis === false || c.presence.out) matchLeave(c, 'closed');
       toRoom(room, { t: 'peers', updated: [info(c)] });
     } else if (m.t === 'emit') {
       if (!TOPICS.has(m.topic) || JSON.stringify(m.data || null).length > 1500000) return;

@@ -3311,7 +3311,7 @@ function buildRel0(){const box=$('rel');const top=box.scrollTop;box.innerHTML=''
       if(p&&isF&&!p.isMe){const here=friends.some(x=>x.peer===p.peer),atHome=MATCH?.host===myPeer;
         if((!homeReady||atHome)&&(!here||atHome||VMODE==='pick'))B(here?T('送回家'):T('请来玩'),()=>setHost(p,!here),here?'':'on');
         else if(MATCH&&p.presence?.vis!==false&&visOn)B(L3('🏠 回家请 TA 来','Go home & invite','Heim & einladen'),()=>inviteFromHome(p),'on');
-        if(homeReady){if(MATCH?.host!==p.peer&&p.presence?.vis!==false)B(L3('去 TA 家','Visit','Besuchen'),()=>matchVisit(p))}
+        if(homeReady){if(MATCH?.host!==p.peer&&p.presence?.homeRoom===1&&p.presence?.vis!==false)B(L3('去 TA 家','Visit','Besuchen'),()=>matchVisit(p))}
         else{const hs=hereOf(p),me=myBy();if(!(me&&hs.some(x=>x[2]===me))&&p.presence?.vis!==false)B(knockT[p.by]?T('已敲门'):T('求邀请'),()=>knock(p))}
         B(T('💌 私聊'),()=>dmOpen(by));B(T('💞 关系'),()=>relMenu(p));B(T('🎁 送礼物'),()=>giftMenu({by,peer:p.peer,pn,name:who}))}
       else if(isF){B(T('💌 留言'),()=>dmOpen(by));B(T('🎁 送礼物'),()=>giftMenu({by,peer:'',pn,name:who}))}
@@ -4525,13 +4525,8 @@ async function matchStart(){if(!room?._request){say(L3('请先连接联机服务
 async function matchStop(){try{const r=await room._request({t:'matchStop'},8000);if(!r?.ok)throw new Error(r?.err||'offline');matchApply(r)}catch(e){console.warn('停止匹配失败：',e);say(L3('暂时无法停止匹配，请稍后重试','Could not stop matching; try again','Suche konnte nicht beendet werden'),3000)}}
 async function matchExit(goHome=true){if(!MATCH)return;try{const r=await room?._request?.({t:'matchLeave',home:goHome?1:0},8000);if(!r?.ok)throw new Error(r?.err||'offline');matchApply(r)}
   catch(e){console.warn('退出串门失败：',e);if(MATCH)say(L3('暂时没能退出串门，请检查网络后重试','Could not leave the visit; check your connection and retry','Besuch konnte nicht beendet werden; prüfe die Verbindung und versuche es erneut'),3500)}}
-async function matchVisit(p,viaFriend){clearTimeout(matchAskT);if(!p?.by||!(FRIENDS[p.by]||viaFriend))return;
-  if(MATCH&&MATCH.host===p.peer){say(L3('已经在 TA 家啦 🏠','You are already at their home 🏠','Du bist schon dort 🏠'),2200);return}
-  if(OUT){say(L3('先把小钳叫回来，再去朋友家 🦀','Calling Xiaoqian back first 🦀','Xiaoqian kommt erst zurück 🦀'),2200);await plazaBack(true);for(let i=0;i<90&&homeOpening;i++)await new Promise(r=>setTimeout(r,100));if(MATCH&&MATCH.host===p.peer){say(L3('已经在 TA 家啦 🏠','You are already at their home 🏠','Du bist schon dort 🏠'),2200);return}}
-  if(!MATCH&&!await matchEnsure()){say(L3('共同房间暂不可用','Shared homes are unavailable','Gemeinsame Räume sind nicht verfügbar'),2800);return}
-  if(!await matchDepartOK())return;try{let r=await room._request({t:'matchVisit',by:p.by},8000);
-    if(!r?.ok&&r?.err==='inactive'){MATCH=null;homeReady=false;if(await matchEnsure())r=await room._request({t:'matchVisit',by:p.by},8000)} // 本地房间状态和服务器对不上（部署/断线后）：重开自己家再试一次，不要每次点都失败
-    if(!r?.ok)throw new Error(r?.err||'offline');matchApply(r);say(L3('去朋友家玩啦 🏠','Visiting your friend 🏠','Zu Besuch bei deinem Freund 🏠'),2200)}
+async function matchVisit(p,viaFriend){clearTimeout(matchAskT);if(!p?.by||!(FRIENDS[p.by]||viaFriend))return;if(!MATCH&&!await matchEnsure()){say(L3('共同房间暂不可用','Shared homes are unavailable','Gemeinsame Räume sind nicht verfügbar'),2800);return}
+  if(!await matchDepartOK())return;try{const r=await room._request({t:'matchVisit',by:p.by},8000);if(!r?.ok)throw new Error(r?.err||'offline');matchApply(r);say(L3('去朋友家玩啦 🏠','Visiting your friend 🏠','Zu Besuch bei deinem Freund 🏠'),2200)}
   catch(e){console.warn('去朋友家失败：',e);if(e?.message==='asked'){say(L3('已经问过 TA 啦，等 TA 同意 🙏','Asked them; waiting for a yes 🙏','Gefragt; warte auf die Zusage 🙏'),3000);matchAskT=setTimeout(()=>say(L3('对方没有回应','No reply from them','Keine Antwort'),2600),65000);return}if(e?.message==='cool'){say(L3('刚申请过，10 分钟后再试','You just asked; try again in 10 minutes','Gerade erst gefragt; versuche es in 10 Minuten erneut'),3000);return}say(L3('暂时去不了，可能房间已满、主人没开门或朋友还没更新','The home may be full, closed, or not updated yet','Das Zuhause ist möglicherweise voll, geschlossen oder noch nicht aktualisiert'),3500)}}
 function pickFriends(){const regular=regularVisitors();
   if(!MATCH){eligible=homeReady?[]:regular;friends=eligible.slice(0,6)}

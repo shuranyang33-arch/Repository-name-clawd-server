@@ -18,7 +18,7 @@ function createServer() {
     globalThis.open=(c,blocks=[],allowed=[],auto=false,autoJoin=false)=>matchOpen(c,new Set(blocks),new Set(allowed),auto,autoJoin);
     globalThis.join=matchJoin;globalThis.visit=matchVisit;globalThis.answer=matchAnswer;
     globalThis.update=(c,blocks=[],allowed=[],auto=false)=>matchUpdate(c,new Set(blocks),new Set(allowed),auto);
-    globalThis.detach=matchDetach;globalThis.leave=matchLeave;globalThis.state=matchState;globalThis.ids=matchIds;globalThis.presenceLeave=matchPresenceLeave;
+    globalThis.detach=matchDetach;globalThis.leave=matchLeave;globalThis.state=matchState;globalThis.ids=matchIds;
   `, context);
   return context;
 }
@@ -207,17 +207,4 @@ test('after the grace period, or when the user closes the app on purpose, the vi
   s.open(other, [], [guest.by], true); s.open(guest, [], [other.by], true, true);
   other.bye = true; other.ws.readyState = 3; s.detach(other);
   assert.equal(s.state(other).active, false);
-});
-
-test('closing your own door does not kick you out of a friend home you are visiting', () => {
-  const s = createServer(), host = person(0), guest = person(1);
-  s.open(host, [], [guest.by]); s.open(guest, [], [host.by]);
-  assert.equal(s.visit(guest, host.by).host, host.peer);
-  guest.presence.vis = false; s.presenceLeave(guest); // 60s presence, own door closed
-  assert.equal(s.state(guest).host, host.peer);
-  host.presence.vis = false; s.presenceLeave(host); // host closes: everyone goes home
-  assert.equal(s.state(host).active, false);
-  assert.equal(s.state(guest).host, guest.peer);
-  guest.presence.vis = true; guest.presence.out = 'comb'; s.presenceLeave(guest); // crab out: leaves
-  assert.equal(s.state(guest).active, false);
 });
