@@ -1,5 +1,5 @@
 // 小钳 无 AI 版：Electron 主进程
-const { app, BrowserWindow, ipcMain, screen, Menu, shell } = require('electron');
+const { app, BrowserWindow, ipcMain, screen, Menu, shell, dialog } = require('electron');
 const { execFile, spawn } = require('child_process');
 const path = require('path');
 const fs = require('fs');
@@ -8,16 +8,62 @@ const os = require('os');
 const crypto = require('crypto');
 // 微软商店版：安装文件夹只读、更新由商店负责，所以不自己换安装包；开机启动用商店的 StartupTask（在「设置 → 应用 → 启动」里开关）
 const STORE = !!process.windowsStore;
+const MAC = process.platform === 'darwin'; // Mac 版：自己换外壳、换图标这些只在 Windows 上做，Mac 上走下面标了 MAC 的路
+// Steam 版：打包时放一个 steam.flag（npm run dist:steam 自动生成，内容是 {"appId":数字}）。
+// Steam 版的更新全部交给 Steam：不自己下载外壳、不从服务器换页面，只用安装包里自带的页面。
+const STEAM_FLAG = path.join(__dirname, 'steam.flag');
+const STEAM = fs.existsSync(STEAM_FLAG);
 
 // 测试用：CLAWD_PROFILE 指定一个单独的数据文件夹（不碰正在用的那份）
 if (process.env.CLAWD_PROFILE) app.setPath('userData', process.env.CLAWD_PROFILE);
 else app.setPath('userData', path.join(app.getPath('appData'), 'Clawd')); // 保持旧版数据目录，不因显示名称改变而丢失本地数据
+// 程序文件名改成 Xiaoqian.exe；过渡期更新包里还带一份 Clawd.exe（给还没升级的旧版找），两个都认
 const exeIn = d => ['Xiaoqian.exe', 'Clawd.exe'].map(n => path.join(d, n)).find(f => fs.existsSync(f)) || null;
-// 换新安装包时，新版 Clawd.exe 会带着 --clawd-swap <安装文件夹> <旧进程号> 被打开：只负责把自己盖过去，不开窗口
-const SWAPI = process.argv.indexOf('--clawd-swap');
+// 换新安装包时，新版 Xiaoqian.exe 会带着 --clawd-swap <安装文件夹> <旧进程号> 被打开：只负责把自己盖过去，不开窗口
+const SWAPI = (MAC || STORE) ? -1 : process.argv.indexOf('--clawd-swap');
+let GOT_LOCK = true;
 if (SWAPI > 0) runSwap(process.argv[SWAPI + 1], Number(process.argv[SWAPI + 2]));
-else if (!app.requestSingleInstanceLock()) app.quit();
+else if (!app.requestSingleInstanceLock()) { GOT_LOCK = false; app.quit(); }
 let win;
+const W = () => (win && !win.isDestroyed() ? win : null); // 窗口还在的时候才返回它（退出过程中各种定时器 / 回调不要去碰已销毁的窗口）
+
+/* ---------- 穿透看门狗（外壳兜底，不依赖页面） ----------
+   真窗口铺满全屏、透明、置顶，点击穿透靠页面 poll 开关。through=false（不穿透）时页面只要停摆几秒，
+   这个全屏窗就会把整个电脑的点击吞掉（鼠标能动、什么都点不了）。所以主进程自己盯着：
+   页面 poll 时顺带报心跳（走已有的 cursor IPC，带上拖动状态和当前可交互区域 want）；
+   不穿透且心跳停了 2 秒以上、或鼠标已经不在可交互区域里，就强制恢复穿透。
+   页面恢复后每秒会把不穿透状态重发一遍（见页面 setThrough），所以强制穿透不会把面板弄成点不动。 */
+let thruIgnore = true, thruBeat = Date.now(), thruRect = null, thruDrag = false;
+function thruWatchdogDecide(s) { // 纯判定，方便测试：返回强制穿透的原因，'' 表示不用管
+  if (s.ignore) return '';
+  if (s.now - s.beat > 2000) return 'beat'; // 页面停摆：连拖动中也救（拖动旗标可能是残留的）
+  if (s.drag) return ''; // 正在拖、页面还活着：鼠标跑出区域也别打断
+  const r = s.rect, c = s.cursor, m = 8; // 区域外留 8px 余量，贴边时不来回抖
+  if (r && c && (c.x < r.x - m || c.y < r.y - m || c.x > r.x + r.width + m || c.y > r.y + r.height + m)) return 'outside';
+  return '';
+}
+function thruForce() { // 强制恢复点击穿透（blur / 重载页面 / 看门狗共用）
+  thruIgnore = true; thruDrag = false;
+  const w = W(); if (!w || DIAG.has('small')) return;
+  try { w.setIgnoreMouseEvents(true, FWD ? { forward: true } : undefined); } catch {}
+}
+function thruTick() {
+  if (DIAG.has('small') || thruIgnore) return;
+  let cursor = null; try { cursor = screen.getCursorScreenPoint(); } catch {}
+  if (thruWatchdogDecide({ now: Date.now(), beat: thruBeat, ignore: thruIgnore, drag: thruDrag, cursor, rect: thruRect })) thruForce();
+}
+
+/* 出错只记日志、不弹 Electron 自带的「主进程出错」对话框（那个框会一直挡在屏幕上，程序也可能卡在那里）。日志超过 200 KB 就从头写 */
+function logErr(...a) {
+  try {
+    const p = path.join(app.getPath('userData'), 'error.log');
+    let big = false; try { big = fs.statSync(p).size > 200 * 1024; } catch {}
+    const line = new Date().toISOString() + ' ' + a.map(x => (x && x.stack) || String(x)).join(' ').slice(0, 2000) + '\n';
+    if (big) fs.writeFileSync(p, line); else fs.appendFileSync(p, line);
+  } catch {}
+}
+process.on('uncaughtException', e => logErr('uncaughtException', e));
+process.on('unhandledRejection', e => logErr('unhandledRejection', e));
 function runSwap(dst, pid) {
   process.noAsar = true; // app.asar 当普通文件复制
   const src = path.dirname(process.execPath), wait = ms => new Promise(r => setTimeout(r, ms));
@@ -59,11 +105,12 @@ function updOK(dir) {
 }
 let cur = 0, ready = null, checking = false, okTimer = null, shellTold = false;
 function pagePath() {
-  const m = updOK(UPD()), bv = bundledVer().v || 0, bad = readJSON(BAD());
+  const m = STEAM ? null : updOK(UPD()), bv = bundledVer().v || 0, bad = readJSON(BAD());
   if (m && m.v > bv && !(bad && bad.v === m.v)) { cur = m.v; return path.join(UPD(), 'index.html'); }
   cur = bv; return path.join(BUNDLED, 'index.html');
 }
 function loadPage() {
+  thruForce(); thruRect = null; thruBeat = Date.now(); // 重载前先恢复穿透：新页面 poll 没启动前不能停在不穿透状态吞点击
   const p = pagePath(); clearTimeout(okTimer);
   if (p.startsWith(UPD())) okTimer = setTimeout(() => { // 新页面没报平安：记成坏版本，退回自带的
     try { fs.writeFileSync(BAD(), JSON.stringify({ v: cur })); } catch {}
@@ -72,6 +119,7 @@ function loadPage() {
   win.loadFile(p);
 }
 async function checkUpdate() {
+  if (STEAM) return { st: 'latest' }; // Steam 版由 Steam 更新，页面里「检查更新」显示「已经是最新版」
   if (checking) return { st: 'busy' };
   checking = true;
   try {
@@ -107,8 +155,8 @@ async function checkUpdate() {
 /* ---------- 安装包自己更新自己 ----------
    服务器 /lite/app.json：{ appv, url, sha256, size, sig }，签名和页面更新用同一把钥匙。
    发现比自己新的：后台下载压缩包 → 核对大小和 sha256 → 解压到 userData/app-update/<appv> → 告诉页面「重启更新吗？」。
-   用户点了就退出，由新版 Clawd.exe（带 --clawd-swap）等我们退出后把自己盖到安装文件夹、再打开；没点的话，下次打开时先自动换好再启动。 */
-const APPV = 133; // 安装包版本号：v1.3.3 → 133。发新安装包时调大
+   用户点了就退出，由新版 Xiaoqian.exe（带 --clawd-swap）等我们退出后把自己盖到安装文件夹、再打开；没点的话，下次打开时先自动换好再启动。 */
+const APPV = 146; // 安装包版本号：v1.3.16 → 146，与 zip/Mac 版外壳对齐；商店版不自己换包，更新由商店负责
 const SRV = () => { const s = String(bundledVer().server || '').replace(/\/+$/, ''); return /^https:\/\//.test(s) || /^http:\/\/localhost(:\d+)?$/.test(s) ? s : ''; };
 const APPUPD = () => path.join(app.getPath('userData'), 'app-update');
 const q = s => String(s).replace(/'/g, "''"); // PowerShell 单引号字符串转义
@@ -120,14 +168,21 @@ function verifyApp(m) {
 }
 let appReady = null, appChecking = false;
 function appPending() { // 已经下载解压好、还没换上的新安装包
+  if (MAC || STORE) return null;
   const r = readJSON(path.join(APPUPD(), 'ready.json'));
   if (!r || !Number.isInteger(r.appv) || r.appv <= APPV) return null;
   const dir = path.join(APPUPD(), String(r.appv));
   return exeIn(dir) ? { ...r, dir } : null;
 }
 function tellApp() { if (appReady && win && !win.isDestroyed()) win.webContents.send('lite-update', { app: appReady.appv }); }
+let progAt = 0; // 下载进度节流：最多每 500ms 告诉页面一次，别刷屏
+function tellProg(appv, got, total, stage, force) { const now = Date.now(); if (!force && now - progAt < 500) return; progAt = now;
+  if (win && !win.isDestroyed()) win.webContents.send('lite-update', { prog: { appv, got, total, pct: total > 0 ? Math.min(100, Math.floor(got * 100 / total)) : 0, stage: stage || 'dl' } }); }
+function tellProgErr(appv) { if (win && !win.isDestroyed()) win.webContents.send('lite-update', { progErr: appv }); }
 async function checkApp() {
-  if (STORE) return { st: 'store' };
+  if (STORE) return { st: 'store' }; // 商店版：外壳更新由商店负责，不自己下载安装包
+  if (STEAM) return { st: 'latest' };
+  if (MAC) return checkAppMac();
   if (!app.isPackaged || process.platform !== 'win32' || appChecking) return { st: 'skip' };
   if (appReady) { tellApp(); return { st: 'ready' }; }
   appChecking = true;
@@ -140,29 +195,64 @@ async function checkApp() {
     if (m.appv <= APPV) return { st: 'latest' };
     const pend = appPending(); if (pend && pend.appv === m.appv) { appReady = pend; tellApp(); return { st: 'ready' }; }
     const root = APPUPD(); ofs.rmSync(root, { recursive: true, force: true }); fs.mkdirSync(root, { recursive: true });
+    tellProg(m.appv, 0, m.size, 'dl', true); // 开始下载就告诉页面，用户能看见进度而不是干等
     const zr = await fetch(m.url, { signal: AbortSignal.timeout(30 * 60000) });
-    if (!zr.ok) return { st: 'none' };
-    const buf = Buffer.from(await zr.arrayBuffer());
-    if (buf.length !== m.size || sha(buf) !== m.sha256) return { st: 'bad' };
+    if (!zr.ok) { tellProgErr(m.appv); return { st: 'none' }; }
+    let buf;
+    if (zr.body && zr.body.getReader) { const rd = zr.body.getReader(), chunks = []; let got = 0;
+      for (;;) { const { done, value } = await rd.read(); if (done) break; chunks.push(Buffer.from(value)); got += value.length; tellProg(m.appv, got, m.size); }
+      buf = Buffer.concat(chunks);
+    } else buf = Buffer.from(await zr.arrayBuffer());
+    if (buf.length !== m.size || sha(buf) !== m.sha256) { tellProgErr(m.appv); return { st: 'bad' }; }
+    tellProg(m.appv, m.size, m.size, 'unzip', true);
     const zip = path.join(root, 'app.zip'), dir = path.join(root, String(m.appv));
     fs.writeFileSync(zip, buf); fs.mkdirSync(dir, { recursive: true });
     await new Promise((res, rej) => execFile(SYS('tar.exe'), ['-xf', zip, '-C', dir], { windowsHide: true }, e => e ? rej(e) : res()))
       .catch(() => new Promise((res, rej) => execFile(SYS('WindowsPowerShell', 'v1.0', 'powershell.exe'), ['-NoProfile', '-NonInteractive', '-Command', `Expand-Archive -LiteralPath '${q(zip)}' -DestinationPath '${q(dir)}' -Force`], { windowsHide: true }, e => e ? rej(e) : res())));
     fs.rmSync(zip, { force: true });
-    if (!exeIn(dir) || !fs.existsSync(path.join(dir, 'resources', 'app.asar'))) return { st: 'bad' };
+    if (!exeIn(dir) || !fs.existsSync(path.join(dir, 'resources', 'app.asar'))) { tellProgErr(m.appv); return { st: 'bad' }; }
     fs.writeFileSync(path.join(root, 'ready.json'), JSON.stringify({ appv: m.appv, tries: 0 }));
     appReady = { appv: m.appv, dir }; tellApp();
     return { st: 'ready' };
+  } catch (e) { tellProgErr(0); return { st: 'err', msg: String(e && e.message || e).slice(0, 200) }; }
+  finally { appChecking = false; }
+}
+/* Mac 第一版：不自己换外壳（没签名的 .app 自己改自己会被 Gatekeeper 拦），只看服务器 /lite/app-mac.json
+   （格式和 app.json 一样、同一把钥匙签名），有新的就弹一次窗：「去下载页」。页面更新（index.html / shim.js）照常自动。 */
+const MAC_DL = 'https://repository-name-clawd-server.onrender.com/download';
+const MAC_TOLD = () => path.join(app.getPath('userData'), 'mac-update-told.json');
+async function checkAppMac(manual) {
+  if (STEAM) return { st: 'latest' };
+  if (!app.isPackaged || appChecking) return { st: 'skip' };
+  appChecking = true;
+  try {
+    const srv = SRV(); if (!srv) return { st: 'nosrv' };
+    const r = await fetch(srv + '/lite/app-mac.json', { signal: AbortSignal.timeout(30000), cache: 'no-store' });
+    if (!r.ok) return { st: 'none' };
+    const m = await r.json();
+    if (!verifyApp(m)) return { st: 'bad' };
+    if (m.appv <= APPV) return { st: 'latest' };
+    const told = readJSON(MAC_TOLD());
+    if (!manual && told && told.appv === m.appv) return { st: 'told' };
+    try { fs.writeFileSync(MAC_TOLD(), JSON.stringify({ appv: m.appv })); } catch {}
+    const v = 'v' + String(m.appv).split('').join('.');
+    const zh = /^zh/i.test(app.getLocale()), de = /^de/i.test(app.getLocale());
+    const t = zh ? ['小钳有新版本啦（' + v + '）', '去下载页下载新的 Mac 安装包，替换「应用程序」里的旧小钳就好，数据不会丢。', ['去下载', '以后再说']]
+      : de ? ['Neue Version von Xiaoqian (' + v + ')', 'Lade das neue Mac-Paket von der Download-Seite und ersetze die alte App. Deine Daten bleiben erhalten.', ['Herunterladen', 'Später']]
+      : ['New Xiaoqian version (' + v + ')', 'Get the new Mac build from the download page and replace the old app. Your data stays.', ['Download', 'Later']];
+    const { response } = await dialog.showMessageBox(win && !win.isDestroyed() ? win : undefined, { type: 'info', message: t[0], detail: t[1], buttons: t[2], defaultId: 0, cancelId: 1 });
+    if (response === 0) shell.openExternal(MAC_DL); // 下载页上有 Gatekeeper 说明，比直接下 zip 好
+    return { st: 'told' };
   } catch (e) { return { st: 'err', msg: String(e && e.message || e).slice(0, 200) }; }
   finally { appChecking = false; }
 }
 function applyApp() { // 退出，让新版自己把文件盖上去再打开
-  if (STORE) return false;
+  if (STORE || MAC || STEAM) return false;
   const pend = appReady || appPending(); if (!pend || !app.isPackaged) return false;
   const rf = path.join(APPUPD(), 'ready.json'), r = readJSON(rf) || {};
   if ((r.tries | 0) >= 3) { ofs.rmSync(APPUPD(), { recursive: true, force: true }); appReady = null; return false; } // 换了几次都没成功：放弃这个版本，别一直重启
   fs.writeFileSync(rf, JSON.stringify({ ...r, appv: pend.appv, tries: (r.tries | 0) + 1 }));
-  try { spawn(exeIn(pend.dir) || path.join(pend.dir, 'Xiaoqian.exe'), ['--clawd-swap', path.dirname(process.execPath), String(process.pid)], { detached: true, stdio: 'ignore', cwd: pend.dir }).unref(); }
+  try { spawn(exeIn(pend.dir), ['--clawd-swap', path.dirname(process.execPath), String(process.pid)], { detached: true, stdio: 'ignore', cwd: pend.dir }).unref(); }
   catch { return false; }
   app.quit(); return true;
 }
@@ -174,14 +264,56 @@ function expand(p) {
 }
 
 let wantTop = true;
-function reTop() { if (!win || win.isDestroyed() || !wantTop) return; try { win.setAlwaysOnTop(true, 'screen-saver'); win.moveTop(); } catch {} }
+/* 诊断用启动参数（平时不用，给排查「开着小钳整台电脑卡」用）：Xiaoqian.exe --diag=small,noretop,nofocus
+   small：只开一个 560×380 的小窗口放在屏幕右下角（不铺满屏、不鼠标穿透）；noretop：不再每 1.5 秒把窗口顶到最上层；
+   nofocus：不切换「不抢焦点」（窗口按普通方式可聚焦；Windows 现在默认就是这样）；stealth：Windows 上改回「不抢焦点」。可以单独用，也可以逗号连起来 */
+const DIAG = new Set(((process.argv.find(a => /^--diag=/.test(a)) || '').slice(7)).split(',').filter(Boolean));
+/* 鼠标穿透：以前用 setIgnoreMouseEvents(true, {forward:true})，Windows 上 Electron 为了「转发」会装一个全局低级鼠标钩子，
+   小钳一忙（互动、画朋友的小人）整台电脑的鼠标都跟着卡。现在不转发：页面自己每 40ms 问一次鼠标位置（poll），
+   鼠标走到小人身上就关掉穿透。想回到老办法做对比：--diag=fwd */
+const FWD = DIAG.has('fwd');
+/* 「不抢焦点」（窗口设成不可聚焦）：Windows 上有些电脑会出现「界面看得见、能悬停，但按下去的点击被吞掉（只收到松开），切走再切回来才好」，
+   连右键菜单都点不动（诊断日志显示按下事件根本没进页面）。关掉「不可聚焦」后实测恢复正常。所以 Windows 默认让窗口普通可聚焦；
+   代价是点小钳时可能让全屏视频 / 游戏退出全屏或暂停。想回到老办法：--diag=stealth。其他系统仍是不抢焦点（--diag=nofocus 也可以强制可聚焦）。 */
+const FOCUSABLE = DIAG.has('nofocus') || (process.platform === 'win32' && !DIAG.has('stealth'));
+/* 任务栏设成「自动隐藏」时，工作区就是整个屏幕，小钳铺满屏又总顶在最上面，会把从屏幕边缘弹出来的任务栏盖住（看起来像任务栏没了）。
+   鼠标贴着屏幕边缘时先不顶，让任务栏自己浮上来 */
+function nearTaskbarEdge() {
+  try {
+    const p = screen.getCursorScreenPoint(), d = screen.getDisplayNearestPoint(p), b = d.bounds, w = d.workArea, m = 90;
+    if (w.x === b.x && w.y === b.y && w.width === b.width && w.height === b.height)
+      return p.x - b.x < m || b.x + b.width - p.x < m || p.y - b.y < m || b.y + b.height - p.y < m;
+  } catch {}
+  return false;
+}
+function reTop() { if (!win || win.isDestroyed() || !wantTop || nearTaskbarEdge()) return; try { win.setAlwaysOnTop(true, 'screen-saver'); win.moveTop(); } catch {} }
+/* Windows：setFocusable(false) 会让窗口带上 NOACTIVATE / TOOLWINDOW 样式，于是 alt+tab 和任务管理器「应用」里都看不到小钳。
+   这里把 TOOLWINDOW 去掉、加上 APPWINDOW（保留 NOACTIVATE，所以仍然不抢焦点），再通知系统刷新样式。
+   不引入原生模块：起一个隐藏的 PowerShell 调 user32。只在窗口创建后做一次：Electron 之后切换「可聚焦」只会翻转 NOACTIVATE 这一位，
+   不会再动 TOOLWINDOW / APPWINDOW（实测过）。别放回每次切换里：鼠标悬停在下拉框上就会切换，会不停地起 PowerShell */
+let appWinTimer = null;
+function fixAltTab() {
+  if (process.platform !== 'win32' || !win || win.isDestroyed()) return;
+  clearTimeout(appWinTimer);
+  appWinTimer = setTimeout(() => {
+    try {
+      if (!win || win.isDestroyed()) return;
+      const hb = win.getNativeWindowHandle(), hwnd = hb.length >= 8 ? hb.readBigUInt64LE(0).toString() : String(hb.readUInt32LE(0));
+      const ps = '$ErrorActionPreference="Stop";Add-Type -Name N -Namespace X -MemberDefinition \'[DllImport("user32.dll",EntryPoint="GetWindowLongPtrW")]public static extern IntPtr G(IntPtr h,int i);[DllImport("user32.dll",EntryPoint="SetWindowLongPtrW")]public static extern IntPtr S(IntPtr h,int i,IntPtr v);[DllImport("user32.dll")]public static extern bool SetWindowPos(IntPtr h,IntPtr a,int x,int y,int w,int c,uint f);\';'
+        + '$h=[IntPtr]' + hwnd + ';$e=[long]([X.N]::G($h,-20)).ToInt64();$n=($e -bor 0x40000) -band (-bnot 0x80);'
+        + 'if($n -ne $e){[void][X.N]::S($h,-20,[IntPtr]$n);$actual=[long]([X.N]::G($h,-20)).ToInt64();if(($actual -band 0x40080) -ne 0x40000){throw "window style update failed"};if(-not [X.N]::SetWindowPos($h,[IntPtr]::Zero,0,0,0,0,0x37)){throw "window refresh failed"}}';
+      execFile(SYS('WindowsPowerShell', 'v1.0', 'powershell.exe'), ['-NoProfile', '-NonInteractive', '-WindowStyle', 'Hidden', '-Command', ps], { windowsHide: true, timeout: 15000 }, (e, _stdout, stderr) => { if (e) logErr('fixAltTab', e, String(stderr || '').trim()); });
+    } catch (e) { logErr('fixAltTab', e); }
+  }, 300);
+}
 function create() {
-  const wa = screen.getPrimaryDisplay().workArea;
+  const wa0 = screen.getPrimaryDisplay().workArea;
+  const wa = DIAG.has('small') ? { x: wa0.x + wa0.width - 560, y: wa0.y + wa0.height - 380, width: 560, height: 380 } : wa0;
   win = new BrowserWindow({
     x: wa.x, y: wa.y, width: wa.width, height: wa.height, frame: false, transparent: true, alwaysOnTop: true,
     hasShadow: false, resizable: false, thickFrame: false, minWidth: 40, minHeight: 40, maximizable: false, fullscreenable: false,
     skipTaskbar: false, backgroundColor: '#00000000', title: '小钳',
-    icon: path.join(__dirname, 'icon.png'),
+    icon: path.join(__dirname, process.platform === 'win32' ? 'icon.ico' : 'icon.png'),
     webPreferences: { preload: path.join(__dirname, 'preload.js'), contextIsolation: true, sandbox: false, spellcheck: false, backgroundThrottling: false }
   });
   // 「总在最上层」：Windows 上别的窗口（比如浏览器打开网页）抢到前面时会把我们压下去。
@@ -203,27 +335,70 @@ function create() {
     if (p.isEditable) t.push({ label: labels[2], role: 'paste', enabled: !!f.canPaste }, { type: 'separator' }, { label: labels[3], role: 'selectAll' });
     Menu.buildFromTemplate(t).popup({ window: win });
   });
-  win.on('blur', () => { if (wantTop) [100, 600, 1500].forEach(t => setTimeout(reTop, t)); });
-  setInterval(reTop, 1500);
-  win.setIgnoreMouseEvents(true, { forward: true });
+  win.on('blur', () => { thruForce(); if (wantTop && !DIAG.has('noretop')) [100, 600, 1500].forEach(t => setTimeout(reTop, t)); }); // 切到别的软件：先恢复穿透，别把全屏点击关死
+  if (!DIAG.has('noretop')) setInterval(reTop, 1500);
+  setInterval(thruTick, 500); // 穿透看门狗：主进程独立检查，不依赖页面活着
+  if (!DIAG.has('small')) win.setIgnoreMouseEvents(true, FWD ? { forward: true } : undefined);
   // 平时点小钳不抢焦点：不然正在看的直播 / 全屏视频 / 游戏会因为窗口被激活而退出全屏或暂停。要打字（聊天、输入框）时页面再通知 focusable 打开
-  try { win.setFocusable(false); } catch {}
-  screen.on('display-metrics-changed', () => { const a = screen.getPrimaryDisplay().workArea; win.setResizable(true); win.setBounds(a); win.setResizable(false); });
+  if (!FOCUSABLE) { try { win.setFocusable(false); win.setSkipTaskbar(false); } catch {} }
+  // Mac：每个桌面（空间）都显示，别的程序全屏时也浮在上面
+  if (MAC) { try { win.setVisibleOnAllWorkspaces(true, { visibleOnFullScreen: true }); } catch {} }
+  if (!DIAG.has('small')) screen.on('display-metrics-changed', () => { const w = W(); if (!w) return; try { const a = screen.getPrimaryDisplay().workArea; w.setResizable(true); w.setBounds(a); w.setResizable(false); } catch (e) { logErr('display-metrics-changed', e); } });
+  let crashes = [], hangT = null;
+  win.webContents.on('render-process-gone', (_e, d) => {
+    logErr('render-process-gone', d && d.reason, d && d.exitCode);
+    if (!d || d.reason === 'clean-exit') return;
+    const now = Date.now(); crashes = crashes.filter(t => now - t < 120000); crashes.push(now);
+    if (crashes.length > 3) { // 两分钟内崩了三次以上：别再无限重载
+      if (cur > (bundledVer().v || 0)) { try { fs.writeFileSync(BAD(), JSON.stringify({ v: cur })); } catch {} crashes = []; loadPage(); }
+      return;
+    }
+    setTimeout(() => { if (W()) loadPage(); }, 800);
+  });
+  win.on('unresponsive', () => { clearTimeout(hangT); hangT = setTimeout(() => { if (W()) { logErr('unresponsive for 20s, reloading'); loadPage(); } }, 20000); });
+  win.on('responsive', () => clearTimeout(hangT));
+  /* 窗口只能显示自己的页面：不让页面（或被它打开的东西）跳到别的网址，https 的交给系统浏览器。
+     不然一旦外面的网页进了这个窗口，它就能通过 preload 调 trash / readdir 这些本机接口 */
+  const own = u => { try { const p = require('url').fileURLToPath(u).toLowerCase(); return [BUNDLED, UPD()].some(d => p.startsWith(path.resolve(d).toLowerCase() + path.sep)); } catch { return false; } };
+  const nav = (e, url) => { if (own(url)) return; e.preventDefault(); if (/^https:\/\//i.test(url)) shell.openExternal(url); };
+  win.webContents.on('will-navigate', nav); win.webContents.on('will-redirect', nav);
+  fixAltTab();
   loadPage();
-  setTimeout(checkUpdate, 15000); setInterval(checkUpdate, 6 * 3600e3);
+  if (!STEAM) { setTimeout(checkUpdate, 15000); setInterval(checkUpdate, 6 * 3600e3); }
   win.webContents.setWindowOpenHandler(({ url }) => { if (/^https:\/\//.test(url)) shell.openExternal(url); return { action: 'deny' }; });
 }
 
-app.on('second-instance', () => { if (win) { win.show(); win.focus(); } });
+/* Steam 版启动检查。steam.flag 里的 appId 是 Steamworks 给的应用号（上架前是 0，此时只跳过检查，方便本地测试）。
+   appId 有了以后：必须由 Steam 启动、且账号拥有这个游戏，否则提示并退出。（还没在真实 Steam 环境里测过） */
+function steamInit() {
+  const cfg = readJSON(STEAM_FLAG) || {}, id = Number(cfg.appId) | 0;
+  if (!id) { console.log('Steam 版：appId 还没填，跳过 Steam 检查'); return true; }
+  try {
+    const sw = require('steamworks.js');
+    const c = sw.init(id);
+    if (!c || !c.localplayer) throw new Error('no client');
+    return true;
+  } catch (e) {
+    console.log('Steam 检查没通过：', String(e && e.message || e).slice(0, 200));
+    dialog.showErrorBox('小钳', '请从 Steam 启动小钳。\nPlease start Xiaoqian from Steam.\nBitte starte Xiaoqian über Steam.');
+    app.quit(); return false;
+  }
+}
+
+app.on('second-instance', () => { const w = W(); if (!w) return; if (w.isMinimized()) w.restore(); w.show(); reTop(); });
+app.on('activate', () => { if (win && !win.isDestroyed()) win.show(); }); // Mac：点程序坞图标
 app.whenReady().then(() => {
-  if (SWAPI > 0) return;
-  if (appPending() && applyApp()) return;
+  if (SWAPI > 0 || !GOT_LOCK) return;
+  if (STEAM && !steamInit()) return; // Steam 版：没通过 Steam 启动就提示并退出
+  if (!STEAM && appPending() && applyApp()) return;
   const done = readJSON(path.join(APPUPD(), 'ready.json')); // 已经换好的：过一会儿把下载的旧文件清掉
   if (done && done.appv <= APPV) setTimeout(() => { try { ofs.rmSync(APPUPD(), { recursive: true, force: true }); } catch {} }, 15000);
-  create(); setTimeout(checkApp, 20000); setInterval(checkApp, 6 * 3600e3); });
+  create(); if (!STEAM) { setTimeout(checkApp, 20000); setInterval(checkApp, 6 * 3600e3); } });
 app.on('window-all-closed', () => app.quit());
 
-const h = (ch, fn) => ipcMain.handle(ch, (_e, ...a) => fn(...a));
+/* 只认来自我们自己页面（安装包自带的或签名更新下来的）的调用，别的网页即使进了窗口也调不了 trash / readdir 这些 */
+const trusted = e => { try { const p = require('url').fileURLToPath(e.senderFrame.url).toLowerCase(); return [BUNDLED, UPD()].some(d => p.startsWith(path.resolve(d).toLowerCase() + path.sep)); } catch { return false; } };
+const h = (ch, fn) => ipcMain.handle(ch, (e, ...a) => { if (!trusted(e)) throw new Error('forbidden'); return fn(...a); });
 const SCREEN_PS = [
   "$src = @'",
   "using System;",
@@ -252,6 +427,7 @@ const SCREEN_PS = [
   "elseif ($name -match '^(zoom|teams|webex|meet)$' -or $caption -match '(meeting|正在会议|视频通话)') { $category = 'meeting' }",
   "elseif ($name -match '^(chrome|msedge|firefox|brave|opera)$') { $category = 'browser' }",
   "elseif ($name -match '^(vlc|spotify|obs64|wmplayer)$') { $category = 'media' }",
+  "elseif ($name -match '^(steam|leagueclient|league of legends|valorant|genshinimpact|yuanshen|minecraft|robloxplayerbeta|cs2|dota2|overwatch|apex|fortniteclient-win64-shipping|javaw)$') { $category = 'game' }",
   "[Console]::Write($category)"
 ].join('\n');
 h('screenContext', () => {
@@ -261,14 +437,14 @@ h('screenContext', () => {
       { windowsHide: true, timeout: 5000, maxBuffer: 1024 }, (error, stdout) => {
         if (error) return reject(new Error('无法读取当前前台软件，请稍后重试'));
         const category = String(stdout).trim();
-        if (!['desktop', 'coding', 'writing', 'design', 'meeting', 'browser', 'media', 'other'].includes(category)) {
+        if (!['desktop', 'coding', 'writing', 'design', 'meeting', 'browser', 'media', 'game', 'other'].includes(category)) {
           return reject(new Error('无法识别当前前台软件'));
         }
         resolve({ category });
       });
   });
 });
-h('getBounds', () => win.getBounds());
+h('getBounds', () => { const w = W(); return w ? w.getBounds() : { x: 0, y: 0, width: 0, height: 0 }; });
 // Windows 上不可调大小的窗口，程序改尺寸会被挡住：改之前临时放开
 h('setBounds', b => {
   const nb = { x: Math.round(b.x), y: Math.round(b.y), width: Math.max(40, Math.round(b.width)), height: Math.max(40, Math.round(b.height)) };
@@ -279,15 +455,24 @@ h('setBounds', b => {
   if (got.width !== nb.width || got.height !== nb.height) { win.setSize(nb.width, nb.height); win.setPosition(nb.x, nb.y); }
   win.setResizable(false);
 });
-h('focusable', v => { try { win.setFocusable(!!v); if (v) win.focus(); } catch {} });
-h('ignore', (v, o) => { win.setIgnoreMouseEvents(!!v, v ? { forward: true } : undefined); });
-h('cursor', () => screen.getCursorScreenPoint());
-h('isTop', () => win.isAlwaysOnTop());
-h('setTop', v => { wantTop = !!v; win.setAlwaysOnTop(wantTop, 'screen-saver'); if (wantTop) win.moveTop(); });
+h('focusable', v => { const w = W(); if (!w || FOCUSABLE) return; try { w.setFocusable(!!v); w.setSkipTaskbar(false); /* Electron 在 Windows 上 setFocusable(false) 会顺手把任务栏图标藏掉，这里补回来 */ if (v) w.focus(); } catch {} });
+h('ignore', (v, o) => { const w = W(); if (!w || DIAG.has('small')) return; thruIgnore = !!v; thruBeat = Date.now(); w.setIgnoreMouseEvents(!!v, v && FWD ? { forward: true } : undefined); });
+h('cursor', st => { // 页面 poll 顺带报心跳：拖动状态 + 当前可交互区域（want，屏幕坐标），给看门狗判定用；旧页面不带参数也照常
+  thruBeat = Date.now();
+  if (st && typeof st === 'object') {
+    thruDrag = !!st.drag;
+    const r = st.rect;
+    if (r && [r.x, r.y, r.width, r.height].every(n => Number.isFinite(n)) && r.width > 0 && r.height > 0 && r.width < 20000 && r.height < 20000)
+      thruRect = { x: r.x, y: r.y, width: r.width, height: r.height };
+  }
+  return screen.getCursorScreenPoint();
+});
+h('isTop', () => { const w = W(); return w ? w.isAlwaysOnTop() : true; });
+h('setTop', v => { const w = W(); wantTop = !!v; if (!w) return; w.setAlwaysOnTop(wantTop, 'screen-saver'); if (wantTop) w.moveTop(); });
 h('platform', () => process.platform);
 h('quit', () => app.quit());
 h('pageOK', () => { clearTimeout(okTimer); });
-h('checkUpdate', () => { checkApp(); return checkUpdate(); });
+h('checkUpdate', () => { if (MAC) checkAppMac(true); else checkApp(); return checkUpdate(); });
 h('applyApp', () => applyApp());
 h('applyUpdate', () => { if (ready) { ready = null; loadPage(); } });
 h('pageVer', () => ({ v: cur, shell: SHELL, app: APPV }));

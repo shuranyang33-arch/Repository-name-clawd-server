@@ -1,0 +1,83 @@
+# 小钳微软商店版打包：在 GitHub 的 Windows 机器上打商店提交包（.appx，未签名，提交后由微软签名）。
+# 用法（一次性）：在 GitHub 仓库 Actions 页新建 workflow，把本文件内容整段粘贴进去，文件名填 store-release.yml，提交。
+# 以后每次发商店新版：改好 商店版/package.json 的版本号并推送后，到 Actions → store-release → Run workflow，
+# 跑完在该次运行页底部 Artifacts 里下载 xiaoqian-store，解压得到 xiaoqian-store-<版本号>.appx，传到 Partner Center。
+# 这里没有任何密钥：商店包本来就不自己签名，身份信息都在 商店版/package.json 的 build.appx 里。
+name: store-release
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  store:
+    runs-on: windows-latest
+    timeout-minutes: 40
+    defaults:
+      run:
+        working-directory: 商店版
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+          cache-dependency-path: 商店版/package-lock.json
+
+      - name: 装依赖
+        run: npm ci || npm install
+
+      - name: 生成 appx 映射文件（electron-builder 自带 makeappx 在新版 Windows 上可能报错，只取它的 mapping.txt）
+        shell: pwsh
+        env:
+          CSC_IDENTITY_AUTO_DISCOVERY: 'false'
+        run: |
+          npx electron-builder --win appx --x64 -c.appx.artifactName=xiaoqian-store.appx
+          if (-not (Test-Path 'dist\__appx-x64\mapping.txt')) {
+            Write-Host '没有生成 dist\__appx-x64\mapping.txt，打包在更早一步就失败了，看上面的日志'
+            exit 1
+          }
+          Write-Host 'mapping.txt 已生成（electron-builder 最后一步报错没关系，下一步用微软官方 MakeAppx 打包）'
+          exit 0
+
+      - name: 用微软官方 MakeAppx 打包
+        shell: pwsh
+        run: |
+          $ver = (Get-Content package.json -Raw | ConvertFrom-Json).version
+          $makeappx = Get-ChildItem "${env:ProgramFiles(x86)}\Windows Kits\10\bin\*\x64\makeappx.exe" -ErrorAction SilentlyContinue |
+            Sort-Object FullName -Descending | Select-Object -First 1
+          if (-not $makeappx) { Write-Host '这台机器上没找到 Windows SDK 的 makeappx.exe'; exit 1 }
+          Write-Host "MakeAppx: $($makeappx.FullName)"
+          Write-Host "版本号: $ver"
+          & $makeappx.FullName pack /o /f dist\__appx-x64\mapping.txt /p "dist\xiaoqian-store-$ver.appx"
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          Get-Item "dist\xiaoqian-store-$ver.appx" | Select-Object Name, Length
+          (Get-FileHash "dist\xiaoqian-store-$ver.appx" -Algorithm SHA256).Hash
+
+      - name: 核对包内清单的身份和版本
+        shell: pwsh
+        run: |
+          $ver = (Get-Content package.json -Raw | ConvertFrom-Json).version
+          Add-Type -AssemblyName System.IO.Compression.FileSystem
+          $zip = [System.IO.Compression.ZipFile]::OpenRead((Resolve-Path "dist\xiaoqian-store-$ver.appx"))
+          try {
+            $entry = $zip.Entries | Where-Object { $_.FullName -eq 'AppxManifest.xml' } | Select-Object -First 1
+            if (-not $entry) { Write-Host '包里没有 AppxManifest.xml'; exit 1 }
+            $reader = New-Object System.IO.StreamReader($entry.Open())
+            $manifest = $reader.ReadToEnd(); $reader.Close()
+          } finally { $zip.Dispose() }
+          if ($manifest -match 'Identity[^>]*Version="([^"]+)"') { Write-Host "包内版本: $($Matches[1])" }
+          if ($manifest -notmatch [regex]::Escape("Version=`"$ver.0`"")) {
+            Write-Host "包内版本和 package.json 的 $ver 对不上，先别提交"
+            exit 1
+          }
+          Write-Host '包内版本核对通过'
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: xiaoqian-store
+          path: 商店版/dist/xiaoqian-store-*.appx
+          retention-days: 30

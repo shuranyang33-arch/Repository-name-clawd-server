@@ -9,6 +9,9 @@
   // 身份钥匙：只有自己知道，连服务器时带上，别人光知道 uid 冒充不了
   let ukey = ls.get('lite-ukey', '');
   if (!/^[a-z0-9]{24,64}$/.test(ukey)) { ukey = Array.from(crypto.getRandomValues(new Uint8Array(18)), b => b.toString(36).padStart(2, '0')).join('').slice(0, 32); ls.set('lite-ukey', ukey); }
+  // 窗口 id：断线重连、刷新页面都不变，另开一个窗口才不同；服务器靠它把同一窗口的旧「幽灵连接」立刻踢掉
+  let iid = ''; try { iid = sessionStorage.getItem('lite-iid') || ''; } catch {}
+  if (!/^[a-z0-9]{8,32}$/.test(iid)) { iid = Array.from(crypto.getRandomValues(new Uint8Array(8)), b => b.toString(36).padStart(2, '0')).join('').slice(0, 16); try { sessionStorage.setItem('lite-iid', iid); } catch {} }
   const server = () => { const s = ls.get('lite-server', ''); return s || (DEFAULT_SERVER.startsWith('__') ? '' : DEFAULT_SERVER); };
   window.claudeLite = {
     getNick: () => ls.get('lite-nick', ''),
@@ -29,7 +32,7 @@
       let s = server(); if (!s) return '';
       if (!/^wss?:\/\//i.test(s)) { const h = s.replace(/^https?:\/\//i, ''); s = (/^http:\/\//i.test(s) || /^(localhost|127\.|192\.168\.|10\.)/.test(h) ? 'ws://' : 'wss://') + h; } // http:// → ws://，https:// → wss://
       s = s.replace(/^http/i, 'ws').replace(/\/+$/, '');
-      return s + '/?room=clawd&uid=' + uid + '&k=' + ukey;
+      return s + '/?room=clawd&uid=' + uid + '&k=' + ukey + '&iid=' + iid;
     }
     function connect() {
       const u = url(); if (!u) return;
@@ -79,6 +82,7 @@
   let aiOn = false;
   function setAI(v) { if (v === aiOn) return; aiOn = v; document.documentElement.classList.toggle('noai', !v); window.dispatchEvent(new Event('clawd-ai')); }
   window.claudeLite.ai = () => aiOn;
+  window.claudeLite.reportAI = txt => getRoom()._request({ t: 'aiRep', txt }, 15000).catch(() => ({ ok: false }));
   document.addEventListener('DOMContentLoaded', () => document.documentElement.classList.toggle('noai', !aiOn));
   const ERR = { limit: '今天聊太多啦，明天再来找我吧', busy: '等我先回完上一句', noai: '服务器还没打开 AI', bad: '这句我没看懂', offline: '连不上服务器' };
   async function sample(msgs, opts) {
@@ -136,13 +140,19 @@
       setOptions: async o => { if ('alwaysOnTop' in o) await inv('setTop', o.alwaysOnTop); return { applied: 'now' }; },
       getBounds: async () => ({ ...vb }),
       setBounds: async b => { vb = { ...vb, ...b }; applyVB(); },
-      setIgnoreMouseEvents: (v, o) => inv('ignore', v, o)
+      setIgnoreMouseEvents: (v, o) => inv('ignore', v, o),
+      setFocusable: v => inv('focusable', v)
     },
     screen: { getCursorScreenPoint: () => inv('cursor') },
     Menu: {
       popup: async tpl => {
         const fns = []; const ser = items => items.map(it => { const o = { label: it.label, type: it.type, checked: it.checked, enabled: it.enabled }; if (it.submenu) o.submenu = ser(it.submenu); if (typeof it.click === 'function') { o.id = fns.length; fns.push(it.click); } return o; });
-        const id = await inv('menu', ser(tpl)); if (id != null && fns[id]) fns[id]();
+        /* Windows 的原生菜单要从「前台窗口」弹出：小钳平时是「不可聚焦」的窗口，菜单会出来、悬停有反应，但点不动（切走再切回来才好）。
+           弹菜单前先让窗口可聚焦并拿到前台，菜单关了再还原成页面原来要的状态（打字时才需要可聚焦） */
+        try { await inv('focusable', true); } catch {}
+        let id = null;
+        try { id = await inv('menu', ser(tpl)); } finally { try { await inv('focusable', !!window.__focOn); } catch {} }
+        if (id != null && fns[id]) fns[id]();
       }
     },
     app: { dock: { setIcon: async () => {} } },
