@@ -52,13 +52,14 @@ test('timeline dedupes report/memory and work moment/memory, keeps distinct even
   assert.match(out[0].t, /打工回来啦/); // longer, more detailed entry wins
 });
 
-test('timeline keeps same-source repeats and two quick allowance gifts as two events', () => {
+test('timeline merges identical repeats into one entry with count', () => {
   const out = timelineItems({
     mom: [{ t: '吃了小鱼干 🐟', at: T0 }, { t: '吃了小鱼干 🐟', at: T0 - 60000 },
       { t: '👛 收到零花钱 🐚100', at: T0 - 120000, k: 'trade' }, { t: '👛 收到零花钱 🐚100', at: T0 - 180000, k: 'trade' }],
     pocket: [{ t: '👛 收到零花钱 🐚100', at: T0 - 121000, k: 'in' }, { t: '👛 收到零花钱 🐚100', at: T0 - 181000, k: 'in' }]
   });
-  assert.equal(out.length, 4); // 2 snacks + 2 allowance, each pair merged once
+  assert.equal(out.length, 2); // identical snacks merge, identical allowance merges, each with count
+  assert.deepEqual([...out.map(x => x.n)], [2, 2]);
 });
 
 test('timeline drops junk, sorts newest first, gift-back merges into plaza return', () => {

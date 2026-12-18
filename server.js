@@ -194,7 +194,7 @@ function saveCleanData(v) {
   d.hist = d.hist.filter(h => h && typeof h === 'object' && typeof h.content === 'string').slice(-100)
     .map(h => ({ ...h, content: h.content.slice(0, 4000), show: typeof h.show === 'string' ? h.show.slice(0, 600) : undefined }));
   if (!Array.isArray(d.mom)) d.mom = [];
-  d.mom = d.mom.filter(x => x && typeof x.t === 'string').slice(0, 300).map(x => ({ ...x, t: x.t.slice(0, 160) }));
+  d.mom = d.mom.filter(x => x && typeof x.t === 'string').slice(0, 5000).map(x => ({ ...x, t: x.t.slice(0, 160), n: Math.max(1, Math.min(99999, x.n | 0 || 1)) })); // 动态不设上限，5000 防爆
   if (!Array.isArray(d.plaza)) d.plaza = [];
   d.plaza = d.plaza.filter(x => x && typeof x.t === 'string').slice(0, 300).map(x => ({ ...x, t: x.t.slice(0, 200) }));
   if (!d.friends || typeof d.friends !== 'object' || Array.isArray(d.friends)) d.friends = {};
@@ -1211,7 +1211,7 @@ wss.on('connection', (ws, req) => {
       c.presence = c.mob ? { ...m.data, mob: 1, vis: false } : m.data;
       if (by && now - (c.ls || 0) > 300000) { c.ls = now; LASTSEEN.set(by, now); }
       // 动态列表封顶：最近 10 条、每条 80 字，免得有人塞一大包广播给全房间
-      if (Array.isArray(c.presence.dys)) c.presence.dys = c.presence.dys.filter(x => x && typeof x.t === 'string' && x.t).slice(0, 10).map(x => ({ t: x.t.slice(0, 80), at: Number.isFinite(x.at) ? x.at : 0 }));
+      if (Array.isArray(c.presence.dys)) c.presence.dys = c.presence.dys.filter(x => x && typeof x.t === 'string' && x.t).slice(0, 10).map(x => ({ t: x.t.slice(0, 80), at: Number.isFinite(x.at) ? x.at : 0, ...(x.n > 1 ? { n: Math.min(99999, x.n | 0) } : {}) }));
       else if ('dys' in c.presence) delete c.presence.dys;
       if (c.presence.vis === false || c.presence.out) matchLeave(c, 'closed');
       toRoom(room, { t: 'peers', updated: [info(c)] });
