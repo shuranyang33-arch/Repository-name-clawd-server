@@ -181,13 +181,13 @@ textarea:focus{outline:2px solid var(--c);outline-offset:0}
 .lotto-num{min-height:38px;border-radius:14px;border:1px solid var(--line);background:var(--soft);color:var(--ink);font:inherit;font-size:14px;cursor:pointer;font-variant-numeric:tabular-nums}
 .lotto-num.on{background:var(--c);border-color:var(--c);color:#fff;font-weight:700}
 .lotto-ball{display:inline-flex;align-items:center;justify-content:center;width:26px;height:26px;border-radius:50%;background:var(--c);color:#fff;font-weight:700;font-size:13px;margin-right:4px;font-variant-numeric:tabular-nums}
-.scratch-card{position:relative;margin-top:8px;border-radius:14px;padding:10px;background:linear-gradient(135deg,color-mix(in srgb,#e9b44c 22%,var(--paper)),var(--paper) 55%,color-mix(in srgb,var(--c) 16%,var(--paper)));border:1.5px dashed #e9b44c;overflow:hidden}
+.scratch-card{position:relative;margin-top:8px;border-radius:14px;padding:10px;background:var(--paper);border:1px solid var(--line);box-shadow:0 1px 2px rgba(58,46,38,.05),0 10px 24px rgba(58,46,38,.06);overflow:hidden}
 .scratch-grid{display:grid;grid-template-columns:repeat(3,1fr);grid-template-rows:repeat(3,54px);gap:6px}
-.scratch-cell{height:54px;min-height:54px;border-radius:14px;background:var(--paper);border:1px solid var(--line);display:flex;align-items:center;justify-content:center;font-size:28px}
-.scratch-cell.win{background:color-mix(in srgb,#e9b44c 35%,var(--paper));border-color:#e9b44c;box-shadow:0 0 0 2px #e9b44c66}
+.scratch-cell{height:54px;min-height:54px;border-radius:14px;background:color-mix(in srgb,var(--soft) 45%,var(--paper));border:1px solid var(--line);display:flex;align-items:center;justify-content:center;font-size:28px}
+.scratch-cell.win{background:color-mix(in srgb,var(--c) 14%,var(--paper));border-color:color-mix(in srgb,var(--c) 55%,var(--line))}
 .scratch-coat{position:absolute;inset:0;width:100%;height:100%;touch-action:none;cursor:grab;border-radius:14px;user-select:none;-webkit-user-select:none}
 .scratch-coat:active{cursor:grabbing}
-.scratch-bar{height:6px;border-radius:3px;background:var(--line);margin-top:8px;overflow:hidden}.scratch-bar i{display:block;width:100%;height:100%;background:#e9b44c;transform:scaleX(0);transform-origin:0 50%;transition:transform .12s linear;will-change:transform}
+.scratch-bar{height:3px;border-radius:999px;background:var(--line);margin-top:10px;overflow:hidden}.scratch-bar i{display:block;width:100%;height:100%;background:color-mix(in srgb,var(--c) 72%,var(--paper));transform:scaleX(0);transform-origin:0 50%;transition:transform .12s linear;will-change:transform}
 .market-paused{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:8px;padding:8px 10px;border-radius:14px;background:var(--soft);font-size:12px}
 .hgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(118px,1fr));gap:6px}.hit{background:var(--soft);border-radius:14px;padding:5px 6px;display:flex;flex-wrap:wrap;align-items:center;gap:2px 4px;font-size:12.5px}.hit.fur{outline:1px solid var(--c)}.hit .he{font-size:16px}.hit .hn{flex:1;min-width:0;overflow-wrap:anywhere;line-height:1.25}.hit .hc{opacity:.7;white-space:nowrap;margin-left:auto}.hit .ha{display:flex;gap:4px;width:100%}
 .hb{font:inherit;font-size:12px;padding:2px 8px;white-space:nowrap;border-radius:999px;border:1px solid var(--line);background:var(--paper);color:var(--ink);cursor:pointer}.hb.go{background:var(--c);border-color:var(--c);color:#fff}.hb:disabled{opacity:.5;cursor:default}
@@ -2189,12 +2189,18 @@ function scratchCoatInit(cv,sc){if(cv.dataset.init)return;const card=cv.parentEl
  cv.dataset.init='1';cv.dataset.sid=String(sc.sid);GAMEUI.scratchCv=cv;
  const dpr=Math.min(1.5,window.devicePixelRatio||1),w=card.clientWidth,h=card.clientHeight;
  cv.width=Math.round(w*dpr);cv.height=Math.round(h*dpr);const g=cv.getContext('2d');g.scale(dpr,dpr);
- const grad=g.createLinearGradient(0,0,w,h);grad.addColorStop(0,'#c9ccd4');grad.addColorStop(.45,'#e8eaf0');grad.addColorStop(.55,'#b9bdc9');grad.addColorStop(1,'#d7dae2');
+ /* 涂层：暖象牙哑光 + 双细框 + 宋体疏排字，克制留白（桌面/手机同一套） */
+ const grad=g.createLinearGradient(0,0,w,h);grad.addColorStop(0,'#f8f3ec');grad.addColorStop(.55,'#f1e9dd');grad.addColorStop(1,'#e9ddcd');
  g.fillStyle=grad;g.fillRect(0,0,w,h);
- g.fillStyle='#8a8f9d';for(let i=0;i<260;i++){g.globalAlpha=.25;g.fillRect(Math.random()*w,Math.random()*h,2,2)}g.globalAlpha=1;
- g.fillStyle='#6d7282';g.font='700 17px system-ui,sans-serif';g.textAlign='center';
- g.fillText(L3('✨ 按住涂抹，刮开我 ✨','✨ Hold and rub to scratch ✨','✨ Halten und rubbeln ✨'),w/2,h/2-4);
- g.font='12px system-ui,sans-serif';g.fillText(L3('刮出三个一样的图案就中奖','Three of a kind wins','Drei gleiche gewinnen'),w/2,h/2+18);
+ g.strokeStyle='rgba(122,106,92,.05)';g.lineWidth=1;g.beginPath();for(let x=-h;x<w;x+=9){g.moveTo(x,0);g.lineTo(x+h,h)}g.stroke();
+ g.strokeStyle='rgba(122,106,92,.38)';g.strokeRect(10.5,10.5,w-21,h-21);
+ g.strokeStyle='rgba(122,106,92,.16)';g.strokeRect(15.5,15.5,w-31,h-31);
+ g.strokeStyle='rgba(201,138,107,.75)';g.lineWidth=1;g.beginPath();g.arc(w/2,h/2-26,13,0,7);g.stroke();
+ g.fillStyle='rgba(201,138,107,.9)';g.beginPath();g.arc(w/2,h/2-26,2,0,7);g.fill();
+ g.textAlign='center';g.fillStyle='#6f5f50';g.font='500 16px Georgia,"Songti SC","STSong","SimSun",serif';try{g.letterSpacing='7px'}catch(e){}
+ g.fillText(L3('刮开看看','Scratch here','Hier rubbeln'),w/2+3,h/2+14);
+ g.fillStyle='rgba(111,95,80,.62)';g.font='500 9px Georgia,"Songti SC",serif';try{g.letterSpacing='3px'}catch(e){}
+ g.fillText(L3('三个一样 · 中奖','THREE OF A KIND WINS','DREI GLEICHE GEWINNEN'),w/2+1,h/2+34);try{g.letterSpacing='0px'}catch(e){}
  /* 进度用粗网格计数，不读像素：读回整张画布会同步卡住主线程，刮的时候一跳一跳 */
  const R=26,CELL=10,cols=Math.ceil(w/CELL),rows=Math.ceil(h/CELL),mask=new Uint8Array(cols*rows);
  let cleared=0,down=false,last=null,rect=null,raf=0,done=false;
