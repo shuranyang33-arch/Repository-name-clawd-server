@@ -151,10 +151,10 @@ const MKT_STOCKS = new Set(['kelp', 'pearl', 'coral', 'mail', 'xq']);
 const MKT_GAME_KINDS = ['roulette', 'lotto', 'lottoDraw', 'scratch']; // lottoDraw=开奖号码通告，只由服务器发
 function mktNewsClean(v) {
   if (!v || typeof v !== 'object') return null;
-  const kind = ['win', 'loss', 'liq', ...MKT_GAME_KINDS].includes(v.kind) ? v.kind : '';
+  const kind = ['win', 'loss', 'liq', 'bust', 'ipo', ...MKT_GAME_KINDS].includes(v.kind) ? v.kind : '';
   const amt = Math.floor(Number(v.amt));
   const game = MKT_GAME_KINDS.includes(kind);
-  const min = kind === 'lotto' ? 1 : kind === 'scratch' ? 3000 : kind === 'lottoDraw' ? 0 : 10000; // 彩票中 3 起全通告、开奖号码必通告、刮刮乐大奖（⭐3000 起）上小报；轮盘/股票仍满 10000
+  const min = kind === 'lotto' ? 1 : kind === 'scratch' ? 3000 : ['lottoDraw', 'bust', 'ipo'].includes(kind) ? 0 : 10000; // 彩票中 3 起全通告、开奖号码必通告、刮刮乐大奖（⭐3000 起）上小报；轮盘/股票仍满 10000
   if (!kind || (game ? v.stock !== 'game' : !MKT_STOCKS.has(v.stock)) || !Number.isSafeInteger(amt) || amt < min || amt > 100000000) return null;
   let name = String(v.name || '').replace(/[\u0000-\u001f\u007f-\u009f\u200b-\u200f\u202a-\u202e\u2060-\u206f]/g, '').trim().slice(0, 12);
   if (BAD.test(name.replace(/\s/g, ''))) name = '';
@@ -168,7 +168,18 @@ function mktNewsClean(v) {
   }
   return out;
 }
-function mktNewsList() { return [...MKT_NEWS.values()].map(mktNewsClean).filter(Boolean).sort((a, b) => b.t - a.t).slice(0, 20); }
+/* 破产/新股上市通告由服务器按同一套破产日程合成（和客户端 lifeStockState 一致），保证只上一次小报 */
+const BK_T0 = 14981040, BK_EP = 14400, BK_GONE = 1440;
+const bkPH = (k, i) => { let h = 2166136261; for (let c = 0; c < k.length; c++) { h ^= k.charCodeAt(c); h = Math.imul(h, 16777619); } h ^= i | 0; h = Math.imul(h ^ h >>> 15, 2246822507); h = Math.imul(h ^ h >>> 13, 3266489909); h ^= h >>> 16; return (h >>> 0) / 4294967296; };
+function bkNews(now = Date.now()) { const out = [], s = Math.floor(now / 120000); if (s < BK_T0) return out;
+  const eNow = Math.floor((s - BK_T0) / BK_EP);
+  for (const id of MKT_STOCKS) for (let e = Math.max(0, eNow - 1); e <= eNow; e++) {
+    if (bkPH(id + 'bk', e) >= .35) continue;
+    const t0 = BK_T0 + e * BK_EP + 2400 + Math.floor(bkPH(id + 'bt', e) * 9600);
+    if (s >= t0 && s < t0 + 5040) out.push({ t: t0 * 120000, name: '', kind: 'bust', stock: id, amt: 0, cum: 0, loss: 0 });
+    if (s >= t0 + BK_GONE && s < t0 + BK_GONE + 5040) out.push({ t: (t0 + BK_GONE) * 120000, name: '', kind: 'ipo', stock: id, amt: 0, cum: 0, loss: 0 }); }
+  return out; }
+function mktNewsList() { return [...bkNews(), ...MKT_NEWS.values()].map(mktNewsClean).filter(Boolean).sort((a, b) => b.t - a.t).slice(0, 20); }
 
 
 /*SAVE*/
@@ -610,18 +621,37 @@ const ADM_SLOT = 120000, ADM_CY = 2160;
 const aPH = (k, i) => { let h = 2166136261; for (let c = 0; c < k.length; c++) { h ^= k.charCodeAt(c); h = Math.imul(h, 16777619); } h ^= i | 0; h = Math.imul(h ^ h >>> 15, 2246822507); h = Math.imul(h ^ h >>> 13, 3266489909); h ^= h >>> 16; return (h >>> 0) / 4294967296; };
 const aPN = (k, x) => { const i = Math.floor(x), f = x - i, u = f * f * (3 - 2 * f); return (aPH(k, i) * (1 - u) + aPH(k, i + 1) * u) * 2 - 1; };
 function admEvents(id, s) { const w = Math.floor(s / 180), out = []; for (let k = w - 4; k <= w; k++) { if (aPH(id + 'e', k) < .16) { let size = (aPH(id + 'z', k) * 2 - 1) * .3; if (Math.abs(size) < .08) size = size < 0 ? -.08 : .08; out.push({ w: k, t0: k * 180 + Math.floor(aPH(id + 't', k) * 180), size, lead: 6 + Math.floor(aPH(id + 'l', k) * 24), real: aPH(id + 'r', k) < .6 }); } } return out; }
-function admCycle(id, c) { const off = Math.floor(aPH(id + 'o', 0) * ADM_CY), st = c * ADM_CY - off, A = .45 + .45 * aPH(id + 'A', c), pc = .55 + .35 * aPH(id + 'p', c); return { st, A, tc: st + Math.floor(pc * ADM_CY), pc, warn: aPH(id + 'W', c) < .65, lead: 20 + Math.floor(aPH(id + 'L', c) * 40) }; }
+function admCycle(id, c) { const off = Math.floor(aPH(id + 'o', 0) * ADM_CY), st = c * ADM_CY - off, A = .35 + .4 * aPH(id + 'A', c), pc = .4 + .3 * aPH(id + 'p', c); return { st, A, tc: st + Math.floor(pc * ADM_CY), pc, warn: aPH(id + 'W', c) < .65, lead: 20 + Math.floor(aPH(id + 'L', c) * 40) }; }
 function admBubble(id, s) { const off = Math.floor(aPH(id + 'o', 0) * ADM_CY), c = Math.floor((s + off) / ADM_CY); let x = 0;
-  for (let k = c - 1; k <= c; k++) { const y = admCycle(id, k), dt = s - y.tc; if (s < y.st) continue; x += dt < 0 ? y.A * Math.pow((s - y.st) / (y.tc - y.st), 1.8) : -.4 * y.A * Math.exp(-dt / 240); } return x; }
+  for (let k = c - 1; k <= c; k++) { const y = admCycle(id, k), dt = s - y.tc; if (s < y.st) continue; x += dt < 0 ? y.A * Math.pow((s - y.st) / (y.tc - y.st), 1.8) : -.55 * y.A * Math.exp(-dt / 360); } return x; }
+const ADM_NAMES = { kelp: ['海藻科技', '海带动力', '藻类工坊', '深海绿能'], pearl: ['珍珠重工', '贝母制造', '珍珠港务', '明珠机械'], coral: ['珊瑚地产', '礁湖置业', '珊瑚湾开发', '红礁地产'], mail: ['深海邮局', '海流快递', '潮汐邮政', '贝壳速递'], xq: ['小钳股票', '小钳控股', '钳子集团', '小钳实业'] };
+function admStockState(id, s) { if (s < BK_T0) return { gen: 0, phase: 'ok', t0: 0 };
+  const eNow = Math.floor((s - BK_T0) / BK_EP); let gen = 0;
+  for (let e = 0; e < eNow; e++) if (bkPH(id + 'bk', e) < .35) gen++;
+  if (bkPH(id + 'bk', eNow) < .35) { const t0 = BK_T0 + eNow * BK_EP + 2400 + Math.floor(bkPH(id + 'bt', eNow) * 9600);
+    if (s >= t0 + BK_GONE) gen++;
+    else if (s >= t0) return { gen, phase: 'gone', t0 };
+    else if (s >= t0 - 720) return { gen, phase: 'distress', t0 }; }
+  return { gen, phase: 'ok', t0: 0 }; }
 function admStockPrice(id, s) { const row = ADM_STOCKS.find(x => x[0] === id); if (!row) return 1; const base = row[3], vol = row[4];
-  let x = vol * (.18 * (aPH(id + 'w', s) * 2 - 1) + .4 * aPN(id + 'a', s / 4) + .7 * aPN(id + 'b', s / 36) + .8 * aPN(id + 'c', s / 400) + .3 * aPN('mkt', s / 60)) + admBubble(id, s) * (.55 + vol);
-  admEvents(id, s).forEach(e => { if (s >= e.t0) x += e.size * Math.exp(-(s - e.t0) / 240); });
-  return Math.max(Math.max(1, Math.ceil(base * .3)), Math.min(base * 4, Math.round(base * Math.exp(x)))); }
+  const st = admStockState(id, s); if (st.phase === 'gone') return 0;
+  const base2 = Math.round(base * Math.min(8, Math.pow(1.7, st.gen))); // 补位新股是高价股
+  const kid = st.gen ? id + '#' + st.gen : id;
+  let x = -.05 + .3 * aPN(kid + 'd', s / 3000) + vol * (.18 * (aPH(kid + 'w', s) * 2 - 1) + .4 * aPN(kid + 'a', s / 4) + .7 * aPN(kid + 'b', s / 36) + .8 * aPN(kid + 'c', s / 400) + .3 * aPN('mkt', s / 60)) + admBubble(kid, s) * (.45 + vol);
+  admEvents(kid, s).forEach(e => { if (s >= e.t0) x += e.size * Math.exp(-(s - e.t0) / 240); });
+  let p = Math.max(Math.max(1, Math.ceil(base2 * .3)), Math.min(base2 * 4, Math.round(base2 * Math.exp(x))));
+  if (st.phase === 'distress') { const f = (s - (st.t0 - 720)) / 720; p = Math.max(0, Math.round(p * Math.pow(.02, f))); }
+  return p; }
 function admStocks(now = Date.now()) { const s = Math.floor(now / ADM_SLOT);
-  return ADM_STOCKS.map(([id, name, sym]) => { const price = admStockPrice(id, s);
+  return ADM_STOCKS.map(([id, name0, sym]) => { const price = admStockPrice(id, s), name = ADM_NAMES[id][admStockState(id, s).gen % 4];
     const hist = Array.from({ length: 73 }, (_, k) => admStockPrice(id, s - 720 + k * 10)); // 过去 24 小时，每 20 分钟一点
+    const fut = Array.from({ length: 73 }, (_, k) => admStockPrice(id, s + k * 10)); // 未来 24 小时（仅后台上帝视角，玩家看不到）
     const pct = (a, b) => b ? Math.round((a - b) / b * 1000) / 10 : 0;
-    return { id, name, sym, price, pct24: pct(price, hist[0]), pct2h: pct(price, admStockPrice(id, s - 60)), hi: Math.max(...hist), lo: Math.min(...hist), hist }; }); }
+    let hiI = 0, loI = 0; fut.forEach((v, i) => { if (v > fut[hiI]) hiI = i; if (v < fut[loI]) loI = i; });
+    return { id, name, sym, price, pct24: pct(price, hist[0]), pct2h: pct(price, admStockPrice(id, s - 60)),
+      hi: Math.max(...hist), lo: Math.min(...hist), hist, fut, pctFut: pct(fut[72], price),
+      futHi: fut[hiI], futHiAt: (s + hiI * 10) * ADM_SLOT, futLo: fut[loI], futLoAt: (s + loI * 10) * ADM_SLOT,
+      phase: admStockState(id, s).phase }; }); }
 // 上帝视角补充数据：LASTSEEN 最后在线时间（算今日活跃）；ADMSTAT 客户端只发给服务器的贝壳/版本（不广播给朋友，后台才看得到）
 const LASTSEEN = new PMap('lastseen'), ADMSTAT = new PMap('admstat');
 // 带话的漂流瓶：写一句话 + 必须放一样东西（贝壳 或 自己画的装扮）。一个瓶子只会被一个人捞到；捞到的人可以回一句，回信等扔瓶子的人上线来取

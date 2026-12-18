@@ -4,12 +4,12 @@ const fs = require('node:fs');
 const path = require('node:path');
 const vm = require('node:vm');
 const source = fs.readFileSync(path.join(__dirname, '..', 'clawd2', 'index.html'), 'utf8');
-const a = source.indexOf('/*LIFE_PRICE*/'), b = source.indexOf('/*/LIFE_PRICE*/');
+const a = source.indexOf('const LIFE_NAMES='), b = source.indexOf('/*/LIFE_PRICE*/');
 const stocks = /const LIFE_STOCKS=[^;]*;/.exec(source)[0];
 assert.ok(a > 0 && b > a);
 function load() {
   const ctx = vm.createContext({ L3: (...x) => x[0] });
-  vm.runInContext(`const L3=(...x)=>x;${stocks.replace(/L3\(/g, '(')}\n${source.slice(a, b)}\nglobalThis.price=lifeStockPrice;globalThis.news=lifeNews;globalThis.S=LIFE_STOCKS;globalThis.ev=lifeEvents;`, ctx);
+  vm.runInContext(`const L3=(...x)=>x;${stocks.replace(/L3\(/g, '(')}\n${source.slice(a, b)}\nglobalThis.price=lifeStockPrice;globalThis.news=lifeNews;globalThis.S=LIFE_STOCKS;globalThis.ev=lifeEvents;globalThis.state=lifeStockState;globalThis.sname=lifeStockName;`, ctx);
   return ctx;
 }
 test('everyone sees the same price: it is a pure function of the time slot', () => {

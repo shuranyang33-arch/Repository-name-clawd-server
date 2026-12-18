@@ -9,18 +9,18 @@ function setup(coins=10000){
     store:{get:(k,d)=>d,set(){}},say:m=>{ctx.message=m}};
   vm.createContext(ctx);vm.runInContext(market+view,ctx);return ctx}
 test('leverage long: margin, profit on close',()=>{const c=setup();c.lifeLevTrade('kelp','long',100,10);
-  assert.equal(c.HM.coins,10000-100);assert.equal(c.LIFE.market.lev.length,1);
-  c.LIFE.market.p.kelp=11;c.lifeLevClose(0);assert.equal(c.HM.coins,10000-100+200)});
+  assert.equal(c.HM.coins,10000-103); // 保证金100+手续费3assert.equal(c.LIFE.market.lev.length,1);
+  c.LIFE.market.p.kelp=11;c.lifeLevClose(0);assert.equal(c.HM.coins,10000-103+200)});
 test('short profits when price falls, loses when rises',()=>{const c=setup();c.lifeLevTrade('kelp','short',100,5);
-  assert.equal(c.HM.coins,10000-200);c.LIFE.market.p.kelp=8;c.lifeLevClose(0);assert.equal(c.HM.coins,10000-200+400)});
+  assert.equal(c.HM.coins,10000-203);c.LIFE.market.p.kelp=8;c.lifeLevClose(0);assert.equal(c.HM.coins,10000-203+400)});
 test('liquidation wipes margin',()=>{const c=setup();c.lifeLevTrade('kelp','long',100,10);
-  c.LIFE.market.p.kelp=9;c.levCheck();assert.equal(c.LIFE.market.lev.length,0);assert.equal(c.HM.coins,9900)});
+  c.LIFE.market.p.kelp=9;c.levCheck();assert.equal(c.LIFE.market.lev.length,0);assert.equal(c.HM.coins,9897)});
 test('short liquidation on rise',()=>{const c=setup();c.lifeLevTrade('kelp','short',100,10);
   c.LIFE.market.p.kelp=11;c.levCheck();assert.equal(c.LIFE.market.lev.length,0)});
 test('daily interest on borrowed shells',()=>{const c=setup();c.lifeLevTrade('kelp','long',100,10);
   const debt0=c.LIFE.market.lev[0].debt;c.levCheck(Date.now()+90000000);const x=c.LIFE.market.lev[0];
-  assert.ok(x.debt>debt0);assert.equal(Math.round((x.debt-debt0)*100)/100,Math.round(debt0*.005*100)/100)});
-test('insider tip: price rises with purchases, ~60% true over many days',()=>{const c=setup(1000000);
+  assert.ok(x.debt>debt0);assert.equal(Math.round((x.debt-debt0)*100)/100,Math.round(debt0*.008*100)/100)});
+test('insider tip: price rises with purchases, ~55% true over many days',()=>{const c=setup(1000000);
   const p0=c.lifeTipPrice();const t=c.lifeTipBuy();assert.ok(t&&t.id);assert.ok(c.lifeTipPrice()>p0);
   let real=0;for(let d=0;d<200;d++){const now=new Date(2026,0,1+d,12).getTime(),tip=c.lifeTipBuy(now),slot=Math.floor(now/120000);
     const trueUp=c.lifeStockPrice(tip.id,slot+720)>=c.lifeStockPrice(tip.id,slot);if(tip.up===trueUp)real++}

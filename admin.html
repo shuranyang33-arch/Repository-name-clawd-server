@@ -136,7 +136,7 @@ input:focus-visible,select:focus-visible{outline:2px solid var(--acc);outline-of
     </details>
     <details class="block" open>
       <summary><h3>📈 股票走势 <span class="m" id="stkcnt"></span></h3></summary>
-      <p class="hint">全服同价，服务器按同一套算法自己算的，和玩家在交易所看到的一致。曲线是过去 24 小时（每 20 分钟一点），红涨绿跌。</p>
+      <p class="hint">全服同价，服务器按同一套算法自己算的，和玩家在交易所看到的一致。曲线是<b>未来 24 小时</b>走势（公式算的，仅后台能看，玩家看不到；每 20 分钟一点），标了最高/最低时点，红涨绿跌。</p>
       <div id="stk"></div>
     </details>
     <details class="block">
@@ -278,31 +278,36 @@ function render(){const q=$('q').value.trim().toLowerCase(),sort=$('sort').value
    $('stkcnt').textContent=L.length?'（'+L.length+' 只 · 更新于 '+new Date(data.dash?.now||Date.now()).toLocaleTimeString()+'）':'';
    if(!L.length)K.appendChild(el('div','empty','服务器还是旧版本，更新后才看得到走势'));
    const cs=getComputedStyle(document.documentElement),UP=cs.getPropertyValue('--up').trim(),DN=cs.getPropertyValue('--down').trim(),MUTE=cs.getPropertyValue('--mute').trim();
-   L.forEach(v=>{const up=v.pct24>0,dn=v.pct24<0,cls=up?'up':dn?'down':'';
+   L.forEach(v=>{const pf=v.pctFut??v.pct24,up=pf>0,dn=pf<0,cls=up?'up':dn?'down':'';
     const c=el('div','sk');const top=el('div','sk-top');
     top.append(el('span','sk-sym',v.sym),el('b',null,v.name),el('span','sk-price','🐚 '+v.price.toLocaleString('zh-CN')),
-      el('span','sk-pct '+cls,(up?'▲ +':dn?'▼ ':'• ')+v.pct24+'%'));
+      el('span','sk-pct '+cls,(up?'▲ +':dn?'▼ ':'• ')+pf+'% 明天此时'));
     c.appendChild(top);
-    const cv=el('canvas');cv.setAttribute('role','img');cv.setAttribute('aria-label',v.name+' 过去 24 小时走势，现价 '+v.price+'，涨跌 '+v.pct24+'%');c.appendChild(cv);
-    const meta=el('div','sk-meta');meta.append(el('span',null,'2 小时 '+(v.pct2h>0?'+':'')+v.pct2h+'%'),el('span',null,'24h 高 '+v.hi),el('span',null,'24h 低 '+v.lo));c.appendChild(meta);
+    const cv=el('canvas');cv.setAttribute('role','img');cv.setAttribute('aria-label',v.name+' 未来 24 小时走势，现价 '+v.price+'，明天此时 '+(pf>0?'+':'')+pf+'%');c.appendChild(cv);
+    const meta=el('div','sk-meta');const tm=t=>new Date(t).toLocaleTimeString('zh-CN',{hour:'2-digit',minute:'2-digit'});meta.append(el('span',null,'现在 🐚'+v.price+(v.phase==='gone'?'（已退市）':v.phase==='distress'?'（⚠️破产预警）':'')),el('span',null,'🔺最高 🐚'+(v.futHi??v.hi)+(v.futHiAt?' · '+tm(v.futHiAt):'')),el('span',null,'🔻最低 🐚'+(v.futLo??v.lo)+(v.futLoAt?' · '+tm(v.futLoAt):'')),el('span',null,'过去2h '+(v.pct2h>0?'+':'')+v.pct2h+'%'));c.appendChild(meta);
     K.appendChild(c);
     requestAnimationFrame(()=>{const r=cv.getBoundingClientRect(),dpr=Math.min(2,devicePixelRatio||1);
       cv.width=Math.max(50,r.width*dpr);cv.height=84*dpr;const g=cv.getContext('2d');g.scale(dpr,dpr);
-      const W=r.width,H=84,h=v.hist,lo=Math.min(...h),hi=Math.max(...h),rg=(hi-lo)||1,pad=6;
+      const W=r.width,H=84,h=v.fut||v.hist,lo=Math.min(...h),hi=Math.max(...h),rg=(hi-lo)||1,pad=6;
       const X=i=>pad+i/(h.length-1)*(W-pad*2),Y=n=>H-8-(n-lo)/rg*(H-20);
       g.strokeStyle=MUTE;g.globalAlpha=.35;g.setLineDash([3,4]);g.beginPath();g.moveTo(pad,Y(h[0]));g.lineTo(W-pad,Y(h[0]));g.stroke();g.setLineDash([]);g.globalAlpha=1;
       const col=up?UP:dn?DN:MUTE;
       g.beginPath();h.forEach((n,i)=>i?g.lineTo(X(i),Y(n)):g.moveTo(X(i),Y(n)));
       g.lineTo(X(h.length-1),H-2);g.lineTo(X(0),H-2);g.closePath();g.globalAlpha=.16;g.fillStyle=col;g.fill();g.globalAlpha=1;
       g.beginPath();h.forEach((n,i)=>i?g.lineTo(X(i),Y(n)):g.moveTo(X(i),Y(n)));g.strokeStyle=col;g.lineWidth=2;g.lineJoin='round';g.stroke();
-      g.beginPath();g.arc(X(h.length-1),Y(h[h.length-1]),3.5,0,7);g.fillStyle=col;g.fill()})})}
+      g.beginPath();g.arc(X(0),Y(h[0]),3.5,0,7);g.fillStyle=col;g.fill();
+      let hiI=0,loI=0;h.forEach((n,i)=>{if(n>h[hiI])hiI=i;if(n<h[loI])loI=i});
+      const mark=(i,txt,dy)=>{g.beginPath();g.arc(X(i),Y(h[i]),3,0,7);g.fillStyle=col;g.fill();
+        g.font='10px sans-serif';g.fillStyle=MUTE;g.textAlign=i<8?'left':i>h.length-9?'right':'center';
+        g.fillText(txt,Math.max(pad,Math.min(W-pad,X(i))),Math.max(10,Math.min(H-2,Y(h[i])+dy)))};
+      mark(hiI,'高 '+h[hiI],-6);mark(loI,'低 '+h[loI],14)})})}
   {const N=$('news');N.innerHTML='';const L=data.mktNews||[];
    $('newscnt').textContent='（'+L.length+'）';
    if(!L.length)N.appendChild(el('div','empty',data.mktNews?'还没有人上过小报':'服务器还是旧版本'));
    const SN={kelp:'海藻科技',pearl:'珍珠重工',coral:'珊瑚地产',mail:'深海邮局',xq:'小钳股票'};
    L.forEach(v=>{const r=el('div','nw');
-    const GN={roulette:v.loss?'💥 轮盘开贝壳亏了':'🎉 轮盘开贝壳赚了',lotto:'🎟️ 彩票中'+(v.match||'')+'个号，拿到',scratch:'🎫 刮刮乐刮出三个 '+(v.sym||'🦀')+'，拿到',lottoDraw:'🎟️ 彩票开奖 '+(v.nums||[]).join(' ')+'，奖池'};
-    r.append(el('span',null,GN[v.kind]?'🎲':v.kind==='liq'?'💥':v.kind==='win'?'🎉':'📉'),
+    const SN2=Object.fromEntries((data.stocks||[]).map(x=>[x.id,x.name]));const GN={roulette:v.loss?'💥 轮盘开贝壳亏了':'🎉 轮盘开贝壳赚了',lotto:'🎟️ 彩票中'+(v.match||'')+'个号，拿到',scratch:'🎫 刮刮乐刮出三个 '+(v.sym||'🦀')+'，拿到',lottoDraw:'🎟️ 彩票开奖 '+(v.nums||[]).join(' ')+'，奖池',bust:'💥 '+(SN2[v.stock]||SN[v.stock]||v.stock)+' 破产退市，股价归零',ipo:'🎉 新公司 '+(SN2[v.stock]||SN[v.stock]||v.stock)+' 上市补位（高价股）'};
+    r.append(el('span',null,v.kind==='bust'?'💥':v.kind==='ipo'?'🎉':GN[v.kind]?'🎲':v.kind==='liq'?'💥':v.kind==='win'?'🎉':'📉'),
       el('b',null,v.name||'一只小钳'),
       el('span',null,GN[v.kind]||((v.cum?'累计':'')+(v.kind==='liq'?'在 '+(SN[v.stock]||v.stock)+' 爆仓，亏了':v.kind==='win'?'靠 '+(SN[v.stock]||v.stock)+' 赚了':'在 '+(SN[v.stock]||v.stock)+' 亏了'))),
       el('span','amt '+((v.kind==='win'||v.kind==='lotto'||v.kind==='lottoDraw'||v.kind==='scratch'||(v.kind==='roulette'&&!v.loss))?'up':'down'),'🐚 '+v.amt.toLocaleString('zh-CN')),

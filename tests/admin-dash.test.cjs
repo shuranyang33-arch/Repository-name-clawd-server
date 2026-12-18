@@ -8,12 +8,12 @@ const admin = fs.readFileSync(path.join(root, 'admin.html'), 'utf8');
 const page = fs.readFileSync(path.join(root, 'clawd2/index.html'), 'utf8');
 
 test('server stock price replica matches client LIFE_PRICE exactly', () => {
-  const clientBlock = page.slice(page.indexOf('/*LIFE_PRICE*/'), page.indexOf('/*/LIFE_PRICE*/'));
+  const clientBlock = page.slice(page.indexOf('const LIFE_NAMES='), page.indexOf('/*/LIFE_PRICE*/'));
   const stocksLine = page.match(/const LIFE_STOCKS=(\[.*?\]);/)[1];
-  const client = new Function(stocksLine.replace(/^/, 'const LIFE_STOCKS=') +
-    clientBlock.replace(/\/\*LIFE_PRICE\*\//, '') +
+  const client = new Function(stocksLine.replace(/^/, 'const LIFE_STOCKS=') + ';' +
+    clientBlock.replace('/*LIFE_PRICE*/', '') +
     ';return {LIFE_STOCKS, lifeStockPrice};')();
-  const srvBlock = server.slice(server.indexOf('const ADM_STOCKS'), server.indexOf('// 上帝视角补充数据'));
+  const srvBlock = server.slice(server.indexOf('const BK_T0'), server.indexOf('function mktNewsList')) + server.slice(server.indexOf('const ADM_STOCKS'), server.indexOf('// 上帝视角补充数据'));
   const srv = new Function(srvBlock + ';return {ADM_STOCKS, admStockPrice, admStocks};')();
   assert.deepEqual(srv.ADM_STOCKS.map(x => [x[0], x[3], x[4]]),
     client.LIFE_STOCKS.map(x => [x[0], x[2], x[3]]));
@@ -25,7 +25,7 @@ test('server stock price replica matches client LIFE_PRICE exactly', () => {
   assert.equal(rows.length, 5);
   for (const r of rows) {
     assert.equal(r.hist.length, 73);
-    assert.equal(r.hist[72], r.price);
+    assert.equal(r.hist[72], r.price); assert.equal(r.fut.length, 73); assert.equal(r.fut[0], r.price); assert.ok(r.futHi >= r.futLo && r.futHiAt >= r.futLoAt - 86400000);
     assert.ok(r.hi >= r.price && r.lo <= r.price);
     assert.ok(Number.isFinite(r.pct24) && Number.isFinite(r.pct2h));
   }

@@ -461,7 +461,7 @@ function mergeSave(base,local,server,preferLocal){
       pos[id]=svClone((lp.n||0)>=(sp.n||0)?lp:sp);pos[id].n=Math.max(0,pos[id].n|0);pos[id].c=Math.max(0,Number(pos[id].c)||0);continue}
     const n=delta(num(bm,'pos',id,'n'),num(lm,'pos',id,'n'),num(sm,'pos',id,'n'));
     const c=Math.max(0,Math.round(((num(sm,'pos',id,'c')+(num(lm,'pos',id,'c')-num(bm,'pos',id,'c'))))*100)/100);
-    pos[id]={n,c:n?c:0}}
+    pos[id]={n,c:n?c:0,g:Math.max(num(lm,'pos',id,'g'),num(sm,'pos',id,'g'))}}
   out.life.market.pos=pos;
   const levKey=x=>x&&(x.id2||x.id+'|'+x.side+'|'+x.at+'|'+x.entry+'|'+x.n);
   const bLev=new Map((Array.isArray(bm.lev)?bm.lev:[]).map(x=>[levKey(x),x]));
@@ -622,22 +622,50 @@ function onTopic(m){const d=m.data||{};const from=peers.get(m.peer)||{peer:m.pee
 
 /* ---------- 贝壳街：行情手机自己算（和电脑同一套算法），存档走服务器云同步 ---------- */
 const LIFE_STOCKS=[['kelp',['海藻科技','KelpTech','AlgenTech'],12,.18],['pearl',['珍珠重工','Pearl Works','Perlenwerke'],18,.11],['coral',['珊瑚地产','Coral Estates','Korallen-Immobilien'],24,.08],['mail',['深海邮局','Deep-Sea Post','Tiefsee-Post'],8,.25],['xq',['小钳股票','Xiaoqian Corp','Xiaoqian AG'],3000,.1]];
+/* 破产退市后新公司补位：每只股票一串名字，破产一次换下一家（第 0 家就是 LIFE_STOCKS 里的） */
+const LIFE_NAMES={kelp:[['海藻科技','KelpTech','AlgenTech'],['海带动力','Kelp Power','TangEnergie'],['藻类工坊','Algae Works','Algenwerkstatt'],['深海绿能','Deep Green Energy','Tiefsee-Grünenergie']],
+pearl:[['珍珠重工','Pearl Works','Perlenwerke'],['贝母制造','Nacre Manufacturing','Perlmutt Fertigung'],['珍珠港务','Pearl Harbor Co','Perlenhafen AG'],['明珠机械','Bright Pearl Machines','Glanzperlen Maschinen']],
+coral:[['珊瑚地产','Coral Estates','Korallen-Immobilien'],['礁湖置业','Lagoon Properties','Lagunen Immobilien'],['珊瑚湾开发','Coral Bay Development','Korallenbucht Entwicklung'],['红礁地产','Red Reef Estates','Rotriff Immobilien']],
+mail:[['深海邮局','Deep-Sea Post','Tiefsee-Post'],['海流快递','Current Express','Strömung Express'],['潮汐邮政','Tide Post','Gezeiten Post'],['贝壳速递','Shell Delivery','Muschel Kurier']],
+xq:[['小钳股票','Xiaoqian Corp','Xiaoqian AG'],['小钳控股','Xiaoqian Holdings','Xiaoqian Holding'],['钳子集团','Claw Group','Zangen Gruppe'],['小钳实业','Xiaoqian Industries','Xiaoqian Industrie']]};
 /*LIFE_PRICE*/
 /* 全服同价：价格是「时间」的固定函数（每 2 分钟一档），所有人算出来都一样，不需要服务器。
    组成：小抖动 + 几小时的顺风/逆风 + 半天的趋势 + 全市场的大盘风向 + 偶尔的突发行情（带模糊的小道消息）
-   + 每只股票各自约 3 天一轮的「泡沫」：一路慢慢涨高，然后某个时刻突然大跌，再慢慢缓过来。 */
+   + 每只股票各自约 3 天一轮的「泡沫」：一路慢慢涨高，然后某个时刻突然大跌，再慢慢缓过来。
+   破产：每 20 天一轮、每只约 35% 概率有一家公司出事——先用 1 天一路滑向零（预警期，还能卖/做空），
+   然后退市 2 天股价为零，之后新公司上市补位（换名字、换一条行情曲线）。持仓在退市时清零，做空赚满。 */
 const LIFE_SLOT=120000,LIFE_CY=2160;
+const BK_T0=14981040,BK_EP=14400,BK_SLIDE=720,BK_GONE=1440; /* BK_T0=2026-12-20 起算破产日程 */
 const LPH=(k,i)=>{let h=2166136261;for(let c=0;c<k.length;c++){h^=k.charCodeAt(c);h=Math.imul(h,16777619)}h^=i|0;h=Math.imul(h^h>>>15,2246822507);h=Math.imul(h^h>>>13,3266489909);h^=h>>>16;return(h>>>0)/4294967296};
 const lpN=(k,x)=>{const i=Math.floor(x),f=x-i,u=f*f*(3-2*f);return(LPH(k,i)*(1-u)+LPH(k,i+1)*u)*2-1};
+function bkEvent(id,e){if(e<0||LPH(id+'bk',e)>=.35)return null;return BK_T0+e*BK_EP+2400+Math.floor(LPH(id+'bt',e)*9600)}
+/* 某时刻这只股票的状态：gen=第几家公司，phase=ok/distress(滑向零)/gone(退市为零)，t0=退市时刻 */
+const bkCache={};
+function lifeStockState(id,s){if(s<BK_T0)return{gen:0,phase:'ok',t0:0};
+  const eNow=Math.floor((s-BK_T0)/BK_EP),ck=id+'|'+eNow;
+  let gen=bkCache[ck];
+  if(gen==null){gen=0;for(let e=0;e<eNow;e++)if(bkEvent(id,e)!=null)gen++;bkCache[ck]=gen}
+  for(let e=Math.max(0,eNow-1);e<=eNow;e++){const t0=bkEvent(id,e);if(t0==null)continue;
+    if(s>=t0+BK_GONE){if(e===eNow)gen++;continue}
+    if(s>=t0)return{gen,phase:'gone',t0};
+    if(s>=t0-BK_SLIDE)return{gen,phase:'distress',t0}}
+  return{gen,phase:'ok',t0:0}}
+function lifeStockName(id,s){const pool=LIFE_NAMES[id];if(!pool)return(LIFE_STOCKS.find(x=>x[0]===id)||[])[1]||[id,id,id];
+  return pool[lifeStockState(id,s).gen%pool.length]}
 function lifeEvents(id,s){const w=Math.floor(s/180),out=[];for(let k=w-4;k<=w;k++){if(LPH(id+'e',k)<.16){let size=(LPH(id+'z',k)*2-1)*.3;if(Math.abs(size)<.08)size=size<0?-.08:.08;out.push({w:k,t0:k*180+Math.floor(LPH(id+'t',k)*180),size,lead:6+Math.floor(LPH(id+'l',k)*24),real:LPH(id+'r',k)<.6})}}return out}
-/* 泡沫周期 c：从 c*LIFE_CY+偏移 开始，涨到 tc 时突然崩盘（涨幅 A，崩后跌到 -0.4A 再慢慢回到 0） */
-function lifeCycle(id,c){const off=Math.floor(LPH(id+'o',0)*LIFE_CY),st=c*LIFE_CY-off,A=.45+.45*LPH(id+'A',c),pc=.55+.35*LPH(id+'p',c);return{st,A,tc:st+Math.floor(pc*LIFE_CY),pc,warn:LPH(id+'W',c)<.65,lead:20+Math.floor(LPH(id+'L',c)*40)}}
+/* 泡沫周期 c：从 c*LIFE_CY+偏移 开始，涨到 tc 时突然崩盘（涨幅 A，崩后跌到 -0.55A 再慢慢回到 0；
+   崩得比涨深一点、恢复慢一点，抵消以前「随便买都涨」的正漂移，但大涨大跌照旧） */
+function lifeCycle(id,c){const off=Math.floor(LPH(id+'o',0)*LIFE_CY),st=c*LIFE_CY-off,A=.35+.4*LPH(id+'A',c),pc=.4+.3*LPH(id+'p',c);return{st,A,tc:st+Math.floor(pc*LIFE_CY),pc,warn:LPH(id+'W',c)<.65,lead:20+Math.floor(LPH(id+'L',c)*40)}}
 function lifeBubble(id,s){const off=Math.floor(LPH(id+'o',0)*LIFE_CY),c=Math.floor((s+off)/LIFE_CY);let x=0;
-  for(let k=c-1;k<=c;k++){const y=lifeCycle(id,k),dt=s-y.tc;if(s<y.st)continue;x+=dt<0?y.A*Math.pow((s-y.st)/(y.tc-y.st),1.8):-.4*y.A*Math.exp(-dt/240)}return x}
+  for(let k=c-1;k<=c;k++){const y=lifeCycle(id,k),dt=s-y.tc;if(s<y.st)continue;x+=dt<0?y.A*Math.pow((s-y.st)/(y.tc-y.st),1.8):-.55*y.A*Math.exp(-dt/360)}return x}
 function lifeStockPrice(id,s){const row=LIFE_STOCKS.find(x=>x[0]===id);if(!row)return 1;const base=row[2],vol=row[3];
-  let x=vol*(.18*(LPH(id+'w',s)*2-1)+.4*lpN(id+'a',s/4)+.7*lpN(id+'b',s/36)+.8*lpN(id+'c',s/400)+.3*lpN('mkt',s/60))+lifeBubble(id,s)*(.55+vol);
-  lifeEvents(id,s).forEach(e=>{if(s>=e.t0)x+=e.size*Math.exp(-(s-e.t0)/240)});
-  return Math.max(Math.max(1,Math.ceil(base*.3)),Math.min(base*4,Math.round(base*Math.exp(x))))}
+  const st=lifeStockState(id,s);if(st.phase==='gone')return 0;const base2=Math.round(base*Math.min(8,Math.pow(1.7,st.gen))); /* 补位新股是高价股：一代比一代贵 */
+  const kid=st.gen?id+'#'+st.gen:id; /* 新公司换一条行情曲线 */
+  let x=-.05+.3*lpN(kid+'d',s/3000)+vol*(.18*(LPH(kid+'w',s)*2-1)+.4*lpN(kid+'a',s/4)+.7*lpN(kid+'b',s/36)+.8*lpN(kid+'c',s/400)+.3*lpN('mkt',s/60))+lifeBubble(kid,s)*(.45+vol);
+  lifeEvents(kid,s).forEach(e=>{if(s>=e.t0)x+=e.size*Math.exp(-(s-e.t0)/240)});
+  let p=Math.max(Math.max(1,Math.ceil(base2*.3)),Math.min(base2*4,Math.round(base2*Math.exp(x))));
+  if(st.phase==='distress'){const f=(s-(st.t0-BK_SLIDE))/BK_SLIDE;p=Math.max(0,Math.round(p*Math.pow(.02,f)))} /* 1 天滑到接近零 */
+  return p}
 const MKI=LANG==='en'?1:LANG==='de'?2:0;let MK=ls.get('mk',null);
 function mkSave(d){if(!d||typeof d!=='object')return;MK=d;ls.set('mk',MK)}
 function mkChart(vals,color){const ns='http://www.w3.org/2000/svg',svg=document.createElementNS(ns,'svg');svg.setAttribute('viewBox','0 0 160 48');svg.setAttribute('role','img');
@@ -721,8 +749,18 @@ async function svMutate(fn){fn(SV.data);SV.data=svEnsure(SV.data);SV.localAt=Dat
 /* 杠杆利息/爆仓：和桌面同一规则，手机打开贝壳街时结算 */
 function levEquityM(x,price){return x.side==='long'?x.n*price-x.debt:x.margin+x.n*(x.entry-price)-x.debt}
 function levCheckMobile(){const m=SV.data.life.market,now=Date.now(),s=Math.floor(now/LIFE_SLOT);let changed=false;
+  LIFE_STOCKS.forEach(([id])=>{const st=lifeStockState(id,s),pos=m.pos[id]||(m.pos[id]={n:0,c:0});
+    const dead=g=>st.phase==='gone'||(Number.isSafeInteger(g)&&g<st.gen);
+    if(pos.n>0&&dead(pos.g)){const loss=Math.round(pos.c);pos.n=0;pos.c=0;changed=true;
+      svMoment(L3('💥 '+stockName(id)+' 破产退市，持仓清零，亏了 🐚'+fmtN(loss)+'。','💥 '+stockName(id)+' bankrupt; holdings wiped, lost 🐚'+fmtN(loss)+'.','💥 '+stockName(id)+' pleite; Bestand weg, 🐚'+fmtN(loss)+' verloren.'),'trade')}
+    if(!pos.n)pos.g=st.gen;
+    for(let i=m.lev.length-1;i>=0;i--){const x=m.lev[i];if(x.id!==id||!dead(x.g))continue;
+      const pay=Math.max(0,Math.round(levEquityM(x,0)));m.lev.splice(i,1);changed=true;SV.data.home.coins+=pay;
+      const profit=pay-Math.round(x.margin);
+      svMoment(x.side==='short'?L3('🎉 '+stockName(id)+' 破产归零，做空赚满，拿回 🐚'+fmtN(pay)+'（赚 '+fmtN(profit)+'）！','🎉 '+stockName(id)+' hit zero — short wins big, got back 🐚'+fmtN(pay)+' (+'+fmtN(profit)+')!','🎉 '+stockName(id)+' auf null — Short gewinnt groß, zurück 🐚'+fmtN(pay)+' (+'+fmtN(profit)+')!')
+        :L3('💥 '+stockName(id)+' 破产归零，杠杆本金 🐚'+fmtN(Math.round(x.margin))+' 没了。','💥 '+stockName(id)+' hit zero; margin 🐚'+fmtN(Math.round(x.margin))+' gone.','💥 '+stockName(id)+' auf null; Einsatz 🐚'+fmtN(Math.round(x.margin))+' weg.'),'trade')}});
   for(let i=m.lev.length-1;i>=0;i--){const x=m.lev[i],days=Math.floor((now-(x.lastInt||x.at||now))/86400000);
-    if(days>0){x.debt=Math.round((x.debt+(x.side==='long'?x.debt:x.n*x.entry)*.005*days)*100)/100;x.lastInt=(x.lastInt||x.at||now)+days*86400000;changed=true}
+    if(days>0){x.debt=Math.round((x.debt+(x.side==='long'?x.debt:x.n*x.entry)*.008*days)*100)/100;x.lastInt=(x.lastInt||x.at||now)+days*86400000;changed=true}
     if(levEquityM(x,lifeStockPrice(x.id,s))<=x.margin*.1){m.lev.splice(i,1);changed=true;
       svMoment(L3('💥 爆仓了！亏了 🐚'+fmtN(Math.round(x.margin))+'，本金没了。','💥 Liquidated! Lost 🐚'+fmtN(Math.round(x.margin))+'.','💥 Liquidiert! 🐚'+fmtN(Math.round(x.margin))+' verloren.'),'trade')}}
   if(changed){SV.localAt=now;SV.dirty=true;svPersistLocal();svFlush().catch(()=>{})}
@@ -732,7 +770,8 @@ function levCheckMobile(){const m=SV.data.life.market,now=Date.now(),s=Math.floo
 let GS={loaded:false,sess:null,scratch:null,scratchBatch:null,lotto:null,coins:null,msg:'',busy:false,pick:[],bet:100,news:[],qtyBy:{},lev:2,scratchPct:0,scratchDown:false,scratchCv:null,scratchClaiming:null};
 const mkOpen={stock:false,news:false,roulette:false,lotto:false,scratch:false};
 const fmtN=n=>Math.floor(Number(n)||0).toLocaleString();
-const stockName=id=>{const r=LIFE_STOCKS.find(x=>x[0]===id);return r?(r[1][MKI]||r[1][0]):id};
+const stockName=id=>lifeStockName(id,Math.floor(Date.now()/LIFE_SLOT))[MKI]||id;
+const TRADE_FEE=.003,tradeFee=amt=>Math.floor(amt*(TRADE_FEE+Math.min(.04,Math.max(0,amt-50000)/5000000)));
 function gameErrM(e){return{limit:L3('今天次数用完了，明天再来','Out of tries today','Heute keine Versuche mehr'),
   lottoLimit:L3('这一期买满啦，等下一期','Max tickets for this draw','Maximum für diese Ziehung'),
   nums:L3('要选 6 个不一样的号（1–30）','Pick 6 different numbers (1–30)','6 verschiedene Zahlen (1–30)'),
@@ -756,6 +795,8 @@ function newsTextM(x){const nm=x.name||L3('一只小钳','A crab','Eine Krabbe')
   if(x.kind==='scratch')return L3('🎫 '+nm+' 刮出三个 '+(x.sym||'🦀')+'，拿到 🐚'+fmtN(x.amt),'🎫 '+nm+' scratched three '+(x.sym||'🦀')+', won 🐚'+fmtN(x.amt),'🎫 '+nm+' drei '+(x.sym||'🦀')+', 🐚'+fmtN(x.amt));
   if(x.kind==='lottoDraw')return L3('🎟️ 彩票开奖：'+(x.nums||[]).join(' ')+'（奖池 🐚'+fmtN(x.amt)+'）','🎟️ Lottery: '+(x.nums||[]).join(' ')+' (pool 🐚'+fmtN(x.amt)+')','🎟️ Lotterie: '+(x.nums||[]).join(' ')+' (Topf 🐚'+fmtN(x.amt)+')');
   if(x.kind==='lotto')return L3('🎟️ '+nm+' 中了 '+(x.match||'')+' 个号，拿到 🐚'+fmtN(x.amt),'🎟️ '+nm+' matched '+(x.match||'')+', won 🐚'+fmtN(x.amt),'🎟️ '+nm+' '+(x.match||'')+' Treffer, 🐚'+fmtN(x.amt));
+  if(x.kind==='bust')return L3('💥 '+sn+' 破产退市，股价归零！持仓清零，做空的赚满了。','💥 '+sn+' went bankrupt and delisted — price zero! Holdings wiped, shorts win big.','💥 '+sn+' ist pleite und delistet — Kurs null! Bestand weg, Shorts gewinnen groß.');
+  if(x.kind==='ipo')return L3('🎉 新公司 '+sn+' 上市啦，接替退市的那家，还是只高价股。','🎉 New company '+sn+' just listed, replacing the delisted one — a pricier share.','🎉 Neue Firma '+sn+' ist an der Börse, als Ersatz — eine teurere Aktie.');
   if(x.cum)return x.kind==='win'?L3('🎉 '+nm+' 累计赚了 🐚'+fmtN(x.amt),'🎉 '+nm+' earned 🐚'+fmtN(x.amt)+' total','🎉 '+nm+' insgesamt 🐚'+fmtN(x.amt)+' verdient'):L3('🌧️ '+nm+' 累计亏了 🐚'+fmtN(x.amt),'🌧️ '+nm+' lost 🐚'+fmtN(x.amt)+' total','🌧️ '+nm+' insgesamt 🐚'+fmtN(x.amt)+' verloren');
   if(x.kind==='liq')return L3('💥 '+nm+' 在'+sn+'爆仓，亏了 🐚'+fmtN(x.amt),'💥 '+nm+' liquidated on '+sn+', lost 🐚'+fmtN(x.amt),'💥 '+nm+' bei '+sn+' liquidiert, 🐚'+fmtN(x.amt)+' verloren');
   return x.kind==='win'?L3('🎉 '+nm+' 靠'+sn+'赚了 🐚'+fmtN(x.amt),'🎉 '+nm+' earned 🐚'+fmtN(x.amt)+' on '+sn,'🎉 '+nm+' mit '+sn+' 🐚'+fmtN(x.amt)+' verdient'):L3('🌧️ '+nm+' 靠'+sn+'亏了 🐚'+fmtN(x.amt),'🌧️ '+nm+' lost 🐚'+fmtN(x.amt)+' on '+sn,'🌧️ '+nm+' mit '+sn+' 🐚'+fmtN(x.amt)+' verloren')}
@@ -768,24 +809,24 @@ function foldM(key,title,sum,fill){const d=el('details','card fold');d.open=!!mk
   const body=el('div','body');d.appendChild(body);fill(body);
   d.addEventListener('toggle',()=>{mkOpen[key]=d.open});return d}
 function tipPriceM(now=Date.now()){const m=SV.data.life.market,day=new Date(now).toDateString(),
-  crowd=Math.floor(LPH('tip'+day,1)*20),own=m.tip&&m.tip.day===day?m.tip.count||0:0;return 100+(crowd+own)*20}
-async function tradeM(id,side,qty){qty=Math.floor(Number(qty));if(!Number.isSafeInteger(qty)||qty<1)return;const s=Math.floor(Date.now()/LIFE_SLOT),price=lifeStockPrice(id,s);
+  crowd=Math.floor(LPH('tip'+day,1)*20),own=m.tip&&m.tip.day===day?m.tip.count||0:0;return 150+(crowd+own)*30}
+async function tradeM(id,side,qty){qty=Math.floor(Number(qty));if(!Number.isSafeInteger(qty)||qty<1)return;const s=Math.floor(Date.now()/LIFE_SLOT),price=lifeStockPrice(id,s);if(!price){GS.msg=L3('这家公司退市啦，等新公司上市','Delisted — wait for the new listing','Delistet — auf die neue Firma warten');renderMk();return}
   let err='';
   let pnl=0;await svMutate(d=>{const m=d.life.market,pos=m.pos[id];
-    if(side==='buy'){if(qty*price>d.home.coins){err=L3('贝壳不够啦','Not enough shells','Nicht genug Muscheln');return}
-      d.home.coins-=qty*price;pos.c+=qty*price;pos.n+=qty}
+    if(side==='buy'){if(qty*price+tradeFee(qty*price)>d.home.coins){err=L3('贝壳不够啦','Not enough shells','Nicht genug Muscheln');return}
+      d.home.coins-=qty*price+tradeFee(qty*price);pos.c+=qty*price+tradeFee(qty*price);pos.n+=qty;pos.g=lifeStockState(id,s).gen}
     else{if(qty>pos.n){err=L3('持有的不够卖','Not enough shares','Nicht genug Aktien');return}
-      const avg=pos.n?pos.c/pos.n:0;pnl=Math.round(qty*price-avg*qty);pos.n-=qty;pos.c=pos.n?Math.max(0,pos.c-avg*qty):0;d.home.coins+=qty*price}
+      const avg=pos.n?pos.c/pos.n:0;pnl=Math.round(qty*price-tradeFee(qty*price)-avg*qty);pos.n-=qty;pos.c=pos.n?Math.max(0,pos.c-avg*qty):0;d.home.coins+=qty*price-tradeFee(qty*price)}
     pos.c=Math.round(pos.c*100)/100;
     svMoment('📈 '+(side==='buy'
       ?L3('买入了 '+qty+' 股 '+stockName(id)+'，花了 🐚'+fmtN(qty*price),'Bought '+qty+' '+stockName(id)+' for 🐚'+fmtN(qty*price),'Gekauft: '+qty+' '+stockName(id)+' für 🐚'+fmtN(qty*price))
       :L3('卖出了 '+qty+' 股 '+stockName(id)+'，'+pnlTextM(pnl),'Sold '+qty+' '+stockName(id)+', '+pnlTextM(pnl),'Verkauft: '+qty+' '+stockName(id)+', '+pnlTextM(pnl))),'trade')});
   if(!err)delete GS.qtyBy[id];GS.msg=err||L3('成交啦','Done','Erledigt');renderMk()}
 async function levTradeM(id,side,qty){qty=Math.floor(Number(qty));if(!Number.isSafeInteger(qty)||qty<1)return;const s=Math.floor(Date.now()/LIFE_SLOT),price=lifeStockPrice(id,s),lev=GS.lev;
-  const margin=Math.ceil(qty*price/lev);let err='';
-  await svMutate(d=>{if(margin>d.home.coins){err=L3('保证金不够，要 🐚'+margin,'Need 🐚'+margin+' margin','Einsatz 🐚'+margin+' nötig');return}
-    d.home.coins-=margin;
-    d.life.market.lev.push({id2:Date.now().toString(36)+Math.random().toString(36).slice(2,8),id,side,n:qty,entry:price,lev,margin,
+  if(!price){GS.msg=L3('这家公司退市啦，等新公司上市','Delisted — wait for the new listing','Delistet — auf die neue Firma warten');renderMk();return}const margin=Math.ceil(qty*price/lev),fee=tradeFee(qty*price);let err='';
+  await svMutate(d=>{if(margin+fee>d.home.coins){err=L3('保证金不够，要 🐚'+margin,'Need 🐚'+margin+' margin','Einsatz 🐚'+margin+' nötig');return}
+    d.home.coins-=margin+fee;
+    d.life.market.lev.push({id2:Date.now().toString(36)+Math.random().toString(36).slice(2,8),id,side,n:qty,entry:price,lev,margin,g:lifeStockState(id,s).gen,
       debt:side==='long'?qty*price-margin:0,at:Date.now(),lastInt:Date.now()});
     svMoment('📈 '+L3((side==='long'?'借钱买 ':'赌它跌 ')+qty+' 股 '+stockName(id)+'（'+lev+'x），本金 🐚'+fmtN(margin),
       (side==='long'?'Long ':'Short ')+qty+' '+stockName(id)+' ('+lev+'x), stake 🐚'+fmtN(margin),
@@ -804,16 +845,16 @@ async function tipBuyM(){const now=Date.now(),price=tipPriceM(now);let msg='';
     d.home.coins-=price;const m=d.life.market,day=new Date(now).toDateString(),
       count=(m.tip&&m.tip.day===day?m.tip.count||0:0)+1,s=Math.floor(now/LIFE_SLOT);
     const spec=LIFE_STOCKS[Math.floor(LPH('tipstock'+day,count)*LIFE_STOCKS.length)],id=spec[0];
-    const real=LPH('tipreal'+day,count)<.6,trueUp=lifeStockPrice(id,s+720)>=lifeStockPrice(id,s),up=real?trueUp:!trueUp;
+    const real=LPH('tipreal'+day,count)<.55,trueUp=lifeStockPrice(id,s+720)>=lifeStockPrice(id,s),up=real?trueUp:!trueUp;
     m.tip={day,count,id,up,at:now,price};
-    msg=L3('🤫 小道消息：'+stockName(id)+' 明天可能'+(up?'涨':'跌')+'（约六成是真的）','🤫 Tip: '+stockName(id)+' may '+(up?'rise':'fall')+' tomorrow (~60% true)','🤫 Tipp: '+stockName(id)+' könnte '+(up?'steigen':'fallen')+' (~60 % wahr)');
+    msg=L3('🤫 小道消息：'+stockName(id)+' 明天可能'+(up?'涨':'跌')+'（约五成半是真的）','🤫 Tip: '+stockName(id)+' may '+(up?'rise':'fall')+' tomorrow (~55% true)','🤫 Tipp: '+stockName(id)+' könnte '+(up?'steigen':'fallen')+' (~55 % wahr)');
     svMoment('📈 '+L3('买小道消息花了 🐚'+fmtN(price),'Bought a tip for 🐚'+fmtN(price),'Tipp für 🐚'+fmtN(price)+' gekauft'),'trade')});
   GS.msg=msg;renderMk()}
 function renderMk(){const box=$('mkv');if(!box)return;if(GS.scratchDown)return;box.innerHTML='';
   levCheckMobile();
   const s=Math.floor(Date.now()/LIFE_SLOT),m=SV.data.life.market,lifeOn=!!SV.data.life.on;
   const rows=LIFE_STOCKS.map(([id,n])=>{const hist=Array.from({length:12},(_,k)=>lifeStockPrice(id,s-11+k));
-    return{id,name:n[MKI]||n[0],hist,price:hist[11]}});
+    return{id,name:lifeStockName(id,s)[MKI]||n[0],phase:lifeStockState(id,s).phase,hist,price:hist[11]}});
   let value=0,cost=0,levPL=0;
   rows.forEach(r=>{const p=m.pos[r.id]||{n:0,c:0};value+=p.n*r.price;cost+=p.c});
   m.lev.forEach(x=>{levPL+=levEquityM(x,lifeStockPrice(x.id,s))-x.margin});
@@ -841,7 +882,8 @@ function renderMk(){const box=$('mkv');if(!box)return;if(GS.scratchDown)return;b
      [L3('赌它跌 ·做空','Bet it falls · short','Auf Fall wetten · Short'),L3('赌它跌，跌了赚钱，涨了亏钱。','Bet on a fall: profit if it drops.','Auf Fall wetten: Gewinn bei Kursfall.')],
      [L3('结束拿钱 ·平仓','Close & take money','Schließen & Geld nehmen'),L3('把这单结束掉，拿回剩下的钱。','End the trade and take what is left.','Handel beenden und Rest nehmen.')],
      [L3('爆仓','Liquidation','Liquidation'),L3('亏到线了，系统强制结束，本金没了。','Losses hit the line; margin is gone.','Verlustgrenze erreicht; Einsatz weg.')],
-     [L3('🤫 买小道消息 ·内幕消息','🤫 Buy a tip','🤫 Tipp kaufen'),L3('花钱买小道消息，猜明天涨跌，不一定真。','Pay for a rumor about tomorrow; may be false.','Gerücht für morgen kaufen; kann falsch sein.')]]
+     [L3('🤫 买小道消息 ·内幕消息','🤫 Buy a tip','🤫 Tipp kaufen'),L3('花钱买小道消息，猜明天涨跌，不一定真。','Pay for a rumor about tomorrow; may be false.','Gerücht für morgen kaufen; kann falsch sein.')],
+     [L3('破产退市','Bankruptcy','Pleite'),L3('偶尔有公司破产：先一天一路跌向零，然后退市归零、持仓清零，做空的赚满；过两天新公司上市补位，还是只更贵的高价股。买卖收 0.3% 手续费，借钱每天 0.8% 利息。','Sometimes a company goes bankrupt: it slides toward zero for a day, then delists at zero — holdings wiped, shorts win big; a new, pricier company lists two days later. Trades cost 0.3% fee; borrowing costs 0.8%/day.','Manchmal geht eine Firma pleite: einen Tag fällt sie gegen null, dann Delisting bei null — Bestand weg, Shorts gewinnen groß; zwei Tage später kommt eine neue, teurere Firma. Handel 0,3 % Gebühr; Leihen 0,8 %/Tag.')]]
      .forEach(([a,b])=>{const d=el('div','sub');d.append(el('b',null,a+'：'),b);help.appendChild(d)});
     body.appendChild(help);
     const qr=el('div','qrow');
@@ -859,7 +901,7 @@ function renderMk(){const box=$('mkv');if(!box)return;if(GS.scratchDown)return;b
       tr=change>0?'up':change<0?'down':'flat',color=tr==='up'?cssVar('--up','#c74350'):tr==='down'?cssVar('--down','#238361'):cssVar('--mute','#9a8f84'),
       p=m.pos[r.id]||{n:0,c:0},pf=Math.round((p.n*r.price-p.c)*100)/100;
       const c=el('div','stk-card mk'),top=el('div','row'),l=el('div','row');
-      l.append(el('span','sym',r.id==='xq'?'XQ':r.id.slice(0,2).toUpperCase()),el('b',null,(r.id===m.pin?'📌 ':'')+r.name));
+      l.append(el('span','sym',r.id==='xq'?'XQ':r.id.slice(0,2).toUpperCase()),el('b',null,(r.id===m.pin?'📌 ':'')+r.name+(r.phase==='gone'?L3('（已退市）',' (delisted)',' (delistet)'):r.phase==='distress'?L3('（⚠️ 可能破产）',' (⚠️ bankruptcy risk)',' (⚠️ Pleitegefahr)'):'')));
       const right=el('div');right.append(el('span','px '+tr,'🐚 '+r.price),
         el('span','sub '+tr,'  '+(change>0?'▲ ':change<0?'▼ ':'• ')+(change>0?'+':'')+change+' · '+(pct>0?'+':'')+pct.toFixed(1)+'%'));
       top.append(l,right);c.appendChild(top);c.appendChild(mkChart(r.hist,color));
@@ -868,7 +910,7 @@ function renderMk(){const box=$('mkv');if(!box)return;if(GS.scratchDown)return;b
         .forEach(([k,v])=>{const x=el('div');x.append(k,el('b',null,v));met.appendChild(x)});
       c.appendChild(met);
       /* 和电脑版一样：每只股自选交易数量，可拖滑杆也可直接输数字 */
-      const maxBuy=Math.min(Math.floor(SV.data.home.coins/r.price),Number.MAX_SAFE_INTEGER-p.n),maxSell=p.n,maxQ=Math.max(maxBuy,maxSell);
+      const maxBuy=r.price?Math.min(Math.floor(SV.data.home.coins/r.price),Number.MAX_SAFE_INTEGER-p.n):0,maxSell=p.n,maxQ=Math.max(maxBuy,maxSell);
       let qty=maxQ?Math.min(Math.max(1,GS.qtyBy[r.id]||1),maxQ):0;GS.qtyBy[r.id]=qty;
       const qrow=el('div','qtyrow'),qlab=el('label','lab',L3('交易数量','Trade quantity','Handelsmenge')),
         qinp=el('input'),qrange=el('input'),qinfo=el('div','qtyinfo');
@@ -892,8 +934,8 @@ function renderMk(){const box=$('mkv');if(!box)return;if(GS.scratchDown)return;b
           qty+' Aktien · '+qty*r.price+' 🐚 · Kauf max. '+maxBuy+' / Verkauf max. '+maxSell);
         buyB.textContent=L3('买入 '+qty+' 股','Buy '+qty+' shares',qty+' Aktien kaufen');
         sellB.textContent=L3('卖出 '+qty+' 股','Sell '+qty+' shares',qty+' Aktien verkaufen');
-        buyB.disabled=!lifeOn||GS.busy||qty<1||qty>maxBuy;
-        sellB.disabled=!lifeOn||GS.busy||qty<1||qty>maxSell};
+        buyB.disabled=!lifeOn||GS.busy||!r.price||qty<1||qty>maxBuy;
+        sellB.disabled=!lifeOn||GS.busy||!r.price||qty<1||qty>maxSell};
       qrange.oninput=()=>{qty=Number(qrange.value);qinp.value=String(qty);syncQty()};
       qinp.oninput=()=>{const v=Math.floor(Number(qinp.value));if(Number.isSafeInteger(v)&&v>=1){qty=Math.min(v,Math.max(maxQ,1));qrange.value=String(qty);syncQty()}};
       qinp.onchange=()=>{qty=maxQ?Math.min(Math.max(1,Math.floor(Number(qinp.value))||1),maxQ):0;qinp.value=String(qty);qrange.value=String(qty);syncQty()};
