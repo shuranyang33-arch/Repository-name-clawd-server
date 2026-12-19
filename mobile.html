@@ -1358,7 +1358,13 @@ MOBILE_ARTS=MOBILE_ARTS.filter(x=>x&&typeof x.n==='string'&&['b','h','x','s','g'
 const CR_PARTS=[['h','帽子'],['x','眼镜'],['s','围巾'],['g','手套'],['f','鞋子'],['u','其他']];
 const crCurrentKind=()=>crType==='outfit'?crPart:crType;
 function crSetSize(z){z=CR_SIZES[z]?z:'m';crSize=z;[crW,crH,CRS]=CR_SIZES[z];const cv=$('crCanvas');cv.width=crW*CRS;cv.height=crH*CRS;cv.style.aspectRatio=crW+'/'+crH;crGrid=(crDrafts[z]&&crDrafts[z].length===crW*crH)?crDrafts[z]:Array(crW*crH).fill(null);crUndoStack=[];crRedoStack=[];crSel=null;crLasso=null;crDraw()}
-function crPickSize(z){if(z===crSize)return;crCommitSel();crDrafts[crSize]=crGrid;crSetSize(z);crRenderTypes();crUi()}
+/* 调画布大小：像素一格对一格原样搬过去并居中，放大补空白、缩小裁边，绝不拉伸 */
+function crCarryGrid(grid,oldW,oldH,newW,newH){const out=Array(newW*newH).fill(null),dx=Math.round((newW-oldW)/2),dy=Math.round((newH-oldH)/2);grid.forEach((c,i)=>{if(!c)return;const nx=i%oldW+dx,ny=(i/oldW|0)+dy;if(nx>=0&&nx<newW&&ny>=0&&ny<newH)out[ny*newW+nx]=c});return out}
+function crApplyDims(z){crSize=z;[crW,crH,CRS]=CR_SIZES[z];const cv=$('crCanvas');cv.width=crW*CRS;cv.height=crH*CRS;cv.style.aspectRatio=crW+'/'+crH}
+function crPickSize(z){if(z===crSize||!CR_SIZES[z])return;crCommitSel();crDrafts[crSize]=crGrid;
+  if(crGrid.some(Boolean)){crSnapshot();const oldW=crW,oldH=crH,grid=crGrid;crApplyDims(z);crGrid=crCarryGrid(grid,oldW,oldH,crW,crH);crDrafts[z]=crGrid;crSel=null;crLasso=null;crDraw()}
+  else crSetSize(z);
+  crRenderTypes();crUi()}
 const crRefFit=()=>{if(!crRef)return null;const k=Math.min(crW/crRef.w,crH/crRef.h);return{s:k,dx:(crW-crRef.w*k)/2,dy:(crH-crRef.h*k)/2}};
 function crDraw(){const cv=$('crCanvas'),g=cv.getContext('2d');g.setTransform(1,0,0,1,0,0);g.imageSmoothingEnabled=false;g.clearRect(0,0,cv.width,cv.height);g.fillStyle='#fff';g.fillRect(0,0,cv.width,cv.height);
   if(crRef&&crRef.show){const f=crRefFit();g.save();g.globalAlpha=crRefOp;g.imageSmoothingEnabled=true;g.imageSmoothingQuality='high';g.drawImage(crRef.cv,f.dx*CRS,f.dy*CRS,crRef.w*f.s*CRS,crRef.h*f.s*CRS);g.restore()}
@@ -1394,7 +1400,8 @@ function crRefConvert(){if(!crRef)return 0;crCommitSel();const cells=[],white=[]
   crRef.show=false;crDraw();crUi();return n}
 function crSetRef(file){return new Promise(res=>{if(!file||!/^image\//.test(file.type))return res(false);const url=URL.createObjectURL(file),im=new Image();im.onload=()=>{URL.revokeObjectURL(url);const k=Math.min(1,1024/Math.max(im.naturalWidth,im.naturalHeight,1)),w=Math.max(1,Math.round(im.naturalWidth*k)),h=Math.max(1,Math.round(im.naturalHeight*k)),cv=document.createElement('canvas');cv.width=w;cv.height=h;cv.getContext('2d').drawImage(im,0,0,w,h);crRef={cv,w,h,show:true};res(true)};im.onerror=()=>{URL.revokeObjectURL(url);res(false)};im.src=url})}
 function crCommitSel(){const s=crSel;if(!s)return;crSel=null;s.px.forEach((c,k)=>{const[dx,dy]=k.split(',').map(Number),x=s.ox+dx,y=s.oy+dy;if(x>=0&&x<crW&&y>=0&&y<crH)crGrid[y*crW+x]=c});crDraw();crUi()}
-function crSnapshot(){crUndoStack.push(crGrid.slice());if(crUndoStack.length>30)crUndoStack.shift();crRedoStack=[]}
+function crSnapshot(){crUndoStack.push({g:crGrid.slice(),w:crW,h:crH,z:crSize});if(crUndoStack.length>30)crUndoStack.shift();crRedoStack=[]}
+function crRestoreSnap(snap){if(!snap)return;const s=Array.isArray(snap)?{g:snap,z:crSize}:snap;crApplyDims(s.z);crGrid=s.g;crSel=null;crLasso=null;crDraw()}
 function crArtwork(u){const colors=[...new Set(crGrid.filter(Boolean))];if(!colors.length)return null;
   const chars=crGrid.map(c=>c?CUS[colors.indexOf(c)]:'.').join(''),rgb=colors.map(c=>c.slice(1,7)),al=colors.map(c=>c.length===9?c.slice(7):'ff');if(al.every(a=>a==='ff'))return chars+'~'+rgb.join('');for(let i=0;i+1<rgb.length;i++)if(rgb[i]+rgb[i+1]===ASENT)rgb[i]=rgb[i].slice(0,5)+(rgb[i][5]==='0'?'1':'0');let a=al.join('');while(a.length%6)a+='ff';return chars+'~'+rgb.join('')+ASENT+a}
 function crThumb(art){const[w,h]=(CR_SIZES[validSize(art.z)]||CR_SIZES.m),C=cxCol(art.u),P=[...cxFr(art.u)[0]],k=Math.max(1,Math.floor(92/Math.max(w,h))),cv=document.createElement('canvas');cv.width=w*k;cv.height=h*k;const g=cv.getContext('2d');P.forEach((ch,i)=>{const c=C(ch);if(c){g.fillStyle=c;g.fillRect(i%w*k,(i/w|0)*k,k,k)}});cv.setAttribute('role','img');cv.setAttribute('aria-label',art.n);return cv}
@@ -1478,8 +1485,8 @@ crCv.addEventListener('pointermove',e=>{if(crDrag&&crDrag.id===e.pointerId){cons
 const crStop=e=>{if(crDrag&&(!e||crDrag.id===e.pointerId)){const m=crDrag.mode;crDrag=null;if(m==='lasso')crLiftLasso()}crPainting=false;crLast=-1;crUi()};crCv.addEventListener('pointerup',crStop);crCv.addEventListener('pointercancel',crStop);
 $('crAlpha').onclick=()=>{crA=crA===100?70:crA===70?40:crA===40?20:100;if(crTool==='eraser')crTool='brush';crUi()};
 $('crColor').addEventListener('input',()=>{if(crTool==='eraser')crTool='brush';crUi()});
-$('crUndo').onclick=()=>{if(crSel)crCommitSel();const last=crUndoStack.pop();if(last){crRedoStack.push(crGrid.slice());crGrid=last;crDraw()}crUi()};
-$('crRedo').onclick=()=>{if(crSel)crCommitSel();const nx=crRedoStack.pop();if(nx){crUndoStack.push(crGrid.slice());crGrid=nx;crDraw()}crUi()};
+$('crUndo').onclick=()=>{if(crSel)crCommitSel();const last=crUndoStack.pop();if(last){crRedoStack.push({g:crGrid.slice(),w:crW,h:crH,z:crSize});crRestoreSnap(last)}crUi()};
+$('crRedo').onclick=()=>{if(crSel)crCommitSel();const nx=crRedoStack.pop();if(nx){crUndoStack.push({g:crGrid.slice(),w:crW,h:crH,z:crSize});crRestoreSnap(nx)}crUi()};
 $('crClear').onclick=()=>{if(crSel)crCommitSel();crSnapshot();crGrid=Array(crW*crH).fill(null);crDraw();crUi()};
 $('crRefBtn').onclick=()=>$('crRefIn').click();
 $('crRefIn').onchange=async()=>{const f=$('crRefIn').files&&$('crRefIn').files[0];$('crRefIn').value='';if(!f)return;if(await crSetRef(f)){crDraw();crUi()}else toast(T('这个文件打不开，请换一张图片'))};
