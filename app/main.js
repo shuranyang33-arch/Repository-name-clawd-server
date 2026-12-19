@@ -7,6 +7,10 @@ const ofs = require('original-fs'); // 不把 app.asar 当文件夹：删下载�
 const os = require('os');
 const crypto = require('crypto');
 const MAC = process.platform === 'darwin'; // Mac 版：自己换外壳、换图标这些只在 Windows 上做，Mac 上走下面标了 MAC 的路
+const LINUX = process.platform === 'linux';
+// Linux：Wayland 下透明置顶、全局鼠标位置、窗口定位都受限，螃蟹可能不置顶或点不准；
+// 强制走 XWayland（X11 兼容层）保住置顶和点击判定，代价是缩放清晰度可能略差。
+if (LINUX) app.commandLine.appendSwitch('ozone-platform', 'x11');
 // Steam 版：打包时放一个 steam.flag（npm run dist:steam 自动生成，内容是 {"appId":数字}）。
 // Steam 版的更新全部交给 Steam：不自己下载外壳、不从服务器换页面，只用安装包里自带的页面。
 const STEAM_FLAG = path.join(__dirname, 'steam.flag');
@@ -483,9 +487,21 @@ h('push', async (url, body) => {
   if (/pushplus/i.test(url)) { try { const j = JSON.parse(t); if (j.code !== 200) throw new Error(j.msg || ('code ' + j.code)); } catch (e) { if (!(e instanceof SyntaxError)) throw e; } }
   return true;
 });
-// 开机自启：Windows 用 exe 路径；Mac 上 path 参数没用，直接登记这个 .app（「系统设置 → 通用 → 登录项」里能看到）
-h('getAuto', () => MAC ? app.getLoginItemSettings().openAtLogin : app.getLoginItemSettings({ path: process.execPath }).openAtLogin);
-h('setAuto', v => { if (MAC) app.setLoginItemSettings({ openAtLogin: !!v }); else app.setLoginItemSettings({ openAtLogin: !!v, path: process.execPath }); });
+// 开机自启：Windows 用 exe 路径；Mac 上 path 参数没用，直接登记这个 .app（「系统设置 → 通用 → 登录项」里能看到）；
+// Linux 的 Electron 登录项 API 不支持，自己写 ~/.config/autostart/xiaoqian.desktop，Exec 指向 AppImage 本体
+// （AppImage 运行时 process.execPath 在临时挂载目录里，重启就没了，所以要用 APPIMAGE 环境变量）。
+const AUTO_FILE = () => path.join(os.homedir(), '.config', 'autostart', 'xiaoqian.desktop');
+function getAutoLinux() { try { return !/^Hidden=true/m.test(fs.readFileSync(AUTO_FILE(), 'utf8')); } catch { return false; } }
+function setAutoLinux(v) {
+  const f = AUTO_FILE();
+  if (!v) { try { fs.unlinkSync(f); } catch {} return; }
+  const exe = process.env.APPIMAGE || process.execPath;
+  const esc = '"' + exe.replace(/\\/g, '\\\\').replace(/"/g, '\\"').replace(/%/g, '%%') + '"';
+  fs.mkdirSync(path.dirname(f), { recursive: true });
+  fs.writeFileSync(f, '[Desktop Entry]\nType=Application\nName=小钳\nComment=A tiny desktop crab\nExec=' + esc + '\nTerminal=false\nX-GNOME-Autostart-enabled=true\n', 'utf8');
+}
+h('getAuto', () => LINUX ? getAutoLinux() : MAC ? app.getLoginItemSettings().openAtLogin : app.getLoginItemSettings({ path: process.execPath }).openAtLogin);
+h('setAuto', v => { if (LINUX) setAutoLinux(!!v); else if (MAC) app.setLoginItemSettings({ openAtLogin: !!v }); else app.setLoginItemSettings({ openAtLogin: !!v, path: process.execPath }); });
 h('readdir', async p => (await fs.promises.readdir(expand(p), { withFileTypes: true })).map(d => ({ name: d.name, isDirectory: d.isDirectory(), isFile: d.isFile() })));
 h('stat', async p => { const s = await fs.promises.stat(expand(p)); return { isDirectory: s.isDirectory(), isFile: s.isFile(), size: s.size }; });
 h('trash', async p => { await shell.trashItem(expand(p)); });

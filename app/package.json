@@ -11,7 +11,8 @@
     "dist": "node build-page.js https://xiaoqian.shuranyang33.workers.dev && electron-builder --win zip --x64 && npm run icon",
     "icon": "node seticon.mjs dist/win-unpacked/Xiaoqian.exe icon.ico && cp dist/win-unpacked/Xiaoqian.exe dist/win-unpacked/Clawd.exe && cd dist/win-unpacked && rm -f ../xiaoqian-win.zip && zip -qr ../xiaoqian-win.zip .",
     "dist:mac": "node build-page-lite.js && node icon-mac.js icon.png build/icon.png && electron-builder --mac dir --universal",
-    "dist:steam": "node build-steam.js"
+    "dist:steam": "node build-steam.js",
+    "dist:linux": "node build-page-lite.js && electron-builder --linux AppImage --x64"
   },
   "build": {
     "appId": "app.clawd.lite",
@@ -47,7 +48,22 @@
     },
     "asarUnpack": [
       "node_modules/steamworks.js/**"
-    ]
+    ],
+    "linux": {
+      "target": [
+        {
+          "target": "AppImage",
+          "arch": [
+            "x64"
+          ]
+        }
+      ],
+      "icon": "icon.png",
+      "category": "Game",
+      "artifactName": "xiaoqian-linux-${version}.${ext}",
+      "synopsis": "A tiny desktop crab",
+      "description": "Xiaoqian - a tiny pixel crab for your desktop"
+    }
   },
   "devDependencies": {
     "electron": "^33.2.1",
