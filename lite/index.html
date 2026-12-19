@@ -118,14 +118,18 @@ textarea:focus{outline:2px solid var(--c);outline-offset:0}
 .fr{width:calc(var(--pw)*.8);height:calc(var(--pw)*.55);cursor:pointer;position:relative}
 .fr .fbub{position:absolute;left:50%;bottom:calc(100% + 6px);transform:translateX(-50%);background:var(--paper);color:var(--ink);padding:3px 9px;border-radius:14px;width:max-content;max-width:150px;font-size:13px;line-height:1.35;box-shadow:0 2px 8px rgba(0,0,0,.2);white-space:pre-line;pointer-events:none;z-index:5;opacity:0;transition:opacity .2s}.fr .fbub.on{opacity:1}.vflip .fr .fbub{bottom:auto;top:calc(100% + 6px)}
 .fr svg{width:100%;height:100%;display:block;shape-rendering:crispEdges;overflow:visible;filter:drop-shadow(0 2px 2px rgba(0,0,0,.22));animation:bob 3s steps(2,end) infinite}
-/* 小宝宝：贴在大螃蟹脚边跟着走，永不挡点击（pointer-events:none，也不进点击捕获名单） */
-#baby{position:absolute;left:calc(10px + var(--pex,0px) + var(--pl,0px) + var(--pw)*.52);bottom:6px;z-index:2;pointer-events:none}
-#baby svg{width:100%;height:100%;display:block;shape-rendering:crispEdges;overflow:visible;filter:drop-shadow(0 2px 2px rgba(0,0,0,.22));animation:bob 2.4s steps(2,end) infinite}
-#baby.st0{width:calc(var(--pw)*.34);height:calc(var(--pw)*.24)}
-#baby.st1{width:calc(var(--pw)*.46);height:calc(var(--pw)*.33)}
-#baby.st2{width:calc(var(--pw)*.58);height:calc(var(--pw)*.41)}
-.hflip #baby{left:auto;right:calc(10px + var(--pex,0px) + var(--pl,0px) + var(--pw)*.52)}
-.vflip #baby{bottom:auto;top:calc(var(--top,0px) + 6px + var(--ph) - var(--pw)*.3)}
+/* 双胞胎小宝宝：贴在大螃蟹脚边跟着走、两只错开，永不挡点击（pointer-events:none，也不进点击捕获名单） */
+.baby{position:absolute;left:calc(10px + var(--pex,0px) + var(--pl,0px) + var(--pw)*.52);bottom:6px;z-index:2;pointer-events:none}
+#baby2{left:calc(10px + var(--pex,0px) + var(--pl,0px) + var(--pw)*.84);bottom:calc(6px + var(--pw)*.09)}
+.baby svg{width:100%;height:100%;display:block;shape-rendering:crispEdges;overflow:visible;filter:drop-shadow(0 2px 2px rgba(0,0,0,.22));animation:bob 2.4s steps(2,end) infinite}
+#baby2 svg{animation-delay:1.2s}
+.baby.st0{width:calc(var(--pw)*.34);height:calc(var(--pw)*.24)}
+.baby.st1{width:calc(var(--pw)*.46);height:calc(var(--pw)*.33)}
+.baby.st2{width:calc(var(--pw)*.58);height:calc(var(--pw)*.41)}
+.hflip .baby{left:auto;right:calc(10px + var(--pex,0px) + var(--pl,0px) + var(--pw)*.52)}
+.hflip #baby2{left:auto;right:calc(10px + var(--pex,0px) + var(--pl,0px) + var(--pw)*.84)}
+.vflip .baby{bottom:auto;top:calc(var(--top,0px) + 6px + var(--ph) - var(--pw)*.3)}
+.vflip #baby2{bottom:auto;top:calc(var(--top,0px) + 6px + var(--ph) - var(--pw)*.39)}
 .fr.hop svg{animation:hop .58s linear}
 .fr{transition:none;will-change:transform}
 #pet svg,.fr svg{transform-origin:50% 100%}
@@ -391,7 +395,7 @@ button.card .nm2{line-height:1.2;text-align:center;word-break:break-all}button.c
 #panel.ws-open .ws-foot{flex:none;display:flex;flex-direction:column;gap:5px;padding-top:6px;border-top:1px solid var(--line)}
 .ws-expanded.ws-compact #panel.ws-open .ws-side.ws-tabbed{height:auto;overflow:visible}.ws-expanded.ws-compact #panel.ws-open .ws-pane{overflow:visible}
 .ws-expanded #panel.ws-open .ws-tip{display:none}
-.ws-expanded #pet,.ws-expanded #baby,.ws-expanded #friends,.ws-expanded #ground,.ws-expanded #glow,.ws-expanded .pgrip{visibility:hidden!important}
+.ws-expanded #pet,.ws-expanded .baby,.ws-expanded #friends,.ws-expanded #ground,.ws-expanded #glow,.ws-expanded .pgrip{visibility:hidden!important}
 body.web .wrap.ws-expanded{position:fixed;inset:50% auto auto 50%;transform:translate(-50%,-50%);width:min(960px,100vw);height:min(740px,100dvh);min-height:0;margin:0;z-index:100}
 body.web .wrap.ws-full{width:100vw;height:100dvh}
 .ws-expanded.ws-compact #panel.ws-open .dress{overflow-y:auto}
@@ -607,7 +611,8 @@ div.blk>.blk-b{padding:0}
   </section>
   <div id="glow"></div>
   <div id="friends"></div>
-  <div id="baby" class="st0" hidden aria-hidden="true"></div>
+  <div id="baby" class="baby st0" hidden aria-hidden="true"></div>
+  <div id="baby2" class="baby st0" hidden aria-hidden="true"></div>
   <div id="bub" class="cute"></div>
   <div id="ask" role="dialog" aria-label="确认"><p id="askt"></p><canvas id="askqr" hidden></canvas><input id="askin" type="text" placeholder="" spellcheck="false" hidden><div class="row"></div></div>
   <div id="pet" class="bob" role="button" tabindex="0" aria-label="小钳：单击戳，双击聊天"><svg viewBox="0 0 14 10"><g id="g"></g></svg><div id="outsign">🏖️</div><div id="mailsign" title="大厅有新消息"><span>✉️</span><b></b></div></div>
@@ -2471,7 +2476,7 @@ setInterval(()=>{lifeEnsureReports();proFlush();babyTick();if(!LIFE.on||OUT||mod
   else if(m==='happy'&&persIs('genki','friendly')&&Math.random()<.4)queueProactive('mood',L3('今天心情超好～','Feeling great today~','Heute super Laune~'),{preview:true})},12*60000);
 /* 和别人的小螃蟹之间的好感 */
 let FOND=store.get('clawd-fond',{});if(!FOND||typeof FOND!=='object')FOND={};
-const fkey=p=>p.by?'u:'+p.by:'pn:'+petName(p);
+const fkey=p=>p.by?(p.by.startsWith('v:')?p.by:'u:'+p.by):'pn:'+petName(p); /* 村民 by='v:id' 直接当好感键 */
 const fond=p=>FOND[fkey(p)]?.n|0;
 /* 感情线：不是每个好友都走表白。只有性格合、常一起玩（互动≥8 次）、且好感最高的那一位能心动；其他再熟也只是好朋友。心动过的人锁定，不会被后来者顶掉。在一起仍须两边主人点头 */
 const RSTAGE=[[0,'🌱','刚认识','Just met','Gerade kennengelernt'],[10,'🐚','玩伴','Playmates','Spielkameraden'],[30,'💗','心动萌芽','A little spark','Ein kleiner Funke'],[80,'💞','暗恋中','Secret crush','Heimlich verliebt'],[150,'💘','快表白了','Almost confessing','Fast ein Geständnis']];
@@ -2497,7 +2502,7 @@ function bump(p,n,why){const k=fkey(p),o=FOND[k]||{n:0};const oldN=o.n|0,before=
 function persOf(p){const k=p.presence?.ps;return PERS[k]?k:null}
 /* ---------- 感情线第二期：小螃蟹宝宝 ----------
    在一起满 2 天就达标，不再要求一起玩次数。达标不自动生：螃蟹先问主人，
-   主人同意才生；点以后再说就第二天再问，不频繁打扰。只生一只。
+   主人同意才生；点以后再说就第二天再问，不频繁打扰。随机 1 只（75%）或双胞胎（25%）。
    宝宝贴在大螃蟹脚边跟着走，2 天长一段（小宝宝→幼蟹→小螃蟹），偶尔说话。
    宝宝和选择状态都随云存档走，合并时空存档删不掉（见 mergeSave）。 */
 /*BABYLOGIC*/
@@ -2508,6 +2513,8 @@ function babyConsent(wish,by){return !!(wish&&wish.by===by&&wish.st==='yes')}
 function babyAskDue(entry,isQl,wish,by,now){if(!babyReady(entry,isQl,now)||babyConsent(wish,by))return false;
   if(!wish||wish.by!==by)return true;
   return !Number.isFinite(wish.nextAt)||wish.nextAt<=now}
+function babyRoll(r){return r<0.25?2:1} /* 大概率 1 只，25% 双胞胎惊喜，出生才揭晓 */
+function babyOtherName(pool,taken){const rest=pool.filter(n=>n!==taken);return rest.length?rest[Math.random()*rest.length|0]:pool[0]}
 function babyWearLook(look,k,val){const o={...(look||{}),cx:{...(look?.cx||{})},cxZ:{...(look?.cxZ||{})},
     cxFit:{...(look?.cxFit||{})},cxFps:{...(look?.cxFps||{})}};
   if(val&&typeof val==='object'){o.cx[k]=val.u;
@@ -2531,90 +2538,116 @@ function cleanBabyLook(look,c){const o=cleanLook({...(look&&typeof look==='objec
   return on?o:null}
 function cleanBaby(b){if(!b||typeof b!=='object'||!Number.isFinite(b.bornAt)||!cleanName(b.name))return null;
   const c=/^#[0-9a-f]{6}$/i.test(b.c||'')?b.c:LOOK.c,look=cleanBabyLook(b.look,c);
-  return{name:cleanName(b.name),pers:PERS[b.pers]?b.pers:'friendly',bornAt:b.bornAt,
+  return{id:b.id==='b'?'b':'a',name:cleanName(b.name),pers:PERS[b.pers]?b.pers:'friendly',bornAt:b.bornAt,
     by:typeof b.by==='string'?b.by.slice(0,40):'',pn:cleanName(b.pn)||'小钳',
     owner:cleanName(b.owner),c,...(look?{look}:{}),
     stageSeen:Math.max(0,Math.min(2,b.stageSeen|0)),ua:Number.isFinite(b.ua)?b.ua:b.bornAt}}
-const babyLook=()=>cleanBabyLook(BABY?.look,BABY?.c)||{c:BABY?.c||'#d97757',h:'none',x:'none',s:'none',g:'none',f:'none'};
-function babyWear(k,val){if(!BABY||!['h','x','s','g','f','u'].includes(k))return;
-  BABY.look=cleanBabyLook(babyWearLook(babyLook(),k,val),BABY.c)||undefined;
-  if(!BABY.look)delete BABY.look;
-  BABY.ua=Date.now();saveBaby();renderBaby();if(tab==='rel'&&mode==='chat')buildRel()}
-function babyUnwearAll(){if(!BABY||!BABY.look)return;delete BABY.look;BABY.ua=Date.now();
+function cleanBabies(list){const out=[];for(const raw of Array.isArray(list)?list:[]){const b=cleanBaby(raw);
+    if(b&&!out.some(x=>x.id===b.id))out.push(b)}
+  return out.sort((x,y)=>x.id<y.id?-1:1).slice(0,2)}
+const babyLook=b=>cleanBabyLook(b?.look,b?.c)||{c:b?.c||'#d97757',h:'none',x:'none',s:'none',g:'none',f:'none'};
+function babyWear(b,k,val){if(!b||!['h','x','s','g','f','u'].includes(k))return;
+  b.look=cleanBabyLook(babyWearLook(babyLook(b),k,val),b.c)||undefined;
+  if(!b.look)delete b.look;
+  b.ua=Date.now();saveBaby();renderBaby();if(tab==='rel'&&mode==='chat')buildRel()}
+function babyUnwearAll(b){if(!b||!b.look)return;delete b.look;b.ua=Date.now();
   saveBaby();renderBaby();if(tab==='rel'&&mode==='chat')buildRel();
-  say(L3('小宝宝的装扮都脱掉啦','Baby outfit removed','Baby-Outfit ausgezogen'),2200)}
-let BABY=cleanBaby(store.get('clawd-baby',null));
-function saveBaby(){store.set('clawd-baby',BABY);try{srvSaveSoon()}catch(e){}}
+  say(L3(b.name+' 的装扮都脱掉啦',b.name+'’s outfit removed','Outfit von '+b.name+' ausgezogen'),2200)}
+/* 双胞胎存 babies 数组（槽位 a/b）；老存档只有 baby 一只时迁进来，保持一只。
+   clawd-baby 仍写第一只，老版本页面读到一只不会丢。 */
+let BABIES=cleanBabies(store.get('clawd-babies',null));
+if(!BABIES.length){const old=cleanBaby(store.get('clawd-baby',null));if(old)BABIES=[old]}
+let BABY=BABIES[0]||null;
+function saveBaby(){BABY=BABIES[0]||null;store.set('clawd-babies',BABIES);
+  store.set('clawd-baby',BABY);try{srvSaveSoon()}catch(e){}}
 function cleanBabyWish(w){if(!w||typeof w!=='object'||typeof w.by!=='string'||!w.by||!['ask','later','yes'].includes(w.st))return null;
   return{by:w.by.slice(0,40),st:w.st,at:Number.isFinite(w.at)?w.at:0,
     nextAt:Number.isFinite(w.nextAt)?w.nextAt:0,ua:Number.isFinite(w.ua)?w.ua:(Number.isFinite(w.at)?w.at:0)}}
-let BABYWISH=BABY?null:cleanBabyWish(store.get('clawd-babywish',null));
+let BABYWISH=BABIES.length?null:cleanBabyWish(store.get('clawd-babywish',null));
 function saveBabyWish(){store.set('clawd-babywish',BABYWISH);try{srvSaveSoon()}catch(e){}}
-const babyStageLabel=st=>['🍼 '+L3('小宝宝','Baby','Baby'),'🦀 '+L3('幼蟹','Young crab','Jungkrabbe'),
-  '🦀 '+L3('小螃蟹','Little crab','Kleine Krabbe')][st==null?babyStageAt(BABY.bornAt,Date.now()):st];
-const babyAgeDays=()=>Math.max(1,Math.floor((Date.now()-BABY.bornAt)/86400000)+1);
-function renderBaby(){const el=$('baby');if(!el)return;
-  if(!BABY){el.hidden=true;el.dataset.k='';return}
-  const st=babyStageAt(BABY.bornAt,Date.now()),key=BABY.name+'|'+st+'|'+BABY.c+'|'+JSON.stringify(BABY.look||null);
-  if(el.dataset.k!==key){el.dataset.k=key;el.className='st'+st;
-    el.innerHTML='<svg viewBox="0 0 14 10"><g>'+rects(pixels(false,false,babyLook(),0))+'</g></svg>';
-    el.title=BABY.name+' · '+babyStageLabel(st)}
-  el.hidden=false}
-function babyBirth(by,o){const ks=Object.keys(PERS),pool=BABY_NAMES[LANG]||BABY_NAMES.zh;
-  BABY={name:pool[Math.random()*pool.length|0],pers:ks[Math.random()*ks.length|0],
-    bornAt:Date.now(),ua:Date.now(),by,pn:cleanName(FRIENDS[by]?.pn)||cleanName(o.pn)||'小钳',
-    owner:cleanName(FRIENDS[by]?.name)||cleanName(o.name),
-    c:/^#[0-9a-f]{6}$/i.test(o.look?.c||'')?o.look.c:LOOK.c,stageSeen:0};
-  BABYWISH=null;saveBabyWish();saveBaby();
+const babyStageLabel=(st,b)=>['🍼 '+L3('小宝宝','Baby','Baby'),'🦀 '+L3('幼蟹','Young crab','Jungkrabbe'),
+  '🦀 '+L3('小螃蟹','Little crab','Kleine Krabbe')][st==null?babyStageAt((b||BABY).bornAt,Date.now()):st];
+const babyAgeDays=b=>Math.max(1,Math.floor((Date.now()-b.bornAt)/86400000)+1);
+function renderBaby(){[['baby',BABIES[0]],['baby2',BABIES[1]]].forEach(([id,b])=>{const el=$(id);if(!el)return;
+  if(!b){el.hidden=true;el.dataset.k='';return}
+  const st=babyStageAt(b.bornAt,Date.now()),key=b.name+'|'+st+'|'+b.c+'|'+JSON.stringify(b.look||null);
+  if(el.dataset.k!==key){el.dataset.k=key;el.className='baby st'+st;
+    el.innerHTML='<svg viewBox="0 0 14 10"><g>'+rects(pixels(false,false,babyLook(b),0))+'</g></svg>';
+    el.title=b.name+' · '+babyStageLabel(st,b)}
+  el.hidden=false})}
+function babyMake(id,by,o,name,c,bornAt){const ks=Object.keys(PERS);
+  return{id,name,pers:ks[Math.random()*ks.length|0],bornAt,ua:Date.now(),by,
+    pn:cleanName(FRIENDS[by]?.pn)||cleanName(o.pn)||'小钳',
+    owner:cleanName(FRIENDS[by]?.name)||cleanName(o.name),c,stageSeen:0}}
+/* 同意后随机生 1 只（75%）或双胞胎 2 只（25% 惊喜），出生才揭晓；
+   双胞胎一只颜色随对方、一只随自己，名字性格各自的，父母各给一只换衣服。
+   老存档已有一只就保持一只，不补生、不丢数据 */
+function babyBirth(by,o){const pool=BABY_NAMES[LANG]||BABY_NAMES.zh,now=Date.now();
+  const partnerC=/^#[0-9a-f]{6}$/i.test(o.look?.c||'')?o.look.c:LOOK.c;
+  const n1=pool[Math.random()*pool.length|0],n2=babyOtherName(pool,n1),twins=babyRoll(Math.random())===2;
+  BABIES=[babyMake('a',by,o,n1,partnerC,now)];
+  if(twins)BABIES.push(babyMake('b',by,o,n2,LOOK.c,now));
+  BABY=BABIES[0];BABYWISH=null;saveBabyWish();saveBaby();
+  const names=BABIES.map(b=>b.name).join(L3(' 和 ',' and ',' und '));
   o.log=[...(Array.isArray(o.log)?o.log:[]),
-    {at:Date.now(),n:o.n|0,s:L3('🍼 小宝宝 '+BABY.name+' 出生啦','🍼 Baby '+BABY.name+' was born','🍼 Baby '+BABY.name+' ist da')}].slice(-12);
+    {at:now,n:o.n|0,s:twins?L3('🍼 双胞胎小宝宝 '+names+' 出生啦','🍼 Twins '+names+' were born','🍼 Zwillinge '+names+' sind da')
+      :L3('🍼 小宝宝 '+n1+' 出生啦','🍼 Baby '+n1+' was born','🍼 Baby '+n1+' ist da')}].slice(-12);
   store.set('clawd-fond',FOND);
-  moment(L3('🍼 '+PNAME+' 和 '+BABY.pn+' 的小宝宝「'+BABY.name+'」出生啦！',
-    '🍼 '+PNAME+' and '+BABY.pn+' have a baby: '+BABY.name+'!',
-    '🍼 '+PNAME+' und '+BABY.pn+' haben ein Baby: '+BABY.name+'!'));
+  moment(twins?L3('🍼 '+PNAME+' 和 '+BABY.pn+' 的双胞胎小宝宝「'+n1+'」和「'+n2+'」出生啦！',
+      '🍼 '+PNAME+' and '+BABY.pn+' have twins: '+n1+' and '+n2+'!',
+      '🍼 '+PNAME+' und '+BABY.pn+' haben Zwillinge: '+n1+' und '+n2+'!')
+    :L3('🍼 '+PNAME+' 和 '+BABY.pn+' 的小宝宝「'+n1+'」出生啦！',
+      '🍼 '+PNAME+' and '+BABY.pn+' have a baby: '+n1+'!',
+      '🍼 '+PNAME+' und '+BABY.pn+' haben ein Baby: '+n1+'!'));
   renderBaby();
   if(mode==='pet'&&!asking&&!sleeping){hop();heart(5);
-    say(L3('快看！我和 '+BABY.pn+' 的小宝宝「'+BABY.name+'」出生啦 🍼',
-      'Look! '+BABY.pn+' and I have a baby: '+BABY.name+' 🍼',
-      'Schau! '+BABY.pn+' und ich haben ein Baby: '+BABY.name+' 🍼'),5200)}
+    say(twins?L3('快看！是双胞胎！我和 '+BABY.pn+' 生了「'+n1+'」和「'+n2+'」🍼🍼',
+        'Look — twins! '+BABY.pn+' and I have '+n1+' and '+n2+' 🍼🍼',
+        'Schau — Zwillinge! '+BABY.pn+' und ich haben '+n1+' und '+n2+' 🍼🍼')
+      :L3('快看！我和 '+BABY.pn+' 的小宝宝「'+n1+'」出生啦 🍼',
+        'Look! '+BABY.pn+' and I have a baby: '+n1+' 🍼',
+        'Schau! '+BABY.pn+' und ich haben ein Baby: '+n1+' 🍼'),5200)}
   if(tab==='rel'&&mode==='chat')buildRel()}
-function babyGrow(){if(!BABY)return;const st=babyStageAt(BABY.bornAt,Date.now());
-  if(st>BABY.stageSeen){BABY.stageSeen=st;BABY.ua=Date.now();saveBaby();
-    moment(L3('🦀 '+BABY.name+' 长大啦，现在是'+babyStageLabel(st),
-      '🦀 '+BABY.name+' grew up: now a '+babyStageLabel(st),
-      '🦀 '+BABY.name+' ist gewachsen: jetzt '+babyStageLabel(st)));
-    if(mode==='pet'&&!asking&&!sleeping)say(L3(BABY.name+' 长大了一点！'+babyStageLabel(st),
-      BABY.name+' grew a little! '+babyStageLabel(st),
-      BABY.name+' ist ein bisschen gewachsen! '+babyStageLabel(st)),3600);
-    if(tab==='rel'&&mode==='chat')buildRel()}
+function babyGrow(){let changed=false;
+  for(const b of BABIES){const st=babyStageAt(b.bornAt,Date.now());
+    if(st>b.stageSeen){b.stageSeen=st;b.ua=Date.now();changed=true;
+      moment(L3('🦀 '+b.name+' 长大啦，现在是'+babyStageLabel(st,b),
+        '🦀 '+b.name+' grew up: now a '+babyStageLabel(st,b),
+        '🦀 '+b.name+' ist gewachsen: jetzt '+babyStageLabel(st,b)));
+      if(mode==='pet'&&!asking&&!sleeping)say(L3(b.name+' 长大了一点！'+babyStageLabel(st,b),
+        b.name+' grew a little! '+babyStageLabel(st,b),
+        b.name+' ist ein bisschen gewachsen! '+babyStageLabel(st,b)),3600)}}
+  if(changed){saveBaby();if(tab==='rel'&&mode==='chat')buildRel()}
   renderBaby()}
-function babyLover(){const by=typeof loverOf==='function'?loverOf('crel'):null;if(!by)return null;
-  const k='u:'+by;let o=FOND[k];if(!o||typeof o!=='object')o=FOND[k]={n:0};
+function babyLover(){try{villFondSyncAll()}catch(e){}
+  const by=typeof loverOf==='function'?loverOf('crel'):null;if(!by)return null;
+  const vill=by.startsWith('v:'),k=vill?by:'u:'+by;let o=FOND[k];if(!o||typeof o!=='object')o=FOND[k]={n:0};
   if(!Number.isFinite(o.qlAt)){o.qlAt=Date.now();store.set('clawd-fond',FOND)}
-  return{by,o,pn:cleanName(FRIENDS[by]?.pn)||cleanName(o.pn)||'小钳'}}
-function babyChoose(agree){if(BABY)return false;const cur=babyLover();if(!cur||!babyReady(cur.o,true,Date.now()))return false;
+  return{by,o,vill,pn:cleanName(FRIENDS[by]?.pn)||cleanName(o.pn)||'小钳'}}
+function babyChoose(agree){if(BABIES.length)return false;const cur=babyLover();if(!cur||!babyReady(cur.o,true,Date.now()))return false;
   const now=Date.now();
   if(!agree){BABYWISH={by:cur.by,st:'later',at:now,nextAt:now+86400000,ua:now};saveBabyWish();
     say(L3('好，那我们以后再说 🍼','Okay, we’ll ask again later 🍼','Gut, wir fragen später noch einmal 🍼'),2600);
     if(tab==='rel'&&mode==='chat')buildRel();return true}
   BABYWISH={by:cur.by,st:'yes',at:now,nextAt:0,ua:now};saveBabyWish();babyBirth(cur.by,cur.o);return true}
 let babyAsking=false;
-async function babyAskOwner(cur){if(babyAsking||BABY)return;babyAsking=true;
+async function babyAskOwner(cur){if(babyAsking||BABIES.length)return;babyAsking=true;
   const now=Date.now();BABYWISH={by:cur.by,st:'ask',at:now,nextAt:now+86400000,ua:now};saveBabyWish();
   try{const ok=await ask(L3('我和 '+cur.pn+' 在一起满两天啦。我们想要个小宝宝，可以吗？ 🍼',
       cur.pn+' and I have been together for two days. We would love a baby — is that okay? 🍼',
       cur.pn+' und ich sind seit zwei Tagen zusammen. Wir wünschen uns ein Baby — ist das okay? 🍼'),false,
     [L3('以后再说','Maybe later','Später'),L3('同意','Yes, please','Ja, gern')]);
-    if(!BABY&&ok===true)babyChoose(true);else if(!BABY&&ok===false)babyChoose(false)}catch(e){}
+    if(!BABIES.length&&ok===true)babyChoose(true);else if(!BABIES.length&&ok===false)babyChoose(false)}catch(e){}
   babyAsking=false}
-function checkBaby(){if(BABY){babyGrow();return} /* 只生一只，有了就只管长大 */
+function checkBaby(){if(BABIES.length){babyGrow();return} /* 已有宝宝就只长大，不再生（老单宝宝保持一只） */
   const cur=babyLover();if(!cur)return; /* 没在一起不生 */
   const now=Date.now();if(!babyReady(cur.o,true,now))return;
   if(babyConsent(BABYWISH,cur.by)){babyBirth(cur.by,cur.o);return} /* 主人已同意才生 */
   if(babyAskDue(cur.o,true,BABYWISH,cur.by,now)&&mode==='pet'&&!asking&&!sleeping&&!OUT)babyAskOwner(cur)}
 function babyTick(){try{checkBaby()}catch(e){}
-  if(BABY&&mode==='pet'&&!asking&&!sleeping&&Math.random()<.3){
-    const tap=PERS[BABY.pers]?.tap||[];if(tap.length)say(BABY.name+'：'+tap[Math.random()*tap.length|0],2200)}}
+  if(BABIES.length&&mode==='pet'&&!asking&&!sleeping&&Math.random()<.3){
+    const b=BABIES[Math.random()*BABIES.length|0],tap=PERS[b.pers]?.tap||[];
+    if(tap.length)say(b.name+'：'+tap[Math.random()*tap.length|0],2200)}}
 setTimeout(()=>{try{renderBaby()}catch(e){}},300);
 setTimeout(()=>{try{checkBaby()}catch(e){}},9000);
 
@@ -3473,8 +3506,8 @@ function buildRel0(){const box=$('rel');const top=box.scrollTop;box.innerHTML=''
   box.appendChild(tb);}));
   box.appendChild(foldBlock('pals',L3('🦀 蟹友','🦀 Crab friends','🦀 Krabbenfreunde'),
     list.length?L3(list.length+' 位',list.length+(list.length===1?' friend':' friends'),list.length+' Freunde'):'',box=>{const rl=el('div','rlist');
-  list.forEach(({k,o,p})=>{const n=o.n|0,f=flv(n);const pn=p?petName(p):cleanName(o.pn)||'小钳',who=p?nameOf(p):(o.name||T('朋友'));
-    const by=k.startsWith('u:')?k.slice(2):'',isF=!!(by&&FRIENDS[by]),cr=isF&&crelOf(by),ur=isF&&relOf(by);
+  list.forEach(({k,o,p})=>{const n=o.n|0,f=flv(n);const pn=p?petName(p):cleanName(o.pn)||'小钳',who=p?nameOf(p):(isV?L3('广场居民','plaza resident','Plaza-Bewohner'):(o.name||T('朋友')));
+    const by=k.startsWith('u:')?k.slice(2):'',isV=k.startsWith('v:'),isF=!!(by&&FRIENDS[by]),cr=isV?(o.crel||null):(isF&&crelOf(by)),ur=isF&&relOf(by);
     const r=el('div','rr'+(p?'':' off')+(relOpen===k?' open':''));if(by)r.dataset.by=by;
     const top=el('button','rt');top.type='button';top.appendChild(avatar(p?lookOf(p):(o.look||{c:'#9aa',h:'none'})));
     const t=el('div','t'),l1=el('div','rn');l1.append(el('i','dot'+(p?' on':'')),p?friendCrownName(p):pn);if(cr)l1.appendChild(el('span','tag',RELS[cr][1]+' '+RELS[cr][0]));
@@ -3497,30 +3530,33 @@ function buildRel0(){const box=$('rel');const top=box.scrollTop;box.innerHTML=''
         else{const hs=hereOf(p),me=myBy();if(!(me&&hs.some(x=>x[2]===me))&&p.presence?.vis!==false)B(knockT[p.by]?T('已敲门'):T('求邀请'),()=>knock(p))}
         B(T('💌 私聊'),()=>dmOpen(by));B(T('💞 关系'),()=>relMenu(p));B(T('🎁 送礼物'),()=>giftMenu({by,peer:p.peer,pn,name:who}))}
       else if(isF){B(T('💌 留言'),()=>dmOpen(by));B(T('🎁 送礼物'),()=>giftMenu({by,peer:'',pn,name:who}))}
-      const del=B(T('删除'),()=>{if(del.dataset.ok){dropRel(k,by,p);return}del.dataset.ok=1;del.textContent=T('确定删除？');setTimeout(()=>{if(del.isConnected){delete del.dataset.ok;del.textContent=T('删除')}},3000)},'ghost');del.title=isF?T('删除好友（好感记录也一起删掉）'):T('删掉这条好感记录');
+      if(isV){if(o.crel==='ql')B(L3('💔 解除情侣','💔 Break up','💔 Trennen'),()=>villBreak(k));
+        else if(sparkKey()===k&&n>=80&&!loverOf('crel'))B(L3('💞 让它们在一起','💞 Let them be together','💞 Zusammenbringen'),()=>villTogether(k))}
+      const del=isV?null:B(T('删除'),()=>{if(del.dataset.ok){dropRel(k,by,p);return}del.dataset.ok=1;del.textContent=T('确定删除？');setTimeout(()=>{if(del.isConnected){delete del.dataset.ok;del.textContent=T('删除')}},3000)},'ghost');if(del)del.title=isF?T('删除好友（好感记录也一起删掉）'):T('删掉这条好感记录');
       dd.appendChild(ac);r.appendChild(dd)}
     rl.appendChild(r)});
   box.appendChild(rl);if(!list.length)box.appendChild(el('div','note',T('还没有蟹友。加个好友，让 TA 的螃蟹来串门吧')));
   plazaRel(box)}));
-  if(BABY){box.appendChild(foldBlock('baby',L3('🍼 小宝宝','🍼 Baby','🍼 Baby'),
-    BABY.name+' · '+babyStageLabel(),box=>{const card=el('div','card');card.appendChild(avatar(babyLook()));
-    const info=el('div');info.append(el('div','rn',BABY.name+' · '+babyStageLabel()),
-      el('div','st',L3('出生第 '+babyAgeDays()+' 天 · 性格：'+PERS[BABY.pers].n,
-        'Day '+babyAgeDays()+' · Personality: '+PERS[BABY.pers].n,
-        'Tag '+babyAgeDays()+' · Persönlichkeit: '+PERS[BABY.pers].n)),
-      el('div','st',L3('爸爸妈妈：'+PNAME+' 和 '+BABY.pn+(BABY.owner?'（'+BABY.owner+' 家的）':''),
-        'Parents: '+PNAME+' and '+BABY.pn+(BABY.owner?' ('+BABY.owner+'’s)':''),
-        'Eltern: '+PNAME+' und '+BABY.pn+(BABY.owner?' (von '+BABY.owner+')':''))));
+  if(BABIES.length){box.appendChild(foldBlock('baby',BABIES.length>1?L3('🍼 双胞胎小宝宝','🍼 Twin babies','🍼 Zwillinge'):L3('🍼 小宝宝','🍼 Baby','🍼 Baby'),
+    BABIES.map(b=>b.name).join(' · '),box=>{BABIES.forEach(b=>{
+    const card=el('div','card');card.appendChild(avatar(babyLook(b)));
+    const info=el('div');info.append(el('div','rn',b.name+' · '+babyStageLabel(null,b)),
+      el('div','st',L3('出生第 '+babyAgeDays(b)+' 天 · 性格：'+PERS[b.pers].n,
+        'Day '+babyAgeDays(b)+' · Personality: '+PERS[b.pers].n,
+        'Tag '+babyAgeDays(b)+' · Persönlichkeit: '+PERS[b.pers].n)),
+      el('div','st',L3('爸爸妈妈：'+PNAME+' 和 '+b.pn+(b.owner?'（'+b.owner+' 家的）':''),
+        'Parents: '+PNAME+' and '+b.pn+(b.owner?' ('+b.owner+'’s)':''),
+        'Eltern: '+PNAME+' und '+b.pn+(b.owner?' (von '+b.owner+')':''))));
     const rn=el('button','hostb',L3('✏️ 改名字','✏️ Rename','✏️ Umbenennen'));rn.type='button';
     rn.onclick=async()=>{const t=await ask(L3('给小宝宝起个名字','Name the baby','Name für das Baby'),true,
       [L3('算了','Never mind','Abbrechen'),L3('就叫这个','Use this name','Diesen Namen nehmen')]);
-      const v=cleanName(typeof t==='string'?t:'');if(!v||v===BABY.name)return;
-      BABY.name=v;BABY.ua=Date.now();saveBaby();renderBaby();buildRel();
+      const v=cleanName(typeof t==='string'?t:'');if(!v||v===b.name)return;
+      b.name=v;b.ua=Date.now();saveBaby();renderBaby();buildRel();
       say(L3('好，以后就叫它「'+v+'」啦 🍼','Okay, the baby is '+v+' now 🍼','Gut, das Baby heißt jetzt '+v+' 🍼'),3000)};
     info.appendChild(rn);card.appendChild(info);box.appendChild(card);
-    /* 宝宝装扮：复用大螃蟹已有的帽子/配饰和自己画的装扮，缩小版穿在宝宝身上 */
-    box.appendChild(el('div','note',L3('👒 小宝宝的装扮（点分类展开选）','👒 Baby outfit (tap a category)','👒 Baby-Outfit (Kategorie antippen)')));
-    const bl=babyLook();
+    /* 宝宝装扮：复用大螃蟹已有的帽子/配饰和自己画的装扮，缩小版穿在宝宝身上；两只各穿各的 */
+    box.appendChild(el('div','note',L3('👒 '+b.name+' 的装扮（点分类展开选）','👒 '+b.name+'’s outfit (tap a category)','👒 Outfit von '+b.name+' (Kategorie antippen)')));
+    const bl=babyLook(b);
     [['h',L3('帽子','Hats','Hüte'),HATS],['x',L3('眼镜','Glasses','Brillen'),GLASSES],
      ['s',L3('围巾','Scarves','Schals'),SCARF],['g',L3('手套','Gloves','Handschuhe'),GLOVES],
      ['f',L3('鞋子','Shoes','Schuhe'),SHOES],['u',L3('其他','Other','Sonstiges'),null]].forEach(([k,label,TB])=>{
@@ -3530,16 +3566,16 @@ function buildRel0(){const box=$('rel');const top=box.scrollTop;box.innerHTML=''
       const det=el('details','fold'),sm=el('summary');
       sm.append(el('span',null,label),el('span','cur',curName));det.appendChild(sm);
       const row=el('div','opts');
-      const addBtn=(name,on,fn)=>{const b=el('button',on?'on':'',name);b.type='button';
-        b.setAttribute('aria-pressed',String(!!on));b.onclick=fn;row.appendChild(b)};
+      const addBtn=(name,on,fn)=>{const btn=el('button',on?'on':'',name);btn.type='button';
+        btn.setAttribute('aria-pressed',String(!!on));btn.onclick=fn;row.appendChild(btn)};
       if(TB)Object.entries(TB).forEach(([id,[n]])=>addBtn(id==='none'?L3('脱掉','Remove','Ausziehen'):n,
-        !curU&&(bl[k]||'none')===id,()=>babyWear(k,id)));
-      else addBtn(L3('脱掉','Remove','Ausziehen'),!curU,()=>babyWear(k,'none'));
+        !curU&&(bl[k]||'none')===id,()=>babyWear(b,k,id)));
+      else addBtn(L3('脱掉','Remove','Ausziehen'),!curU,()=>babyWear(b,k,'none'));
       ITEMS.filter(it=>it.k===k).forEach(it=>addBtn('✨'+it.n,curU===it.u,
-        ()=>babyWear(k,{u:it.u,z:validSize(it.z),fit:it.fit?cleanItemFit(it.fit):null,fps:it.fps})));
+        ()=>babyWear(b,k,{u:it.u,z:validSize(it.z),fit:it.fit?cleanItemFit(it.fit):null,fps:it.fps})));
       det.appendChild(row);box.appendChild(det)});
-    if(BABY.look){const off=el('button','hostb',L3('🧹 一键脱掉宝宝装扮','🧹 Remove baby outfit','🧹 Baby-Outfit ausziehen'));
-      off.type='button';off.onclick=()=>babyUnwearAll();box.appendChild(off)}}))}
+    if(b.look){const off=el('button','hostb',L3('🧹 一键脱掉宝宝装扮','🧹 Remove baby outfit','🧹 Baby-Outfit ausziehen'));
+      off.type='button';off.onclick=()=>babyUnwearAll(b);box.appendChild(off)}})}))}
   else{const cur=babyLover();
     if(cur){const lo=cur.o,lpn=cur.pn,now=Date.now();
       const days=Math.max(1,Math.floor((now-lo.qlAt)/86400000)+1),ready=babyReady(lo,true,now);
@@ -3548,14 +3584,14 @@ function buildRel0(){const box=$('rel');const top=box.scrollTop;box.innerHTML=''
         L3('和 '+lpn+' 在一起第 '+days+' 天','Day '+days+' with '+lpn,'Tag '+days+' mit '+lpn),box=>{
         box.appendChild(el('div','note',!ready?L3(
           PNAME+' 和 '+lpn+' 在一起满 '+BABY_DAYS+' 天后，会先问主人：想要个小宝宝，可以吗？主人同意才会有 🍼',
-          'After '+BABY_DAYS+' days together, '+PNAME+' and '+lpn+' will ask you first. A baby only comes if you agree 🍼',
-          'Nach '+BABY_DAYS+' Tagen zusammen fragen '+PNAME+' und '+lpn+' dich zuerst. Ein Baby kommt nur mit deinem Ja 🍼')
+          'After '+BABY_DAYS+' days together, '+PNAME+' and '+lpn+' will ask you first. Twins only come if you agree 🍼🍼',
+          'Nach '+BABY_DAYS+' Tagen zusammen fragen '+PNAME+' und '+lpn+' dich zuerst. Zwillinge kommen nur mit deinem Ja 🍼🍼')
           :later?L3('主人说以后再说啦，明天它们会再问一次。想好了也可以现在同意 🍼',
             'You said maybe later, so they will ask again tomorrow. You can still agree now 🍼',
             'Du hast „später“ gesagt, also fragen sie morgen noch einmal. Du kannst auch jetzt Ja sagen 🍼')
           :L3(PNAME+' 和 '+lpn+' 在一起满两天啦。它们想要个小宝宝，可以吗？ 🍼',
-            PNAME+' and '+lpn+' have been together for two days. They would love a baby — is that okay? 🍼',
-            PNAME+' und '+lpn+' sind seit zwei Tagen zusammen. Sie wünschen sich ein Baby — ist das okay? 🍼')));
+            PNAME+' and '+lpn+' have been together for two days. They would love twin babies — is that okay? 🍼🍼',
+            PNAME+' und '+lpn+' sind seit zwei Tagen zusammen. Sie wünschen sich Zwillinge — ist das okay? 🍼🍼')));
         if(ready){const row=el('div','opts');
           const yes=el('button','on',L3('🍼 同意','🍼 Yes, please','🍼 Ja, gern'));yes.type='button';
           yes.onclick=()=>babyChoose(true);
@@ -3608,6 +3644,13 @@ function svBabyPick(a,b){const ok=o=>o&&typeof o==='object'&&Number.isFinite(o.b
     stageSeen:Math.max(a.stageSeen|0,b.stageSeen|0)};
   if(src.look)out.look=svClone(src.look);else delete out.look;
   return out}
+/* 双胞胎按槽位 a/b 并集：任一端有哪只就保留哪只，空存档删不掉；
+   老存档只有 baby 一只算槽位 a；两端同槽位取同一只的较新修改（改名/装扮） */
+function svBabiesPick(l,s){const slots={};
+  for(const src of[l,s]){const list=[...(Array.isArray(src?.babies)?src.babies:[]),src?.baby];
+    for(const x of list){if(!x||typeof x!=='object'||!Number.isFinite(x.bornAt)||typeof x.name!=='string'||!x.name)continue;
+      const slot=x.id==='b'?'b':'a';slots[slot]=svBabyPick(slots[slot],x);slots[slot].id=slot}}
+  return['a','b'].map(k=>slots[k]).filter(Boolean)}
 function svBabyWishPick(a,b){const ok=o=>o&&typeof o==='object'&&typeof o.by==='string'&&o.by&&['ask','later','yes'].includes(o.st);
   if(!ok(a))return ok(b)?svClone(b):undefined;
   if(!ok(b))return svClone(a);
@@ -3675,12 +3718,14 @@ function mergeSave(base,local,server,preferLocal){
     if(!k.startsWith('u:'))continue;const by=k.slice(2),o=svObj(fond[k]);
     if(/^[a-z0-9]{8,40}$/i.test(by))friends[by]={pn:String(o.pn||'小钳').slice(0,12),name:String(o.name||'朋友').slice(0,12)}}
   out.friends=friends;
-  /* 小宝宝和好友一样取并集保护：任一端有宝宝就保留，空存档/空骨架删不掉；
-     两端都有时取出生更早的那只（同一只），同出生则取改名更新的那份 */
-  out.baby=svBabyPick(l.baby,s.baby);if(!out.baby)delete out.baby;
+  /* 双胞胎小宝宝和好友一样取并集保护：两只都不丢，空存档/空骨架删不掉；
+     baby 字段保留第一只，兼容只认一只的老版本页面 */
+  const babies=svBabiesPick(l,s);
+  out.babies=babies.length?babies:undefined;if(!out.babies)delete out.babies;
+  out.baby=babies[0];if(!out.baby)delete out.baby;
   /* 主人的选择同样取并集保护：拒绝/待定不能被空存档覆盖掉，更不能变成自动生；
      两端都有时取较新的选择，宝宝已出生就清掉选择状态 */
-  out.babyWish=out.baby?undefined:svBabyWishPick(l.babyWish,s.babyWish);
+  out.babyWish=babies.length?undefined:svBabyWishPick(l.babyWish,s.babyWish);
   if(!out.babyWish)delete out.babyWish;
   out.fromDesktop=(l.fromDesktop||s.fromDesktop)?1:undefined;
   out.v=1;
@@ -3704,7 +3749,7 @@ function srvData(){
       at:Number.isFinite(h.at)?h.at:undefined,quick:Array.isArray(h.quick)?h.quick.slice(0,3):undefined,
       done:h.done?true:undefined,rid:typeof h.rid==='string'?h.rid.slice(0,40):undefined})),
     mom:svClone((MOM||[]).slice(0,5000)),plaza:svClone((PLAZALOG||[]).slice(0,300)),
-    friends:svClone(FRIENDS||{}),fond:svClone(FOND||{}),baby:svClone(BABY),babyWish:svClone(BABYWISH)};
+    friends:svClone(FRIENDS||{}),fond:svClone(FOND||{}),baby:svClone(BABY),babies:svClone(BABIES),babyWish:svClone(BABYWISH)};
   let js=JSON.stringify(d);
   while(js.length>620000&&(d.hist.length>20||d.mom.length>200||d.plaza.length>40)){
     if(d.hist.length>20)d.hist=d.hist.slice(Math.ceil(d.hist.length/4));
@@ -3724,8 +3769,9 @@ function srvApply(d){
   MOM=Array.isArray(d.mom)?d.mom.slice(0,LOG_MAX):MOM;
   PLAZALOG=Array.isArray(d.plaza)?d.plaza.slice(0,LOG_MAX):PLAZALOG;
   FRIENDS=svObj(svClone(d.friends));FOND=svObj(svClone(d.fond));try{healFriendsFromFond()}catch(e){}
-  BABY=cleanBaby(svBabyPick(BABY,d.baby));store.set('clawd-baby',BABY);try{renderBaby()}catch(e){}
-  BABYWISH=BABY?null:cleanBabyWish(svBabyWishPick(BABYWISH,d.babyWish));store.set('clawd-babywish',BABYWISH);
+  BABIES=cleanBabies(svBabiesPick({babies:BABIES,baby:BABY},d));BABY=BABIES[0]||null;
+  store.set('clawd-babies',BABIES);store.set('clawd-baby',BABY);try{renderBaby()}catch(e){}
+  BABYWISH=BABIES.length?null:cleanBabyWish(svBabyWishPick(BABYWISH,d.babyWish));store.set('clawd-babywish',BABYWISH);
   try{checkBaby()}catch(e){}
   const pr=svObj(d.profile);
   if(typeof pr.pname==='string'&&cleanName(pr.pname))PNAME=cleanName(pr.pname);
@@ -4474,9 +4520,36 @@ let AIV=store.get('clawd-aivisit',false)===true; // 允许 AI 居民来串门：
 let VISIT=store.get('clawd-visit',null),lastVisitor=store.get('clawd-lastvis',-1);
 if(!VISIT||typeof VISIT!=='object'||!RESIDENTS[VISIT.i]||!Number.isFinite(VISIT.until)||!Number.isFinite(VISIT.t0)||VISIT.until<Date.now())VISIT=null;
 const villName=i=>rName(RESIDENTS[i]);
+function villPeerOf(i){const r=RESIDENTS[i];return{by:'v:'+r.id,peer:'v:'+r.id,isVillager:true,ri:i,sameTab:false,presence:{look:cleanLook(villLookSpec(i)),pn:rName(r),nick:L3('广场居民','plaza resident','Plaza-Bewohner'),ps:r.ps}}}
+let villSyncing=false;
+function villFondSyncAll(){if(villSyncing)return;villSyncing=true;try{RESIDENTS.forEach((r,i)=>{const aff=vs(i).aff,k='v:'+r.id;
+  if(aff>0&&(FOND[k]?.n|0)<aff*2){if(!FOND[k])FOND[k]={n:0,plays:aff}; /* 老好感近似互动次数 */
+    bump(villPeerOf(i),aff*2-(FOND[k].n|0))}})}finally{villSyncing=false}}
+/* 村民感情线：好感镜像进 FOND（aff×2），走同一套心动判定（性格合+常一起玩+好感最高）；
+   心动且 ♥80（村民好感 40）时螃蟹问主人，主人同意就在一起，满 2 天再问生宝宝 */
+function villWish(force){const k=sparkKey();if(!k||!k.startsWith('v:'))return false;
+  const o=FOND[k];if(!o||(o.n|0)<80||o.crel==='ql'||loverOf('crel'))return false;
+  if(!(CPICK[PKEY]||CPICK.friendly).includes('ql'))return false;
+  if(!force&&Date.now()-(CASK[k]||0)<20*3600000)return true; /* 冷却中也别转去问别人 */
+  CASK[k]=Date.now();store.set('clawd-cask',CASK);
+  (async()=>{wake();hop();
+    const v=await choose(L3('我想和 '+o.pn+'（广场居民）当「情侣」💞！可以吗？',
+      'I want to be a couple with '+o.pn+' (plaza resident) 💞! Is that okay?',
+      'Ich möchte mit '+o.pn+' (Plaza-Bewohner) ein Paar sein 💞! Ist das okay?'),
+      [{label:T('不行'),value:0},{label:T('去吧 ')+'💞',value:1,go:true}],false,60000);
+    if(v===1)villTogether(k);else if(v===0)say(L3('哼，好吧……','Hmph, okay…','Hmpf, gut…'),1800)})();
+  return true}
+function villTogether(k){const o=FOND[k];if(!o||loverOf('crel'))return;
+  o.crel='ql';o.qlAt=Date.now();store.set('clawd-fond',FOND);hop();heart(4);
+  moment(L3('💞 '+PNAME+' 和 '+o.pn+'（广场居民）在一起啦','💞 '+PNAME+' and '+o.pn+' (plaza resident) are together','💞 '+PNAME+' und '+o.pn+' (Plaza-Bewohner) sind zusammen'));
+  say(L3('我和 '+o.pn+' 在一起啦！💞','I am together with '+o.pn+'! 💞','Ich bin mit '+o.pn+' zusammen! 💞'),3200);
+  if(tab==='rel'&&mode==='chat')buildRel();checkBaby()}
+function villBreak(k){const o=FOND[k];if(!o?.crel)return;delete o.crel;delete o.qlAt;store.set('clawd-fond',FOND);
+  say(L3('和 '+o.pn+' 解除啦','Broke up with '+o.pn,'Mit '+o.pn+' ist Schluss'),2400);
+  if(tab==='rel'&&mode==='chat')buildRel()}
 function villPeer(){if(!VISIT)return null;const i=VISIT.i,r=RESIDENTS[i];return{by:'v:'+r.id,peer:'v:'+r.id,isVillager:true,ri:i,sameTab:false,presence:{look:cleanLook(villLookSpec(i)),pn:rName(r),nick:L3('广场居民','plaza resident','Plaza-Bewohner'),ps:r.ps}}}
 function villAnnounce(){villAdvance().forEach(({i,w})=>{const n=villName(i),g=gearName(w[0],w[1]);plazaLogAdd('buy',L3(n+' 攒够了贝壳，买下了「'+g+'」🛍️',n+' saved up enough shells and bought "'+g+'" 🛍️',n+' hat genug Muscheln gespart und „'+g+'“ gekauft 🛍️'))})}
-function villBump(i,kind){const b=villChapters(vs(i).aff),g=villGain(i,kind);if(g&&villChapters(vs(i).aff)>b){const n=villName(i);plazaLogAdd('story',L3(n+' 向你讲起了自己的新故事 📖',n+' told you a new story about itself 📖',n+' hat dir eine neue Geschichte erzählt 📖'));setTimeout(()=>say(L3(n+' 跟你讲了自己的新故事 📖（在广场点开 TA 就能看）',n+' shared a new story with you 📖 (open it on the plaza)',n+' hat dir eine neue Geschichte erzählt 📖'),4200),600)}return g}
+function villBump(i,kind){const b=villChapters(vs(i).aff),g=villGain(i,kind);if(g)try{bump(villPeerOf(i),g*2)}catch(e){} /* 好感镜像进感情线 */if(g&&villChapters(vs(i).aff)>b){const n=villName(i);plazaLogAdd('story',L3(n+' 向你讲起了自己的新故事 📖',n+' told you a new story about itself 📖',n+' hat dir eine neue Geschichte erzählt 📖'));setTimeout(()=>say(L3(n+' 跟你讲了自己的新故事 📖（在广场点开 TA 就能看）',n+' shared a new story with you 📖 (open it on the plaza)',n+' hat dir eine neue Geschichte erzählt 📖'),4200),600)}return g}
 async function villGreet(i){const r=RESIDENTS[i],o=vs(i),g=villBump(i,'hi');
   const line=await rbAI(r,'有一位小螃蟹朋友来跟你打招呼，你们的关系是「'+villLevelName(o.aff)+'」。你的日常：'+r.job[0]+'。回他一句话。',40)||(PERS[r.ps].tap[Math.floor(Math.random()*PERS[r.ps].tap.length)]);return{line,g}}
 function villDetail(d,it,fill){const r=it.r,i=it.ri,o=vs(i),aff=o.aff,nm=it.name;
@@ -4512,7 +4585,12 @@ async function villTick(){if(!VISIT||villBusy)return;const now=Date.now();
     if(Math.random()<.12&&mode==='pet'&&!sleeping){const r=RESIDENTS[VISIT.i];let line='';if(d.a<6&&Math.random()<.5){d.a++;store.set('clawd-rbd',RBD);line=await rbAI(r,'你正在朋友家做客，两个人一起挂机发呆。说一句闲聊的话。',40)}if(!line)line=PERS[r.ps].tap[Math.floor(Math.random()*PERS[r.ps].tap.length)];plazaTell(rName(r)+'：'+line,5000)}
     villSaveVisit()}catch(e){}finally{villBusy=false}}
 function villInteract(p,act){if(meeting){meetGen++;meeting=false}if(sleeping){wake();draw()}sfx('poke');meet(p,act,true,async()=>{const x=await villGreet(p.ri);say(petName(p)+'：'+x.line+(x.g?'  ♥+'+x.g:''),2600)})}
-async function villMenu(p){const v=await choose(petName(p)+L3('（广场居民 · AI 角色）',' (plaza resident · AI character)',' (Plaza-Bewohner · KI-Figur)')+'\n♥ '+villLevelName(vs(p.ri).aff)+' · '+vs(p.ri).aff+'/100',[{label:L3('送 TA 回广场','Send back to the plaza','Zurück zum Platz schicken'),value:'go'},{label:T('算了'),value:null,go:true}]);if(v==='go')villLeave('sent')}
+async function villMenu(p){const k='v:'+RESIDENTS[p.ri].id,o=FOND[k]||{};
+  const opts=[];if(o.crel==='ql')opts.push({label:L3('💔 解除情侣','💔 Break up','💔 Trennen'),value:'break'});
+  else if(sparkKey()===k&&(o.n|0)>=80&&!loverOf('crel'))opts.push({label:L3('💞 让它们在一起','💞 Let them be together','💞 Zusammenbringen'),value:'together'});
+  opts.push({label:L3('送 TA 回广场','Send back to the plaza','Zurück zum Platz schicken'),value:'go'},{label:T('算了'),value:null,go:true});
+  const v=await choose(petName(p)+L3('（广场居民 · AI 角色）',' (plaza resident · AI character)',' (Plaza-Bewohner · KI-Figur)')+'\n♥ '+villLevelName(vs(p.ri).aff)+' · '+vs(p.ri).aff+'/100',opts);
+  if(v==='go')villLeave('sent');else if(v==='together')villTogether(k);else if(v==='break')villBreak(k)}
 function toggleAIV(){AIV=!AIV;store.set('clawd-aivisit',AIV);if(!AIV&&VISIT)villLeave('off');say(AIV?L3('好，AI 居民可以来串门啦','OK, AI residents may visit','OK, KI-Bewohner dürfen zu Besuch kommen'):L3('好，不会有 AI 居民来串门了','OK, no AI residents will visit','OK, es kommen keine KI-Bewohner zu Besuch'),2400);homeRefresh()}
 function buildVillCard(){const c=el('div','plaza-entry'),copy=el('div','plaza-copy');
   if(VISIT){const left=Math.max(1,Math.round((VISIT.until-Date.now())/60000)),n=villName(VISIT.i);copy.append(el('b',null,L3('🦀 '+n+' 在家里做客','🦀 '+n+' is visiting','🦀 '+n+' ist zu Besuch')),el('span','sub',L3('一起挂机中 · 还会待约 '+left+' 分钟 · 好感 ♥'+vs(VISIT.i).aff,'Idling together · about '+left+' min left · affinity ♥'+vs(VISIT.i).aff,'Gemeinsam chillen · noch ca. '+left+' Min. · Sympathie ♥'+vs(VISIT.i).aff)));
@@ -4851,7 +4929,9 @@ function befriend(p){if(!p.by)return;moment(T('和 ')+petName(p)+T('（')+nameOf
 const RELS={gm:[T('闺蜜'),'👭'],xd:[T('兄弟'),'🍻'],jm:[T('姐妹'),'🌸'],jy:[T('基友'),'😎'],ql:[T('情侣'),'💞']};
 const relTag=(rt,crab)=>RELS[rt]?(crab?'🦀':'')+RELS[rt][1]+' '+RELS[rt][0]:'';
 const relOf=by=>RELS[FRIENDS[by]?.rel]?FRIENDS[by].rel:null,crelOf=by=>RELS[FRIENDS[by]?.crel]?FRIENDS[by].crel:null;
-function loverOf(key,not){return Object.entries(FRIENDS).find(([b,o])=>b!==not&&o?.[key]==='ql')?.[0]}
+function loverOf(key,not){const f=Object.entries(FRIENDS).find(([b,o])=>b!==not&&o?.[key]==='ql')?.[0];
+  if(f||key!=='crel')return f;
+  return Object.entries(FOND).find(([k,o])=>k.startsWith('v:')&&k!==not&&o?.crel==='ql')?.[0]} /* 村民情侣存在好感记录里 */
 const relWait={};
 async function relMenu(p){if(!p?.by||!FRIENDS[p.by])return;const r=relOf(p.by),c=crelOf(p.by);
   const opts=[{label:T('👤 我和 ')+nameOf(p)+T(' 的关系')+(r?T('（')+RELS[r][0]+T('）'):''),value:'u'}];
@@ -4885,7 +4965,9 @@ function relDrop(by,key,mine){const f=FRIENDS[by];if(!f?.[key])return;const rt=f
 /* 螃蟹自己交朋友：和在线好友家的螃蟹玩熟了（♥30 以上），隔一阵会自己跑来问主人能不能和 TA 当兄弟/闺蜜…；♥80 以上才可能想当情侣。挑哪种看自己的性格 */
 let CASK=store.get('clawd-cask',{});if(!CASK||typeof CASK!=='object')CASK={};
 const CPICK={friendly:['gm','jm','xd'],tsun:['jy','xd','ql'],sharp:['jy','xd'],genki:['xd','gm','jy'],cool:['xd','jy'],dumb:['jm','gm','xd'],poet:['gm','ql','jm']};
-async function crabWish(force){if(!room||asking||busy||sleeping||mode!=='pet')return;
+async function crabWish(force){if(asking||busy||sleeping||mode!=='pet')return;
+  if(villWish(force))return; /* 心动的是村民：问主人，村民好感够高就算它愿意 */
+  if(!room)return;
   const ps=allFriends.filter(p=>!p.isMe&&!p.sameTab&&p.by&&FRIENDS[p.by]&&!crelOf(p.by)&&fond(p)>=30&&(force||Date.now()-(CASK[p.by]||0)>20*3600000));if(!ps.length)return;
   ps.sort((a,b)=>fond(b)-fond(a));const p=Math.random()<.6?ps[0]:ps[Math.random()*ps.length|0];CASK[p.by]=Date.now();store.set('clawd-cask',CASK);
   let c=(CPICK[PKEY]||CPICK.friendly).filter(k=>k!=='ql'||(fond(p)>=80&&!loverOf('crel')&&sparkKey()==='u:'+p.by)); /* 情侣只问心动的那位，其他好友只当兄弟闺蜜 */if(!c.length)c=['xd'];const rt=c[Math.random()*c.length|0];
