@@ -107,7 +107,8 @@ test('海滩画面（不是房间）：面板内大场景、点走捡东西、�
   assert.match(desk, /o\?\.beachSeen\?\(o\.specialPicked\|\|null\):beachGiftRoll\(n\)/);
   assert.match(desk, /id="brHome"/);
   assert.match(desk, /id="brClose"/);
-  assert.match(desk, /#beachscene\{position:absolute;inset:26px 24px 30px/); // 小框，不占满面板
+  assert.match(desk, /#beachscene\{position:absolute;inset:148px 24px 30px/); // 小框在菜单栏下方，不盖住关系/好友菜单
+  assert.match(desk, /function setTab\(t,keepFocus\)\{[\s\S]{0,220}?beachSceneClose\(false\)/); // 点菜单先收海滩框，关系页能打开、赶海后台继续
   assert.match(desk, /关掉，后台继续/);
   assert.match(desk, /不用一直看着，关掉后台继续捡/);
   assert.match(desk, /点螃蟹查看海滩/);
