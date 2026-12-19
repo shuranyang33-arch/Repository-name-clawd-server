@@ -332,6 +332,7 @@ textarea:focus{outline:2px solid var(--c);outline-offset:0}
 .gmgr{padding:4px 2px;font-size:13.5px}.gmgr h4{margin:12px 0 6px;font-size:13px;font-weight:600;opacity:.75}.gmgr .card{display:flex;gap:10px;align-items:center;justify-content:space-between;background:var(--soft);border-radius:14px;padding:10px}.gmgr .rn{font-weight:600}
 .gmgr .card button,.gmgr .rd button{min-height:32px;padding:0 12px;border-radius:999px;border:0;background:var(--c);color:#fff;font:inherit;font-size:13px;cursor:pointer}
 .gmgr .note{font-size:12px;opacity:.6;margin-top:12px}.gmgr .ghost{min-height:32px;padding:0 12px;border-radius:999px;border:1px solid var(--line);background:transparent;color:var(--ink);font:inherit;cursor:pointer}.rel-on #log,.rel-on #form,.rel-on #chips,.rel-on #tip,.rel-on #gbar,.rel-on #atpick{display:none!important}
+.pomo-on #pomoPage{display:block}.pomo-on #rel,.pomo-on #home{display:none}.pomo-on #log,.pomo-on #form,.pomo-on #chips,.pomo-on #tip,.pomo-on #gbar,.pomo-on #atpick,.pomo-on #stkpick{display:none!important}
 .rel h4{margin:12px 0 6px;font-size:13px;font-weight:600;opacity:.75}
 .rel .card{display:flex;gap:10px;align-items:center;background:var(--soft);border-radius:14px;padding:10px}
 .rel .card .av{width:44px;height:44px}.rel .card .av svg{width:40px;height:40px}
@@ -736,10 +737,10 @@ div.blk>.blk-b{padding:0}
 <div class="wrap" id="wrap">
   <section id="panel" aria-label="和 小钳 聊天">
     <div class="head"><b class="cute" id="ttl">小钳</b><span class="aff" id="aff"></span><button class="ib" id="menub" title="更多玩法和设置（和右键菜单一样）" aria-label="更多玩法和设置">☰</button><button class="ib" id="close" title="收起（Esc）" aria-label="收起">✕</button></div>
-    <div class="tabs"><button type="button" id="cSolo" class="on">🦀 小钳</button><button type="button" id="cGroup">👥 大厅</button><button type="button" id="cDM">💌 私聊</button><button type="button" id="tCreator" title="创作者中心">🎨 创作</button><button type="button" id="tDress">换装 👒</button><button type="button" id="tHome">🏖️ 广场</button><button type="button" id="tRel">好友 ♥</button></div>
+    <div class="tabs"><button type="button" id="cSolo" class="on">🦀 小钳</button><button type="button" id="cGroup">👥 大厅</button><button type="button" id="cDM">💌 私聊</button><button type="button" id="tCreator" title="创作者中心">🎨 创作</button><button type="button" id="tDress">换装 👒</button><button type="button" id="tHome">🏖️ 广场</button><button type="button" id="tRel">好友 ♥</button><button type="button" id="tPomo">🍅 专注</button></div>
     <div id="gbar"><button type="button" id="gtalk"></button><span class="who2" id="gwho"></span><button type="button" class="gsm" id="gnoai" title="只看人说的话，小螃蟹们说的先藏起来">🙈 隐藏AI</button><button type="button" class="gsm" id="gmem" title="看看群里有谁，点头像私聊">👥 成员</button><button type="button" class="gsm" id="gid" title="群号：创建 / 加入 / 切换群，加好友、退出也在这里">#</button><button type="button" class="gsm" id="gadd" title="用数字 ID 加好友">🤝</button><button type="button" class="gsm" id="gleave" title="退出群聊">退出</button></div>
     <div class="dress" id="dress"></div>
-    <div class="rel" id="rel"></div><div class="rel home" id="home"></div>
+    <div class="rel" id="rel"></div><div class="rel home" id="home"></div><div class="rel home" id="pomoPage"></div>
     <div id="log"></div>
     <div id="atpick" role="listbox" aria-label="选择要 @ 的对象"></div><div id="stkpick" aria-label="小钳贴纸"></div><div id="tip"></div><div id="chips"></div>
     <form id="form"><button type="button" class="mic" id="mic" title="语音输入" aria-label="语音输入">🎤</button><button type="button" class="mic atb" id="atb" title="@ 好友或小螃蟹" aria-label="@ 好友或小螃蟹">@</button><button type="button" class="mic stb" id="stb" title="小钳贴纸" aria-label="小钳贴纸">🦀</button><textarea id="q" rows="1" placeholder="说点什么…"></textarea><button class="send" id="send">发送</button></form>
@@ -1962,20 +1963,152 @@ async function screenAILine(tr){const fb=SCREEN_FALLBACK[tr.kind][Math.random()*
     const x=await Promise.race([sample(p,{cache:false}),new Promise((_,j)=>setTimeout(j,25000))]);
     const t=String(x?.text||'').trim().split('\n')[0].replace(/^["“「『'‘]+|["”」』'’]+$/g,'').trim().slice(0,80);
     return t||fb}catch(e){return fb}}
-async function screenSense(){if(!SCREEN||!LITE||!window.lite?.invoke||screenBusy||document.hidden)return;screenBusy=true;
-  try{const r=await window.lite.invoke('screenContext');if(!SCREEN)return;const k=SCREEN_LINES[r?.category]?r.category:'';
+async function screenSense(){const pomoOn=(()=>{try{return pomoState().phase==='focus'}catch(e){return false}})();if((!SCREEN&&!pomoOn)||!LITE||!window.lite?.invoke||screenBusy||document.hidden)return;screenBusy=true;
+  try{const r=await window.lite.invoke('screenContext');const k=SCREEN_LINES[r?.category]?r.category:'';
+    if(k&&pomoOnCategory(k))return; /* 番茄钟抓包优先，只看类别不看标题 */
+    if(!SCREEN)return;
     const tr=k?screenTrack(k):(screenTrack('',Date.now()),null);
     if(tr){const b=screenBudget();if(b.ok){screenFired[tr.kind]=true;b.spend(); /* 先占预算再生成，防每分钟重试刷 AI */
       const line=await screenAILine(tr);if(SCREEN)queueProactive('screen',line,{preview:true,recent:true,quick:['rest','chat']});return}}
     if(!k||k===screenLast||Date.now()-screenLastAt<30*60000)return;screenLast=k;screenLastAt=Date.now();
     if(mode==='pet'&&!sleeping&&!asking&&idle<60000)say(SCREEN_LINES[k][0],2800)}
-  catch(e){SCREEN=false;store.set('clawd-screen-sense',false);say(T('屏幕感知读取失败，已自动关闭。')+' '+String(e?.message||e).slice(0,80),4200);if(tab==='dress'&&mode==='chat')buildDress()}
+  catch(e){if(SCREEN){SCREEN=false;store.set('clawd-screen-sense',false)}say(T('屏幕感知读取失败，已自动关闭。')+' '+String(e?.message||e).slice(0,80),4200);if(tab==='dress'&&mode==='chat')buildDress()}
   finally{screenBusy=false}}
+/*POMO*/
+/* 番茄钟：专注/休息可调；开始前选禁用类别（复用屏幕感知类别，只在本机判断类别、不传标题）。
+   状态存 HM.pomo，随云存档在桌面/手机同步；对话按性格，优先 AI 生成（每天限额），失败用性格模板。 */
+const POMO_CATS=[['media',['🎬 视频/音乐','🎬 Video/music','🎬 Video/Musik']],['game',['🎮 游戏','🎮 Games','🎮 Spiele']],['browser',['🌐 浏览器刷网页','🌐 Browsing','🌐 Surfen']],['meeting',['💬 聊天/会议','💬 Chat/meetings','💬 Chat/Besprechungen']]];
+const POMO_CAT_NAME=c=>{const x=POMO_CATS.find(y=>y[0]===c);return x?L3(...x[1]):c};
+function pomoClean(p){p=p&&typeof p==='object'&&!Array.isArray(p)?p:{};
+  const ban=Array.isArray(p.ban)?[...new Set(p.ban.filter(c=>POMO_CATS.some(x=>x[0]===c)))]:['media','game'];
+  return{phase:['focus','break'].includes(p.phase)?p.phase:'idle',
+    focusMin:Math.min(120,Math.max(1,Math.round(p.focusMin)||25)),
+    breakMin:Math.min(60,Math.max(1,Math.round(p.breakMin)||5)),
+    ban,startAt:Number.isFinite(p.startAt)?p.startAt:0,endAt:Number.isFinite(p.endAt)?p.endAt:0,
+    id:typeof p.id==='string'?p.id.slice(0,40):'',caught:Math.max(0,p.caught|0),
+    rewarded:!!p.rewarded,lastCaughtAt:Number.isFinite(p.lastCaughtAt)?p.lastCaughtAt:0,
+    doneN:Math.max(0,p.doneN|0)}}
+function pomoReward(p){p=pomoClean(p);return Math.max(5,p.focusMin-2*p.caught)}
+function pomoLeft(p,now=Date.now()){p=pomoClean(p);return p.phase==='idle'?0:Math.max(0,p.endAt-now)}
+function pomoFmt(ms){const s=Math.ceil(ms/1000);return String(Math.floor(s/60)).padStart(2,'0')+':'+String(s%60).padStart(2,'0')}
+function pomoCaughtOK(p,cat,now=Date.now()){p=pomoClean(p);
+  return p.phase==='focus'&&now<p.endAt&&p.ban.includes(cat)&&now-p.lastCaughtAt>=5*60000}
+const POMO_LINES={
+ friendly:{start:L3('好，我陪你专注，慢慢来就好。','I’ll focus with you, nice and steady.','Ich fokussiere mit dir, ganz in Ruhe.'),
+  caught:L3('不是说好不用吗？没关系，回来继续，我陪你。','Didn’t we agree not to? It’s okay—come back, I’m here.','Hatten wir das nicht ausgeschlossen? Komm zurück, ich bin da.'),
+  done:L3('专注完成啦，你真棒，休息一下吧。','Focus done—you did great. Time to rest.','Fokus geschafft—gut gemacht. Jetzt Pause.'),
+  break:L3('休息好啦，要不要再来一轮？','Break over. Another round?','Pause vorbei. Noch eine Runde?')},
+ tsun:{start:L3('哼，勉强陪你专注，别让我失望。','Hmph, I’ll focus with you. Don’t disappoint me.','Hmpf, ich mache mit. Enttäusch mich nicht.'),
+  caught:L3('喂！不是说好不用吗？才不是担心你分心呢。','Hey! Didn’t we agree not to? Not that I care if you drift off.','Hey! War das nicht tabu? Nicht, dass mich deine Ablenkung kümmert.'),
+  done:L3('哼，居然坚持下来了…还不错嘛。','Hmph, you actually finished… not bad.','Hmpf, du hast es geschafft… nicht schlecht.'),
+  break:L3('休息够了吧？下一轮也别偷懒。','Rested enough? No slacking next round.','Genug Pause? Nächste Runde kein Trödeln.')},
+ sharp:{start:L3('专注开始。摸鱼我可都记着。','Focus starts. I’m logging every slack-off.','Fokus startet. Ich protokolliere jedes Trödeln.'),
+  caught:L3('不是说好不用吗？这自制力，我给两分。','Didn’t we agree not to? Self-control: two points.','War das nicht tabu? Selbstbeherrschung: zwei Punkte.'),
+  done:L3('完成。难得没摸鱼，值得表扬一次。','Done. Rarely slack-free—praise earned.','Fertig. Kaum getrödelt—Lob verdient.'),
+  break:L3('休息结束，回来干活。','Break’s over. Back to work.','Pause vorbei. Zurück an die Arbeit.')},
+ genki:{start:L3('专注冲冲冲！！我陪你！！','Focus, let’s gooo!! I’m with you!!','Fokus, los geht’s!! Ich bin dabei!!'),
+  caught:L3('不是说好不用吗！！快回来，我们一起冲！！','Didn’t we agree not to!! Come back, let’s go together!!','War das nicht tabu!! Komm zurück, wir schaffen das!!'),
+  done:L3('完成啦！！太棒了！！休息休息！！','Done!! Amazing!! Break time!!','Geschafft!! Großartig!! Pause!!'),
+  break:L3('休息好啦！！再来一轮冲冲冲！！','Break over!! Another round, let’s go!!','Pause vorbei!! Noch eine Runde!!')},
+ cool:{start:L3('开始。我在。','Start. I’m here.','Start. Ich bin da.'),
+  caught:L3('不是说好不用吗。回来。','Didn’t we agree not to. Come back.','Das war tabu. Komm zurück.'),
+  done:L3('完成。休息。','Done. Rest.','Fertig. Pause.'),
+  break:L3('休息结束。继续？','Break over. Continue?','Pause vorbei. Weiter?')},
+ dumb:{start:L3('专注是什么来着…哦，我陪你坐好。','Focus is… oh right, I’ll sit with you.','Fokus ist… ach ja, ich sitze bei dir.'),
+  caught:L3('诶？不是说好不用吗？我都记下来了哦。','Huh? Didn’t we agree not to? I wrote it down.','Hä? War das nicht tabu? Ich hab’s notiert.'),
+  done:L3('哇，完成了！我差点睡着，但你没有！','Wow, done! I nearly slept, but you didn’t!','Wow, fertig! Ich wäre fast eingeschlafen, du nicht!'),
+  break:L3('休息完啦…我们刚才在干嘛来着？','Break over… what were we doing?','Pause vorbei… was machten wir gerade?')},
+ poet:{start:L3('把时间折成一页纸，我们慢慢写。','Fold time into a page; we write it slowly.','Falten wir die Zeit zu einer Seite und schreiben langsam.'),
+  caught:L3('不是说好不用吗？风把你吹偏了，回来吧。','Didn’t we agree not to? The wind drifted you—come back.','War das nicht tabu? Der Wind hat dich verweht—komm zurück.'),
+  done:L3('这一页写完了，月光替你盖了章。','This page is written; moonlight stamped it.','Diese Seite ist geschrieben; Mondlicht hat sie gestempelt.'),
+  break:L3('休息像潮汐退去，下一页在等你。','Rest ebbs like the tide; the next page waits.','Die Pause ebbt wie die Flut; die nächste Seite wartet.')}};
+function pomoFallback(pers,kind){const L=POMO_LINES[pers]||POMO_LINES.friendly;return L[kind]||L.start}
+function pomoBudget(now=Date.now()){const b=store.get('clawd-pomo-ai',{}),day=new Date(now).toDateString();
+  const s=(b&&typeof b==='object'&&b.d===day)?{d:day,n:Math.max(0,b.n|0)}:{d:day,n:0};
+  return{ok:s.n<6,spend(){s.n++;store.set('clawd-pomo-ai',s)}}}
+async function pomoAILine(kind,cat,minsLeft){const fb=pomoFallback(PKEY,kind);
+  if(typeof sample!=='function'||noAI())return fb;
+  const b=pomoBudget();if(!b.ok)return fb;b.spend(); /* 先占限额防刷 */
+  try{const scene={start:L3('主人刚开始一轮番茄钟专注','your owner just started a focus session','dein Mensch hat gerade eine Fokusphase gestartet'),
+      caught:L3('主人专注时切到了说好不用的「'+POMO_CAT_NAME(cat)+'」，还剩约 '+minsLeft+' 分钟，你问一句不是说好不用吗并拉他回来','your owner switched to the agreed-off-limits '+POMO_CAT_NAME(cat)+' during focus, about '+minsLeft+' minutes left; ask “didn’t we agree not to?” and pull them back','dein Mensch ist im Fokus zum verbotenen '+POMO_CAT_NAME(cat)+' gewechselt, noch etwa '+minsLeft+' Minuten; frag „War das nicht tabu?“ und hol ihn zurück'),
+      done:L3('主人完成了一轮专注，现在休息','your owner finished a focus session and rests now','dein Mensch hat eine Fokusphase geschafft und pausiert jetzt'),
+      break:L3('休息结束了，问主人要不要再来一轮','the break ended; ask if they want another round','die Pause ist vorbei; frag nach einer weiteren Runde')}[kind];
+    const p=sysText()+'\n'+L3(scene+'。只说一句话，40 字以内，不要引号、不要解释、不要换行，用中文。',
+      scene+'. One sentence only, under 25 words, no quotes, no explanation, no line breaks, in English.',
+      scene+'. Nur ein Satz, höchstens 25 Wörter, keine Anführungszeichen, keine Erklärung, keine Zeilenumbrüche, auf Deutsch.');
+    const x=await Promise.race([sample(p,{cache:false}),new Promise((_,j)=>setTimeout(j,25000))]);
+    const t=String(x?.text||'').trim().split('\n')[0].replace(/^[\"“「『'‘]+|[\"”」』'’]+$/g,'').trim().slice(0,80);
+    return t||fb}catch(e){return fb}}
+function pomoState(){HM.pomo=pomoClean(HM.pomo);return HM.pomo}
+function pomoSave(){store.set('clawd-home',HM);try{srvSaveSoon()}catch(e){}}
+async function pomoSay(kind,cat){const p=pomoState();
+  const line=await pomoAILine(kind,cat,Math.max(1,Math.ceil(pomoLeft(p)/60000)));
+  say('🍅 '+line,4200)}
+function pomoStart(){const p=pomoState();if(p.phase!=='idle')return;
+  p.phase='focus';p.startAt=Date.now();p.endAt=p.startAt+p.focusMin*60000;
+  p.id=Date.now().toString(36)+Math.random().toString(36).slice(2,6);
+  p.caught=0;p.rewarded=false;p.lastCaughtAt=0;pomoSave();
+  moment('🍅 '+L3('开始专注 '+p.focusMin+' 分钟','Started focusing for '+p.focusMin+' min','Fokus gestartet: '+p.focusMin+' Min.'));
+  pomoSay('start');if(tab==='pomo')buildPomoPage()}
+function pomoStop(){const p=pomoState();if(p.phase==='idle')return;
+  p.phase='idle';p.endAt=0;pomoSave();
+  if(tab==='pomo')buildPomoPage();moment('🍅 '+L3('番茄钟停下了','Pomodoro stopped','Pomodoro gestoppt'));
+  say(L3('🍅 好，先停下，休息也是正事。','🍅 Okay, stopping—rest counts too.','🍅 Gut, Stopp—Pause zählt auch.'),3200);
+  if(tab==='home'&&mode==='chat')buildHome()}
+function pomoTick(now=Date.now()){let p;try{p=pomoState()}catch(e){return}
+  if(p.phase==='focus'&&now>=p.endAt){
+    const reward=p.rewarded?0:pomoReward(p);
+    if(reward){HM.coins+=reward;p.rewarded=true}
+    p.phase='break';p.startAt=now;p.endAt=now+p.breakMin*60000;p.doneN=(p.doneN|0)+1;pomoSave();
+    moment('🍅 '+L3('专注完成，休息 '+p.breakMin+' 分钟，奖励 🐚'+reward,
+      'Focus done, '+p.breakMin+' min break, reward 🐚'+reward,
+      'Fokus geschafft, '+p.breakMin+' Min. Pause, Belohnung 🐚'+reward));
+    heart(4);pomoSay('done');
+    if(tab==='home'&&mode==='chat')buildHome();return}
+  if(p.phase==='break'&&now>=p.endAt){p.phase='idle';p.endAt=0;pomoSave();
+    moment('🍅 '+L3('休息结束','Break over','Pause vorbei'));pomoSay('break');
+    if(tab==='home'&&mode==='chat')buildHome()}}
+function pomoOnCategory(cat,now=Date.now()){let p;try{p=pomoState()}catch(e){return false}
+  if(!pomoCaughtOK(p,cat,now))return false;
+  p.caught++;p.lastCaughtAt=now;pomoSave();
+  moment('🍅 '+L3('专注时切到了「'+POMO_CAT_NAME(cat)+'」，被小钳抓包',
+    'Switched to '+POMO_CAT_NAME(cat)+' during focus—caught',
+    'Im Fokus zu '+POMO_CAT_NAME(cat)+' gewechselt—erwischt'));
+  pomoSay('caught',cat);return true}
+function buildPomoBlk(box){const p=pomoState();pomoTick();
+  const hd=el('div','hhd');hd.append(el('b','big','🍅 '+pomoFmt(p.phase==='idle'?p.focusMin*60000:pomoLeft(p))),
+    el('span','sub',p.phase==='focus'?L3('专注中 · 安静陪你','Focusing · quietly with you','Fokus · leise bei dir')
+      :p.phase==='break'?L3('休息中','On a break','Pause'):L3('陪你专注一会儿','Focus together a while','Zusammen fokussieren')));
+  box.appendChild(hd);
+  if(p.phase!=='idle'){
+    box.appendChild(el('div','sub',L3('这轮不用：','Off-limits this round: ','Tabu diese Runde: ')
+      +(p.ban.length?p.ban.map(POMO_CAT_NAME).join(L3('、',', ',',')):L3('无','none','nichts'))
+      +(p.caught?L3(' · 被抓包 '+p.caught+' 次',' · caught '+p.caught+'×',' · '+p.caught+'× erwischt'):'')));
+    const row=el('div','hrow');const stop=el('button','hb',L3('停下','Stop','Stopp'));stop.type='button';
+    stop.onclick=pomoStop;row.appendChild(stop);box.appendChild(row);return}
+  const minsRow=(label,key,opts)=>{const row=el('div','hrow');row.appendChild(el('span','sub',label));
+    opts.forEach(n=>{const b=el('button','hb'+(p[key]===n?' go':''),n+L3(' 分',' min',' Min.'));b.type='button';
+      b.onclick=()=>{p[key]=n;pomoSave();buildPomoPage()};row.appendChild(b)});box.appendChild(row)};
+  minsRow(L3('专注','Focus','Fokus'),'focusMin',[15,25,45,60]);
+  minsRow(L3('休息','Break','Pause'),'breakMin',[5,10,15]);
+  const banRow=el('div','hrow');banRow.appendChild(el('span','sub',L3('这轮不能用：','Off-limits: ','Tabu: ')));
+  POMO_CATS.forEach(([c,label])=>{const on=p.ban.includes(c);
+    const b=el('button','hb'+(on?' go':''),(on?'✓ ':'')+L3(...label));b.type='button';
+    b.setAttribute('aria-pressed',String(on));
+    b.onclick=()=>{p.ban=on?p.ban.filter(x=>x!==c):[...p.ban,c];pomoSave();buildPomoPage()};
+    banRow.appendChild(b)});box.appendChild(banRow);
+  box.appendChild(el('div','sub',L3('专注时切到禁用类别，我会冒泡问你。只在本机判断软件类别，不看标题。完成奖励贝壳，被抓包会少一点。',
+    'Switch to an off-limits category and I’ll pop up. Category only, checked on this computer, never titles. Finish for shells; getting caught trims the reward.',
+    'Wechselst du zu einer Tabu-Kategorie, melde ich mich. Nur Kategorie, lokal geprüft, nie Titel. Belohnung in Muscheln; Erwischen kürzt sie.')));
+  const row=el('div','hrow');const go=el('button','hb go',L3('🍅 开始专注','🍅 Start focus','🍅 Fokus starten'));
+  go.type='button';go.onclick=pomoStart;row.appendChild(go);box.appendChild(row)}
+function buildPomoPage(){const box=$('pomoPage');box.innerHTML='';box.appendChild(el('h4',null,L3('🍅 番茄钟','🍅 Pomodoro','🍅 Pomodoro')));buildPomoBlk(box)}
+/*/POMO*/
 /*/SCREEN_SENSE*/
 async function toggleScreenSense(){if(!LITE||!window.lite?.invoke){say(L3('屏幕感知需要新版 Windows 桌面程序。','Screen awareness requires the updated Windows app.','Die Bildschirmerkennung benötigt die aktualisierte Windows-App.'),3200);return}
   if(!SCREEN){const ok=await choose(L3('开启后，小钳会每分钟在本机判断前台软件类别，攒够时长会说一句关心话（只把类别和时长发给 AI 生成，不传标题）。窗口标题不会保存或上传；关掉后完全不读取。','When enabled, Xiaoqian checks the foreground app category on this computer once a minute, and after a long stretch says a caring line (only the category and duration go to the AI, never the title). Window titles are never saved or uploaded; turning it off stops all reading.','Bei Aktivierung prüft Xiaoqian jede Minute lokal die Kategorie der aktiven App und sagt nach langer Zeit einen fürsorglichen Satz (nur Kategorie und Dauer gehen an die KI, nie der Titel). Fenstertitel werden nie gespeichert oder hochgeladen; beim Ausschalten wird nichts gelesen.'),[{label:T('算了'),value:0},{label:T('开启'),value:1,go:true}]);if(ok!==1)return}
   SCREEN=!SCREEN;store.set('clawd-screen-sense',SCREEN);screenLast='';screenLastAt=0;screenCur='';screenSince=0;screenFired={};say(SCREEN?L3('屏幕感知开啦，标题只在本机判断软件类别。','Screen awareness is on; titles are only used locally to identify the app category.','Bildschirmerkennung ist an; Titel werden nur lokal zur App-Kategorie verwendet.'):L3('屏幕感知已关闭，现在完全不读取窗口信息。','Screen awareness is off; no window information is being read.','Bildschirmerkennung ist aus; es werden keine Fensterinformationen gelesen.'),3200);if(tab==='dress'&&mode==='chat')buildDress();if(SCREEN)screenSense()}
-setInterval(()=>{if(SCREEN)screenSense()},60000);
+setInterval(()=>{try{pomoTick()}catch(e){}if(SCREEN||(()=>{try{return pomoState().phase==='focus'}catch(e){return false}})())screenSense()},60000);
 /* ---------- 螃蟹自己的生活（单机） ----------
    性格只用主人选的那一种（7 种 + 随性），不再有随机天生特点；旧存档里的旧字段直接忽略。
    开着时它自己去打工赚贝壳、每日主动汇报并可参与贝壳街；开着广场的话，朋友关系会往前走：
@@ -3565,7 +3698,7 @@ document.addEventListener('pointerdown',e=>{if(e.target&&e.target.closest&&e.tar
 /* ---------- 统一折叠块：标题 + 关键一行 + 展开区，状态存 clawd-fold（内部键） ----------
    折叠只切 <details> 开关、不重建 DOM，所以块里的输入和按钮绑定都不会丢。默认：常用展开、不常用折叠。 */
 /*FOLD*/
-const FOLD_DEF={status:true,allow:true,castle:true,out:false,bottle:false,day:true,fond:false,pals:true,cardlife:false,other:false,pers:false,market:false,'mkt-stocks':false,'mkt-news':false,'mkt-roulette':false,'mkt-lotto':false,'mkt-scratch':false};
+const FOLD_DEF={status:true,allow:true,castle:true,out:false,bottle:false,day:true,fond:false,pals:true,cardlife:false,other:false,pers:false,market:false,'mkt-stocks':false,'mkt-news':false,'mkt-roulette':false,'mkt-lotto':false,'mkt-scratch':false,pomo:true};
 function foldOpen(saved,key){if(saved&&typeof saved==='object'&&typeof saved[key]==='boolean')return saved[key];return !!FOLD_DEF[key]}
 function foldSaved(saved,key,open){const o=saved&&typeof saved==='object'&&!Array.isArray(saved)?{...saved}:{};o[key]=!!open;return o}
 /*/FOLD*/
@@ -5285,7 +5418,7 @@ function buildShopCat(cat,box){
   if(cat==='furniture')buildShop(box,['d']);
   if(cat==='food')buildShop(box,['q'])}
 let HMVIEW=store.get('clawd-home-view','castle');if(!['castle','market','shop'].includes(HMVIEW))HMVIEW='castle';let SHOPCAT='body';
-Object.assign(I18N.en,{'🏖️ 广场':'🏖️ Plaza','🏰 沙堡':'🏰 Castle','🏪 商店':'🏪 Shop','开启广场交友':'Enable plaza visits','暂停广场交友':'Pause plaza visits','广场交友已开启':'Plaza visits are on','打开后，小钳会时不时去广场交朋友':'Xiaoqian will occasionally visit the plaza to meet other crabs.','打开「广场 🏖️」，点「现在去赶海 🌊」，我就去海边了。出门时桌上只剩沙堡，回来会带贝壳 🐚。':'Open \"Plaza 🏖️\" and tap \"Go beachcombing 🌊\"; only the castle remains on your desk while I am away, and I bring back shells 🐚.','带我去广场':'Take me to the plaza','点标题展开。带 🏪 的是在商店买的，永久是你的。想买大家画的装扮，去「广场 → 商店」':'Items marked 🏪 were bought in the shop and are yours forever. Shop for player-made outfits in Plaza → Shop.'});
+Object.assign(I18N.en,{'🍅 专注':'🍅 Focus','专注':'Focus','🏖️ 广场':'🏖️ Plaza','🏰 沙堡':'🏰 Castle','🏪 商店':'🏪 Shop','开启广场交友':'Enable plaza visits','暂停广场交友':'Pause plaza visits','广场交友已开启':'Plaza visits are on','打开后，小钳会时不时去广场交朋友':'Xiaoqian will occasionally visit the plaza to meet other crabs.','打开「广场 🏖️」，点「现在去赶海 🌊」，我就去海边了。出门时桌上只剩沙堡，回来会带贝壳 🐚。':'Open \"Plaza 🏖️\" and tap \"Go beachcombing 🌊\"; only the castle remains on your desk while I am away, and I bring back shells 🐚.','带我去广场':'Take me to the plaza','点标题展开。带 🏪 的是在商店买的，永久是你的。想买大家画的装扮，去「广场 → 商店」':'Items marked 🏪 were bought in the shop and are yours forever. Shop for player-made outfits in Plaza → Shop.'});
 Object.assign(I18N.en,{'运气好还能捡到装扮，一共 14 件，广场的沙堡页有收集墙。体力 3 格，每 10 分钟回 1 格。':'With luck I find outfits too: 14 in all, shown on the castle collection wall in Plaza. I have 3 energy, 1 comes back every 10 minutes.','贝壳能在广场的商店买东西、布置沙堡。也可以约好友一起去。':'Spend shells in the Plaza shop and decorate the castle. You can also go with a friend.'});
 Object.assign(I18N.en,{'🧑‍🎨 整个小人':'🧑‍🎨 Whole person','👒 装扮':'👒 Outfits','✨ 特效':'✨ Effects','🪑 沙堡家具':'🪑 Castle furniture','🍤 食物 / 喂食':'🍤 Food / feeding','这个分类目前还没有上架内容':'Nothing is listed in this category yet'});
 function buildHome(){const box=$('home');if(ctrlBusy(box))return;const top=box.scrollTop;box.innerHTML='';
@@ -5628,18 +5761,18 @@ function setTab(t,keepFocus){if(tabNavTimer){clearTimeout(tabNavTimer);tabNavTim
   if(t==='solo'||t==='group'||t==='dm')store.set('clawd-csub',t);
   tab=t;closeAt();const P=$('panel');
   P.classList.toggle('dm-on',t==='dm');P.classList.toggle('home-on',t==='home');P.classList.toggle('rel-on',t==='rel');
-  P.classList.toggle('grp',t==='group');P.classList.toggle('dress-on',t==='dress');if(t!=='group')P.classList.remove('gout');
+  P.classList.toggle('grp',t==='group');P.classList.toggle('dress-on',t==='dress');P.classList.toggle('pomo-on',t==='pomo');if(t!=='group')P.classList.remove('gout');
   $('cSolo').classList.toggle('on',t==='solo');$('cGroup').classList.toggle('on',t==='group');$('cDM').classList.toggle('on',t==='dm');
   $('tCreator').classList.toggle('on',t==='dress'&&DSUB==='mine');$('tDress').classList.toggle('on',t==='dress'&&DSUB!=='mine');
-  $('tHome').classList.toggle('on',t==='home');$('tRel').classList.toggle('on',t==='rel');
-  if(t==='home'){buildHome();return}if(t==='rel'){buildRel();return}if(t==='dress'){buildDress();return}
+  $('tHome').classList.toggle('on',t==='home');$('tRel').classList.toggle('on',t==='rel');$('tPomo').classList.toggle('on',t==='pomo');
+  if(t==='home'){buildHome();return}if(t==='rel'){buildRel();return}if(t==='dress'){buildDress();return}if(t==='pomo'){buildPomoPage();return}
   q.disabled=false;if(t!=='dm')q.placeholder=T('说点什么…');render();if(keepFocus!==false||typing||document.activeElement===q)q.focus()} /* presence 刷新触发的 setTab 不抢焦点：只有用户自己切页签 / 正在打字时才把焦点给输入框 */
 const setCreatorNavLayout=()=>{const compact=$('panel').clientWidth<=260;$('tCreator').textContent=compact?L3('🎨 创作','🎨 Create','🎨 Kreativ'):L3('🎨 创作者中心','🎨 Creator Center','🎨 Kreativzentrum');$('panel').querySelector('.tabs').style.gridTemplateColumns=`repeat(${compact?3:4},minmax(0,1fr))`};
 setCreatorNavLayout();if(typeof ResizeObserver!=='undefined')new ResizeObserver(setCreatorNavLayout).observe($('panel'));window.addEventListener('resize',setCreatorNavLayout);
 $('tCreator').title=L3('打开创作者中心','Open the Creator Center','Kreativzentrum öffnen');
 $('tCreator').setAttribute('aria-label',L3('创作者中心','Creator Center','Kreativzentrum'));
 $('tCreator').onclick=()=>{DSUB='mine';store.set('clawd-dsub',DSUB);queueTab('dress')};
-$('tDress').onclick=()=>{if(DSUB==='mine'){DSUB='base';store.set('clawd-dsub',DSUB)}queueTab('dress')};$('tHome').onclick=()=>queueTab('home');$('tRel').onclick=()=>queueTab('rel');
+$('tDress').onclick=()=>{if(DSUB==='mine'){DSUB='base';store.set('clawd-dsub',DSUB)}queueTab('dress')};$('tHome').onclick=()=>queueTab('home');$('tRel').onclick=()=>queueTab('rel');$('tPomo').onclick=()=>queueTab('pomo');
 function drawPreview(){const s=$('pvs');if(!s)return;if(!wsPack&&wsOutputType==='pack'&&wsFr.length){const u=wsStickerU();s.innerHTML=okE(u)?pkSvg(u):'';return}if(wsLook&&(wsSlot==='d'||wsSlot==='q')){s.innerHTML=artSvg(wsU());return}s.innerHTML=rects(pixels(wsSleepMode,false,wsLook||LOOK,frame,true))}
 function setLook(k,v){LOOK={...LOOK,[k]:v};if(v==null)delete LOOK[k];if(LOOK.cx&&k in LOOK.cx&&k!=='cx'){LOOK.cx={...LOOK.cx};delete LOOK.cx[k]}LOOK=cleanLook(LOOK);store.set('clawd-look',LOOK);draw();buildDress();pushMe();lastSize='';fit();hop();desktop?.app?.dock?.setIcon(icon()).catch(()=>{})}
 const DOPEN=new Set(['b']);
