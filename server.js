@@ -1077,6 +1077,24 @@ const fileOr = f => { try { return fs.readFileSync(path.join(__dirname, f)); } c
 // 手机页的版本号（内容的指纹）：手机页开着的时候靠它发现有新版并自己刷新
 const pageVer = b => crypto.createHash('sha1').update(b).digest('hex').slice(0, 12);
 const gzCache = new Map(); // 压缩结果缓存（按内容指纹），免得每次请求重新压
+// 下载页分享预览按 ?lang= 换头部（WhatsApp/Google 抓不到 JS 切换后的文案）；正文仍由页面 JS 切换
+const DL_HEAD = {
+  en: { html: 'en', title: 'Xiaoqian · a little desktop crab that visits friends', desc: 'Keep a little crab on your desktop. It has a life of its own, chats with you, and visits your friends\' crabs. Free download.', ogalt: 'Xiaoqian and friends\' crabs in a corner of the desktop, next to a sandcastle' },
+  de: { html: 'de', title: 'Xiaoqian · eine kleine Desktop-Krabbe, die Freunde besucht', desc: 'Eine kleine Krabbe auf deinem Desktop. Sie hat ihr eigenes Leben, erzählt dir davon und besucht die Krabben deiner Freunde. Kostenlos herunterladen.', ogalt: 'Xiaoqian und die Krabben von Freunden in einer Ecke des Desktops, daneben eine Sandburg' },
+};
+function downloadLang(buf, lang) {
+  const h = DL_HEAD[lang]; if (!h) return buf;
+  let s = buf.toString('utf8');
+  const esc = t => t.replace(/&/g, '&amp;').replace(/"/g, '&quot;');
+  s = s.replace('<html lang="zh-CN">', '<html lang="' + h.html + '">')
+    .replace(/<title>[^<]*<\/title>/, '<title>' + esc(h.title) + '</title>')
+    .replace(/(<meta name="description" content=")[^"]*(")/, '$1' + esc(h.desc) + '$2')
+    .replace(/(<meta property="og:title" content=")[^"]*(")/, '$1' + esc(h.title) + '$2')
+    .replace(/(<meta property="og:description" content=")[^"]*(")/, '$1' + esc(h.desc) + '$2')
+    .replace(/(<meta property="og:image:alt" content=")[^"]*(")/, '$1' + esc(h.ogalt) + '$2')
+    .replace(/(<meta property="og:url" content="https:\/\/xiaoqian\.shuranyang33\.workers\.dev\/download)(")/, '$1?lang=' + lang + '$2');
+  return Buffer.from(s, 'utf8');
+}
 const server = http.createServer((req, res) => {
   const p = (req.url || '/').split(/[?#]/)[0];
   const out = (type, body, cache) => {
@@ -1112,7 +1130,7 @@ const server = http.createServer((req, res) => {
   }
   if (p === '/icon.png') { const b = fileOr('icon.png'); if (b) return out('image/png', b, 'max-age=86400'); }
   if (/^\/shots\/[a-z]+\.jpg$/.test(p)) { const b = fileOr(p.slice(1)); if (b) return out('image/jpeg', b, 'max-age=86400'); }
-  if (p === '/download' || p === '/download/') { const b = fileOr('download.html'); if (b) return out('text/html; charset=utf-8', b, 'max-age=300'); }
+  if (p === '/download' || p === '/download/') { const b = fileOr('download.html'); if (b) { let lang = ''; try { lang = new URL(req.url, 'http://x').searchParams.get('lang') || ''; } catch {} return out('text/html; charset=utf-8', downloadLang(b, lang), 'max-age=300'); } }
   if (p === '/tip' || p === '/tip/') { const b = fileOr('tip.html'); if (b) return out('text/html; charset=utf-8', b, 'max-age=300'); }
   if (p === '/tip.json') { let b = '{}'; try { b = fs.readFileSync(path.join(__dirname, 'tip.json')); } catch {} return out('application/json; charset=utf-8', b, 'no-cache'); }
   if (p === '/privacy' || p === '/privacy/') { const b = fileOr('privacy.html'); if (b) return out('text/html; charset=utf-8', b, 'max-age=300'); }
