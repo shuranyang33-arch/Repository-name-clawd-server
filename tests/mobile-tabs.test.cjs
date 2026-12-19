@@ -1,0 +1,64 @@
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
+const vm = require('node:vm');
+
+const html = fs.readFileSync(path.join(__dirname, '..', 'mobile.html'), 'utf8');
+const core = html.slice(html.indexOf('/*MOBILE-TABS*/'), html.indexOf('/*/MOBILE-TABS*/'));
+const ctx = {};
+vm.createContext(ctx);
+vm.runInContext(core + ';this.TABS=TABS;this.CHAT_SUBS=CHAT_SUBS;this.topTab=topTab;', ctx);
+const { TABS, CHAT_SUBS, topTab } = ctx;
+
+test('top tabs are home/friends/market/create/chat, in order', () => {
+  assert.deepEqual([...TABS], ['home', 'fr', 'mk', 'cr', 'ch']);
+  const nav = html.slice(html.indexOf('<nav>'), html.indexOf('</nav>'));
+  assert.deepEqual([...nav.matchAll(/data-t="(\w+)"[^>]*>([^<]+)</g)].map(m => m[1] + ':' + m[2]),
+    ['home:首页', 'fr:好友', 'mk:贝壳街', 'cr:创作', 'ch:聊天']);
+  for (const id of ['s-home', 's-fr', 's-mk', 's-cr', 's-ch']) assert.ok(html.includes(`id="${id}"`), id);
+  assert.match(html, /let tab='home',chatSub='dm'/);
+});
+
+test('home holds day/mine/allowance/alerts/install; friends tab only the friend list', () => {
+  const home = html.slice(html.indexOf('id="s-home"'), html.indexOf('id="s-fr"'));
+  for (const k of ['day', 'mine', 'allow', 'push', 'install']) assert.ok(home.includes(`data-blk="${k}"`), k);
+  const fr = html.slice(html.indexOf('id="s-fr"'), html.indexOf('id="s-mk"'));
+  assert.ok(fr.includes('data-blk="fr"') && fr.includes('id="frList"'));
+  assert.ok(!fr.includes('data-blk="day"') && !fr.includes('data-blk="allow"'));
+});
+
+test('chat tab gathers DM, group chat and notes as segments', () => {
+  assert.deepEqual([...CHAT_SUBS], ['dm', 'gc', 'nt']);
+  const ch = html.slice(html.indexOf('id="s-ch"'), html.indexOf('id="dmBar"'));
+  assert.deepEqual([...ch.matchAll(/data-c="(\w+)"[^>]*>([^<]+)</g)].map(m => m[1] + ':' + m[2]),
+    ['dm:私聊', 'gc:群聊', 'nt:小纸条']);
+  for (const id of ['p-dm', 'p-gc', 'p-nt', 'dmlog', 'log', 'notes']) assert.ok(ch.includes(`id="${id}"`), id);
+  // input bars follow the segment, notes have no bar
+  assert.match(html, /gcBar'\)\.hidden=!\s*\(tab==='ch'&&chatSub==='gc'\)/);
+  assert.match(html, /dmBar'\)\.hidden=!\s*\(tab==='ch'&&chatSub==='dm'\)/);
+  assert.match(html, /function setChatSub\(c\)/);
+  // old tab names land on the right segment; badges go to the chat tab + segment
+  assert.equal(topTab('dm'), 'ch'); assert.equal(topTab('gc'), 'ch'); assert.equal(topTab('nt'), 'ch');
+  assert.equal(topTab('cr'), 'cr'); assert.equal(topTab('junk'), 'home');
+  assert.match(html, /if\(CHAT_SUBS\.includes\(t\)\)chatSub=t;tab=topTab\(t\)/);
+  assert.match(html, /mark\('gc'\)/); assert.match(html, /mark\('nt'\)/);
+});
+
+test('create is its own tab with the canvas inline, no modal', () => {
+  const cr = html.slice(html.indexOf('id="s-cr"'), html.indexOf('id="s-ch"'));
+  for (const id of ['creator', 'crCanvas', 'crTypes', 'crToolRow', 'crSave', 'crArts'])
+    assert.ok(cr.includes(`id="${id}"`), id);
+  assert.ok(!html.includes('crClose') && !html.includes('closeCreator'));
+  const css = html.slice(html.indexOf('<style>'), html.indexOf('</style>'));
+  assert.ok(!/#creator\{position:fixed/.test(css));
+  // lazy init once so switching tabs keeps the unsaved drawing
+  assert.match(html, /let crInited=false/);
+  assert.match(html, /if\(tab==='cr'\)initCreator\(\)/);
+  assert.match(html, /function openCreator\(\)\{setTab\('cr'\)\}/);
+});
+
+test('new tab labels are translated in English and German', () => {
+  for (const key of ['首页', '创作', '聊天', '群聊'])
+    assert.ok(html.split(`"${key}":`).length - 1 >= 2, key);
+});

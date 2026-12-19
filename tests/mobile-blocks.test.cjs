@@ -31,7 +31,7 @@ test('friends tab is four titled blocks with a one-line summary each, no nested 
   for (const title of ['🦀 小钳的一天', '我的小钳', '提醒', '好友列表']) assert.ok(html.includes(title), title);
   assert.match(html, /data-blk="push"><button class="blk-head" type="button" aria-expanded="false"/);
   assert.ok(!html.includes("details.dy") && !html.includes("createElement('details')")); // friend moments flattened
-  const blocks = html.slice(html.indexOf('id="s-fr"'), html.indexOf('id="s-gc"'));
+  const blocks = html.slice(html.indexOf('id="s-home"'), html.indexOf('id="s-mk"'));
   assert.ok(!/clawd/i.test(blocks)); // no user-visible internal name in the new blocks
 });
 
