@@ -5006,7 +5006,7 @@ let SHOP=(store.get('clawd-shop',[])||[]).filter(okShop); // 大家投稿、直�
 let OWN=new Set((store.get('clawd-own',[])||[]).filter(x=>typeof x==='string')); // 我买断的（服务器也记着一份，换电脑也在）
 const shopHave=x=>x.m||OWN.has(x.id)||(x.k==='e'?PACKS.some(p=>pkStr(p)===x.u):ITEMS.some(i=>i.u===x.u&&i.k===x.k));
 async function shopSync(){if(!btlOK())return;try{const r=await room._request({t:'shopList',canvas2:1},8000);if(!r?.ok||!Array.isArray(r.l))return;
-  SHOP= r.l.filter(okShop).map(x=>({id:String(x.id||'').slice(0,40),n:cleanName(x.n)||T('无名装扮'),k:x.k,u:x.u,oldU:typeof x.oldU==='string'?x.oldU:'',z:validSize(x.z),sleep:typeof x.sleep==='string'&&UOK.test(x.sleep)?x.sleep:'',a:cleanName(x.a)||'',p:Math.max(1,Math.min(9999,x.p|0||10)),m:!!x.m})).slice(0,500);store.set('clawd-shop',SHOP);
+  SHOP= r.l.filter(okShop).map(x=>({id:String(x.id||'').slice(0,40),n:cleanName(x.n)||T('无名装扮'),k:x.k,u:x.u,oldU:typeof x.oldU==='string'?x.oldU:'',z:validSize(x.z),sleep:typeof x.sleep==='string'&&UOK.test(x.sleep)?x.sleep:'',a:cleanName(x.a)||'',p:Number.isSafeInteger(x.p)&&x.p>=0?x.p:10,m:!!x.m})).slice(0,500);store.set('clawd-shop',SHOP);
   if(typeof r.king==='string')setKing(r.king);
   /* 投稿结果：服务器告诉我还有哪些在排队。标着「审核中」、却既不在队里也没上架的，就是没通过或被撤回了 */
   if(Array.isArray(r.q)){const pend=new Set(r.q.map(x=>x.k+':'+x.u)),gone=[];
@@ -5143,7 +5143,7 @@ async function shopGiftMenu(x){if(!btlOK()){say(T('要连着联机服务器才�
     const ok=await choose(T('花 🐚')+x.p+T(' 买下「')+x.n+T('」送给 ')+fr.pn+T('（')+fr.name+T('）？贝壳给作者'),[{label:T('🎁 送出'),value:'y',go:true},{label:T('算了'),value:null}]);if(ok!=='y')return;
     try{const r=await room._request({t:'shopBuy',id2:x.id,for:fr.by},8000);
       if(!r?.ok){say(r?.err==='has'?fr.pn+T(' 已经有这件啦'):r?.err==='theirs'?T('这件就是 ')+fr.pn+T(' 画的呀'):r?.err==='gone'?T('这件已经下架了'):T('没买成，等会儿再试'),2600);return}
-      const p=Math.max(0,Math.min(x.p,r.p|0));HM.coins-=p;saveHome();homeRefresh();giftFly(giftIcon(x),fr.by);nudge(fr.peer);hop();heart(3);sfx('pop');say(T('「')+x.n+T('」送给 ')+fr.pn+T(' 啦 🎁'),2600);moment(T('送了 ')+fr.pn+T('「')+x.n+'」🎁');dmAdd(fr.by,true,'🎁 '+L3('送出了「'+x.n+'」','Sent "'+x.n+'"','Geschenkt: „'+x.n+'“'))}catch(e){say(T('连不上服务器…等会儿再试'),2400)}}}
+      const p=Number.isSafeInteger(r.p)&&r.p>=0?Math.min(x.p,r.p):x.p;HM.coins-=p;saveHome();homeRefresh();giftFly(giftIcon(x),fr.by);nudge(fr.peer);hop();heart(3);sfx('pop');say(T('「')+x.n+T('」送给 ')+fr.pn+T(' 啦 🎁'),2600);moment(T('送了 ')+fr.pn+T('「')+x.n+'」🎁');dmAdd(fr.by,true,'🎁 '+L3('送出了「'+x.n+'」','Sent "'+x.n+'"','Geschenkt: „'+x.n+'“'))}catch(e){say(T('连不上服务器…等会儿再试'),2400)}}}
 /* 作者收入榜 */
 let RANK=null,rankT=0,CROWN_HIDDEN=!!store.get('clawd-crown-hidden',false);async function rankLoad(force){if(!btlOK()||(!force&&Date.now()-rankT<60000))return;rankT=Date.now();try{const r=await room._request({t:'shopRank'},8000);if(r?.ok){RANK=r;if(typeof r.king==='string')setKing(r.king);if(tab==='home'&&mode==='chat')buildHome()}}catch(e){}}
 setInterval(()=>{if(typeof btlOK==='function'&&btlOK()&&Date.now()-rankT>10*60000)rankLoad(true)},60000);setTimeout(()=>{if(btlOK())rankLoad(true)},9000); // 最佳作者的皇冠：自己不用打开排行榜，也会每 10 分钟自动问一次
@@ -5162,11 +5162,11 @@ async function shopBuy(x){if(shopHave(x)){if(x.k==='e')return say(T('这套表�
     const p=Math.max(0,Math.min(x.p,r.p|0));if(p){HM.coins-=p;saveHome();homeRefresh?.()}OWN.add(x.id);store.set('clawd-own',[...OWN]);
     sfx('pop');heart(2);moment(T('在商店买了「')+x.n+'」🛍️');if(x.k==='e'){say(T('买到啦 ✨ 表情包「')+x.n+T('」在聊天里点贴纸按钮就能发'),3200);buildDress()}else if(x.k==='d'||x.k==='q'){ensureCustomOwned(x);say(T('买到啦 ✨「')+x.n+T('」已经放进对应库存'),2600);homeRefresh()}else{const it=addItem(x.n,x.u,x.k,'',x.z,x.sleep);it.got=true;it.mine=false;it.shopId=x.id;store.set('clawd-items',ITEMS);wear(it)}}catch(e){say(T('连不上服务器…等会儿再试'),2400)}}
 async function askPrice(text,def,go,max=99){const pr=choose(text,[{label:T('算了'),value:false},{label:go,value:true,go:true}],true);const inp=$('askin');inp.value=String(def);inp.inputMode='numeric';setTimeout(()=>inp.select(),130);
-  const v=await pr;inp.inputMode='';if(typeof v!=='string')return 0;const p=Number(v.replace(/[^0-9]/g,''));if(!Number.isSafeInteger(p)||p<1||p>max){say(max===99?T('价格要填 1~99 之间的数字'):max===9999?T('价格要填 1~9999 之间的数字'):T('贝壳数量要填 1~')+max+T('之间的数字'),2400);return 0}return p}
+  const v=await pr;inp.inputMode='';if(typeof v!=='string')return max===Infinity?null:0;if(max===Infinity){const t=v.trim();if(!/^\d+$/.test(t)||!Number.isSafeInteger(Number(t))){say(L3('价格要填数字，0 起随便多少','Price must be a number, 0 or more, no upper limit','Preis als Zahl, ab 0, ohne Obergrenze'),2400);return null}return Number(t)}const p=Number(v.replace(/[^0-9]/g,''));if(!Number.isSafeInteger(p)||p<1||p>max){say(max===99?T('价格要填 1~99 之间的数字'):T('贝壳数量要填 1~')+max+T('之间的数字'),2400);return 0}return p}
 async function shopReprice(x){if(!btlOK()){say(T('要连着联机服务器才能改价'),2400);return}
-  const p=await askPrice(T('「')+x.n+T('」现在卖 🐚')+x.p+T('，改成多少？（1~9999）'),x.p,T('改价'),9999);if(!p||p===x.p)return;
+  const p=await askPrice(L3('「'+x.n+'」现在卖 🐚'+x.p+'，改成多少？随便填，0 也行','“'+x.n+'” is 🐚'+x.p+' now. New price? Any amount, 0 works','„'+x.n+'“ kostet 🐚'+x.p+'. Neuer Preis? Beliebig, auch 0'),x.p,T('改价'),Infinity);if(p==null||p===x.p)return;
   try{const r=await room._request({t:'shopPrice',id2:x.id,p},8000);if(!r?.ok){say(T('没改成，等会儿再试'),2400);return}
-    x.p=r.p|0||p;store.set('clawd-shop',SHOP);sfx('pop');say(T('「')+x.n+T('」现在卖 🐚')+x.p,2400);const pk=x.k==='e'&&PACKS.find(q=>pkStr(q)===x.u);if(pk)openPack(pk);else buildDress()}catch(e){say(T('连不上服务器…等会儿再试'),2400)}}
+    x.p=Number.isSafeInteger(r.p)&&r.p>=0?r.p:p;store.set('clawd-shop',SHOP);sfx('pop');say(T('「')+x.n+T('」现在卖 🐚')+x.p,2400);const pk=x.k==='e'&&PACKS.find(q=>pkStr(q)===x.u);if(pk)openPack(pk);else buildDress()}catch(e){say(T('连不上服务器…等会儿再试'),2400)}}
 async function shopWithdraw(it){if(!btlOK()){say(T('要连着联机服务器才能下架或撤回'),2400);return}
   try{const r=await room._request({t:'shopWithdraw',k:it.k,u:it.u},8000);if(!r?.ok){say(r?.err==='gone'?T('作品已经不在投稿或商店里了'):T('没能撤回，等会儿再试'),2600);shopSync();return}
     SHOP=SHOP.filter(x=>x.k!==it.k||x.u!==it.u);store.set('clawd-shop',SHOP);
@@ -5177,7 +5177,7 @@ async function shopReport(x){const v=await choose(L3('举报「'+x.n+'」？','R
   try{const r=await room._request({t:'shopRep',id2:x.id,why:v},8000);if(r?.ok){say(L3('举报收到啦，谢谢你。两个人举报就会先下架','Report received, thank you. Two reports hide it','Meldung erhalten, danke. Zwei Meldungen blenden es aus'),3600);if(r.hidden){SHOP=SHOP.filter(y=>y.id!==x.id);store.set('clawd-shop',SHOP);buildHome()}}else say(T('没报出去，等会儿再试'),2400)}catch(e){say(T('连不上服务器…等会儿再试'),2400)}}
 async function shopSubmit(it){if(!btlOK()){say(T('要连着联机服务器才能投稿'),2400);return}
   if(SHOP.some(x=>x.u===it.u&&x.k===it.k)){say(T('这件已经上架啦'),2000);return}
-  const p=await askPrice(L3('把「'+it.n+'」投稿到商店？你自己定价：填卖多少贝壳（1~9999）。不用审核、直接上架，会写上你的名字，别人买一次，贝壳全给你','Submit “'+it.n+'” to the shop? Set your price in shells (1–9999). No review — it lists right away with your name, and every sale pays you','„'+it.n+'“ in den Shop stellen? Preis in Muscheln (1–9999). Keine Prüfung — sofort im Shop, mit deinem Namen, jeder Kauf zahlt an dich'),10,T('📮 投稿'),9999);if(!p)return;
+  const p=await askPrice(L3('把「'+it.n+'」投稿到商店？你自己定价：填卖多少贝壳，随便填、0 也行。不用审核、直接上架，会写上你的名字，别人买一次，贝壳全给你','Submit “'+it.n+'” to the shop? Set your price in shells, any amount, 0 works. No review — it lists right away with your name, and every sale pays you','„'+it.n+'“ in den Shop stellen? Preis in Muscheln, beliebig, auch 0. Keine Prüfung — sofort im Shop, mit deinem Namen, jeder Kauf zahlt an dich'),10,T('📮 投稿'),Infinity);if(p==null)return;
   try{const r=await room._request({t:'shopSub',n:it.n,k:it.k,u:it.u,z:it.z,sleep:it.sleep||undefined,p},8000);
     if(!r?.ok){say(r?.err==='dup'?T('这件已经上架啦'):r?.err==='word'?T('名字里有不太好的词，换个名字再投'):r?.err==='full'?L3('商店装满啦，等会儿再投','The shop is full, try again later','Der Shop ist voll, versuch es später'):T('没投出去，等会儿再试'),2600);return}
     if(it._pk){it._pk.sub=1;pkSave()}else{it.sub=1;store.set('clawd-items',ITEMS)}hop();sfx('pop');say(L3('📮 投稿成功！已经上架商店啦','📮 Submitted! It is in the shop now','📮 Eingereicht! Jetzt im Shop'),3200);shopSync();if(it._pk)openPack(it._pk);else buildDress()}catch(e){say(T('连不上服务器…等会儿再试'),2400)}}
