@@ -442,6 +442,13 @@ function svBabyPick(a,b){const ok=o=>o&&typeof o==='object'&&Number.isFinite(o.b
     stageSeen:Math.max(a.stageSeen|0,b.stageSeen|0)};
   if(src.look)out.look=svClone(src.look);else delete out.look;
   return out}
+/* 双胞胎按槽位 a/b 并集：任一端有哪只就保留哪只，空存档删不掉；
+   老存档只有 baby 一只算槽位 a；两端同槽位取同一只的较新修改（改名/装扮） */
+function svBabiesPick(l,s){const slots={};
+  for(const src of[l,s]){const list=[...(Array.isArray(src?.babies)?src.babies:[]),src?.baby];
+    for(const x of list){if(!x||typeof x!=='object'||!Number.isFinite(x.bornAt)||typeof x.name!=='string'||!x.name)continue;
+      const slot=x.id==='b'?'b':'a';slots[slot]=svBabyPick(slots[slot],x);slots[slot].id=slot}}
+  return['a','b'].map(k=>slots[k]).filter(Boolean)}
 function svBabyWishPick(a,b){const ok=o=>o&&typeof o==='object'&&typeof o.by==='string'&&o.by&&['ask','later','yes'].includes(o.st);
   if(!ok(a))return ok(b)?svClone(b):undefined;
   if(!ok(b))return svClone(a);
@@ -509,12 +516,14 @@ function mergeSave(base,local,server,preferLocal){
     if(!k.startsWith('u:'))continue;const by=k.slice(2),o=svObj(fond[k]);
     if(/^[a-z0-9]{8,40}$/i.test(by))friends[by]={pn:String(o.pn||'小钳').slice(0,12),name:String(o.name||'朋友').slice(0,12)}}
   out.friends=friends;
-  /* 小宝宝和好友一样取并集保护：任一端有宝宝就保留，空存档/空骨架删不掉；
-     两端都有时取出生更早的那只（同一只），同出生则取改名更新的那份 */
-  out.baby=svBabyPick(l.baby,s.baby);if(!out.baby)delete out.baby;
+  /* 双胞胎小宝宝和好友一样取并集保护：两只都不丢，空存档/空骨架删不掉；
+     baby 字段保留第一只，兼容只认一只的老版本页面 */
+  const babies=svBabiesPick(l,s);
+  out.babies=babies.length?babies:undefined;if(!out.babies)delete out.babies;
+  out.baby=babies[0];if(!out.baby)delete out.baby;
   /* 主人的选择同样取并集保护：拒绝/待定不能被空存档覆盖掉，更不能变成自动生；
      两端都有时取较新的选择，宝宝已出生就清掉选择状态 */
-  out.babyWish=out.baby?undefined:svBabyWishPick(l.babyWish,s.babyWish);
+  out.babyWish=babies.length?undefined:svBabyWishPick(l.babyWish,s.babyWish);
   if(!out.babyWish)delete out.babyWish;
   out.fromDesktop=(l.fromDesktop||s.fromDesktop)?1:undefined;
   out.v=1;
@@ -641,6 +650,8 @@ function onTopic(m){const d=m.data||{};const from=peers.get(m.peer)||{peer:m.pee
     if(d.fr==='mkt'){if(m.by===ME.u&&!from?.presence?.mob)mkSave(d);return}
     if(d.fr==='flist'&&m.by===ME.u&&Array.isArray(d.l)){ls.set('fl',d.l.filter(x=>Array.isArray(x)&&typeof x[0]==='string').slice(0,200).map(x=>[x[0].slice(0,40),clean(x[1]),clean(x[2]),typeof x[3]==='string'&&x[3].length<1200?x[3]:'',x[4]&&typeof x[4]==='object'?cleanLook(x[4]):null,RELS[x[5]]?x[5]:'',RELS[x[6]]?x[6]:'']));if(d.g!=null){ME.g=clean(d.g,32);ME.gn=clean(d.gn)||'大厅';ls.set('me',ME)}if(d.me&&typeof d.me==='object')syncMe(d.me.n,d.me.p,d.me.look);render();return}
     if(d.to!==myPeer)return;
+    if(d.act==='poke'){const now=Date.now();if(now-(pokeGot[m.by]||0)>=3000){pokeGot[m.by]=now;
+      toast(L3('👉 '+nm(from)+' 戳了你一下！','👉 '+nm(from)+' poked you!','👉 '+nm(from)+' hat dich gestupst!'),3500);mark('fr')}return}
     if(d.fr==='come'&&knocked[m.by]){delete knocked[m.by];toast(T('{0} 欢迎你的螃蟹去 TA 家玩 🏠\n（电脑上的小螃蟹会过去）',nm(from)),3500)}
     else if(d.fr==='nope'&&knocked[m.by]){delete knocked[m.by];toast(T('{0} 现在不太方便…',nm(from)))}
     return}
@@ -727,7 +738,7 @@ function svEnsure(d){d=svObj(d);const sk=svSkeleton();
   d.home.pocket=Number.isSafeInteger(d.home.pocket)?Math.max(0,d.home.pocket):0;
   if(!d.friends||typeof d.friends!=='object')d.friends={};
   if(!d.fond||typeof d.fond!=='object')d.fond={};
-  if(!(d.baby&&typeof d.baby==='object'&&Number.isFinite(d.baby.bornAt)&&d.baby.name))delete d.baby;
+  {const bb=svBabiesPick(d,d);if(bb.length){d.babies=bb;d.baby=bb[0]}else{delete d.babies;delete d.baby}}
   if(d.baby||!(d.babyWish&&typeof d.babyWish==='object'&&typeof d.babyWish.by==='string'&&d.babyWish.by&&['ask','later','yes'].includes(d.babyWish.st)))delete d.babyWish;
   /* 好友自愈（只跑一次，和桌面同一规则）：好友被云合并删空、好感还在时从好感补回 */
   try{if(!ls.get('fheal',0)){if(Object.keys(d.friends).length)ls.set('fheal',1);
@@ -1505,7 +1516,7 @@ function sparkKeyM(){const fond=SV?.data?.fond||{},my=SV?.data?.profile?.pers;co
   const es=Object.entries(fond).filter(([,o])=>o),locked=es.filter(([,o])=>(o.rs|0)>=2);
   const pool=locked.length?locked:es.filter(([,o])=>(o.n|0)>=10&&plays(o)>=8&&(RCOMPAT[my]||[]).includes(o.ps));
   let best=null,bn=-1,bp=-1;for(const[k,o]of pool){const n=o.n|0,pl=plays(o);if(n>bn||(n===bn&&pl>bp)){best=k;bn=n;bp=pl}}return best}
-function romanceLine(f){if(!f)return'';if(f[6]==='ql'){const bb=SV?.data?.baby;return L3('💗 感情线：💞 在一起','💗 Romance: 💞 Together','💗 Romanze: 💞 Zusammen')+(bb&&bb.by===f[0]?' · 🍼 '+bb.name:'')}const n=SV?.data?.fond?.['u:'+f[0]]?.n|0;
+function romanceLine(f){if(!f)return'';if(f[6]==='ql'){const bb=svBabiesPick(SV?.data||{},{}).filter(x=>x.by===f[0]);return L3('💗 感情线：💞 在一起','💗 Romance: 💞 Together','💗 Romanze: 💞 Zusammen')+(bb.length?' · 🍼 '+bb.map(x=>x.name).join(' · '):'')}const n=SV?.data?.fond?.['u:'+f[0]]?.n|0;
   if('u:'+f[0]!==sparkKeyM()){if(n>=30)return L3('💗 感情线：🐚 好朋友','💗 Romance: 🐚 Good friends','💗 Romanze: 🐚 Gute Freunde')+' ♥'+n;
     if(n>=10)return L3('💗 感情线：','💗 Romance: ','💗 Romanze: ')+RSTAGE[1][1]+' '+L3(RSTAGE[1][2],RSTAGE[1][3],RSTAGE[1][4])+' ♥'+n}
   let i=0;RSTAGE.forEach(([t],k)=>{if(n>=t)i=k});const nx=RSTAGE[i+1];return L3('💗 感情线：','💗 Romance: ','💗 Romanze: ')+RSTAGE[i][1]+' '+L3(RSTAGE[i][2],RSTAGE[i][3],RSTAGE[i][4])+' ♥'+n+(nx?L3(' · 再 ♥'+(nx[0]-n),' · ♥'+(nx[0]-n)+' to next',' · ♥'+(nx[0]-n)+' bis zur nächsten Stufe'):'')}
@@ -1516,7 +1527,12 @@ function peerMoments(pr){const clean=m=>({t:String(m.t).slice(0,80),at:Number.is
 function dyAgo(at){const m=(Date.now()-at)/60000|0;return m<1?T('刚刚'):m<60?T('{0} 分钟前',m):m<1440?T('{0} 小时前',m/60|0):T('{0} 天前',m/1440|0)}
 /* 小宝宝：在一起满 2 天先问主人，同意才生；手机也能选，同意就在手机这边出生并同步回电脑 */
 function babyStageM(bornAt){const d=(Date.now()-bornAt)/86400000;return d>=5?2:d>=2?1:0}
-function babyLoverM(){const hit=Object.entries(SV?.data?.friends||{}).find(([,f])=>f&&f.crel==='ql');
+const babiesM=()=>svBabiesPick(SV?.data||{},{});
+function babyLoverM(){const vh=Object.entries(SV?.data?.fond||{}).find(([k,o])=>k.startsWith('v:')&&o&&o.crel==='ql');
+  if(vh){const[k,o]=vh;if(!Number.isFinite(o.qlAt)){o.qlAt=Date.now();SV.localAt=Date.now();SV.dirty=true;svPersistLocal();
+      setTimeout(()=>svFlush().catch(()=>{}),0)}
+    return{by:k,fr:{name:o.name,pn:o.pn,look:o.look},o,pn:clean(o.pn,12)||'小钳',vill:true}}
+  const hit=Object.entries(SV?.data?.friends||{}).find(([,f])=>f&&f.crel==='ql');
   if(!hit)return null;const[by,fr]=hit,k='u:'+by;
   if(!SV.data.fond[k]||typeof SV.data.fond[k]!=='object')SV.data.fond[k]={n:0};
   const o=SV.data.fond[k];
@@ -1524,27 +1540,37 @@ function babyLoverM(){const hit=Object.entries(SV?.data?.friends||{}).find(([,f]
     setTimeout(()=>svFlush().catch(()=>{}),0)}
   return{by,fr,o,pn:clean(fr.pn,12)||clean(o.pn,12)||'小钳'}}
 const babyReadyM=cur=>!!(cur&&Number.isFinite(cur.o.qlAt)&&Date.now()-cur.o.qlAt>=2*86400000);
-async function babyChooseM(agree){const cur=babyLoverM();if(!cur||SV.data.baby||!babyReadyM(cur))return;
+async function babyChooseM(agree){const cur=babyLoverM();if(!cur||babiesM().length||!babyReadyM(cur))return;
   const now=Date.now();
   if(!agree){await svMutate(d=>{d.babyWish={by:cur.by,st:'later',at:now,nextAt:now+86400000,ua:now}});
     toast(L3('好，以后再说 🍼','Okay, maybe later 🍼','Gut, später 🍼'));renderFr();return}
   const names={zh:['小泡泡','小贝壳','团团','小钳子','泡泡','小海星','豆豆','小浪花'],
     en:['Bubbles','Pebble','Mochi','Tiny','Sandy','Pip'],de:['Blubber','Kiesel','Mochi','Winzig','Sandy','Pip']};
   const pool=names[LANG]||names.zh,ks=Object.keys(PERS_M);
-  const baby={name:pool[Math.random()*pool.length|0],pers:ks[Math.random()*ks.length|0],
-    bornAt:now,ua:now,by:cur.by,pn:cur.pn,owner:clean(cur.fr.name,12)||clean(cur.o.name,12),
-    c:/^#[0-9a-f]{6}$/i.test(cur.o.look?.c||'')?cur.o.look.c:(/^#[0-9a-f]{6}$/i.test(cur.fr.look?.c||'')?cur.fr.look.c:'#d97757'),
-    stageSeen:0};
-  await svMutate(d=>{if(d.baby)return;d.baby=baby;delete d.babyWish;
-    const o=d.fond['u:'+cur.by]||(d.fond['u:'+cur.by]={n:0});
+  const partnerC=/^#[0-9a-f]{6}$/i.test(cur.o.look?.c||'')?cur.o.look.c:(/^#[0-9a-f]{6}$/i.test(cur.fr.look?.c||'')?cur.fr.look.c:'#d97757');
+  const ownC=/^#[0-9a-f]{6}$/i.test(SV.data.profile.look?.c||'')?SV.data.profile.look.c:'#d97757';
+  const n1=pool[Math.random()*pool.length|0],rest=pool.filter(x=>x!==n1),n2=rest[Math.random()*rest.length|0];
+  const twins=Math.random()<0.25; /* 大概率 1 只，25% 双胞胎惊喜，出生才揭晓 */
+  const mk=(id,name,c)=>({id,name,pers:ks[Math.random()*ks.length|0],bornAt:now,ua:now,by:cur.by,
+    pn:cur.pn,owner:clean(cur.fr.name,12)||clean(cur.o.name,12),c,stageSeen:0});
+  const born=[mk('a',n1,partnerC)];if(twins)born.push(mk('b',n2,ownC)); /* 双胞胎一只随对方、一只随自己 */
+  const bornNames=born.map(b=>b.name).join(L3(' 和 ',' and ',' und '));
+  await svMutate(d=>{if(svBabiesPick(d,{}).length)return;d.babies=born;d.baby=born[0];delete d.babyWish;
+    const fk=cur.by.startsWith('v:')?cur.by:'u:'+cur.by;
+    const o=d.fond[fk]||(d.fond[fk]={n:0});
     o.log=[...(Array.isArray(o.log)?o.log:[]),{at:now,n:o.n|0,
-      s:L3('🍼 小宝宝 '+baby.name+' 出生啦','🍼 Baby '+baby.name+' was born','🍼 Baby '+baby.name+' ist da')}].slice(-12);
-    svMoment(L3('🍼 '+(d.profile.pname||'小钳')+' 和 '+cur.pn+' 的小宝宝「'+baby.name+'」出生啦！',
-      '🍼 '+(d.profile.pname||'Xiaoqian')+' and '+cur.pn+' have a baby: '+baby.name+'!',
-      '🍼 '+(d.profile.pname||'Xiaoqian')+' und '+cur.pn+' haben ein Baby: '+baby.name+'!'))});
-  toast(L3('🍼 小宝宝「'+baby.name+'」出生啦！','🍼 Baby '+baby.name+' was born!','🍼 Baby '+baby.name+' ist da!'));
+      s:twins?L3('🍼 双胞胎小宝宝 '+bornNames+' 出生啦','🍼 Twins '+bornNames+' were born','🍼 Zwillinge '+bornNames+' sind da')
+        :L3('🍼 小宝宝 '+n1+' 出生啦','🍼 Baby '+n1+' was born','🍼 Baby '+n1+' ist da')}].slice(-12);
+    svMoment(twins?L3('🍼 '+(d.profile.pname||'小钳')+' 和 '+cur.pn+' 的双胞胎小宝宝「'+n1+'」和「'+n2+'」出生啦！',
+        '🍼 '+(d.profile.pname||'Xiaoqian')+' and '+cur.pn+' have twins: '+n1+' and '+n2+'!',
+        '🍼 '+(d.profile.pname||'Xiaoqian')+' und '+cur.pn+' haben Zwillinge: '+n1+' und '+n2+'!')
+      :L3('🍼 '+(d.profile.pname||'小钳')+' 和 '+cur.pn+' 的小宝宝「'+n1+'」出生啦！',
+        '🍼 '+(d.profile.pname||'Xiaoqian')+' and '+cur.pn+' have a baby: '+n1+'!',
+        '🍼 '+(d.profile.pname||'Xiaoqian')+' und '+cur.pn+' haben ein Baby: '+n1+'!'))});
+  toast(twins?L3('🍼 是双胞胎！小宝宝「'+n1+'」和「'+n2+'」出生啦！','🍼 Twins! '+n1+' and '+n2+' were born!','🍼 Zwillinge! '+n1+' und '+n2+' sind da!')
+    :L3('🍼 小宝宝「'+n1+'」出生啦！','🍼 Baby '+n1+' was born!','🍼 Baby '+n1+' ist da!'));
   renderFr()}
-function babyWishCardM(){if(SV?.data?.baby)return null;const cur=babyLoverM();if(!cur)return null;
+function babyWishCardM(){if(babiesM().length)return null;const cur=babyLoverM();if(!cur)return null;
   const now=Date.now(),days=Math.max(1,Math.floor((now-cur.o.qlAt)/86400000)+1),ready=babyReadyM(cur);
   const w=SV.data.babyWish,later=w&&w.by===cur.by&&w.st==='later'&&w.nextAt>now;
   const card=el('div','card fr'),cv=el('canvas');crab(cv,cleanLook(SV.data.profile.look),false);
@@ -1582,7 +1608,7 @@ function babyOutfitLineM(b){const o=babyLookM(b),parts=[];
   for(const k of['h','x','s','g','f','u']){if(o.cx?.[k])parts.push(L3('✨ 自己画的装扮','✨ Custom outfit','✨ Selbstgemachtes Outfit'));
     else if(BABY_OUTFIT_M[k]?.[o[k]])parts.push(L3(...BABY_OUTFIT_M[k][o[k]]))}
   return parts.length?L3('👒 装扮：','👒 Outfit: ','👒 Outfit: ')+parts.join(' · '):''}
-function babyCardM(){const b=SV?.data?.baby;if(!b||!Number.isFinite(b.bornAt)||!b.name)return null;
+function babyCardM(b){if(!b||!Number.isFinite(b.bornAt)||!b.name)return null;
   const st=babyStageM(b.bornAt),label=['🍼 '+L3('小宝宝','Baby','Baby'),'🦀 '+L3('幼蟹','Young crab','Jungkrabbe'),
     '🦀 '+L3('小螃蟹','Little crab','Kleine Krabbe')][st];
   const days=Math.max(1,Math.floor((Date.now()-b.bornAt)/86400000)+1);
@@ -1595,7 +1621,9 @@ function babyCardM(){const b=SV?.data?.baby;if(!b||!Number.isFinite(b.bornAt)||!
       'Eltern: '+(SV.data.profile.pname||'Xiaoqian')+' und '+(b.pn||'Xiaoqian'))));
   const outfit=babyOutfitLineM(b);if(outfit)t.appendChild(el('div','sub',outfit));
   card.append(cv,t);return card}
-function renderFr(){const box=$('frList');box.innerHTML='';{const bc=babyCardM()||babyWishCardM();if(bc)box.appendChild(bc)}const fl=FL();const fsum=$('frSum');
+function renderFr(){const box=$('frList');box.innerHTML='';
+  {const bb=babiesM();if(bb.length)bb.forEach(b=>{const c=babyCardM(b);if(c)box.appendChild(c)});
+   else{const bc=babyWishCardM();if(bc)box.appendChild(bc)}}const fl=FL();const fsum=$('frSum');
   if(!fl.length){if(fsum)fsum.textContent=deskPeer()?T('正在从电脑同步好友…'):'';box.appendChild(el('div','empty',deskPeer()?T('正在从电脑同步好友…'):T('好友列表要从电脑同步过来\n打开电脑上的小螃蟹就好')));return}
   const on=[],off=[];fl.forEach(f=>{const p=friendPeer(f[0]);(p?on:off).push({f,p,mob:!p&&friendMob(f[0])})});
   if(fsum)fsum.textContent=T('{0} 位好友在线 · 共 {1} 位',on.length,fl.length);
@@ -1608,11 +1636,16 @@ function renderFr(){const box=$('frList');box.innerHTML='';{const bc=babyCardM()
     t.appendChild(el('div','sub',sub));
     {const dys=peerMoments(p.presence);if(dys.length){t.appendChild(el('div','sub','“'+dys[0].t.slice(0,40)+(dys[0].n>1?' ×'+dys[0].n:'')+'”'));if(dys.length>1)t.appendChild(el('div','sub',T('📣 动态 · {0} 条',dys.length)))}}
     const a=el('div','acts');
+    const pb=el('button',null,pokeReady(pokeCd,p.by,Date.now())?L3('👉 戳一戳','👉 Poke','👉 Stupsen'):L3('👉 戳过了…','👉 Poked…','👉 Gestupst…'));
+    pb.disabled=!pokeReady(pokeCd,p.by,Date.now());pb.onclick=()=>pokeFriend(p.peer,p.by,nm(p));a.appendChild(pb);
     const nb=el('button',null,T('✉️ 小纸条'));nb.onclick=()=>noteTo(p);a.appendChild(nb);
     if(!h.some(x=>x[2]===ME.u)){const kb=el('button',null,knocked[p.by]?T('等 TA 回应…'):T('🚪 敲门'));kb.disabled=!!knocked[p.by];kb.onclick=()=>knock(p);a.appendChild(kb)}
     t.appendChild(a);card.append(cv,t);box.appendChild(card)});
   if(off.length){box.appendChild(el('h4',null,T('不在线 · {0}',off.length)));off.forEach(({f,mob})=>{const card=el('div','card fr off');const cv=el('canvas');crab(cv,cleanLook(f[4],'#b9a89d'),true);const t=el('div','t');t.append(el('div','n',T('{0} 和 {1}',f[1]||T('朋友'),f[2]||T('小钳'))),el('div','sub',mob?T('📱 在手机上'):T('离线')));if(relLine(f))t.appendChild(el('div','sub rel',relLine(f)));t.appendChild(el('div','sub rel',romanceLine(f)));
-    card.style.opacity='.8';const a=el('div','acts'),nb=el('button',null,f[3]?T('✉️ 留言（推到 TA 手机）'):T('✉️ 留言'));nb.onclick=()=>noteOff(f);a.appendChild(nb);t.appendChild(a);card.append(cv,t);box.appendChild(card)})}}
+    card.style.opacity='.8';const a=el('div','acts');
+    if(mob){const pb=el('button',null,pokeReady(pokeCd,f[0],Date.now())?L3('👉 戳一戳','👉 Poke','👉 Stupsen'):L3('👉 戳过了…','👉 Poked…','👉 Gestupst…'));
+      pb.disabled=!pokeReady(pokeCd,f[0],Date.now());pb.onclick=()=>pokeFriend(mob.peer,f[0],f[1]||T('朋友'));a.appendChild(pb)}
+    const nb=el('button',null,f[3]?T('✉️ 留言（推到 TA 手机）'):T('✉️ 留言'));nb.onclick=()=>noteOff(f);a.appendChild(nb);t.appendChild(a);card.append(cv,t);box.appendChild(card)})}}
 const mkMid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
 /* 给不在线的好友留言：放进服务器信箱（TA 电脑上线会收到，在「💌 好友」里），TA 开了手机提醒的话再推到 TA 手机 */
 function noteOff(f){$('dT').textContent=T(f[3]?'给 {0} 留言（也推到 TA 手机）':'给 {0} 留言（TA 上线就能看到）',f[1]||T('朋友'));$('dI').value='';$('dlg').classList.add('on');setTimeout(()=>$('dI').focus(),50);
@@ -1658,6 +1691,20 @@ async function enablePush(ask){if(!canPush||pushBusy)return;pushBusy=true;render
 function pushRefresh(){if(canPush&&Notification.permission==='granted')enablePush(false);else renderPush()}
 function giveTok(){const t=ls.get('ptok','');const d=deskPeer();if(t&&d)emit('poke',{to:d.peer,fr:'ptok',tok:t})}
 async function testPush(){const t=ls.get('ptok','');if(!t)return;toast(T('发了，锁屏看看 📱'));try{const r=await req({t:'pushTo',to:ME.u,tok:t,title:T('小钳')+' 🦀',body:T('测试成功！以后有朋友找你，我会在这里喊你'),tag:'test'});if(!r.ok)toast(r.err==='gone'?T('提醒过期了，再点一次「打开提醒」'):T('没发出去：')+r.err)}catch(e){toast(T('没连上，等会儿再试'))}}
+/* 戳朋友：复用桌面同一协议 poke {to,act:'poke'}，对方电脑上螃蟹会跳起来说被戳了；
+   每位朋友 10 秒冷却，防连点刷屏。对方只在手机上时戳到 TA 手机弹提示 */
+const POKE_CD=10000;const pokeCd={},pokeGot={};
+/*POKELOGIC*/
+function pokeReady(cd,by,now){return !(cd[by]>now)}
+function pokeWait(cd,by,now){return Math.max(0,Math.ceil(((cd[by]||0)-now)/1000))}
+/*/POKELOGIC*/
+function pokeFriend(peer,by,name){const now=Date.now();
+  if(!pokeReady(pokeCd,by,now)){toast(L3('刚戳过啦，'+pokeWait(pokeCd,by,now)+' 秒后再戳 👉',
+    'Just poked — wait '+pokeWait(pokeCd,by,now)+'s 👉','Gerade gestupst — noch '+pokeWait(pokeCd,by,now)+'s warten 👉'));return false}
+  if(!emit('poke',{to:peer,act:'poke',mob:1})){toast(T('没连上，等会儿再试'));return false}
+  pokeCd[by]=now+POKE_CD;
+  toast(L3('戳了戳 '+name+' 👉','Poked '+name+' 👉',name+' gestupst 👉'));
+  setTimeout(()=>{if(tab==='fr')renderFr()},POKE_CD+50);renderFr();return true}
 function knock(p){if(!deskPeer()){toast(T('电脑上的小螃蟹不在线，没法出门哦'));return}if(emit('poke',{to:p.peer,fr:'knock'})){knocked[p.by]=1;toast(T('敲门啦，等 TA 回应 🚪'));setTimeout(()=>{if(knocked[p.by]){delete knocked[p.by];renderFr()}},65000);renderFr()}else toast(T('没连上，等会儿再试'))}
 
 /* 小纸条 */

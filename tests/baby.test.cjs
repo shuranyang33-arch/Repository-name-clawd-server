@@ -7,7 +7,7 @@ const DAY=86400000,NOW=1800000000000;
 
 function babyLogic(){
   const code=d.slice(d.indexOf('/*BABYLOGIC*/'),d.indexOf('/*/BABYLOGIC*/'));
-  const ctx=vm.createContext({});vm.runInContext(code+'\nglobalThis.api={babyStageAt,babyReady,babyConsent,babyAskDue,babyWearLook,BABY_DAYS};',ctx);
+  const ctx=vm.createContext({});vm.runInContext(code+'\nglobalThis.api={babyStageAt,babyReady,babyConsent,babyAskDue,babyWearLook,babyRoll,babyOtherName,BABY_DAYS};',ctx);
   return ctx.api}
 function mergeSaveOf(html){
   const code=html.slice(html.indexOf('/*SAVEMERGE*/'),html.indexOf('/*/SAVEMERGE*/'));
@@ -69,10 +69,10 @@ test('baby outfit: wear built-in and custom, remove per slot',()=>{
   look=babyWearLook(look,'h','bow');                  // 换回内置帽子，自己画的清掉
   assert.equal(look.h,'bow');assert.equal(look.cx,undefined);
   // 桌面关系页选装扮、复用已有装扮库；宝宝本体和头像都按装扮渲染
-  assert.match(d,/function babyWear\(k,val\)/);assert.match(d,/function babyUnwearAll\(\)/);
+  assert.match(d,/function babyWear\(b,k,val\)/);assert.match(d,/function babyUnwearAll\(b\)/);
   assert.match(d,/ITEMS\.filter\(it=>it\.k===k\)/);
-  assert.match(d,/pixels\(false,false,babyLook\(\),0\)/);
-  assert.match(d,/avatar\(babyLook\(\)\)/);
+  assert.match(d,/pixels\(false,false,babyLook\(b\),0\)/);
+  assert.match(d,/avatar\(babyLook\(b\)\)/);
   assert.match(m,/babyLookM\(b\)/);assert.match(m,/babyOutfitLineM/);
 });
 
@@ -102,9 +102,17 @@ test('baby: grows in 3 stages over days',()=>{
   assert.equal(babyStageAt(NOW,NOW+60*DAY),2);
 });
 
-test('baby: only one, and desktop sprite never captures clicks',()=>{
-  assert.match(d,/function checkBaby\(\)\{if\(BABY\)\{babyGrow\(\);return\}/); // 有了只长大，不再生
-  assert.match(d,/#baby\{[^}]*pointer-events:none/);
+test('baby: random 1 or twins, desktop sprites never capture clicks',()=>{
+  const {babyRoll,babyOtherName}=babyLogic();
+  assert.equal(babyRoll(0),2);assert.equal(babyRoll(0.24),2);   // 25% 双胞胎惊喜
+  assert.equal(babyRoll(0.25),1);assert.equal(babyRoll(0.99),1); // 大概率 1 只
+  assert.notEqual(babyOtherName(['甲','乙','丙'],'甲'),'甲');     // 双胞胎名字不同
+  assert.match(d,/babyRoll\(Math\.random\(\)\)===2/);
+  assert.match(m,/Math\.random\(\)<0\.25/);                    // 手机同一概率
+  assert.match(d,/function checkBaby\(\)\{if\(BABIES\.length\)\{babyGrow\(\);return\}/); // 有了只长大，不再生
+  assert.match(d,/\.baby\{[^}]*pointer-events:none/);
+  assert.match(d,/id="baby2" class="baby/);                      // 第二只精灵错开跟随
+  assert.doesNotMatch(d,/babyTwinUp/);assert.doesNotMatch(m,/babyTwinUp/); // 老单宝宝不补生
   const hit=d.slice(d.indexOf('function hitAt'),d.indexOf('function hitAt')+300);
   assert.doesNotMatch(hit,/baby/); // 不进点击捕获名单
 });
@@ -147,7 +155,7 @@ test('baby: trilingual labels desktop+mobile, mobile card shows baby',()=>{
   assert.match(m,/babyCardM/);assert.match(d,/babyBirth/);assert.match(d,/改名字/);
   for(const h of [d,m]){assert.match(h,/以后再说/);assert.match(h,/Maybe later/);assert.match(h,/Später/);
     assert.match(h,/Yes, please/);assert.match(h,/Ja, gern/);assert.match(h,/想要个小宝宝，可以吗/)}
-  assert.match(d,/小宝宝的装扮/);assert.match(d,/Baby outfit/);assert.match(d,/Baby-Outfit/);
+  assert.match(d,/的装扮（点分类展开选）/);assert.match(d,/outfit \(tap a category\)/);assert.match(d,/Outfit von/);
   assert.match(d,/一键脱掉宝宝装扮/);assert.match(m,/装扮：/);assert.match(m,/Outfit: /);
   assert.match(m,/圣诞帽/);assert.match(m,/Santa hat/);assert.match(m,/Weihnachtsmütze/);
 });
@@ -156,4 +164,73 @@ test('baby: danger-zone call counts unchanged',()=>{
   const count=s=>(d.split(s).length-1);
   assert.equal(count('through'),19);assert.equal(count('setBounds'),2);
   assert.equal(count('fit()'),37);assert.equal(count('poll'),28);assert.equal(count('resize'),9);
+});
+
+test('twins: cloud merge keeps both, old single save compatible, empty side safe',()=>{
+  const twinB={...baby,id:'b',name:'团团',c:'#5b8def'};
+  const twinA={...baby,id:'a'};
+  for(const mergeSave of [mergeSaveOf(d),mergeSaveOf(m)]){
+    // 双胞胎两只都不丢，空存档双向不覆盖
+    let out=mergeSave(save({babies:[twinA,twinB],baby:twinA}),save({babies:[twinA,twinB],baby:twinA}),save({}),false);
+    assert.deepEqual([...out.babies.map(b=>b.name)],['小泡泡','团团']);assert.equal(out.baby.name,'小泡泡');
+    out=mergeSave(save({}),save({}),save({babies:[twinA,twinB]}),false);
+    assert.equal(out.babies.length,2);
+    // 两端各有一只不同槽位：并集成两只
+    out=mergeSave(null,save({babies:[twinA]}),save({babies:[twinB]}),false);
+    assert.deepEqual([...out.babies.map(b=>b.id)],['a','b']);
+    // 老存档只有 baby 一只：保留一只、槽位 a，不丢不补
+    out=mergeSave(null,save({baby}),save({}),false);
+    assert.equal(out.babies.length,1);assert.equal(out.babies[0].id,'a');assert.equal(out.baby.name,'小泡泡');
+    // 老单只 + 新双胞胎：合并成双胞胎，老宝宝名字保留
+    out=mergeSave(null,save({baby}),save({babies:[twinA,twinB]}),false);
+    assert.deepEqual([...out.babies.map(b=>b.name)],['小泡泡','团团']);
+    // 同槽位改名/装扮取较新修改
+    const renamedB={...twinB,name:'新团团',ua:NOW+5000,look:{c:twinB.c,h:'bow'}};
+    out=mergeSave(null,save({babies:[twinA,twinB]}),save({babies:[renamedB]}),false);
+    assert.equal(out.babies[1].name,'新团团');assert.equal(out.babies[1].look.h,'bow');
+    // 有宝宝清选择状态；两边都没有不冒宝宝
+    out=mergeSave(null,save({babies:[twinA,twinB],babyWish:{by:'x',st:'later',ua:NOW}}),save({}),false);
+    assert.equal(out.babyWish,undefined);
+    out=mergeSave(save({}),save({}),save({}),false);
+    assert.equal(out.babies,undefined);assert.equal(out.baby,undefined);
+  }
+  // 桌面两只分别改名/换装扮，手机两张卡
+  assert.match(d,/BABIES\.forEach\(b=>\{/);assert.match(d,/babyWear\(b,k,/);
+  assert.match(m,/bb\.forEach\(b=>\{const c=babyCardM\(b\)/);
+  for(const h of [d,m]){assert.match(h,/双胞胎/);assert.match(h,/Twins/);assert.match(h,/Zwillinge/)}
+});
+
+test('villager romance: mirror fond, same spark rules, together then baby',()=>{
+  assert.match(d,/function villFondSyncAll/);
+  assert.match(d,/bump\(villPeerOf\(i\),g\*2\)/);              // 互动涨好感镜像进感情线
+  assert.match(d,/function villWish/);assert.match(d,/sparkKey\(\)/);
+  assert.match(d,/o\.crel='ql';o\.qlAt=Date\.now\(\)/);       // 在一起记时间，满 2 天问宝宝
+  assert.match(d,/k\.startsWith\('v:'\)&&k!==not&&o\?\.crel==='ql'/); // loverOf 认村民情侣
+  assert.match(d,/return\{by,o,vill,pn:/);
+  assert.match(m,/k\.startsWith\('v:'\)&&o&&o\.crel==='ql'/); // 手机认村民情侣、显示宝宝
+  for(const h of [d]){assert.match(h,/广场居民/);assert.match(h,/plaza resident/);assert.match(h,/Plaza-Bewohner/)}
+  // 村民好感进云存档 fond 并集（merge 不删 v: 条目）
+  const fond={'v:sha':{n:160,plays:20,ps:'genki',pn:'阿沙',name:'广场居民',crel:'ql',qlAt:NOW-3*DAY}};
+  for(const mergeSave of [mergeSaveOf(d),mergeSaveOf(m)]){
+    const out=mergeSave(save({fond}),save({fond}),save({}),false);
+    assert.equal(out.fond['v:sha'].crel,'ql');assert.equal(out.fond['v:sha'].pn,'阿沙');
+  }
+});
+
+test('mobile poke friend: desktop protocol, 10s cooldown, receive toast, trilingual',()=>{
+  const code=m.slice(m.indexOf('/*POKELOGIC*/'),m.indexOf('/*/POKELOGIC*/'));
+  const ctx=vm.createContext({});vm.runInContext(code+'\nglobalThis.api={pokeReady,pokeWait};',ctx);
+  const cd={};assert.equal(ctx.api.pokeReady(cd,'a',NOW),true);
+  cd.a=NOW+10000;assert.equal(ctx.api.pokeReady(cd,'a',NOW),false);      // 冷却中不能连戳
+  assert.equal(ctx.api.pokeReady(cd,'a',NOW+10000),true);
+  assert.equal(ctx.api.pokeWait(cd,'a',NOW),10);
+  assert.equal(ctx.api.pokeReady(cd,'b',NOW),true);                       // 冷却按朋友分开
+  assert.match(m,/emit\('poke',\{to:peer,act:'poke',mob:1\}\)/);          // 复用桌面协议
+  assert.match(m,/d\.act==='poke'/);                                      // 手机收到有提示
+  assert.match(m,/pokeGot\[m\.by\]/);                                     // 接收防刷屏
+  for(const t of ['戳一戳','Poke','Stupsen','戳了你一下','poked you','hat dich gestupst','刚戳过啦'])
+    assert.ok(m.includes(t),t);
+  // 服务器 poke topic 已有通用转发，无需改协议
+  const srv=fs.readFileSync(path.join(root,'server.js'),'utf8');
+  assert.match(srv,/'poke'/);
 });

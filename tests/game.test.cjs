@@ -48,15 +48,15 @@ test('roulette kept: server layout hidden, cash out pays once, bust loses', () =
   assert.equal(sess.bombs.length, 2);
   const safe = [0, 1, 2, 3, 4, 5, 6, 7, 8].filter(i => !sess.bombs.includes(i));
   let step = g.gameStep(A, r.sess.sid, safe[0]);
-  assert.equal(step.sess.mult, 1.2);
+  assert.equal(step.sess.mult, 1.25);
   step = g.gameStep(A, r.sess.sid, safe[1]);
-  assert.equal(step.sess.mult, 1.6);
+  assert.equal(step.sess.mult, 1.65);
   const cash = g.gameCash(A, r.sess.sid, '小钳一号');
-  assert.equal(cash.sess.pay, 1600);
-  assert.equal(g.gifts.filter(x => x.to === A && x.c === 1600).length, 1);
+  assert.equal(cash.sess.pay, 1650);
+  assert.equal(g.gifts.filter(x => x.to === A && x.c === 1650).length, 1);
   const again = g.gameCash(A, r.sess.sid, '小钳一号'); // 重复收手不重复发钱
-  assert.equal(again.sess.pay, 1600);
-  assert.equal(g.gifts.filter(x => x.to === A && x.c === 1600).length, 1);
+  assert.equal(again.sess.pay, 1650);
+  assert.equal(g.gifts.filter(x => x.to === A && x.c === 1650).length, 1);
   g.setCoins(B, 100000);
   const r2 = g.gameStart(B, 'roulette', 500);
   const s2 = g.GAME_SESS.get(r2.sess.sid);
@@ -74,10 +74,10 @@ test('roulette expired session auto-cashes or refunds, big win hits gazette', ()
   g.gameStep(A, r.sess.sid, safe[0], 'x', t0);
   g.gameStep(A, r.sess.sid, safe[1], 'x', t0);
   g.gameStep(A, r.sess.sid, safe[2], 'x', t0);
-  const st = g.gameState(A, t0 + 31 * 60000); // 过期自动按 ×2.2 结算
+  const st = g.gameState(A, t0 + 31 * 60000); // 过期自动按 ×2.3 结算
   assert.equal(st.sess, null);
-  assert.ok(g.gifts.some(x => x.to === A && x.c === 220000));
-  assert.ok([...g.MKT_NEWS.values()].some(x => x.kind === 'roulette' && x.amt === 120000));
+  assert.ok(g.gifts.some(x => x.to === A && x.c === 229999));
+  assert.ok([...g.MKT_NEWS.values()].some(x => x.kind === 'roulette' && x.amt === 129999));
   g.setCoins(B, 50000);
   g.gameStart(B, 'roulette', 5000, t0);
   g.gameState(B, t0 + 31 * 60000); // 没动过过期退押注
@@ -252,11 +252,14 @@ test('lotto announce: draw numbers + all winners match>=3 to gazette, aggregated
   assert.ok(!page.includes('filter(x=>x.match>=5)')); // 上期名单不再只显中5+
 });
 
-test('scratch classic: 100 a card, 9 cells, three of a kind pays on the spot, EV ~69.5', () => {
+test('scratch classic: 100 a card, 9 cells, three of a kind pays on the spot, EV ~75.5, win rate ~40%', () => {
   const g = setup(); g.setCoins(A, 100000);
   assert.equal(g.SCRATCH_COST, 100);
   const ev = g.SCRATCH_SYMBOLS.reduce((s, [, amt, p]) => s + amt * p / 10000, 0);
-  assert.ok(ev > 68 && ev < 71, 'EV ' + ev); // 期望约 69.5
+  assert.ok(ev > 74 && ev < 77, 'EV ' + ev); // 期望约 75.45
+  const wr = g.SCRATCH_SYMBOLS.reduce((s, [, , p]) => s + p, 0) / 10000;
+  assert.ok(wr > 0.39 && wr < 0.41, 'win rate ' + wr); // 中奖率约 40%
+  assert.deepEqual([...g.SCRATCH_SYMBOLS.slice(0, 2).map(x => x[2])], [5, 20]); // 大奖概率没动
   const prizeOf = Object.fromEntries(g.SCRATCH_SYMBOLS.map(([sym, amt]) => [sym, amt]));
   let wins = 0, paid = 0;
   for (let i = 0; i < 3000; i++) { const r = g.scratchRoll();
@@ -267,7 +270,7 @@ test('scratch classic: 100 a card, 9 cells, three of a kind pays on the spot, EV
       assert.deepEqual(triples, [r.win]); // 正好一个三连
       assert.equal(cnt[r.win], 3); assert.equal(r.pay, prizeOf[r.win]);
     } else { assert.deepEqual(triples, []); assert.equal(r.pay, 0); } }
-  assert.ok(wins / 3000 > 0.25 && wins / 3000 < 0.42, 'win rate ' + wins / 3000);
+  assert.ok(wins / 3000 > 0.33 && wins / 3000 < 0.47, 'win rate ' + wins / 3000);
   const r = g.scratchBuy(A, '甲');
   assert.equal(r.ok, true); assert.equal(r.scratch.cells.length, 9); assert.equal(r.scratch.scratchColl, undefined);
   assert.equal(g.scratchBuy(A, '甲').err, 'active'); // 一次一张
