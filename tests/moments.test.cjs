@@ -68,7 +68,7 @@ test('friend-card moments fold away by default, expandable, state kept across re
   assert.match(html, /📣 TA 的动态 · '\+dys\.length\+' 条/); // folded title still shows the count
   assert.match(html, /\.rel \.dyfold>summary\{cursor:pointer/);
   // folding touches only the moments list: friend rows and visiting stay as they were
-  assert.match(html, /B\(L3\('去 TA 家','Visit','Besuchen'\),\(\)=>matchVisit\(p\)\)/);
+  assert.match(html, /B\(L3\('🏠 去 TA 家','🏠 Visit','🏠 Besuchen'\),\(\)=>matchVisit\(p\)\)/);
   assert.match(html, /top\.onclick=\(\)=>\{relOpen=relOpen===k\?null:k;buildRel\(\)/);
 });
 
