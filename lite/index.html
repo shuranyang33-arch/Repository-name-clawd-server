@@ -69,7 +69,8 @@ body.web .wrap{width:min(380px,94vw);height:min(600px,calc(100vh - 24px));height
 @media (prefers-reduced-motion:reduce){#pet.beach>svg,.bsea::before,.bsea::after,.bpal,#pet.trove #btrove{animation:none}}
 @media (prefers-color-scheme:dark){#beach{filter:brightness(.9) saturate(.92)}}
 /* 赶海海滩画面（不是房间）：面板内大海滩背景（v1 清晨浅海定稿），点哪里走哪里、捡地上的东西；不撑窗口，沿用面板原有开关 */
-#beachscene{position:absolute;inset:26px 24px 30px;z-index:40;display:none;flex-direction:column;background:var(--paper);border:1px solid var(--line);border-radius:20px;overflow:hidden;box-shadow:0 10px 28px rgba(70,50,20,.28)}
+/* 海滩框在菜单栏下方：关系/好友等菜单一直露着能点，不被海滩盖住重合 */
+#beachscene{position:absolute;inset:148px 24px 30px;z-index:40;display:none;flex-direction:column;background:var(--paper);border:1px solid var(--line);border-radius:20px;overflow:hidden;box-shadow:0 10px 28px rgba(70,50,20,.28)}
 #beachscene.on{display:flex}
 /* 沙滩按时间自动换：白天A清晨浅海 / 黄昏B柔粉 / 夜里C星空海（本地时间，brTod） */
 #beachscene{--bsky:#fdf3d8;--bsea1:#c4e4e6;--bsea2:#9fd0da;--bsea3:#7fbcc9;--bwet:#e9d3a1;--bsand1:#f8ecd0;--bsand2:#f1deb2;--bmap1:#a8dcea;--bmap2:#f3e2b2}
@@ -88,7 +89,7 @@ body.web .wrap{width:min(380px,94vw);height:min(600px,calc(100vh - 24px));height
 .br-head button{border:1px solid var(--line);background:var(--soft);color:var(--ink);border-radius:999px;padding:4px 8px;font:inherit;font-size:12px;cursor:pointer;white-space:nowrap}
 .br-head button.go{background:var(--c);border-color:var(--c);color:#fff;font-weight:600}
 #brClose{flex:none;font-weight:700}
-.br-scene{position:relative;flex:1;min-height:230px;overflow:hidden;cursor:pointer;
+.br-scene{position:relative;flex:1;min-height:170px;overflow:hidden;cursor:pointer;
  background:#dff3f7}
 .br-scene::before{content:"☀️";position:absolute;left:6%;top:5%;font-size:30px;filter:drop-shadow(0 2px 4px rgba(230,170,60,.45))}
 .br-scene::after{content:"";display:none;position:absolute;left:-8%;right:-8%;top:52%;height:20px;border-radius:50%;
@@ -5614,7 +5615,7 @@ async function rpsStart(p){if(!room)return;const h=await choose(T('跟 ')+petNam
 function peerBy(msg){return room.peers().find(x=>x.peer===msg.peer)||{peer:msg.peer,by:msg.by,presence:{}}}
 let tabNavTimer=0,tabNavTarget=null;
 function queueTab(t){tabNavTarget=t;if(tabNavTimer)clearTimeout(tabNavTimer);tabNavTimer=setTimeout(()=>{const next=tabNavTarget;tabNavTimer=0;tabNavTarget=null;if(next)setTab(next)},120)}
-function setTab(t,keepFocus){if(tabNavTimer){clearTimeout(tabNavTimer);tabNavTimer=0}tabNavTarget=null;wsCloseView();$('panel').classList.remove('ws-open');if(wsCanvasObserver){wsCanvasObserver.disconnect();wsCanvasObserver=null}
+function setTab(t,keepFocus){if(tabNavTimer){clearTimeout(tabNavTimer);tabNavTimer=0}tabNavTarget=null;if($('beachscene').classList.contains('on'))beachSceneClose(false); /* 点菜单（关系/好友等）先收海滩框，赶海后台继续，不然关系页被海滩盖住打不开 */wsCloseView();$('panel').classList.remove('ws-open');if(wsCanvasObserver){wsCanvasObserver.disconnect();wsCanvasObserver=null}
   if(t==='dm'&&!room)t='solo';
   if(t==='solo'||t==='group'||t==='dm')store.set('clawd-csub',t);
   tab=t;closeAt();const P=$('panel');
