@@ -5,7 +5,7 @@ function load(){
   const seg=html.split('/*POMO*/')[1].split('/*/POMO*/')[0];
   const store={_:{},get(k,d){return k in this._?this._[k]:d},set(k,v){this._[k]=v}};
   const fn=new Function('L3','store','sample','noAI','sysText','PKEY','HM','say','moment','heart','tab','mode','buildHome',
-    seg+';return{pomoClean,pomoReward,pomoFmt,pomoCaughtOK,pomoFallback,pomoBudget,pomoAILine,pomoState,pomoStart,pomoTick,pomoOnCategory,POMO_LINES}');
+    seg+';return{pomoClean,pomoEmbed,pomoReward,pomoFmt,pomoCaughtOK,pomoFallback,pomoBudget,pomoAILine,pomoState,pomoStart,pomoTick,pomoOnCategory,POMO_LINES}');
   const HM={coins:100};const said=[],moms=[];
   const api=fn((a,b,c)=>a,store,null,()=>true,()=>'SYS','tsun',HM,t=>said.push(t),t=>moms.push(t),()=>{},'home','pet',()=>{});
   return{api,store,HM,said,moms};
@@ -60,7 +60,7 @@ test('pomo: start->caught->finish reward once->break->idle',async()=>{
 test('pomo: mobile sync block, same state key, trilingual',()=>{
   assert.match(mob,/data-blk="pomo"/);assert.match(mob,/home\.pomo/);assert.match(mob,/renderPomo/);
   assert.match(mob,/pomoRewardM/);assert.match(html,/HM\.pomo/);
-  for(const s of['🍅 番茄钟','🍅 Pomodoro','开始专注','Start focus','Fokus starten','这轮不能用','Off-limits','Tabu'])
+  for(const s of['🍅 专注（番茄钟）','🍅 Focus (Pomodoro)','开始专注','Start focus','Fokus starten','这轮先不用','Off-limits','Tabu'])
     assert.ok(html.includes(s)||mob.includes(s),s);
 });
 test('pomo: danger zone counts unchanged',()=>{
@@ -71,4 +71,21 @@ test('pomo: own eighth tab desktop, own section mobile',()=>{
   assert.equal((d.match(/<button type="button" id="(?:cSolo|cGroup|cDM|tCreator|tDress|tHome|tRel|tPomo)"/g)||[]).length,8);
   assert.match(d,/id="tPomo">🍅 专注/);assert.match(d,/id="pomoPage"/);assert.doesNotMatch(d,/foldBlock\('pomo'/);
   assert.match(m,/data-t="pomo">🍅 专注/);assert.match(m,/id="s-pomo"/);
+});
+
+test('pomo: playlist link remembered, embed only NetEase/Spotify official',()=>{
+  const{api}=load();
+  const sp='https://open.spotify.com/playlist/37i9dQZF1DXcBWIGoYBM5M?si=abc';
+  assert.match(api.pomoEmbed(sp).src,/open\.spotify\.com\/embed\/playlist\/37i9dQZF1DXcBWIGoYBM5M/);
+  const ne='https://music.163.com/#/playlist?id=123456789';
+  assert.match(api.pomoEmbed(ne,true).src,/music\.163\.com\/outchain\/player\?type=0&id=123456789&auto=1/);
+  assert.match(api.pomoEmbed('https://music.163.com/song?id=42').src,/type=2&id=42&auto=0/);
+  assert.equal(api.pomoEmbed('https://evil.example/playlist/1'),null);
+  assert.equal(api.pomoEmbed('javascript:alert(1)'),null);
+  assert.equal(api.pomoClean({playlist:sp}).playlist,sp); // 粘贴一次记住，随存档同步
+  assert.equal(api.pomoClean({playlist:'https://evil.example/x'}).playlist,'');
+  assert.equal(api.pomoClean({playlist:''}).playlist,''); // 删除后为空
+  for(const s of['专注（番茄钟）','粘贴一次','网易云','Spotify','这轮先不用','按「你用什么打开它」分类','删除'])
+    assert.ok(html.includes(s)||mob.includes(s),s);
+  assert.match(mob,/pomoEmbedM/);assert.match(mob,/dataset\.sig/); // 手机重渲染不重载播放器
 });

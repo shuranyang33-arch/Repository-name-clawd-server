@@ -205,6 +205,17 @@ button.mupd{position:fixed;left:50%;top:calc(10px + env(safe-area-inset-top));tr
 .mbeach.tod-dusk{background:radial-gradient(circle at 16% 24%,rgba(255,255,255,.6) 0 2px,transparent 3px),linear-gradient(180deg,#f6c9c0,#c9b8dd 34%,#8b93bd 46%,#eec39a 52%,#f9dfba 68%,#f3cda0)}
 .mbeach.tod-night{background:radial-gradient(circle at 16% 24%,rgba(255,255,255,.9) 0 1.8px,transparent 3px),radial-gradient(circle at 68% 16%,rgba(255,255,255,.8) 0 1.6px,transparent 2.8px),radial-gradient(circle at 86% 32%,rgba(255,255,255,.7) 0 1.4px,transparent 2.6px),linear-gradient(180deg,#173a4d,#1d4a5e 34%,#2f6577 46%,#8d7f68 52%,#a99a7f 68%,#97876c)}
 
+.pomo-wrap{text-align:center;padding:4px 2px 10px}.pomo-title{font-size:16px;font-weight:700}.pomo-sub{font-size:12.5px;opacity:.62;margin:4px 0 12px}
+.pomo-ring{width:150px;height:150px;margin:6px auto 12px;border-radius:50%;display:flex;flex-direction:column;align-items:center;justify-content:center;background:radial-gradient(closest-side,var(--paper,#fff) 78%,transparent 79% 100%),conic-gradient(var(--c,#e07840) calc(var(--p,0)*1turn),var(--line,#ddd) 0)}
+.pomo-ring b{font-size:36px;font-weight:650;font-variant-numeric:tabular-nums}.pomo-ring span{font-size:12px;opacity:.65}
+.pomo-lab{text-align:left;font-size:12px;font-weight:600;opacity:.72;margin:14px 2px 7px}
+.pomo-cats{display:grid;grid-template-columns:1fr 1fr;gap:7px;text-align:left}
+.pomo-cat{font:inherit;text-align:left;border:1px solid var(--line,#ddd);background:transparent;color:inherit;border-radius:14px;padding:9px 11px}
+.pomo-cat b{font-size:13px;display:block}.pomo-cat span{font-size:11.5px;opacity:.62;line-height:1.45;display:block;margin-top:2px}
+.pomo-cat.on{border-color:var(--c,#e07840);background:color-mix(in srgb,var(--c,#e07840) 10%,transparent)}
+.pomo-note{font-size:11.5px;opacity:.58;line-height:1.6;text-align:left;margin:10px 2px 0}
+.pomo-music{text-align:left}.pomo-music iframe{width:100%;border:0;border-radius:14px;margin-top:8px}
+.pomo-inrow{display:flex;gap:6px}.pomo-inrow input{flex:1;min-width:0;font:inherit;font-size:12.5px;padding:8px 11px;border-radius:999px;border:1px solid var(--line,#ddd);background:transparent;color:inherit}
 </style>
 </head>
 <body>
@@ -241,7 +252,7 @@ button.mupd{position:fixed;left:50%;top:calc(10px + env(safe-area-inset-top));tr
     <div class="card blk" data-blk="install"><button class="blk-head" type="button" aria-expanded="false"><span class="blk-title">📱 主屏幕</span><span class="blk-sum" id="installSum"></span><span class="blk-chev" aria-hidden="true">▾</span></button><div class="blk-body home" id="installCard"></div></div>
   </section>
   <section id="s-pomo">
-    <div class="card blk" data-blk="pomo"><button class="blk-head" type="button" aria-expanded="true"><span class="blk-title">🍅 番茄钟</span><span class="blk-sum" id="pomoSum"></span><span class="blk-chev" aria-hidden="true">▾</span></button><div class="blk-body home" id="pomoCard"></div></div>
+    <div class="card blk" data-blk="pomo"><button class="blk-head" type="button" aria-expanded="true"><span class="blk-title">🍅 专注（番茄钟）</span><span class="blk-sum" id="pomoSum"></span><span class="blk-chev" aria-hidden="true">▾</span></button><div class="blk-body home" id="pomoCard"></div></div>
   </section>
   <section id="s-fr">
     <div class="card blk" data-blk="fr"><button class="blk-head" type="button" aria-expanded="true"><span class="blk-title">好友列表</span><span class="blk-sum" id="frSum"></span><span class="blk-chev" aria-hidden="true">▾</span></button><div class="blk-body" id="frList"></div></div>
@@ -1286,7 +1297,16 @@ function pocketTextM(x){if(x.k==='in')return L3('👛 收到零花钱 🐚'+x.a,
 /*POMO-MOBILE*/
 /* 番茄钟手机端：状态在云存档 home.pomo，和桌面同一份；手机可开始/停下/看倒计时，
    抓包靠桌面屏幕感知（只看类别）。完成奖励只领一次（rewarded 标记随存档同步）。 */
-const POMO_CATS_M=[['media',['🎬 视频/音乐','🎬 Video/music','🎬 Video/Musik']],['game',['🎮 游戏','🎮 Games','🎮 Spiele']],['browser',['🌐 浏览器刷网页','🌐 Browsing','🌐 Surfen']],['meeting',['💬 聊天/会议','💬 Chat/meetings','💬 Chat/Besprechungen']]];
+const POMO_CATS_M=[['media',['🎬 视频 / 音乐','🎬 Video / music','🎬 Video / Musik'],['视频和音乐软件；在网页里看，选「浏览器」','Video & music apps; in a browser, pick Browser','Video- & Musik-Apps; im Browser „Browser“ wählen']],
+['game',['🎮 游戏','🎮 Games','🎮 Spiele'],['游戏本体；网页小游戏，选「浏览器」','The game itself; web games count as Browser','Das Spiel selbst; Webspiele zählen als Browser']],
+['browser',['🌐 浏览器','🌐 Browser','🌐 Browser'],['刷网页、网页视频、网页聊天都算这一类','Browsing, web video and web chat all count here','Surfen, Webvideo und Webchat zählen hier']],
+['meeting',['💬 聊天 / 会议','💬 Chat / meetings','💬 Chat / Besprechungen'],['聊天和会议软件；在浏览器里聊，选「浏览器」','Chat & meeting apps; in a browser, pick Browser','Chat- & Meeting-Apps; im Browser „Browser“ wählen']]];
+function pomoEmbedM(url,auto){const u=String(url||'').trim();let m;
+  if(m=u.match(/open\.spotify\.com\/(?:intl-[a-z-]+\/)?(playlist|album|track)\/([A-Za-z0-9]+)/))
+    return{src:'https://open.spotify.com/embed/'+m[1]+'/'+m[2]+'?utm_source=generator',h:m[1]==='track'?152:352};
+  if(/music\.163\.com/.test(u)&&(m=u.match(/(playlist|song)[?#/]*id=(\d+)/)))
+    return{src:'https://music.163.com/outchain/player?type='+(m[1]==='playlist'?0:2)+'&id='+m[2]+'&auto='+(auto?1:0)+'&height='+(m[1]==='playlist'?430:66),h:m[1]==='playlist'?450:86};
+  return null}
 function pomoCleanM(p){p=p&&typeof p==='object'&&!Array.isArray(p)?p:{};
   return{phase:['focus','break'].includes(p.phase)?p.phase:'idle',
     focusMin:Math.min(120,Math.max(1,Math.round(p.focusMin)||25)),
@@ -1295,7 +1315,8 @@ function pomoCleanM(p){p=p&&typeof p==='object'&&!Array.isArray(p)?p:{};
     startAt:Number.isFinite(p.startAt)?p.startAt:0,endAt:Number.isFinite(p.endAt)?p.endAt:0,
     id:typeof p.id==='string'?p.id.slice(0,40):'',caught:Math.max(0,p.caught|0),
     rewarded:!!p.rewarded,lastCaughtAt:Number.isFinite(p.lastCaughtAt)?p.lastCaughtAt:0,
-    doneN:Math.max(0,p.doneN|0)}}
+    doneN:Math.max(0,p.doneN|0),
+    playlist:typeof p.playlist==='string'&&pomoEmbedM(p.playlist)?p.playlist.slice(0,300):''}}
 const pomoRewardM=p=>Math.max(5,pomoCleanM(p).focusMin-2*pomoCleanM(p).caught);
 const pomoFmtM=ms=>{const s=Math.ceil(Math.max(0,ms)/1000);return String(Math.floor(s/60)).padStart(2,'0')+':'+String(s%60).padStart(2,'0')};
 function pomoTickM(now=Date.now()){const p=pomoCleanM(SV.data.home.pomo);
@@ -1319,37 +1340,65 @@ function renderPomo(){const c=$('pomoCard');if(!c)return;pomoTickM();
   $('pomoSum').textContent=p.phase==='idle'
     ?L3('专注 '+p.focusMin+' 分 · 休息 '+p.breakMin+' 分','Focus '+p.focusMin+' · break '+p.breakMin,'Fokus '+p.focusMin+' · Pause '+p.breakMin)
     :pomoFmtM(p.endAt-Date.now());
-  c.innerHTML='';
-  const hd=el('div');hd.append(el('b',null,'🍅 '+pomoFmtM(p.phase==='idle'?p.focusMin*60000:p.endAt-Date.now())),
-    el('span',null,' '+(p.phase==='focus'?L3('专注中','Focusing','Fokus'):p.phase==='break'?L3('休息中','On a break','Pause'):L3('陪你专注一会儿','Focus together','Zusammen fokussieren'))));
-  c.appendChild(hd);
-  const mut=fn=>svMutate(d=>{const q=pomoCleanM(d.home.pomo);fn(q);d.home.pomo=q}).catch(()=>{});
+  const emb=pomoEmbedM(p.playlist,p.phase==='focus');
+  const sig=JSON.stringify([p.phase,p.focusMin,p.breakMin,p.ban,p.caught,emb?emb.src:'']);
+  if(c.dataset.sig===sig){const b=c.querySelector('.pomo-ring b');if(b)b.textContent=pomoFmtM(p.phase==='idle'?p.focusMin*60000:p.endAt-Date.now());return}
+  c.dataset.sig=sig;c.innerHTML='';
+  const wrap=el('div','pomo-wrap');
+  wrap.appendChild(el('div','pomo-title',L3('🍅 专注（番茄钟）','🍅 Focus (Pomodoro)','🍅 Fokus (Pomodoro)')));
+  wrap.appendChild(el('div','pomo-sub',L3('小钳陪你安静做完这一轮。','Xiaoqian stays quietly with you this round.','Xiaoqian bleibt leise bei dir in dieser Runde.')));
+  const total=(p.phase==='break'?p.breakMin:p.focusMin)*60000;
+  const left=p.phase==='idle'?total:Math.max(0,p.endAt-Date.now());
+  const ring=el('div','pomo-ring');ring.style.setProperty('--p',String(p.phase==='idle'?0:Math.min(1,Math.max(0,1-left/total))));
+  ring.append(el('b',null,pomoFmtM(left)),el('span',null,p.phase==='focus'?L3('专注中','Focusing','Fokus'):p.phase==='break'?L3('休息中','On a break','Pause'):L3('准备好了吗','Ready when you are','Bereit, wenn du es bist')));
+  wrap.appendChild(ring);
+  const mut=fn=>svMutate(d=>{const q=pomoCleanM(d.home.pomo);fn(q);d.home.pomo=q}).then(()=>{delete c.dataset.sig;renderPomo()}).catch(()=>{});
+  const music=()=>{const w=el('div','pomo-music');
+    w.appendChild(el('div','pomo-lab',L3('🎵 专注歌单（粘贴一次，以后一键播放）','🎵 Focus playlist (paste once, one-tap play after)','🎵 Fokus-Playlist (einmal einfügen, danach ein Tipp)')));
+    if(emb){const f=document.createElement('iframe');f.src=emb.src;f.height=emb.h;f.loading='lazy';
+      f.setAttribute('allow','autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture');
+      f.title=L3('歌单播放器','Playlist player','Playlist-Player');w.appendChild(f);
+      w.appendChild(el('div','pomo-note',L3('开始专注时试着自己播；浏览器拦住自动播放的话，点一下播放键就好。','It tries to start with your focus; if autoplay is blocked, tap play once.','Sie versucht, mit dem Fokus zu starten; ist Autoplay blockiert, einmal Play tippen.')))}
+    const row=el('div','pomo-inrow');const inp=document.createElement('input');
+    inp.placeholder=L3('粘贴网易云 / Spotify 歌单链接','Paste a NetEase / Spotify playlist link','NetEase- / Spotify-Playlist-Link einfügen');
+    inp.value=p.playlist||'';inp.setAttribute('aria-label',inp.placeholder);
+    const save=el('button','btn on',L3('保存','Save','Speichern'));save.type='button';
+    save.onclick=()=>{const v=inp.value.trim();
+      if(v&&!pomoEmbedM(v)){toast(L3('🍅 这个链接认不出来，粘贴网易云或 Spotify 歌单链接试试。','🍅 Unrecognized link—try a NetEase or Spotify playlist.','🍅 Link nicht erkannt—NetEase- oder Spotify-Playlist versuchen.'),3800);return}
+      mut(q=>{q.playlist=v})};
+    row.append(inp,save);
+    if(emb){const del=el('button','btn',L3('删除','Delete','Löschen'));del.type='button';
+      del.onclick=()=>mut(q=>{q.playlist=''});row.appendChild(del)}
+    w.appendChild(row);
+    if(!emb)w.appendChild(el('div','pomo-note',L3('把你自己的歌单链接粘进来，专注时就在这里播。不存歌，走官方播放器。','Paste your playlist link; it plays here while you focus. No songs stored—official player only.','Playlist-Link einfügen; sie spielt hier im Fokus. Keine Songs gespeichert—nur offizieller Player.')));
+    wrap.appendChild(w)};
   if(p.phase!=='idle'){
-    c.appendChild(el('div','sub',L3('这轮不用：','Off-limits: ','Tabu: ')
+    wrap.appendChild(el('div','pomo-note',L3('这轮先不用：','Off-limits: ','Tabu: ')
       +(p.ban.length?p.ban.map(x=>L3(...POMO_CATS_M.find(y=>y[0]===x)[1])).join(L3('、',', ',',')):L3('无','none','nichts'))
-      +(p.caught?L3(' · 被抓包 '+p.caught+' 次',' · caught '+p.caught+'×',' · '+p.caught+'× erwischt'):'')));
+      +(p.caught?L3(' · 已被抓包 '+p.caught+' 次',' · caught '+p.caught+'×',' · '+p.caught+'× erwischt'):'')));
+    music();
     const stop=el('button','btn',L3('停下','Stop','Stopp'));stop.type='button';
-    stop.onclick=()=>mut(q=>{q.phase='idle';q.endAt=0});c.appendChild(stop);return}
-  const row=(label,key,opts)=>{const r=el('div');r.appendChild(el('span','sub',label+' '));
+    stop.onclick=()=>mut(q=>{q.phase='idle';q.endAt=0});wrap.appendChild(stop);c.appendChild(wrap);return}
+  const row=(label,key,opts)=>{wrap.appendChild(el('div','pomo-lab',label));const r=el('div');
     opts.forEach(n=>{const b=el('button','btn'+(p[key]===n?' on':''),n+L3(' 分',' min',' Min.'));b.type='button';
-      b.onclick=()=>mut(q=>{q[key]=n});r.appendChild(b)});c.appendChild(r)};
-  row(L3('专注','Focus','Fokus'),'focusMin',[15,25,45,60]);
-  row(L3('休息','Break','Pause'),'breakMin',[5,10,15]);
-  const br=el('div');br.appendChild(el('span','sub',L3('这轮不能用：','Off-limits: ','Tabu: ')));
-  POMO_CATS_M.forEach(([cat,label])=>{const on=p.ban.includes(cat);
-    const b=el('button','btn'+(on?' on':''),(on?'✓ ':'')+L3(...label));b.type='button';
-    b.setAttribute('aria-pressed',String(on));
-    b.onclick=()=>mut(q=>{q.ban=on?q.ban.filter(x=>x!==cat):[...q.ban,cat]});br.appendChild(b)});
-  c.appendChild(br);
-  c.appendChild(el('div','sub',L3('电脑开着时，切到禁用类别小钳会冒泡问你（只看类别，不看标题）。',
-    'With the computer on, switching to an off-limits category makes Xiaoqian pop up (category only, never titles).',
-    'Bei laufendem Computer meldet sich Xiaoqian bei Tabu-Kategorien (nur Kategorie, nie Titel).')));
+      b.onclick=()=>mut(q=>{q[key]=n});r.appendChild(b)});wrap.appendChild(r)};
+  row(L3('专注时长','Focus length','Fokusdauer'),'focusMin',[15,25,45,60]);
+  row(L3('休息时长','Break length','Pausendauer'),'breakMin',[5,10,15]);
+  wrap.appendChild(el('div','pomo-lab',L3('这轮先不用','Off-limits this round','Tabu diese Runde')));
+  const grid=el('div','pomo-cats');
+  POMO_CATS_M.forEach(([cat,label,desc])=>{const on=p.ban.includes(cat);
+    const b=el('button','pomo-cat'+(on?' on':''));b.type='button';b.setAttribute('aria-pressed',String(on));
+    b.append(el('b',null,(on?'✓ ':'')+L3(...label)),el('span',null,L3(...desc)));
+    b.onclick=()=>mut(q=>{q.ban=on?q.ban.filter(x=>x!==cat):[...q.ban,cat]});
+    grid.appendChild(b)});wrap.appendChild(grid);
+  wrap.appendChild(el('div','pomo-note',L3('按「你用什么打开它」分类，不按内容。电脑开着时，只看当前软件属于哪一类，不看标题和内容。','Sorted by what you open it with, not content. With the computer on, only the app category is checked—never titles or content.','Sortiert danach, womit du es öffnest, nicht nach Inhalt. Bei laufendem Computer wird nur die App-Kategorie geprüft—nie Titel oder Inhalt.')));
+  music();
   const go=el('button','btn on',L3('🍅 开始专注','🍅 Start focus','🍅 Fokus starten'));go.type='button';
   go.onclick=()=>{mut(q=>{if(q.phase!=='idle')return;q.phase='focus';q.startAt=Date.now();
       q.endAt=q.startAt+q.focusMin*60000;q.id=Date.now().toString(36)+Math.random().toString(36).slice(2,6);
       q.caught=0;q.rewarded=false;q.lastCaughtAt=0});
     toast(L3('🍅 开始专注，我陪你。','🍅 Focus started, I’m with you.','🍅 Fokus gestartet, ich bin da.'),3200)};
-  c.appendChild(go)}
+  wrap.appendChild(go);c.appendChild(wrap)}
 /*/POMO-MOBILE*/
 function renderAllow(){const c=$('allowCard');if(!c)return;
   $('allowSum').textContent='👛 🐚'+fmtN(svPocket())+' · '+L3('贝壳 ','shells ','Muscheln ')+svCoinsText();

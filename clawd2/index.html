@@ -333,6 +333,27 @@ textarea:focus{outline:2px solid var(--c);outline-offset:0}
 .gmgr{padding:4px 2px;font-size:13.5px}.gmgr h4{margin:12px 0 6px;font-size:13px;font-weight:600;opacity:.75}.gmgr .card{display:flex;gap:10px;align-items:center;justify-content:space-between;background:var(--soft);border-radius:14px;padding:10px}.gmgr .rn{font-weight:600}
 .gmgr .card button,.gmgr .rd button{min-height:32px;padding:0 12px;border-radius:999px;border:0;background:var(--c);color:#fff;font:inherit;font-size:13px;cursor:pointer}
 .gmgr .note{font-size:12px;opacity:.6;margin-top:12px}.gmgr .ghost{min-height:32px;padding:0 12px;border-radius:999px;border:1px solid var(--line);background:transparent;color:var(--ink);font:inherit;cursor:pointer}.rel-on #log,.rel-on #form,.rel-on #chips,.rel-on #tip,.rel-on #gbar,.rel-on #atpick{display:none!important}
+.pomo-wrap{max-width:520px;margin:0 auto;padding:6px 2px 14px;text-align:center}
+.pomo-title{font-size:17px;font-weight:700;letter-spacing:.02em}
+.pomo-sub{font-size:12.5px;opacity:.62;margin:4px 0 14px}
+.pomo-ring{width:168px;height:168px;margin:8px auto 14px;border-radius:50%;display:flex;flex-direction:column;align-items:center;justify-content:center;background:radial-gradient(closest-side,var(--paper) 78%,transparent 79% 100%),conic-gradient(var(--c) calc(var(--p,0)*1turn),var(--line) 0)}
+.pomo-ring b{font-size:40px;font-weight:650;font-variant-numeric:tabular-nums;letter-spacing:.01em}
+.pomo-ring span{font-size:12px;opacity:.65;margin-top:2px}
+.pomo-lab{text-align:left;font-size:12px;font-weight:600;opacity:.72;margin:16px 2px 7px;letter-spacing:.04em}
+.pomo-caps{display:flex;gap:6px;flex-wrap:wrap}
+.pomo-caps .hb{padding:6px 14px;font-size:13px}
+.pomo-cats{display:grid;grid-template-columns:1fr 1fr;gap:7px;text-align:left}
+.pomo-cat{font:inherit;text-align:left;border:1px solid var(--line);background:var(--paper);color:var(--ink);border-radius:14px;padding:9px 11px;cursor:pointer}
+.pomo-cat b{font-size:13px;display:block}
+.pomo-cat span{font-size:11.5px;opacity:.62;line-height:1.45;display:block;margin-top:2px}
+.pomo-cat.on{border-color:var(--c);background:color-mix(in srgb,var(--c) 10%,var(--paper))}
+.pomo-note{font-size:11.5px;opacity:.58;line-height:1.6;text-align:left;margin:10px 2px 0}
+.pomo-go{font:inherit;font-size:15px;font-weight:650;padding:11px 34px;border-radius:999px;border:0;background:var(--c);color:#fff;cursor:pointer;margin-top:18px}
+.pomo-stop{font:inherit;font-size:13px;padding:8px 22px;border-radius:999px;border:1px solid var(--line);background:transparent;color:var(--ink);cursor:pointer;margin-top:14px}
+.pomo-music{text-align:left;margin-top:6px}
+.pomo-music iframe{width:100%;border:0;border-radius:14px;margin-top:8px;background:var(--soft)}
+.pomo-inrow{display:flex;gap:6px}
+.pomo-inrow input{flex:1;min-width:0;font:inherit;font-size:12.5px;padding:8px 11px;border-radius:999px;border:1px solid var(--line);background:var(--paper);color:var(--ink)}
 .pomo-on #pomoPage{display:block}.pomo-on #rel,.pomo-on #home{display:none}.pomo-on #log,.pomo-on #form,.pomo-on #chips,.pomo-on #tip,.pomo-on #gbar,.pomo-on #atpick,.pomo-on #stkpick{display:none!important}
 .rel h4{margin:12px 0 6px;font-size:13px;font-weight:600;opacity:.75}
 .rel .card{display:flex;gap:10px;align-items:center;background:var(--soft);border-radius:14px;padding:10px}
@@ -1978,7 +1999,18 @@ async function screenSense(){const pomoOn=(()=>{try{return pomoState().phase==='
 /*POMO*/
 /* 番茄钟：专注/休息可调；开始前选禁用类别（复用屏幕感知类别，只在本机判断类别、不传标题）。
    状态存 HM.pomo，随云存档在桌面/手机同步；对话按性格，优先 AI 生成（每天限额），失败用性格模板。 */
-const POMO_CATS=[['media',['🎬 视频/音乐','🎬 Video/music','🎬 Video/Musik']],['game',['🎮 游戏','🎮 Games','🎮 Spiele']],['browser',['🌐 浏览器刷网页','🌐 Browsing','🌐 Surfen']],['meeting',['💬 聊天/会议','💬 Chat/meetings','💬 Chat/Besprechungen']]];
+const POMO_CATS=[['media',['🎬 视频 / 音乐','🎬 Video / music','🎬 Video / Musik'],['视频和音乐软件；在网页里看，选「浏览器」','Video & music apps; in a browser, pick Browser','Video- & Musik-Apps; im Browser „Browser“ wählen']],
+['game',['🎮 游戏','🎮 Games','🎮 Spiele'],['游戏本体；网页小游戏，选「浏览器」','The game itself; web games count as Browser','Das Spiel selbst; Webspiele zählen als Browser']],
+['browser',['🌐 浏览器','🌐 Browser','🌐 Browser'],['刷网页、网页视频、网页聊天都算这一类','Browsing, web video and web chat all count here','Surfen, Webvideo und Webchat zählen hier']],
+['meeting',['💬 聊天 / 会议','💬 Chat / meetings','💬 Chat / Besprechungen'],['聊天和会议软件；在浏览器里聊，选「浏览器」','Chat & meeting apps; in a browser, pick Browser','Chat- & Meeting-Apps; im Browser „Browser“ wählen']]];
+/* 歌单：只存用户粘贴的链接，嵌入官方播放器播放，不内置任何歌曲。
+   支持网易云歌单/单曲、Spotify 歌单/专辑/单曲链接；其余一律不认。 */
+function pomoEmbed(url,auto){const u=String(url||'').trim();let m;
+  if(m=u.match(/open\.spotify\.com\/(?:intl-[a-z-]+\/)?(playlist|album|track)\/([A-Za-z0-9]+)/))
+    return{src:'https://open.spotify.com/embed/'+m[1]+'/'+m[2]+'?utm_source=generator',h:m[1]==='track'?152:352,kind:'spotify'};
+  if(/music\.163\.com/.test(u)&&(m=u.match(/(playlist|song)[?#/]*id=(\d+)/)))
+    return{src:'https://music.163.com/outchain/player?type='+(m[1]==='playlist'?0:2)+'&id='+m[2]+'&auto='+(auto?1:0)+'&height='+(m[1]==='playlist'?430:66),h:m[1]==='playlist'?450:86,kind:'netease'};
+  return null}
 const POMO_CAT_NAME=c=>{const x=POMO_CATS.find(y=>y[0]===c);return x?L3(...x[1]):c};
 function pomoClean(p){p=p&&typeof p==='object'&&!Array.isArray(p)?p:{};
   const ban=Array.isArray(p.ban)?[...new Set(p.ban.filter(c=>POMO_CATS.some(x=>x[0]===c)))]:['media','game'];
@@ -1988,7 +2020,8 @@ function pomoClean(p){p=p&&typeof p==='object'&&!Array.isArray(p)?p:{};
     ban,startAt:Number.isFinite(p.startAt)?p.startAt:0,endAt:Number.isFinite(p.endAt)?p.endAt:0,
     id:typeof p.id==='string'?p.id.slice(0,40):'',caught:Math.max(0,p.caught|0),
     rewarded:!!p.rewarded,lastCaughtAt:Number.isFinite(p.lastCaughtAt)?p.lastCaughtAt:0,
-    doneN:Math.max(0,p.doneN|0)}}
+    doneN:Math.max(0,p.doneN|0),
+    playlist:typeof p.playlist==='string'&&pomoEmbed(p.playlist)?p.playlist.slice(0,300):''}}
 function pomoReward(p){p=pomoClean(p);return Math.max(5,p.focusMin-2*p.caught)}
 function pomoLeft(p,now=Date.now()){p=pomoClean(p);return p.phase==='idle'?0:Math.max(0,p.endAt-now)}
 function pomoFmt(ms){const s=Math.ceil(ms/1000);return String(Math.floor(s/60)).padStart(2,'0')+':'+String(s%60).padStart(2,'0')}
@@ -2076,34 +2109,68 @@ function pomoOnCategory(cat,now=Date.now()){let p;try{p=pomoState()}catch(e){ret
     'Switched to '+POMO_CAT_NAME(cat)+' during focus—caught',
     'Im Fokus zu '+POMO_CAT_NAME(cat)+' gewechselt—erwischt'));
   pomoSay('caught',cat);return true}
+function pomoMusicBlk(box,p,rerender){const w=el('div','pomo-music');
+  w.appendChild(el('div','pomo-lab',L3('🎵 专注歌单（粘贴一次，以后一键播放）','🎵 Focus playlist (paste once, one-tap play after)','🎵 Fokus-Playlist (einmal einfügen, danach ein Tipp)')));
+  const emb=pomoEmbed(p.playlist,p.phase==='focus');
+  if(emb){const f=document.createElement('iframe');f.src=emb.src;f.height=emb.h;f.loading='lazy';
+    f.setAttribute('allow','autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture');
+    f.title=L3('歌单播放器','Playlist player','Playlist-Player');w.appendChild(f);
+    w.appendChild(el('div','pomo-note',L3('开始专注时小钳会试着让它自己播；浏览器拦住自动播放的话，点一下播放键就好。休息时停不停，你说了算。',
+      'Xiaoqian tries to start it with your focus; if the browser blocks autoplay, tap play once. Pausing on breaks is up to you.',
+      'Xiaoqian versucht, sie mit dem Fokus zu starten; blockiert der Browser Autoplay, einmal Play tippen. Pause entscheidest du.')))}
+  const row=el('div','pomo-inrow');const inp=document.createElement('input');
+  inp.placeholder=L3('粘贴网易云 / Spotify 歌单链接','Paste a NetEase / Spotify playlist link','NetEase- / Spotify-Playlist-Link einfügen');
+  inp.value=p.playlist||'';inp.setAttribute('aria-label',inp.placeholder);
+  const save=el('button','hb go',L3('保存','Save','Speichern'));save.type='button';
+  save.onclick=()=>{const v=inp.value.trim();
+    if(v&&!pomoEmbed(v)){say(L3('🍅 这个链接我认不出来，粘贴网易云或 Spotify 的歌单链接试试。','🍅 I don’t recognize that link—try a NetEase or Spotify playlist link.','🍅 Diesen Link erkenne ich nicht—versuch eine NetEase- oder Spotify-Playlist.'),3800);return}
+    p.playlist=v;pomoSave();rerender()};
+  row.append(inp,save);
+  if(emb){const del=el('button','hb',L3('删除','Delete','Löschen'));del.type='button';
+    del.onclick=()=>{p.playlist='';pomoSave();rerender()};row.appendChild(del)}
+  w.appendChild(row);
+  if(!emb)w.appendChild(el('div','pomo-note',L3('把你自己的歌单链接粘进来，专注时就在这里播。小钳不存歌，播放走网易云 / Spotify 官方播放器。',
+    'Paste your own playlist link and it plays here while you focus. Xiaoqian stores no songs; playback uses the official NetEase / Spotify player.',
+    'Füge deinen Playlist-Link ein, sie spielt hier im Fokus. Xiaoqian speichert keine Songs; Wiedergabe über den offiziellen NetEase-/Spotify-Player.')));
+  box.appendChild(w)}
 function buildPomoBlk(box){const p=pomoState();pomoTick();
-  const hd=el('div','hhd');hd.append(el('b','big','🍅 '+pomoFmt(p.phase==='idle'?p.focusMin*60000:pomoLeft(p))),
-    el('span','sub',p.phase==='focus'?L3('专注中 · 安静陪你','Focusing · quietly with you','Fokus · leise bei dir')
-      :p.phase==='break'?L3('休息中','On a break','Pause'):L3('陪你专注一会儿','Focus together a while','Zusammen fokussieren')));
-  box.appendChild(hd);
+  const wrap=el('div','pomo-wrap');
+  wrap.appendChild(el('div','pomo-title',L3('🍅 专注（番茄钟）','🍅 Focus (Pomodoro)','🍅 Fokus (Pomodoro)')));
+  wrap.appendChild(el('div','pomo-sub',L3('小钳陪你安静做完这一轮。','Xiaoqian stays quietly with you this round.','Xiaoqian bleibt leise bei dir in dieser Runde.')));
+  const total=(p.phase==='break'?p.breakMin:p.focusMin)*60000;
+  const left=p.phase==='idle'?total:pomoLeft(p);
+  const ring=el('div','pomo-ring');ring.style.setProperty('--p',String(p.phase==='idle'?0:Math.min(1,Math.max(0,1-left/total))));
+  ring.append(el('b',null,pomoFmt(left)),el('span',null,p.phase==='focus'?L3('专注中','Focusing','Fokus')
+    :p.phase==='break'?L3('休息中','On a break','Pause'):L3('准备好了吗','Ready when you are','Bereit, wenn du es bist')));
+  wrap.appendChild(ring);
   if(p.phase!=='idle'){
-    box.appendChild(el('div','sub',L3('这轮不用：','Off-limits this round: ','Tabu diese Runde: ')
+    wrap.appendChild(el('div','pomo-note',L3('这轮先不用：','Off-limits this round: ','Tabu diese Runde: ')
       +(p.ban.length?p.ban.map(POMO_CAT_NAME).join(L3('、',', ',',')):L3('无','none','nichts'))
-      +(p.caught?L3(' · 被抓包 '+p.caught+' 次',' · caught '+p.caught+'×',' · '+p.caught+'× erwischt'):'')));
-    const row=el('div','hrow');const stop=el('button','hb',L3('停下','Stop','Stopp'));stop.type='button';
-    stop.onclick=pomoStop;row.appendChild(stop);box.appendChild(row);return}
-  const minsRow=(label,key,opts)=>{const row=el('div','hrow');row.appendChild(el('span','sub',label));
+      +(p.caught?L3(' · 已被抓包 '+p.caught+' 次',' · caught '+p.caught+'×',' · '+p.caught+'× erwischt'):'')
+      +(p.phase==='focus'?L3(' · 完成奖励 🐚'+pomoReward(p),' · reward 🐚'+pomoReward(p),' · Belohnung 🐚'+pomoReward(p)):'')));
+    pomoMusicBlk(wrap,p,buildPomoPage);
+    const stop=el('button','pomo-stop',L3('停下','Stop','Stopp'));stop.type='button';
+    stop.onclick=pomoStop;wrap.appendChild(stop);box.appendChild(wrap);return}
+  const minsRow=(label,key,opts)=>{wrap.appendChild(el('div','pomo-lab',label));
+    const row=el('div','pomo-caps');
     opts.forEach(n=>{const b=el('button','hb'+(p[key]===n?' go':''),n+L3(' 分',' min',' Min.'));b.type='button';
-      b.onclick=()=>{p[key]=n;pomoSave();buildPomoPage()};row.appendChild(b)});box.appendChild(row)};
-  minsRow(L3('专注','Focus','Fokus'),'focusMin',[15,25,45,60]);
-  minsRow(L3('休息','Break','Pause'),'breakMin',[5,10,15]);
-  const banRow=el('div','hrow');banRow.appendChild(el('span','sub',L3('这轮不能用：','Off-limits: ','Tabu: ')));
-  POMO_CATS.forEach(([c,label])=>{const on=p.ban.includes(c);
-    const b=el('button','hb'+(on?' go':''),(on?'✓ ':'')+L3(...label));b.type='button';
-    b.setAttribute('aria-pressed',String(on));
+      b.onclick=()=>{p[key]=n;pomoSave();buildPomoPage()};row.appendChild(b)});wrap.appendChild(row)};
+  minsRow(L3('专注时长','Focus length','Fokusdauer'),'focusMin',[15,25,45,60]);
+  minsRow(L3('休息时长','Break length','Pausendauer'),'breakMin',[5,10,15]);
+  wrap.appendChild(el('div','pomo-lab',L3('这轮先不用','Off-limits this round','Tabu diese Runde')));
+  const grid=el('div','pomo-cats');
+  POMO_CATS.forEach(([c,label,desc])=>{const on=p.ban.includes(c);
+    const b=el('button','pomo-cat'+(on?' on':''));b.type='button';b.setAttribute('aria-pressed',String(on));
+    b.append(el('b',null,(on?'✓ ':'')+L3(...label)),el('span',null,L3(...desc)));
     b.onclick=()=>{p.ban=on?p.ban.filter(x=>x!==c):[...p.ban,c];pomoSave();buildPomoPage()};
-    banRow.appendChild(b)});box.appendChild(banRow);
-  box.appendChild(el('div','sub',L3('专注时切到禁用类别，我会冒泡问你。只在本机判断软件类别，不看标题。完成奖励贝壳，被抓包会少一点。',
-    'Switch to an off-limits category and I’ll pop up. Category only, checked on this computer, never titles. Finish for shells; getting caught trims the reward.',
-    'Wechselst du zu einer Tabu-Kategorie, melde ich mich. Nur Kategorie, lokal geprüft, nie Titel. Belohnung in Muscheln; Erwischen kürzt sie.')));
-  const row=el('div','hrow');const go=el('button','hb go',L3('🍅 开始专注','🍅 Start focus','🍅 Fokus starten'));
-  go.type='button';go.onclick=pomoStart;row.appendChild(go);box.appendChild(row)}
-function buildPomoPage(){const box=$('pomoPage');box.innerHTML='';box.appendChild(el('h4',null,L3('🍅 番茄钟','🍅 Pomodoro','🍅 Pomodoro')));buildPomoBlk(box)}
+    grid.appendChild(b)});wrap.appendChild(grid);
+  wrap.appendChild(el('div','pomo-note',L3('按「你用什么打开它」分类，不按内容。只看当前软件属于哪一类，不看标题和内容，也不上传；切到选中的那类，小钳才会冒泡问你。完成奖励贝壳，被抓包会少一点。',
+    'Sorted by what you open it with, not by content. Only the current app’s category is checked—never titles or content, nothing uploaded. Switch to a picked category and Xiaoqian pops up. Finish for shells; getting caught trims the reward.',
+    'Sortiert danach, womit du es öffnest, nicht nach Inhalt. Geprüft wird nur die Kategorie der aktiven App—nie Titel oder Inhalt, nichts wird hochgeladen. Wechselst du zu einer gewählten Kategorie, meldet sich Xiaoqian. Belohnung in Muscheln; Erwischen kürzt sie.')));
+  pomoMusicBlk(wrap,p,buildPomoPage);
+  const go=el('button','pomo-go',L3('🍅 开始专注','🍅 Start focus','🍅 Fokus starten'));
+  go.type='button';go.onclick=pomoStart;wrap.appendChild(go);box.appendChild(wrap)}
+function buildPomoPage(){const box=$('pomoPage');box.innerHTML='';buildPomoBlk(box)}
 /*/POMO*/
 /*/SCREEN_SENSE*/
 async function toggleScreenSense(){if(!LITE||!window.lite?.invoke){say(L3('屏幕感知需要新版 Windows 桌面程序。','Screen awareness requires the updated Windows app.','Die Bildschirmerkennung benötigt die aktualisierte Windows-App.'),3200);return}
