@@ -360,10 +360,19 @@ function pixels(look,sleep,fr){const cb=look.cx?.b,customSleep=sleep&&look.cxSle
   for(const [k,T] of [['x',GLASSES],['s',SCARF],['g',GLOVES],['h',HATS]]){const f=T[look[k]];if(f)f().forEach(([x,y,c])=>{const a=adapt(k,x,y+(cb&&(k==='h'||k==='x')?dy:0));out.push([a[0],a[1],c,a[2],a[3]])})}
   if(look.cx)CXK.filter(k=>k!=='b').forEach(k=>{const u=look.cx[k];if(u){const D=cxDim(u),C=cxCol(u),F=cxFr(u);[...F[sleep?0:fr%F.length]].forEach((ch,i)=>{const c=C(ch);if(c){const a=adapt(k,(i%D.w)*D.s+D.x0,(i/D.w|0)*D.s+D.y0+dy,D.s,D.s);out.push([a[0],a[1],c,a[2],a[3]])}})}});
   return out}
-/* 画布和电脑上的头像一样取景（-1.5,-6.5 起，17×17 格），放大 8 倍画，曲线才平滑 */
+/* 画布默认和电脑上的头像一样取景（-1.5,-6.5 起，17×17 格），放大 8 倍画，曲线才平滑；
+   自绘小人/大装扮超出默认取景时像桌面 avatarViewBox 一样扩取景整只装下，不裁边（普通螃蟹取景不变、不变小） */
 const CS=8;
-function crab(cv,look,sleep,f=0){if(cv.width!==17*CS){cv.width=cv.height=17*CS}const g=cv.getContext('2d');g.setTransform(CS,0,0,CS,1.5*CS,6.5*CS);g.clearRect(-1.5,-6.5,17,17);
-  pixels(look,sleep,f).forEach(([x,y,c,h,w,d])=>{if(d){g.strokeStyle=c;g.lineWidth=.62;g.lineCap='round';g.stroke(new Path2D(d));return}g.fillStyle=c;g.fillRect(x,y,w||1.02,h||1.02)})}
+/*CRABFIT*/
+function crabView(p){let x0=-1.5,y0=-6.5,x1=15.5,y1=10.5;
+  for(const [x,y,,h,w,d] of p){if(d||!Number.isFinite(x)||!Number.isFinite(y))continue;
+    x0=Math.min(x0,x-.25);y0=Math.min(y0,y-.25);x1=Math.max(x1,x+(w||1.02)+.25);y1=Math.max(y1,y+(h||1.02)+.25)}
+  const side=Math.max(x1-x0,y1-y0);return[(x0+x1-side)/2,(y0+y1-side)/2,side]}
+function drawPix(cv,p){if(cv.width!==17*CS){cv.width=cv.height=17*CS}const g=cv.getContext('2d'),[vx,vy,side]=crabView(p),k=17*CS/side;
+  g.setTransform(k,0,0,k,-vx*k,-vy*k);g.clearRect(vx,vy,side,side);
+  p.forEach(([x,y,c,h,w,d])=>{if(d){g.strokeStyle=c;g.lineWidth=.62;g.lineCap='round';g.stroke(new Path2D(d));return}g.fillStyle=c;g.fillRect(x,y,w||1.02,h||1.02)})}
+/*/CRABFIT*/
+function crab(cv,look,sleep,f=0){drawPix(cv,pixels(look,sleep,f))}
 let MOBILE_LOOK=ls.get('lookOverride',null);
 const myLook=()=>cleanLook(MOBILE_LOOK||ME.look,ME.c);
 /* 旧版本手机穿戴只存本机 lookOverride，会一直遮住电脑/云端的新样子。
@@ -403,8 +412,8 @@ function stkPix(id,base,E,look){const own=ownFace(look),eL=look?.e||E,eR=look?.e
   if(id==='疑问')add([[7,5,E],...stkGlyph(['.XX.','X..X','..X.','.X..','....','.X..'],11.5,-6.5,'#4f7fd9')]);
   if(id==='震惊')add([[4,1,E],[4,2,E],[4,3,E],[9,1,E],[9,2,E],[9,3,E],[6,4,E],[7,4,E],[6,5,E],[7,5,E],...stkGlyph(['X','X','X','.','X'],12.5,-6,RD),...stkGlyph(['X','X','.','X'],14,-5,RD)]);
   return o}
-function stkCv(id,look){const cv=el('canvas','stk');cv.width=cv.height=17*CS;const a=(STK.find(x=>x[0]===id)||[])[1]||'';if(a)cv.classList.add(a);const g=cv.getContext('2d');g.setTransform(CS,0,0,CS,1.5*CS,6.5*CS);
-  stkPix(id,pixels(look,id==='晚安',0),EYE,look).forEach(([x,y,c,h,w,d])=>{if(d){g.strokeStyle=c;g.lineWidth=.62;g.lineCap='round';g.stroke(new Path2D(d));return}g.fillStyle=c;g.fillRect(x,y,w||1.02,h||1.02)});cv.setAttribute('role','img');cv.setAttribute('aria-label',T('贴纸：')+T(id));return cv}
+function stkCv(id,look){const cv=el('canvas','stk');const a=(STK.find(x=>x[0]===id)||[])[1]||'';if(a)cv.classList.add(a);
+  drawPix(cv,stkPix(id,pixels(look,id==='晚安',0),EYE,look));cv.setAttribute('role','img');cv.setAttribute('aria-label',T('贴纸：')+T(id));return cv}
 /* 表情包贴纸：消息里带着作者画的整张图（24×20） */
 const EPU=/^[.WRrKGgPpBbNnSYLlACDEFHIJ\u4000-\u8378]{480}(?:\^[.WRrKGgPpBbNnSYLlACDEFHIJ\u4000-\u8378]{480}){0,23}(?:~(?:[0-9a-f]{6}){1,17281})?$/;
 const mE=e=>e&&typeof e==='object'&&typeof e.u==='string'&&EPU.test(e.u)&&/[^.]/.test(cxPx(e.u))?{u:e.u,l:String(e.l||'').replace(/[\u0000-\u001f]/g,'').slice(0,4)||'贴纸'}:undefined;
