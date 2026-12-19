@@ -1492,7 +1492,7 @@ crCv.addEventListener('pointerdown',e=>{e.preventDefault();try{crCv.setPointerCa
   if(crTool==='fill'){crFill(x,y);crUi();return}
   if(crTool==='picker'){const c=crGrid[y*crW+x]||(crRef&&crRef.show?crRefColorAt(x,y):null);if(c){$('crColor').value=String(c).slice(0,7);crA=colAlpha(c);crTool='brush'}crUi();return}
   crSnapshot();crPainting=true;crLast=-1;crPaint(e);crUi()});
-crCv.addEventListener('pointermove',e=>{if(crDrag&&crDrag.id===e.pointerId){const f=crCell(e);if(crDrag.mode==='lasso'){crLasso.push(f);crDraw()}else if(crSel){crSel.ox=crDrag.ox+Math.round(f.x-crDrag.sx);crSel.oy=crDrag.oy+Math.round(f.y-crDrag.sy);crDraw()}return}if(crPainting)crPaint(e)});
+crCv.addEventListener('pointermove',e=>{if(crDrag&&crDrag.id===e.pointerId){const f=crCell(e);if(crDrag.mode==='lasso'){crLasso.push(f);crDraw()}else if(crSel){crSel.ox=crDrag.ox+Math.round(f.x-crDrag.sx);crSel.oy=crDrag.oy+Math.round(f.y-crDrag.sy);crDraw()}return}if(crPainting){const evs=e.getCoalescedEvents?e.getCoalescedEvents():[e];evs.forEach(ev=>crPaint(ev))}});
 const crStop=e=>{if(crDrag&&(!e||crDrag.id===e.pointerId)){const m=crDrag.mode;crDrag=null;if(m==='lasso')crLiftLasso()}crPainting=false;crLast=-1;crUi()};crCv.addEventListener('pointerup',crStop);crCv.addEventListener('pointercancel',crStop);
 $('crAlpha').onclick=()=>{crA=crA===100?70:crA===70?40:crA===40?20:100;if(crTool==='eraser')crTool='brush';crUi()};
 $('crColor').addEventListener('input',()=>{if(crTool==='eraser')crTool='brush';crUi()});
