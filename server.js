@@ -733,7 +733,7 @@ const ITEM_FIT = new PMap('itemfit');
 const SHOP_REP = new PMap('shoprep'); // 商店投稿举报：id->{r:[举报人by],why:[原因]}，2 个不同的人举报就先下架等后台看
 const shopHidden = id => (SHOP_REP.get(id)?.r || []).length >= 2; // 只靠举报下架：2 个不同的人举报先隐藏，后台可恢复
 const SHOP_O = new PMap('shopo'); const SHOP_E = new PMap('shope'); const buyRate = new Map();
-const shopP = v => Math.max(1, Math.min(9999, (v && v.p) | 0 || 10)); // 作者定价 1~9999
+const shopP = v => { const p = Number(v && v.p); return Number.isFinite(p) && p >= 0 && p <= Number.MAX_SAFE_INTEGER ? Math.floor(p) : 10; }; // 作者定价随便多少（0 起），只挡负数/非数字，乱填兜底 10
 // 贝壳往来：GIFT 别人送我的（贝壳 / 装扮），我上线 giftGet 一次领走
 // 官方兑换码：后台发的，送贝壳；可以限人数、限天数，每个人每个码只能用一次
 const GC = new PMap('gcode'), GCU = new PMap('gcused'); const gcRate = new Map();
