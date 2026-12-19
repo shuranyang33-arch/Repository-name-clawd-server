@@ -31,24 +31,59 @@ async function kvRaw(cmds) {
   return results;
 }
 const kv = cmds => queueDB(() => kvRaw(cmds));
-const DIRTY = new Map(); let flushT = null, dbReady = !USE_DB;
+const DIRTY = new Map(); let flushT = null, flushP = null, dbReady = !USE_DB;
 const COLL = {}; // 名字 -> { get(k), enc(v), dec(v), put(k,v) }
+/* 省数据库流量（Upstash 按带宽计费）：
+   - 大记录（云存档含 3 份备份、手机作品等）gzip+base64 后再存，带 gz1: 前缀；
+     小记录和压完不划算的照旧存 JSON。读的时候两种格式都认，旧数据不用迁移。
+   - 记住每条记录上次成功写入的哈希，值没变就不重复写（persistRecord 立即写过后，
+     flush 不再写第二遍；反复 set 相同值也不写）。
+   - 防抖 1.5 秒 -> 6 秒合并突发小写；要紧的落盘（存档/礼物/漂流瓶）仍走 persistRecord 立即写，
+     关机/重新部署时 SIGTERM 会先刷盘（见文件末尾）。 */
+const LAST_WRITTEN = new Map(); // coll + '\0' + key -> 上次成功写入内容的哈希（'' = 已删除）
+function encodeStored(v) {
+  const js = JSON.stringify(v);
+  if (js.length >= 1024 && typeof zlib !== 'undefined') {
+    try { const gz = 'gz1:' + zlib.gzipSync(js, { level: 6 }).toString('base64'); if (gz.length < js.length) return gz; } catch (e) {}
+  }
+  return js;
+}
+function decodeStored(raw) {
+  if (typeof raw === 'string' && raw.startsWith('gz1:')) return JSON.parse(zlib.gunzipSync(Buffer.from(raw.slice(4), 'base64')).toString('utf8'));
+  return JSON.parse(raw);
+}
+const storedHash = str => crypto.createHash('sha1').update(str).digest('hex');
 function dirty(coll, k) {
   if (!USE_DB) return;
   if (!DIRTY.has(coll)) DIRTY.set(coll, new Set());
   DIRTY.get(coll).add(String(k));
-  if (!flushT) flushT = setTimeout(flushDB, 1500);
+  if (!flushT) flushT = setTimeout(flushDB, 6000);
 }
-async function flushDB() {
+function flushDB() { // 同一时间只跑一批；关机刷盘等的是正在跑的这一批
+  if (flushP) return flushP.then(() => flushDB());
+  flushP = flushDBOnce().finally(() => { flushP = null; });
+  return flushP;
+}
+async function flushDBOnce() {
   flushT = null; if (!dbReady) { flushT = setTimeout(flushDB, 3000); return; }
-  const cmds = [], undo = [];
+  const cmds = [], undo = [], marks = [];
   for (const [coll, keys] of DIRTY) for (const k of keys) {
-    const c = COLL[coll], v = c.get(k);
-    cmds.push(v == null ? ['HDEL', 'clawd:' + coll, k] : ['HSET', 'clawd:' + coll, k, JSON.stringify(c.enc(v))]); undo.push([coll, k]);
+    const c = COLL[coll], v = c.get(k), id = coll + '\0' + k;
+    if (v == null) {
+      if (LAST_WRITTEN.get(id) === '') continue; // 已经删过，不用再删
+      cmds.push(['HDEL', 'clawd:' + coll, k]); marks.push([id, '']);
+    } else {
+      const str = encodeStored(c.enc(v)), h = storedHash(str);
+      if (LAST_WRITTEN.get(id) === h) continue; // 值没变，不重复写
+      cmds.push(['HSET', 'clawd:' + coll, k, str]); marks.push([id, h]);
+    }
+    undo.push([coll, k]);
   }
   DIRTY.clear(); if (!cmds.length) return;
-  try { await queueDB(async () => { for (let i = 0; i < cmds.length; i += 200) await kvRaw(cmds.slice(i, i + 200)); }); }
-  catch (e) { console.log('存数据库失败，稍后重试：', e.message); undo.forEach(([c, k]) => dirty(c, k)); }
+  try {
+    await queueDB(async () => { for (let i = 0; i < cmds.length; i += 200) await kvRaw(cmds.slice(i, i + 200)); });
+    marks.forEach(([id, h]) => LAST_WRITTEN.set(id, h));
+  } catch (e) { console.log('存数据库失败，稍后重试：', e.message); undo.forEach(([c, k]) => dirty(c, k)); }
 }
 // 会自己记账的 Map：set / delete 时标记要存
 class PMap extends Map {
@@ -62,7 +97,7 @@ async function loadDB() {
   for (let tries = 0; ; tries++) {
     try {
       const res = await kv(names.map(n => ['HGETALL', 'clawd:' + n]));
-      res.forEach((r, i) => { const c = COLL[names[i]], a = (r && r.result) || []; for (let j = 0; j + 1 < a.length; j += 2) { try { c.put(a[j], c.dec(JSON.parse(a[j + 1]))); } catch {} } });
+      res.forEach((r, i) => { const c = COLL[names[i]], a = (r && r.result) || []; for (let j = 0; j + 1 < a.length; j += 2) { try { c.put(a[j], c.dec(decodeStored(a[j + 1]))); LAST_WRITTEN.set(names[i] + '\0' + a[j], storedHash(a[j + 1])); } catch {} } });
       dbReady = true; console.log('数据库已连上：', names.map(n => n).join(' / '));
       return;
     } catch (e) { console.log('连数据库失败：', e.message); if (tries > 20) { console.log('先只用内存'); dbReady = true; return; } await new Promise(r => setTimeout(r, 5000)); }
@@ -763,8 +798,10 @@ function giftRetryDelay(by, m, peer, now = Date.now()) {
 function persistRecord(coll, key) {
   if (!USE_DB) return Promise.resolve();
   if (!dbReady) return Promise.reject(new Error('数据库尚未准备好'));
-  const c = COLL[coll], value = c.get(key), cmd = value == null ? ['HDEL', 'clawd:' + coll, key] : ['HSET', 'clawd:' + coll, key, JSON.stringify(c.enc(value))];
-  return kv([cmd]);
+  const c = COLL[coll], value = c.get(key), id = coll + '\0' + key;
+  const str = value == null ? null : encodeStored(c.enc(value));
+  const cmd = value == null ? ['HDEL', 'clawd:' + coll, key] : ['HSET', 'clawd:' + coll, key, str];
+  return kv([cmd]).then(r => { LAST_WRITTEN.set(id, value == null ? '' : storedHash(str)); return r; });
 }
 const persistGift = by => persistRecord('gift', by);
 const GIFT_ACKS = new Map();
@@ -1271,7 +1308,7 @@ wss.on('connection', (ws, req) => {
     else if (kh) AUTH.set(by, kh);
   }
   if (!FIRST.has(by)) FIRST.set(by, Date.now());
-  if (by) LASTSEEN.set(by, Date.now());
+  if (by && Date.now() - (LASTSEEN.get(by) || 0) > 1800000) LASTSEEN.set(by, Date.now());
   // 窗口 id：同一个窗口断线重连会带同一个 iid，旧的「幽灵连接」马上踢掉，不然朋友（和你自己）要等心跳清理才看到它消失，会多出一只「另一个窗口」。真正的第二个窗口 iid 不同，不受影响；老版本不带 iid，行为照旧
   const iid = (u.searchParams.get('iid') || '').replace(/[^a-z0-9]/gi, '').slice(0, 32);
   // 光 terminate 不够：close 事件是异步的，新连接的 welcome 名单里还会带着旧的自己，桌面上就多出一只「另一个窗口」。先同步从房间删掉并广播 left，再断开
@@ -1300,7 +1337,7 @@ wss.on('connection', (ws, req) => {
       if (!m.data || typeof m.data !== 'object' || JSON.stringify(m.data).length > 1500000) return;
       if (m.data.offline) { c.bye = true; rooms.get(room)?.delete(c); toRoom(room, { t: 'peers', left: [c.peer] }); try { c.ws.close(1000, 'offline'); } catch {} return; }
       c.presence = c.mob ? { ...m.data, mob: 1, vis: false } : m.data;
-      if (by && now - (c.ls || 0) > 300000) { c.ls = now; LASTSEEN.set(by, now); }
+      if (by && now - (c.ls || 0) > 1800000) { c.ls = now; LASTSEEN.set(by, now); }
       // 动态列表封顶：最近 10 条、每条 80 字，免得有人塞一大包广播给全房间
       if (Array.isArray(c.presence.dys)) c.presence.dys = c.presence.dys.filter(x => x && typeof x.t === 'string' && x.t).slice(0, 10).map(x => ({ t: x.t.slice(0, 80), at: Number.isFinite(x.at) ? x.at : 0, ...(x.n > 1 ? { n: Math.min(99999, x.n | 0) } : {}) }));
       else if ('dys' in c.presence) delete c.presence.dys;
@@ -1432,7 +1469,7 @@ wss.on('connection', (ws, req) => {
     } else if (m.t === 'admStat') { // 贝壳/版本只报给服务器看后台，不广播给朋友；变化了或隔 5 分钟才落盘
       const coins = Math.floor(Number(m.coins)), ver = String(m.ver || '').replace(/[^\w./-]/g, '').slice(0, 40);
       if (by && Number.isSafeInteger(coins) && coins >= 0 && coins <= 1000000000) { const old = ADMSTAT.get(by);
-        if (!old || old.coins !== coins || old.ver !== ver || Date.now() - (old.t || 0) > 300000) ADMSTAT.set(by, { coins, ver, t: Date.now() }); }
+        if (!old || old.coins !== coins || old.ver !== ver || Date.now() - (old.t || 0) > 1800000) ADMSTAT.set(by, { coins, ver, t: Date.now() }); }
       send(ws, { t: 'res', id: m.id, ok: true });
     } else if (m.t === 'fb') { // 一键反馈：每人每天最多 5 条，只存一句话 + 版本/平台/语言
       const text = String(m.text || '').replace(/[\u0000-\u001f]/g, ' ').trim().slice(0, 500);
@@ -1795,3 +1832,9 @@ setInterval(() => {
 
 server.listen(PORT, () => console.log('小钳 服务器启动：端口 ' + PORT + (USE_DB ? '（连数据库中…）' : '（没有数据库，只存内存）')));
 loadDB();
+// 重新部署/关机时先把防抖窗口里没写的刷进数据库再退出（最多等 4 秒，不卡住关机）
+let shuttingDown = false;
+for (const sig of ['SIGTERM', 'SIGINT']) process.on(sig, () => {
+  if (shuttingDown) return; shuttingDown = true;
+  Promise.race([flushDB(), new Promise(r => setTimeout(r, 4000))]).finally(() => process.exit(0));
+});
