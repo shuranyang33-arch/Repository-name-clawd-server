@@ -723,13 +723,15 @@ function admStocks(now = Date.now()) { const s = Math.floor(now / ADM_SLOT);
 // 上帝视角补充数据：LASTSEEN 最后在线时间（算今日活跃）；ADMSTAT 客户端只发给服务器的贝壳/版本（不广播给朋友，后台才看得到）
 const LASTSEEN = new PMap('lastseen'), ADMSTAT = new PMap('admstat');
 // 带话的漂流瓶：写一句话 + 必须放一样东西（贝壳 或 自己画的装扮）。一个瓶子只会被一个人捞到；捞到的人可以回一句，回信等扔瓶子的人上线来取
-// 投稿上架：玩家把自己画的装扮投上来，后台审核通过就进 SHOP，所有人上线都会拿到（常驻）。SHOP_N：给投稿人的「上架啦」提醒
+// 投稿上架：玩家把自己画的装扮投上来，不用审核、直接进 SHOP，所有人上线都会拿到（常驻）；被 2 个人举报先隐藏，后台可恢复/下架。SHOP_N：给投稿人的「上架啦」提醒
 // 身份钥匙：id（by）会发给同房间所有人，光知道 id 不能冒充。新版客户端连上时带一把只有自己知道的钥匙（k），
 // 第一次带钥匙连上就把它记下（只存哈希）；之后这个 id 必须带对钥匙才能连。没记过钥匙的老客户端暂时照旧能连
 const AUTH = new PMap('auth');
 const SHOP = new PMap('shop'); const SUBQ = new PMap('subq'); const SHOP_N = new PMap('shopn');
 const ITEM_FIT = new PMap('itemfit');
 // 商店买断：SHOP_O 每个人买过的（id 列表，永久）；SHOP_E 作者还没领的收入（贝壳 + 谁买了什么），作者上线 shopList 时一次领走
+const SHOP_REP = new PMap('shoprep'); // 商店投稿举报：id->{r:[举报人by],why:[原因]}，2 个不同的人举报就先下架等后台看
+const shopHidden = id => (SHOP_REP.get(id)?.r || []).length >= 2; // 只靠举报下架：2 个不同的人举报先隐藏，后台可恢复
 const SHOP_O = new PMap('shopo'); const SHOP_E = new PMap('shope'); const buyRate = new Map();
 const shopP = v => Math.max(1, Math.min(9999, (v && v.p) | 0 || 10)); // 作者定价 1~9999
 // 贝壳往来：GIFT 别人送我的（贝壳 / 装扮），我上线 giftGet 一次领走
@@ -1003,12 +1005,13 @@ function clientIp(req) {
 let ipNoted = false;
 const shortId = by => String(by).slice(0, 6);
 // 后台的在线名单：同一个人的电脑窗口和手机合成一行（不给 IP）
-/* 投稿审核提醒：只发给后台里标了「这是我自己的」的设备（ADMIN_IGN），别人收不到 */
+/* 举报下架提醒：只发给后台里标了「这是我自己的」的设备（ADMIN_IGN），别人收不到。投稿不用审核、直接上架 */
 function notifyOwners(why, only) {
-  if (!SUBQ.size || !ADMIN_IGN.size) return;
+  const hiddenN = [...SHOP_REP.values()].filter(v => (v.r || []).length >= 2).length;
+  if (!hiddenN || !ADMIN_IGN.size) return;
   for (const set of rooms.values()) for (const c of set) {
     if (c.mob || (only && c !== only) || !c.by || !ADMIN_IGN.has(shortId(c.by))) continue;
-    send(c.ws, { t: 'msg', topic: 'ownerReview', data: { n: SUBQ.size, why }, peer: '', by: '' });
+    send(c.ws, { t: 'msg', topic: 'ownerReview', data: { n: hiddenN, why }, peer: '', by: '' });
   }
 }
 setInterval(() => notifyOwners('tick'), 6 * 3600e3).unref();
@@ -1082,6 +1085,7 @@ function adminApi(req, res) {
     else if (m.act === 'unkey') { const who = String(m.who || ''); let n = 0; for (const k2 of [...AUTH.keys()]) if (shortId(k2) === who) { AUTH.delete(k2); n++; } console.log('后台清掉了身份钥匙：', n); }
     else if (m.act === 'price') { const v = SHOP.get(key); if (v) SHOP.set(key, { ...v, p: shopP({ p: m.p }) }); }
     else if (m.act === 'off') { const v = SHOP.get(key); if (v) { SHOP.delete(key); console.log('从常驻里下架：', v.n); } }
+    else if (m.act === 'shopRestore') { SHOP_REP.delete(key); console.log('商店投稿举报清掉，恢复上架'); }
     else if (m.act === 'purge') { const who = String(m.who || ''); for (const [k2, v] of [...SEA]) if (shortId(v.by) === who) { SEA.delete(k2); SEA_BAN.set(k2, { ...v, why: '后台清掉这个人的', bt: Date.now() }); } }
     let online = 0, mob = 0; const onBy = new Set(); for (const set of rooms.values()) for (const c of set) { online++; if (c.mob) mob++; if (c.by) onBy.add(c.by); }
     const au = allUsers();
@@ -1098,7 +1102,7 @@ function adminApi(req, res) {
     const dash = { onlinePeople: onBy.size, conns: online, mob, users: au.total, todayActive: today.size, newToday,
       coinsTotal, coinsN, gcIssued, shopUnclaimed, fb: FB.size, aiRep: AI_REP.size,
       newsToday: news.filter(x => x.t >= day0.getTime()).length, uptime: Math.floor(process.uptime()), now };
-    json(200, { dash, stocks: admStocks(), mktNews: news, fb: [...FB].sort((x, y) => y[1].t - x[1].t).map(([k2, v]) => ({ key: k2, t: v.t, who: shortId(v.by), text: v.text, lang: v.lang, plat: v.plat, kind: v.kind, ver: v.ver })), aiRep: [...AI_REP].sort((x, y) => y[1].t - x[1].t).map(([k2, v]) => ({ key: k2, t: v.t, who: shortId(v.by), txt: v.txt, ctx: v.ctx })), who: onlineList(), stats, users: au.rows, usersTotal: au.total, usersIgn: au.ignored, gc: [...GC].map(([k2, v]) => ({ k: k2, c: v.c, max: v.max, used: v.used | 0, exp: v.exp, note: v.note, t: v.t })).sort((x, y) => y.t - x.t), online, mob, ai: !!AI_KEY, sub: [...SUBQ].map(([k2, v]) => seaRow(k2, v)).sort((x, y) => x.t - y.t), shop: [...SHOP].map(([k2, v]) => seaRow(k2, v)).sort((x, y) => y.t - x.t), sea: [...SEA].map(([k2, v]) => seaRow(k2, v)).sort((x, y) => y.t - x.t), ban: [...SEA_BAN].map(([k2, v]) => seaRow(k2, v)).sort((x, y) => (y.bt || 0) - (x.bt || 0)) });
+    json(200, { dash, stocks: admStocks(), mktNews: news, fb: [...FB].sort((x, y) => y[1].t - x[1].t).map(([k2, v]) => ({ key: k2, t: v.t, who: shortId(v.by), text: v.text, lang: v.lang, plat: v.plat, kind: v.kind, ver: v.ver })), aiRep: [...AI_REP].sort((x, y) => y[1].t - x[1].t).map(([k2, v]) => ({ key: k2, t: v.t, who: shortId(v.by), txt: v.txt, ctx: v.ctx })), who: onlineList(), stats, users: au.rows, usersTotal: au.total, usersIgn: au.ignored, gc: [...GC].map(([k2, v]) => ({ k: k2, c: v.c, max: v.max, used: v.used | 0, exp: v.exp, note: v.note, t: v.t })).sort((x, y) => y.t - x.t), online, mob, ai: !!AI_KEY, sub: [...SUBQ].map(([k2, v]) => seaRow(k2, v)).sort((x, y) => x.t - y.t), shop: [...SHOP].map(([k2, v]) => ({ ...seaRow(k2, v), rep: (SHOP_REP.get(k2)?.r || []).length, why: (SHOP_REP.get(k2)?.why || []).join('/') })).sort((x, y) => y.t - x.t), sea: [...SEA].map(([k2, v]) => seaRow(k2, v)).sort((x, y) => y.t - x.t), ban: [...SEA_BAN].map(([k2, v]) => seaRow(k2, v)).sort((x, y) => (y.bt || 0) - (x.bt || 0)) });
     } catch (e) { console.log('后台出错：', e && e.stack || e); if (!res.headersSent) json(500, { err: '服务器出错：' + String(e && e.message || e).slice(0, 200) }); }
   });
 }
@@ -1777,7 +1781,7 @@ wss.on('connection', (ws, req) => {
       const e = (by && SHOP_E.get(by)) || null; if (e) SHOP_E.delete(by);
       const o = (by && SHOP_O.get(by)) || [];
       const q = by ? [...SUBQ.values()].filter(v => v.by === by).map(v => ({ k: v.k, u: v.u })) : []; // 我还在排队审核的投稿：客户端据此知道哪些「审核中」已经有结果了
-      send(ws, { t: 'res', id: m.id, ok: true, q, l: [...SHOP].filter(([, v]) => m.canvas2 === 1 || !needsCustomCanvas(v)).map(([id, v]) => ({ id, n: v.n, k: v.k, u: v.u, oldU: v.oldU || undefined, z: v.z || 'm', sleep: v.sleep, a: v.nick || '', p: shopP(v), m: !!by && v.by === by })), n, o, e, king: shopKing() });
+      send(ws, { t: 'res', id: m.id, ok: true, q, l: [...SHOP].filter(([id, v]) => !shopHidden(id) && (m.canvas2 === 1 || !needsCustomCanvas(v))).map(([id, v]) => ({ id, n: v.n, k: v.k, u: v.u, oldU: v.oldU || undefined, z: v.z || 'm', sleep: v.sleep, a: v.nick || '', p: shopP(v), m: !!by && v.by === by })), n, o, e, king: shopKing() });
     } else if (m.t === 'refMy') {
       if (!by || c.mob) return send(ws, { t: 'res', id: m.id, ok: false, err: 'bad' });
       let k = REFM.get(by);
@@ -1917,12 +1921,21 @@ wss.on('connection', (ws, req) => {
       if (pending) SUBQ.delete(pk);
       console.log(listed ? '作者下架：' : '作者撤回：', (listed || pending).n);
       send(ws, { t: 'res', id: m.id, ok: true, where: listed ? 'shop' : 'pending' });
+    } else if (m.t === 'shopRep') {
+      const no = err => send(ws, { t: 'res', id: m.id, ok: false, err });
+      if (!by) return no('bad');
+      const id = String(m.id2 || ''), v = SHOP.get(id); if (!v) return no('gone');
+      if (v.by === by) return no('mine');
+      const why = ['ip', 'bad', 'other'].includes(m.why) ? m.why : 'other';
+      const rec = SHOP_REP.get(id) || { r: [], why: [] };
+      if (!rec.r.includes(by)) { rec.r.push(by); rec.why.push(why); SHOP_REP.set(id, rec); console.log('商店投稿被举报：', v.n, rec.r.length, why); notifyOwners('new'); }
+      send(ws, { t: 'res', id: m.id, ok: true, n: rec.r.length, hidden: rec.r.length >= 2 });
     } else if (m.t === 'shopBuy') {
       // 买断：记到买家名下（永久），贝壳记给作者，作者上线就领到。贝壳本身在各自电脑上，买家那边扣
       const no = err => send(ws, { t: 'res', id: m.id, ok: false, err });
       if (!by) return no('bad');
       if (c.mob && ['gameMail', 'gameMailAck'].includes(m.t)) return no('bad'); // 信箱只给电脑拉/确认，手机不能替电脑销账
-      const id = String(m.id2 || ''), v = SHOP.get(id); if (!v) return no('gone');
+      const id = String(m.id2 || ''), v = SHOP.get(id); if (!v || shopHidden(id)) return no('gone');
       const tgt = m.for == null ? by : String(m.for); if (!okBy(tgt) || (tgt !== by && v.k === 'e')) return no('bad');
       if (v.by === tgt) return no(tgt === by ? 'mine' : 'theirs');
       const o = SHOP_O.get(tgt) || []; if (o.includes(id)) return tgt === by ? send(ws, { t: 'res', id: m.id, ok: true, p: 0 }) : no('has');
@@ -1942,10 +1955,11 @@ wss.on('connection', (ws, req) => {
       const k = String(m.k || ''), u = String(m.u || ''), n = btlName(m.n);
       if (!itemOK(k, u) || !itemMetaOK(k, m)) return no('bad');
       if (!n || BAD.test(n.replace(/\s/g, ''))) return no('word');
-      const key = seaKey(k, u); if (SHOP.has(key) || shopFind(SHOP, k, u)) return no('dup'); if (SUBQ.has(key) || shopFind(SUBQ, k, u)) return no('wait');
-      if (SUBQ.size >= 300) return no('full');
+      const key = seaKey(k, u); if (SHOP.has(key) || shopFind(SHOP, k, u)) return no('dup');
+      if (SHOP.size >= 5000) return no('full');
       const nick = String((c.presence && c.presence.nick) || '').replace(/[\u0000-\u001f]/g, '').trim().slice(0, 20);
-      SUBQ.set(key, { n, k, u, z: m.z || 'm', sleep: m.sleep, by, nick, p: shopP({ p: m.p }), t: Date.now() }); console.log('新投稿：', n); notifyOwners('new');
+      if (SUBQ.has(key)) SUBQ.delete(key); // 旧审核队列里同一件：直接上架，不再排队
+      SHOP.set(key, { n, k, u, z: m.z || 'm', sleep: m.sleep, by, nick, p: shopP({ p: m.p }), s: 0, t: Date.now() }); console.log('新投稿直接上架：', n);
       send(ws, { t: 'res', id: m.id, ok: true });
     } else if (m.t === 'pushReg') {
       // 手机登记推送：返回加密后的推送地址，同时记在内存里方便电脑来取
@@ -2030,7 +2044,9 @@ setInterval(() => {
 }, 3600e3).unref();
 
 server.listen(PORT, () => console.log('小钳 服务器启动：端口 ' + PORT + (USE_DB ? '（连数据库中…）' : '（没有数据库，只存内存）')));
-loadDB();
+loadDB().then(() => { // 审核关掉了：旧队列里排队的投稿全部直接上架
+  for (const [key, v] of [...SUBQ]) { SUBQ.delete(key); if (!SHOP.has(key)) { SHOP.set(key, { ...v, s: 0, t: Date.now() }); const l = SHOP_N.get(v.by) || []; l.push({ n: v.n }); while (l.length > 20) l.shift(); SHOP_N.set(v.by, l); console.log('排队投稿直接上架：', v.n); } }
+});
 // 重新部署/关机时先把防抖窗口里没写的刷进数据库再退出（最多等 4 秒，不卡住关机）
 let shuttingDown = false;
 for (const sig of ['SIGTERM', 'SIGINT']) process.on(sig, () => {

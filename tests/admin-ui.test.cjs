@@ -10,7 +10,7 @@ const markup = html.slice(0, html.indexOf('<script>'));
 // Every block title that existed before the regrouping, with the group it now lives in.
 const GROUPS = [
   ['grp-data', '看数据', ['📊 统计', '📈 股票走势', '📰 海鲜小报', '👀 现在在线', '👥 所有用户']],
-  ['grp-review', '审投稿', ['📮 投稿：等你审核', '🏪 已上架（大家都有）']],
+  ['grp-review', '商店投稿', ['📮 旧审核队列（已关审核，正常为空）', '🏪 已上架（大家都有）']],
   ['grp-manage', '管内容', ['被举报的 AI 回复', '🌊 海里的漂流瓶', '🚫 已下架', '🎟️ 官方兑换码']]
 ];
 

@@ -23,7 +23,7 @@ test('beach shows on outing, friend joins, trove on return, job excluded', () =>
   assert.match(desk, /function beachShow\(\)\{[^}]*OUT\.job/);
   assert.match(desk, /OUT\.party/);
   assert.match(desk, /beachShow\(\);if\(beachTrip/); // outVisual hook + 海滩画面
-  assert.match(desk, /beachHide\(!o\.job&&!early\)/);
+  assert.match(desk, /beachHide\(o\.job==null&&!early\)/);
   assert.match(desk, /prefers-reduced-motion:reduce\)\{#pet\.beach>svg/);
   // trilingual call-back hint
   assert.match(desk, /点我可以叫它回来','Click to call it back','Klicken, um sie zurückzurufen'/);
