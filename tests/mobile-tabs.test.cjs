@@ -11,17 +11,17 @@ vm.createContext(ctx);
 vm.runInContext(core + ';this.TABS=TABS;this.CHAT_SUBS=CHAT_SUBS;this.topTab=topTab;', ctx);
 const { TABS, CHAT_SUBS, topTab } = ctx;
 
-test('top tabs are home/friends/market/create/chat, in order', () => {
-  assert.deepEqual([...TABS], ['home', 'fr', 'mk', 'cr', 'ch']);
+test('top tabs are home/friends/market/create/chat/focus, in order', () => {
+  assert.deepEqual([...TABS], ['home', 'fr', 'mk', 'cr', 'ch', 'pomo']);
   const nav = html.slice(html.indexOf('<nav>'), html.indexOf('</nav>'));
   assert.deepEqual([...nav.matchAll(/data-t="(\w+)"[^>]*>([^<]+)</g)].map(m => m[1] + ':' + m[2]),
-    ['home:首页', 'fr:好友', 'mk:贝壳街', 'cr:创作', 'ch:聊天']);
-  for (const id of ['s-home', 's-fr', 's-mk', 's-cr', 's-ch']) assert.ok(html.includes(`id="${id}"`), id);
+    ['home:首页', 'fr:好友', 'mk:贝壳街', 'cr:创作', 'ch:聊天', 'pomo:🍅 专注']);
+  for (const id of ['s-home', 's-pomo', 's-fr', 's-mk', 's-cr', 's-ch']) assert.ok(html.includes(`id="${id}"`), id);
   assert.match(html, /let tab='home',chatSub='dm'/);
 });
 
 test('home holds day/mine/allowance/alerts/install; friends tab only the friend list', () => {
-  const home = html.slice(html.indexOf('id="s-home"'), html.indexOf('id="s-fr"'));
+  const home = html.slice(html.indexOf('id="s-home"'), html.indexOf('id="s-pomo"'));
   for (const k of ['day', 'mine', 'allow', 'push', 'install']) assert.ok(home.includes(`data-blk="${k}"`), k);
   const fr = html.slice(html.indexOf('id="s-fr"'), html.indexOf('id="s-mk"'));
   assert.ok(fr.includes('data-blk="fr"') && fr.includes('id="frList"'));

@@ -13,13 +13,13 @@ const { blkState, dayLines } = ctx;
 const css = html.slice(html.indexOf('<style>'), html.indexOf('</style>'));
 
 test('friends tab blocks: common ones open by default, alerts folded', () => {
-  assert.deepEqual({ ...blkState(null) }, { day: true, mine: true, allow: true, push: false, install: false, fr: true });
-  assert.deepEqual({ ...blkState('junk') }, { day: true, mine: true, allow: true, push: false, install: false, fr: true });
+  assert.deepEqual({ ...blkState(null) }, { day: true, mine: true, allow: true, pomo: true, push: false, install: false, fr: true });
+  assert.deepEqual({ ...blkState('junk') }, { day: true, mine: true, allow: true, pomo: true, push: false, install: false, fr: true });
 });
 
 test('fold state is remembered and junk values fall back to defaults', () => {
   assert.deepEqual({ ...blkState({ push: true, fr: false, day: 'yes', other: true }) },
-    { day: true, mine: true, allow: true, push: true, install: false, fr: false });
+    { day: true, mine: true, allow: true, pomo: true, push: true, install: false, fr: false });
   assert.match(html, /blkState\(ls\.get\('blk',null\)\)/); // restored on load
   assert.match(html, /ls\.set\('blk',blkOpen\)/); // saved on toggle
   assert.match(html, /aria-expanded/);

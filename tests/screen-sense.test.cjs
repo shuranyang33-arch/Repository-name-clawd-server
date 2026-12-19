@@ -59,7 +59,7 @@ test('screen sense: 没AI模板兜底三语, prompt只含类别时长不含标�
 test('screen sense: shell认game类别, 开关与每分钟检查保留',()=>{
   assert.match(main,/'game'/);assert.match(main,/league of legends/);
   assert.match(html,/async function toggleScreenSense/);
-  assert.equal(html.split('setInterval(()=>{if(SCREEN)screenSense()},60000)').length-1,1);
+  assert.match(html,/setInterval\(\(\)=>\{try\{pomoTick\(\)\}catch\(e\)\{\}if\(SCREEN\|\|/); // 番茄钟共用每分钟检查，不新增定时器
 });
 test('danger zone counts unchanged',()=>{for(const[p,n]of[['fit(',40],['setBounds',2],['through',19],['poll(',5],['setInterval',50],['resize',9],['unhandledrejection',0]])
   assert.equal(html.split(p).length-1,n,p)});
