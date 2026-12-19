@@ -176,6 +176,34 @@ button.mupd{position:fixed;left:50%;top:calc(10px + env(safe-area-inset-top));tr
 .typing i:nth-child(2){animation-delay:.15s}.typing i:nth-child(3){animation-delay:.3s}
 @keyframes tp{0%,100%{opacity:.3;transform:translateY(0)}50%{opacity:1;transform:translateY(-3px)}}
 @media(prefers-reduced-motion:reduce){.typing i{animation:none}.fold .chev{transition:none}}
+/* 赶海小场景（手机首页，桌面赶海时同步显示）：自己真实样子整只装下，通用前倾动作；配色同桌面 v1 清晨浅海 */
+.mbeach{position:relative;height:196px;cursor:pointer;border-radius:14px;overflow:hidden;margin:8px 0 2px;
+  background:
+   radial-gradient(circle at 16% 24%,rgba(255,255,255,.75) 0 2px,transparent 3px),
+   radial-gradient(circle at 68% 16%,rgba(255,255,255,.6) 0 2px,transparent 3px),
+   radial-gradient(circle at 86% 32%,rgba(255,255,255,.55) 0 1.6px,transparent 2.8px),
+   radial-gradient(circle at 14% 78%,rgba(190,150,90,.35) 0 1.4px,transparent 2.4px),
+   radial-gradient(circle at 82% 84%,rgba(190,150,90,.35) 0 1.4px,transparent 2.4px),
+   linear-gradient(180deg,#d7f0f2,#9fd8e2 34%,#6fb8cc 46%,#e6c98f 52%,#f9ecc8 68%,#f0dca6);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.7),0 3px 8px -3px rgba(120,85,45,.35)}
+.mbeach::after{content:"";position:absolute;left:-8%;right:-8%;top:42%;height:14px;border-radius:50%;
+  background:radial-gradient(ellipse at 50% 0,rgba(255,255,255,.95) 0 54%,transparent 70%);animation:mbeachWave 2.6s ease-in-out infinite alternate}
+.mbeach .mcrab{position:absolute;z-index:2;left:42%;bottom:10px;width:88px;height:88px;margin-left:-44px;transition:left 1.2s ease-in-out,bottom 1.2s ease-in-out;image-rendering:pixelated;filter:drop-shadow(0 3px 2px rgba(90,60,30,.25));animation:mbeachDig 3.4s ease-in-out infinite;transform-origin:50% 92%}
+.mbeach .mshell{position:absolute;z-index:1;font-size:16px;line-height:1;opacity:.92;filter:drop-shadow(0 1px 1px rgba(120,85,45,.35))}
+.mbeach .mtrove{position:absolute;left:62%;top:6%;font-size:26px;line-height:1;filter:drop-shadow(0 2px 3px rgba(120,85,45,.35))}
+@keyframes mbeachWave{from{transform:translateX(-2%) scaleY(.92)}to{transform:translateX(3%) scaleY(1.06)}}
+@keyframes mbeachDig{0%,100%{transform:translateX(-12px)}32%{transform:translateX(3px) translateY(2px) rotate(3deg)}48%{transform:translateX(5px) translateY(4px) rotate(5deg)}64%{transform:translateX(2px) rotate(-2deg)}}
+@media(prefers-reduced-motion:reduce){.mbeach::after,.mbeach .mcrab{animation:none}}
+@media (prefers-color-scheme:dark){.mbeach{filter:brightness(.9) saturate(.92)}}
+.mbeach .mactor{position:absolute;z-index:1;display:flex;flex-direction:column;align-items:center;transform:translateX(-50%)}
+.mbeach .mactor canvas{width:56px;height:56px;image-rendering:pixelated;filter:drop-shadow(0 3px 2px rgba(90,60,30,.25));animation:mbeachDig 3.4s ease-in-out infinite}
+.mbeach .mactor b{order:-1;font-size:11px;color:#5b4632;background:rgba(255,252,245,.92);border-radius:999px;padding:0 7px;max-width:92px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.mbeach .msay{position:absolute;left:50%;top:34px;transform:translateX(-50%);z-index:3;font-size:11.5px;color:#5b4632;background:rgba(255,252,245,.95);border-radius:999px;padding:2px 9px;white-space:nowrap;box-shadow:0 2px 5px rgba(120,85,45,.22)}
+.mbeach .mtag{position:absolute;left:8px;top:8px;z-index:3;font-size:11px;font-weight:700;color:#fff;background:#4a9db8;border-radius:999px;padding:1px 8px}
+.mbeach .msun{position:absolute;left:5%;top:4%;font-size:26px}
+/* 手机沙滩同桌面按时间换：白天A / 黄昏B / 夜里C */
+.mbeach.tod-dusk{background:radial-gradient(circle at 16% 24%,rgba(255,255,255,.6) 0 2px,transparent 3px),linear-gradient(180deg,#f6c9c0,#c9b8dd 34%,#8b93bd 46%,#eec39a 52%,#f9dfba 68%,#f3cda0)}
+.mbeach.tod-night{background:radial-gradient(circle at 16% 24%,rgba(255,255,255,.9) 0 1.8px,transparent 3px),radial-gradient(circle at 68% 16%,rgba(255,255,255,.8) 0 1.6px,transparent 2.8px),radial-gradient(circle at 86% 32%,rgba(255,255,255,.7) 0 1.4px,transparent 2.6px),linear-gradient(180deg,#173a4d,#1d4a5e 34%,#2f6577 46%,#8d7f68 52%,#a99a7f 68%,#97876c)}
 
 </style>
 </head>
@@ -1398,7 +1426,22 @@ function renderHome(){const c=$('homeCard');$('homeSum').textContent=homeStatus(
       'Computer aus ist okay: Alles geht am Handy, der Spielstand liegt auf dem Server.')
     :L3('还没连上服务器，先看本机存档；连上自动同步。','Not connected yet — local save shown; syncs when back.','Noch offline — lokaler Stand.'));
     if(saved)c.append(el('br'),saved);return}
-  if(d.presence?.out){c.append(el('b',null,(d.presence.out==='comb'?T('🏖️ {0} 出门赶海啦',ME.p):T('🌳 {0} 出门玩啦',ME.p))),el('br'),T('一会儿就回家'));if(saved)c.append(el('br'),saved);return}
+  if(d.presence?.out){c.append(el('b',null,(d.presence.out==='comb'?T('🏖️ {0} 出门赶海啦',ME.p):T('🌳 {0} 出门玩啦',ME.p))));
+    if(d.presence.out==='comb'){const _bh=new Date().getHours(),_btod=_bh>=17&&_bh<20?'dusk':_bh>=6&&_bh<17?'day':'night';const sc=el('div','mbeach'+(_btod==='day'?'':' tod-'+_btod));sc.setAttribute('role','img');
+      sc.setAttribute('aria-label',L3(ME.p+' 在海边赶海，捡贝壳和海滩冲上来的东西',ME.p+' is beachcombing, picking up shells and things washed ashore',ME.p+' sucht am Strand Muscheln und Angespültes'));
+      const party=Array.isArray(d.presence.bp)?d.presence.bp.slice(0,3):[];
+      sc.innerHTML='<span class="msun">'+(_btod==='night'?'🌙':_btod==='dusk'?'🌇':'☀️')+'</span><span class="mtag">'+L3('🌊 赶海中','🌊 Beach','🌊 Strand')+'</span><span class="mshell" style="left:8%;bottom:12%">🐚</span><span class="mshell" style="left:22%;bottom:30%">⭐</span><span class="mshell" style="right:14%;bottom:9%">🐚</span><span class="mshell" style="right:26%;bottom:26%">🍾</span><span class="mshell" style="left:64%;bottom:16%">🦪</span>';
+      party.forEach((m,i)=>{const name=typeof m==='string'?m:m?.pn||'';const a=el('span','mactor');a.style.left=[16,70,86][i]+'%';a.style.bottom=[26,10,30][i]+'%';
+        const peer=[...peers.values()].find(x=>x.by!==ME.u&&!x.presence?.mob&&pn(x)===name);
+        const pc=el('canvas');crab(pc,cleanLook(m?.look||peer?.presence?.look,peer?.presence?.col),false,0);
+        a.append(el('b',null,clean(name)),pc);sc.appendChild(a)});
+      const msay=el('span','msay',myLook().cx?.b?L3('海风好舒服，想捡贝壳 ✨','Lovely sea breeze, let us find shells ✨','Schöne Meeresbrise, Muscheln suchen ✨'):L3('钳子痒痒，想捡贝壳 🦀','My claws are itching to find shells 🦀','Meine Scheren jucken, Muscheln suchen 🦀'));sc.appendChild(msay);
+      const cv=el('canvas','mcrab');crab(cv,myLook(),false,0);sc.append(cv);
+      sc.onclick=e=>{const r=sc.getBoundingClientRect();cv.style.left=Math.max(12,Math.min(88,(e.clientX-r.left)/r.width*100))+'%';
+        cv.style.bottom=Math.max(2,Math.min(64,(r.bottom-e.clientY)/r.height*100))+'%'};
+      c.append(sc);
+      c.append(el('div','sub',party.length?L3('和 '+party.map(m=>typeof m==='string'?m:m?.pn||'').join('、')+' 一起赶海 · 点海滩走过去 · 电脑上点朋友能驮、戳、泼水、递贝壳、合影','Beachcombing with '+party.map(m=>typeof m==='string'?m:m?.pn||'').join(', ')+' · tap to walk · on desktop tap a friend to carry, poke, splash, give, photo','Strandsuchen mit '+party.map(m=>typeof m==='string'?m:m?.pn||'').join(', ')+' · tippen zum Laufen · am Computer Freund antippen zum Tragen, Stupsen, Spritzen, Geben, Foto'):L3('点海滩走过去捡东西','Tap the beach to walk and pick things up','Tippe auf den Strand zum Laufen')))}
+    c.append(T('一会儿就回家'));if(saved)c.append(el('br'),saved);return}
   const st=clean(stView(d.presence?.st,LANG),30).replace(/^🏠\s*/,'');
   c.append(el('b',null,d.presence?.zz?T('💤 {0} 在家睡觉',ME.p):st?'🏠 '+ME.p+' · '+st:T('🏠 {0} 在家',ME.p)),el('br'));
   const h=hereOf(d);c.append(h.length?T('家里来玩的：')+h.map(x=>clean(x[0])+T('（')+clean(x[1])+T('）')).join(T('、')):T('家里现在没人来玩'));
@@ -1492,7 +1535,7 @@ function crRenderArts(){const box=$('crArts');box.innerHTML='';
     const preview=['d','q','e'].includes(art.k),use=el('button','btn',preview?T('预览'):T('穿戴'));use.type='button';use.onclick=()=>{if(preview){crLoadArt(art);return}crApplyArt(art);toast(T('已应用到手机角色'))};row.appendChild(use);
     const cp=el('button','btn',T('兑换码'));cp.type='button';cp.title=T('复制兑换码，到电脑上的小钳里兑换就能用');cp.onclick=async()=>{toast(await crCopy(crCode(art))?T('兑换码已复制，到电脑上的小钳里粘贴兑换'):T('复制失败，请换个浏览器试试'))};row.appendChild(cp);
     const del=el('button','btn','🗑');del.type='button';del.title=T('删除');del.onclick=()=>{if(!del.dataset.ok){del.dataset.ok='1';del.textContent=T('确定？');setTimeout(()=>{if(del.isConnected){delete del.dataset.ok;del.textContent='🗑'}},2200);return}MOBILE_ARTS=MOBILE_ARTS.filter(x=>x!==art);ls.set('arts',MOBILE_ARTS);mbDirty();crRenderArts()};row.appendChild(del);box.appendChild(row)})}
-function crRenderTypes(){const box=$('crTypes');box.innerHTML='';[['b','整个小人'],['outfit','装扮'],['v','特效'],['d','沙堡家具'],['q','食物'],['e','表情包']].forEach(([k,n])=>{const b=el('button',crType===k?'on':'',T(n));b.type='button';b.onclick=()=>{crCommitSel();crType=k;if(k==='e'&&crSize!=='m'){crDrafts[crSize]=crGrid;crSetSize('m')}if(k==='outfit'&&!CR_PARTS.some(p=>p[0]===crPart))crPart='h';crRenderTypes()};box.appendChild(b)});
+function crRenderTypes(){const box=$('crTypes');box.innerHTML='';const castleOpen=!!(SV?.data?.home?.slots?.some(Boolean)||SV?.data?.home?.deco?.length);[['b','整个小人'],['outfit','装扮'],['v','特效'],...(castleOpen?[['d','沙堡家具']]:[]),['q','食物'],['e','表情包']].forEach(([k,n])=>{const b=el('button',crType===k?'on':'',T(n));b.type='button';b.onclick=()=>{crCommitSel();crType=k;if(k==='e'&&crSize!=='m'){crDrafts[crSize]=crGrid;crSetSize('m')}if(k==='outfit'&&!CR_PARTS.some(p=>p[0]===crPart))crPart='h';crRenderTypes()};box.appendChild(b)});
   const parts=$('crParts');parts.innerHTML='';parts.hidden=crType!=='outfit';if(crType==='outfit')CR_PARTS.forEach(([k,n])=>{const b=el('button',crPart===k?'on':'',T(n));b.type='button';b.onclick=()=>{crPart=k;crRenderTypes()};parts.appendChild(b)});
   const sz=$('crSizes');sz.innerHTML='';sz.hidden=crType==='e';if(crType!=='e')[['s','小模板'],['m','中模板'],['l','大模板']].forEach(([z,n])=>{const b=el('button',crSize===z?'on':'',T(n));b.type='button';b.onclick=()=>crPickSize(z);sz.appendChild(b)});
   $('crSave').textContent=['d','q','e'].includes(crCurrentKind())?T('保存作品'):T('保存并使用');$('crHint').textContent=T('作品目前保存在这台手机；小人、装扮和特效可立即应用到手机角色。')}
@@ -1676,7 +1719,7 @@ function renderFr(){const box=$('frList');box.innerHTML='';
   if(!on.length)box.appendChild(el('div','empty',T('好友们现在都不在线')));
   on.forEach(({f,p})=>{const card=el('div','card fr');const cv=el('canvas');crab(cv,cleanLook(p.presence?.look,p.presence?.col),!!p.presence?.zz);
     const t=el('div','t');t.appendChild(el('div','n',T('{0} 和 {1}',nm(p),pn(p))));{const ff=fl.find(x=>x[0]===f[0]),rl=relLine(ff);if(rl)t.appendChild(el('div','sub rel',rl));t.appendChild(el('div','sub rel',romanceLine(ff)))}
-    let sub=p.presence?.zz?T('💤 睡着了'):(clean(stView(p.presence?.st,LANG),30)||T('在线'));
+    let sub=p.presence?.out==='comb'?L3('🌊 赶海中','🌊 Beachcombing','🌊 Am Strand'):p.presence?.out?L3('🏖️ 出去玩','🏖️ Out','🏖️ Unterwegs'):p.presence?.zz?T('💤 睡着了'):L3('🏠 在家','🏠 Home','🏠 Zu Hause')+(clean(stView(p.presence?.st,LANG),30)?' · '+clean(stView(p.presence?.st,LANG),30):'');
     const h=hereOf(p);if(h.length)sub+='\n'+T('🏠 家里有：')+h.map(x=>clean(x[0])+T('（')+clean(x[1])+T('）')).join(T('、'))+(h.some(x=>x[2]===ME.u)?T('（你的螃蟹也在）'):'');
     t.appendChild(el('div','sub',sub));
     {const dys=peerMoments(p.presence);if(dys.length){t.appendChild(el('div','sub','“'+dys[0].t.slice(0,40)+(dys[0].n>1?' ×'+dys[0].n:'')+'”'));if(dys.length>1)t.appendChild(el('div','sub',T('📣 动态 · {0} 条',dys.length)))}}
