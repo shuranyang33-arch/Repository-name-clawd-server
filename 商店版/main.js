@@ -219,7 +219,7 @@ async function checkApp() {
 }
 /* Mac 第一版：不自己换外壳（没签名的 .app 自己改自己会被 Gatekeeper 拦），只看服务器 /lite/app-mac.json
    （格式和 app.json 一样、同一把钥匙签名），有新的就弹一次窗：「去下载页」。页面更新（index.html / shim.js）照常自动。 */
-const MAC_DL = 'https://ywlm6o2iang2-production-51d0o10j.europe-west1.suga.run/download';
+const MAC_DL = 'https://xiaoqian.shuranyang33.workers.dev/download';
 const MAC_TOLD = () => path.join(app.getPath('userData'), 'mac-update-told.json');
 async function checkAppMac(manual) {
   if (STEAM) return { st: 'latest' };

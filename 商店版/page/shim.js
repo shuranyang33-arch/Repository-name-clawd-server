@@ -2,7 +2,7 @@
 // AI 聊天：通过联机服务器转发（服务器上设了 AI_KEY 才有），key 不放在用户电脑上。
 (function () {
   const L = window.lite;
-  const DEFAULT_SERVER = 'https://ywlm6o2iang2-production-51d0o10j.europe-west1.suga.run';
+  const DEFAULT_SERVER = 'https://xiaoqian.shuranyang33.workers.dev';
   const ls = { get: (k, d) => { try { const v = localStorage.getItem(k); return v == null ? d : v; } catch { return d; } }, set: (k, v) => { try { localStorage.setItem(k, v); } catch {} } };
   let uid = ls.get('lite-uid', '');
   if (!/^[a-z0-9]{16,}$/.test(uid)) { uid = Array.from(crypto.getRandomValues(new Uint8Array(10)), b => b.toString(36).padStart(2, '0')).join('').slice(0, 20); ls.set('lite-uid', uid); }
