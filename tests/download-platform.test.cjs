@@ -74,7 +74,7 @@ test('Windows keeps its installer and Linux does not offer a Windows download', 
   assert.equal(windows.dl.hidden, false);
   assert.equal(windows.dlmac.hidden, false);
   assert.equal(windows['mac-install'].hidden, false);
-  assert.equal(windows.cn.hidden, false);
+  assert.equal(windows.cn.hidden, true); // 国内线路v1.3.5旧版先隐藏
   assert.match(windows.portable.innerHTML, /Portable version · just unzip and run/); assert.match(windows.portable.innerHTML, /v1.3.17\/xiaoqian-win\.zip/);
   const linux = render('Mozilla/5.0 (X11; Linux x86_64)');
   assert.equal(linux.dlrow.hidden, true);
