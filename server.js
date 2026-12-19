@@ -1222,12 +1222,13 @@ const BEACH_WORLD = { w: 260, h: 90 };
 const BEACH_TERRAIN = {
   rocks: [{x:48,y:19,r:9},{x:160,y:28,r:10},{x:232,y:34,r:9}],
   dunes: [{x:96,y:11,r:12},{x:205,y:13,r:13}],
-  deco: [{x:30,y:36,i:'🌿'},{x:76,y:30,i:'✦'},{x:122,y:16,i:'🐚'},{x:146,y:40,i:'🌿'},{x:188,y:32,i:'✦'},{x:244,y:18,i:'🌿'},{x:58,y:8,i:'✦'},{x:218,y:44,i:'🐚'}] };
+  deco: [{x:30,y:34,i:'🌿'},{x:76,y:29,i:'✦'},{x:122,y:15,i:'🐚'},{x:146,y:36,i:'🌿'},{x:188,y:31,i:'✦'},{x:244,y:17,i:'🌿'},{x:58,y:8,i:'✦'},{x:218,y:35,i:'🐚'}] };
 const beachBlocked = (x, y) => [...BEACH_TERRAIN.rocks, ...BEACH_TERRAIN.dunes]
   .some(o => Math.hypot(x - o.x, (y - o.y) * 1.6) < o.r); // 礁石/沙丘绕行，装饰不阻挡
+const BEACH_SAND = { y0: 6, y1: 38 }; // 脚和东西只在沙滩带，海面 y>42，不飘海里
 function beachSpawnPos() {
-  for (let i = 0; i < 24; i++) { let x = 8 + Math.random() * 244, y = 7 + Math.random() * 74;
-    x = Math.max(6, Math.min(254, Math.round(x))); y = Math.max(6, Math.min(84, Math.round(y)));
+  for (let i = 0; i < 24; i++) { let x = 8 + Math.random() * 244, y = 8 + Math.random() * 28;
+    x = Math.max(6, Math.min(254, Math.round(x))); y = Math.max(BEACH_SAND.y0, Math.min(BEACH_SAND.y1, Math.round(y)));
     if (!beachBlocked(x, y)) return { x, y }; }
   return { x: 130, y: 20 }; }
 const BEACH_ACTS = ['poke', 'splash', 'give', 'photo', 'greet'];
@@ -1255,7 +1256,7 @@ function beachSyncBegin(c, m) {
   if (Math.random() < 0.2) { let roll = Math.random() * 5, g = BEACH_GIFTS[0];
     for (const x of BEACH_GIFTS) { if ((roll -= x[2]) < 0) { g = x; break; } }
     items.push({ id: 'g0', kind: g[0], icon: g[1], ...beachSpawnPos(), taken: '' }); }
-  const r = { tripBy: c.by, peers: new Set([c]), items, pos: new Map([[c.by, { x: 118, y: 30, carry: '', at: now }]]),
+  const r = { tripBy: c.by, peers: new Set([c]), items, pos: new Map([[c.by, { x: 118, y: 24, carry: '', at: now }]]),
     picked: new Map(), got: new Map(), ends: now + dur + 30000, actAt: new Map(), lastAct: null, carryReq: null, carryCool: new Map(),
     allowed: new Set(Array.isArray(m.allowed) ? m.allowed.filter(x => typeof x === 'string').slice(0, 3) : []) };
   r.timer = setTimeout(() => BEACH_SYNC.delete(r.tripBy), dur + 30000); if (r.timer.unref) r.timer.unref();
@@ -1277,7 +1278,7 @@ function beachSyncAttach(c, m) { // 同行人挂到这一趟的同步上（不�
   if (r.peers.size >= 4 && !r.peers.has(c)) return { ok: false, err: 'full' };
   if (c.by !== r.tripBy && !r.allowed.has(c.by)) return { ok: false, err: 'no' };
   beachSyncStop(c); r.peers.add(c);
-  if (!r.pos.has(c.by)) r.pos.set(c.by, { x: 70 + r.peers.size * 42, y: 26, carry: '', at: Date.now() });
+  if (!r.pos.has(c.by)) r.pos.set(c.by, { x: 70 + r.peers.size * 42, y: 22, carry: '', at: Date.now() });
   beachSyncBroadcast(r); return { ok: true, ...beachSyncState(r) };
 }
 function beachSyncMove(c, m) {
@@ -1285,8 +1286,8 @@ function beachSyncMove(c, m) {
   const p = r.pos.get(c.by); if (!p) return { ok: false, err: 'gone' };
   if (p.carriedBy) return { ok: true, ...beachSyncState(r) }; // 被驮着时跟着驮的人走
   const now = Date.now(), dt = Math.max(0.05, (now - (p.at || now)) / 1000); p.at = now;
-  let x = Math.max(4, Math.min(256, +m.x || p.x)), y = Math.max(4, Math.min(86, +m.y || p.y));
-  const maxStep = 62 * dt + 8, dx = x - p.x, dy = y - p.y, dist = Math.hypot(dx, dy);
+  let x = Math.max(4, Math.min(256, +m.x || p.x)), y = Math.max(BEACH_SAND.y0, Math.min(BEACH_SAND.y1, +m.y || p.y));
+  const maxStep = 30 * dt + 6, dx = x - p.x, dy = y - p.y, dist = Math.hypot(dx, dy);
   if (dist > maxStep) { x = p.x + dx / dist * maxStep; y = p.y + dy / dist * maxStep; }
   if (beachBlocked(x, y)) { // 绕行：先试只走横、再试只走纵，都堵就停在原地（贴边滑过去不卡死）
     if (!beachBlocked(x, p.y)) y = p.y; else if (!beachBlocked(p.x, y)) x = p.x; else { x = p.x; y = p.y; } }

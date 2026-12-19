@@ -109,8 +109,10 @@ test('海滩画面（不是房间）：面板内大场景、点走捡东西、�
   assert.match(desk, /id="brClose"/);
   assert.match(desk, /#beachscene\{position:absolute;inset:148px 24px 30px/); // 小框在菜单栏下方，不盖住关系/好友菜单
   assert.match(desk, /function setTab\(t,keepFocus\)\{[\s\S]{0,220}?beachSceneClose\(false\)/); // 点菜单先收海滩框，关系页能打开、赶海后台继续
-  assert.match(desk, /关掉，后台继续/);
-  assert.match(desk, /不用一直看着，关掉后台继续捡/);
+  assert.match(desk, /关掉海滩回桌面，赶海在后台继续捡/); // ✕ 关闭按钮 title 说明后台继续
+  assert.match(desk, /id="brGear"/); // 设置收进小齿轮
+  assert.match(desk, /clawd-beach-auto/); // 赶海自动打开开关记住存档
+  assert.match(desk, /bar\.style\.display=m\?'flex':'none'/); // 互动点朋友才出
   assert.match(desk, /点螃蟹查看海滩/);
   assert.match(desk, /if\(!on&&!OUT\.beachSeen\)return/); // 关掉后后台继续自己捡
   assert.match(desk, /beachTrip\(\)\|\|OUT\.beachSeen/); // 点螃蟹重开海滩，不弹叫回来
@@ -142,7 +144,7 @@ test('轻量同步：同刷点、靠近自动捡、驮朋友双份、限速防�
   assert.match(server, /function beachSyncAttach/);
   assert.match(server, /Math\.abs\(it\.x - p\.x\) <= 9/);
   assert.match(server, /const earners = p\.carry \? \[c\.by, p\.carry\] : \[c\.by\]/);
-  assert.match(server, /maxStep = 62 \* dt \+ 8/);
+  assert.match(server, /maxStep = 30 \* dt \+ 6/);
   assert.match(server, /r\.timer = setTimeout\(\(\) => BEACH_SYNC\.delete/); // 到时自动过期，不留房间
   assert.match(server, /beachSyncStop\(c\); \/\/ 断线只清/);
   assert.match(desk, /beachSrvOpen/);
@@ -284,11 +286,25 @@ test('沙滩背景按时间自动换：白天A黄昏B夜里C，手机同步', ()
   assert.equal(tod(6), 'day'); assert.equal(tod(12), 'day'); assert.equal(tod(16), 'day');
   assert.equal(tod(17), 'dusk'); assert.equal(tod(19), 'dusk');
   assert.equal(tod(20), 'night'); assert.equal(tod(23), 'night'); assert.equal(tod(0), 'night'); assert.equal(tod(5), 'night');
-  assert.match(desk, /#beachscene\.tod-dusk\{--bsky:#f6c9c0/); // B 黄昏柔粉
-  assert.match(desk, /#beachscene\.tod-night\{--bsky:#173a4d/); // C 夜晚星空海
+  assert.match(desk, /#beachscene\.tod-dusk\{--bsky1:#f2a9a0/); // B 黄昏柔粉
+  assert.match(desk, /#beachscene\.tod-night\{--bsky1:#0d2438/); // C 夜晚星空海
   assert.match(desk, /tod-night \.br-scene::before\{content:"🌙"\}/);
   assert.match(desk, /classList\.toggle\('tod-night',tod==='night'\)/);
   assert.match(mob, /\.mbeach\.tod-dusk\{/); assert.match(mob, /\.mbeach\.tod-night\{/);
   assert.match(mob, /_bh>=17&&_bh<20\?'dusk':_bh>=6&&_bh<17\?'day':'night'/); // 手机同一套时段
   assert.match(mob, /_btod==='night'\?'🌙'/);
+});
+
+test('沙滩带+网游走路：不进海、恒速走、壁纸分层', () => {
+  assert.match(desk, /BR_SAND=\{y0:6,y1:38\}/);
+  assert.match(desk, /y=brClampY\(y\); \/\/ 点到海里也只走到水边沙滩带/);
+  assert.match(desk, /BR\.target=\{x,y,done\}/); // 点地设目标，rAF 恒速走过去，不瞬移
+  assert.match(desk, /stepToward\(cur,BR\.target,BR_SPEED\)/);
+  assert.match(desk, /br-mark/); // 点击标记圈
+  assert.match(desk, /\.bactor\.walking svg\{animation:brWalk/);
+  assert.match(desk, /\.bactor\.picking svg\{animation:brPick/);
+  assert.match(desk, /--bsky1:/); assert.match(desk, /tod-dusk\{--bsky1:/); assert.match(desk, /tod-night\{--bsky1:/);
+  assert.match(server, /BEACH_SAND = \{ y0: 6, y1: 38 \}/);
+  assert.match(server, /y = 8 \+ Math\.random\(\) \* 28/); // 刷点只在沙滩带
+  assert.match(mob, /Math\.min\(36,\(r\.bottom-e\.clientY\)/); // 手机点海滩不进海
 });

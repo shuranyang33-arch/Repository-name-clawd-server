@@ -184,11 +184,11 @@ button.mupd{position:fixed;left:50%;top:calc(10px + env(safe-area-inset-top));tr
    radial-gradient(circle at 86% 32%,rgba(255,255,255,.55) 0 1.6px,transparent 2.8px),
    radial-gradient(circle at 14% 78%,rgba(190,150,90,.35) 0 1.4px,transparent 2.4px),
    radial-gradient(circle at 82% 84%,rgba(190,150,90,.35) 0 1.4px,transparent 2.4px),
-   linear-gradient(180deg,#d7f0f2,#9fd8e2 34%,#6fb8cc 46%,#e6c98f 52%,#f9ecc8 68%,#f0dca6);
+   radial-gradient(ellipse 55% 16% at 2% 46%,rgba(70,130,140,.35) 0 62%,transparent 72%),radial-gradient(circle at 12% 12%,rgba(255,214,120,.95) 0 20px,transparent 58px),linear-gradient(180deg,#bfe6f2,#fdf0cd 21%,#8fd0dc 22.5%,#55aec6 34%,#358aa8 44%,#ecd3a0 45.5%,#ecd3a0 49%,#f9ecca 51%,#eed49e);
   box-shadow:inset 0 1px 0 rgba(255,255,255,.7),0 3px 8px -3px rgba(120,85,45,.35)}
 .mbeach::after{content:"";position:absolute;left:-8%;right:-8%;top:42%;height:14px;border-radius:50%;
   background:radial-gradient(ellipse at 50% 0,rgba(255,255,255,.95) 0 54%,transparent 70%);animation:mbeachWave 2.6s ease-in-out infinite alternate}
-.mbeach .mcrab{position:absolute;z-index:2;left:42%;bottom:10px;width:88px;height:88px;margin-left:-44px;transition:left 1.2s ease-in-out,bottom 1.2s ease-in-out;image-rendering:pixelated;filter:drop-shadow(0 3px 2px rgba(90,60,30,.25));animation:mbeachDig 3.4s ease-in-out infinite;transform-origin:50% 92%}
+.mbeach .mcrab{position:absolute;z-index:2;left:42%;bottom:10px;width:88px;height:88px;margin-left:-44px;transition:left 1.8s ease-in-out,bottom 1.8s ease-in-out;image-rendering:pixelated;filter:drop-shadow(0 3px 2px rgba(90,60,30,.25));animation:mbeachDig 3.4s ease-in-out infinite;transform-origin:50% 92%}
 .mbeach .mshell{position:absolute;z-index:1;font-size:16px;line-height:1;opacity:.92;filter:drop-shadow(0 1px 1px rgba(120,85,45,.35))}
 .mbeach .mtrove{position:absolute;left:62%;top:6%;font-size:26px;line-height:1;filter:drop-shadow(0 2px 3px rgba(120,85,45,.35))}
 @keyframes mbeachWave{from{transform:translateX(-2%) scaleY(.92)}to{transform:translateX(3%) scaleY(1.06)}}
@@ -202,8 +202,8 @@ button.mupd{position:fixed;left:50%;top:calc(10px + env(safe-area-inset-top));tr
 .mbeach .mtag{position:absolute;left:8px;top:8px;z-index:3;font-size:11px;font-weight:700;color:#fff;background:#4a9db8;border-radius:999px;padding:1px 8px}
 .mbeach .msun{position:absolute;left:5%;top:4%;font-size:26px}
 /* 手机沙滩同桌面按时间换：白天A / 黄昏B / 夜里C */
-.mbeach.tod-dusk{background:radial-gradient(circle at 16% 24%,rgba(255,255,255,.6) 0 2px,transparent 3px),linear-gradient(180deg,#f6c9c0,#c9b8dd 34%,#8b93bd 46%,#eec39a 52%,#f9dfba 68%,#f3cda0)}
-.mbeach.tod-night{background:radial-gradient(circle at 16% 24%,rgba(255,255,255,.9) 0 1.8px,transparent 3px),radial-gradient(circle at 68% 16%,rgba(255,255,255,.8) 0 1.6px,transparent 2.8px),radial-gradient(circle at 86% 32%,rgba(255,255,255,.7) 0 1.4px,transparent 2.6px),linear-gradient(180deg,#173a4d,#1d4a5e 34%,#2f6577 46%,#8d7f68 52%,#a99a7f 68%,#97876c)}
+.mbeach.tod-dusk{background:radial-gradient(ellipse 55% 16% at 2% 46%,rgba(90,70,120,.4) 0 62%,transparent 72%),radial-gradient(circle at 14% 20%,rgba(255,150,90,.95) 0 22px,transparent 62px),linear-gradient(180deg,#f2a9a0,#f9d9a8 21%,#b7a6d4 22.5%,#8d8fc0 34%,#6d74a8 44%,#f0c493 45.5%,#f0c493 49%,#f9dfba 51%,#eec48f)}
+.mbeach.tod-night{background:radial-gradient(circle at 16% 24%,rgba(255,255,255,.9) 0 1.8px,transparent 3px),radial-gradient(circle at 68% 16%,rgba(255,255,255,.8) 0 1.6px,transparent 2.8px),radial-gradient(circle at 86% 32%,rgba(255,255,255,.7) 0 1.4px,transparent 2.6px),radial-gradient(circle at 84% 12%,rgba(220,235,255,.9) 0 15px,transparent 48px),linear-gradient(180deg,#0d2438,#1d4258 21%,#1e5068 22.5%,#174257 34%,#12384c 44%,#7d705c 45.5%,#7d705c 49%,#a08c6e 51%,#87755c)}
 
 .pomo-wrap{text-align:center;padding:4px 2px 10px}.pomo-title{font-size:16px;font-weight:700}.pomo-sub{font-size:12.5px;opacity:.62;margin:4px 0 12px}
 .pomo-ring{width:150px;height:150px;margin:6px auto 12px;border-radius:50%;display:flex;flex-direction:column;align-items:center;justify-content:center;background:radial-gradient(closest-side,var(--paper,#fff) 78%,transparent 79% 100%),conic-gradient(var(--c,#e07840) calc(var(--p,0)*1turn),var(--line,#ddd) 0)}
@@ -1559,7 +1559,7 @@ function renderHome(){const c=$('homeCard');$('homeSum').textContent=homeStatus(
       const msay=el('span','msay',myLook().cx?.b?L3('海风好舒服，想捡贝壳 ✨','Lovely sea breeze, let us find shells ✨','Schöne Meeresbrise, Muscheln suchen ✨'):L3('钳子痒痒，想捡贝壳 🦀','My claws are itching to find shells 🦀','Meine Scheren jucken, Muscheln suchen 🦀'));sc.appendChild(msay);
       const cv=el('canvas','mcrab');crab(cv,myLook(),false,0);sc.append(cv);
       sc.onclick=e=>{const r=sc.getBoundingClientRect();cv.style.left=Math.max(12,Math.min(88,(e.clientX-r.left)/r.width*100))+'%';
-        cv.style.bottom=Math.max(2,Math.min(64,(r.bottom-e.clientY)/r.height*100))+'%'};
+        cv.style.bottom=Math.max(3,Math.min(36,(r.bottom-e.clientY)/r.height*100))+'%'}; // 只走到沙滩带，不进海
       c.append(sc);
       c.append(el('div','sub',party.length?L3('和 '+party.map(m=>typeof m==='string'?m:m?.pn||'').join('、')+' 一起赶海 · 点海滩走过去 · 电脑上点朋友能驮、戳、泼水、递贝壳、合影','Beachcombing with '+party.map(m=>typeof m==='string'?m:m?.pn||'').join(', ')+' · tap to walk · on desktop tap a friend to carry, poke, splash, give, photo','Strandsuchen mit '+party.map(m=>typeof m==='string'?m:m?.pn||'').join(', ')+' · tippen zum Laufen · am Computer Freund antippen zum Tragen, Stupsen, Spritzen, Geben, Foto'):L3('点海滩走过去捡东西','Tap the beach to walk and pick things up','Tippe auf den Strand zum Laufen')))}
     c.append(T('一会儿就回家'));if(saved)c.append(el('br'),saved);return}
