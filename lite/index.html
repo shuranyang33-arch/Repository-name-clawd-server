@@ -841,7 +841,7 @@ Object.assign(I18N.en,{
   "（已放进对应作品分类）":" (added to the appropriate artwork category)","正在完成领取，请稍后再举报":"Finishing collection; please report it later.",
   " · 正在完成领取":" · Finishing collection","这份食物吃完啦":"This food is all gone","吃了自己画的食物「":"ate the self-drawn food “",
   "摆":"Place","🏖️ 广场交友":"🏖️ Meet friends in the plaza",
-  "还没有上架的作品。在创作者中心画好后投稿，审核通过就会出现在这里":"There are no artworks listed yet. Create and submit one in the creator center; it will appear here after approval.",
+  "还没有上架的作品。在创作者中心画好后投稿，就会直接出现在这里":"There are no artworks listed yet. Create and submit one in the creator center; it will appear here after approval.",
   "库存 ×":"In stock ×","作品":"Artwork"
 });
 Object.assign(I18N.de,{
@@ -864,7 +864,7 @@ Object.assign(I18N.de,{
   "暂停广场交友":"Besuche pausieren","开启广场交友":"Besuche aktivieren",
   "🧑‍🎨 整个小人":"🧑‍🎨 Ganze Figur","🪑 沙堡家具":"🪑 Sandburgmöbel","🍤 食物 / 喂食":"🍤 Essen / Füttern",
   "点标题展开。带 🏪 的是在商店买的，永久是你的。想买大家画的装扮，去「广场 → 商店」":"Tippe auf eine Überschrift zum Aufklappen. Mit 🏪 markierte Werke wurden im Laden gekauft und gehören dir dauerhaft. Werke anderer findest du unter Treffpunkt → Laden.",
-  "还没有上架的作品。在创作者中心画好后投稿，审核通过就会出现在这里":"Noch keine Werke im Laden. Zeichne und sende eines im Kreativzentrum ein; nach der Freigabe erscheint es hier.",
+  "还没有上架的作品。在创作者中心画好后投稿，就会直接出现在这里":"Noch keine Werke im Laden. Zeichne und sende eines im Kreativzentrum ein; es erscheint sofort hier.",
   "这个分类目前还没有上架内容":"In dieser Kategorie gibt es noch keine Angebote",
   "库存 ×":"Bestand ×","作品":"Werk",
   "打开「广场 🏖️」，点「现在去赶海 🌊」，我就去海边了。出门时桌上只剩沙堡，回来会带贝壳 🐚。":"Öffne „Treffpunkt 🏖️“ und tippe auf „Jetzt Muscheln sammeln 🌊“. Während ich unterwegs bin, bleibt die Sandburg auf deinem Desktop; ich bringe Muscheln mit 🐚.",
@@ -1281,7 +1281,7 @@ function love(n=1,talk){if(OUT)return;
 
 /* ---------- 戳、蹭、双击、拖着走 ---------- */
 let d=null,raf=0,taps=0,tapT,rub=0,lastRub=0;
-pet.addEventListener('pointerdown',e=>{if(e.button!==0)return;if(e.target.closest?.('#mailsign')){e.stopPropagation();openMail();return}if(OUT){if(beachTrip()||OUT.beachSeen||OUT.party||OUT.with){beachSceneOpen();return} /* 赶海中点小人直接打开大海滩，叫回来只在海滩框「回家」按钮，不弹叫回来 */if(!asking){const o=OUT,pr=choose(o.with?T('它正和 ')+o.with.pn+T(' 一起赶海呢，要叫它回来吗？'):o.p?T('螃蟹在外面玩呢，要叫它回来吗？'):T('螃蟹正在赶海，要叫它回来吗？'),[{label:T('让它玩吧'),value:0},{label:T('叫回来'),value:1,go:true}]),box=$('ask');box.classList.add('recall');pr.then(v=>{if(v===1&&OUT===o)plazaBack(true)}).finally(()=>box.classList.remove('recall'))}if($('ask').classList.contains('recall')){stopWalk();try{pet.setPointerCapture(e.pointerId)}catch(_){}d={sx:e.screenX,sy:e.screenY,moved:false,t:Date.now(),p:P?{...P}:null}}return}stopWalk();try{pet.setPointerCapture(e.pointerId)}catch(_){}d={sx:e.screenX,sy:e.screenY,moved:false,t:Date.now(),p:P?{...P}:null}});
+pet.addEventListener('pointerdown',e=>{if(e.button!==0)return;if(e.target.closest?.('#mailsign')){e.stopPropagation();openMail();return}if(OUT){if(beachTrip()||OUT.beachSeen||OUT.party||OUT.with){beachSceneOpen();return} /* 赶海中点小人直接打开大海滩，叫回来只在海滩框「回家」按钮，不弹叫回来 */if(!asking){const o=OUT,pr=choose(o.with?T('它正和 ')+o.with.pn+T(' 一起赶海呢，要叫它回来吗？'):o.job!=null?L3('螃蟹正在打工呢，要叫它回来吗？','Your crab is at work. Call it back?','Deine Krabbe ist bei der Arbeit. Zurückrufen?'):o.p?T('螃蟹在外面玩呢，要叫它回来吗？'):T('螃蟹正在赶海，要叫它回来吗？'),[{label:T('让它玩吧'),value:0},{label:T('叫回来'),value:1,go:true}]),box=$('ask');box.classList.add('recall');pr.then(v=>{if(v===1&&OUT===o)plazaBack(true)}).finally(()=>box.classList.remove('recall'))}if($('ask').classList.contains('recall')){stopWalk();try{pet.setPointerCapture(e.pointerId)}catch(_){}d={sx:e.screenX,sy:e.screenY,moved:false,t:Date.now(),p:P?{...P}:null}}return}stopWalk();try{pet.setPointerCapture(e.pointerId)}catch(_){}d={sx:e.screenX,sy:e.screenY,moved:false,t:Date.now(),p:P?{...P}:null}});
 pet.addEventListener('pointermove',e=>{
   if(d&&!(e.buttons&1)){endDrag();return} /* 鼠标早就松开了（松开事件丢了）：收尾，别让小人一直跟着鼠标跑 */
   if(d)d.t=Date.now();
@@ -1528,10 +1528,10 @@ function updProgHide(){const e=$('updprog');if(e)e.remove()}
 let appAsked=false;async function liteAskApp(){updPend='app';if(quietNow()){applyPend();return}if(appAsked)return;if($('ask').classList.contains('on')){setTimeout(liteAskApp,60000);return}appAsked=true;
   const ok=await updChoose(T('安装包有新版本啦 📦 已经下载好了\n现在重启更新吗？几秒钟，东西都不会丢'),[{label:T('等会儿'),value:false},{label:T('现在重启'),value:true,go:true}]);
   if(ok){say(T('马上回来～'),1500);setTimeout(applyPend,700)}else say(T('好，等你走开了我自己换上'),2200)}
-async function liteCheck(){say(T('正在看看有没有新版本…'),3000);let r=null;
+let liteChecking=false;async function liteCheck(){if(liteChecking){toast(T('正在看看有没有新版本…'),3000,true);return}liteChecking=true;try{toast(T('正在看看有没有新版本…'),4000,true);let r=null;
   /* 免费服务器没人用会睡着，叫醒要半分钟到一分钟：连不上就再试两次 */
-  for(let i=0;i<3;i++){try{r=await window.lite.invoke('checkUpdate')}catch(e){r=null}if(r&&r.st!=='err'&&r.st!=='none')break;if(i<2)say(L3('更新服务器在睡觉，正在叫醒它，等我一下…','The update server is asleep, waking it up, one moment…','Der Update-Server schläft, ich wecke ihn, einen Moment…'),8000)}
-  const st=r?.st;if(st==='ready')liteAskUpdate();else if(st==='latest')say(T('已经是最新版啦 🦀'),2200);else if(st==='shell')say(T('有新的安装包啦，找给你安装包的朋友要一个新的吧 📦'),6000);else if(st==='busy')say(T('正在下载新版本，等一下下'),2200);else say(T('现在连不上更新服务器，等会儿再试试'),2600)}
+  for(let i=0;i<3;i++){try{r=await window.lite.invoke('checkUpdate')}catch(e){r=null}if(r&&r.st!=='err'&&r.st!=='none')break;if(i<2)toast(L3('更新服务器在睡觉，正在叫醒它，等我一下…','The update server is asleep, waking it up, one moment…','Der Update-Server schläft, ich wecke ihn, einen Moment…'),8000,true)}
+  const st=r?.st;if(st==='ready')liteAskUpdate();else if(st==='latest')toast(T('已经是最新版啦 🦀'),3500,true);else if(st==='shell')toast(T('有新的安装包啦，找给你安装包的朋友要一个新的吧 📦'),6000,true);else if(st==='busy')toast(T('正在下载新版本，等一下下'),3500,true);else toast(T('现在连不上更新服务器，等会儿再试试'),4000,true)}finally{liteChecking=false}}
 /* 开机自启默认打开：只在第一次做一次，之后用户自己关掉就不再动 */
 async function autoDefault(){if(store.get('clawd-autodef',0))return;try{
   if(LITE){if(!autoOn){await window.lite.invoke('setAuto',true);autoOn=!!(await window.lite.invoke('getAuto'))}store.set('clawd-autodef',1);return}
@@ -3242,7 +3242,7 @@ async function redeem(raw){let c=String(raw||'').trim();if(!c)return;
   if(BUILTIN[c]){const [n,k,f]=BUILTIN[c];return gotItem(addItem(n,f(),k,c))}
   const gk=c.replace(/-/g,'');
   if(btlOK()&&gk.length>=4&&gk.length<=16){try{const r=await room._request({t:'gcode',code:gk},8000);
-    if(r?.ok){const n=Math.max(0,Math.min(999,r.c|0));HM.coins+=n;saveHome();homeRefresh();hop();heart(3);sfx('pop');say(T('兑换成功！')+' 🐚+'+n+T('（一共 ')+HM.coins+T('）'),3200);moment(T('用兑换码领到 🐚')+n);return}
+    if(r?.ok){const n=Math.max(0,Math.min(999,r.c|0));HM.coins+=n;saveHome();homeRefresh();hop();heart(3);sfx('pop');say(T('兑换成功！')+' 🐚+'+n+L3('（你的贝壳一共 ',' (your shells: ',' (deine Muscheln: ')+HM.coins+T('）'),3200);moment(T('用兑换码领到 🐚')+n);return}
     if(r?.err&&r.err!=='none'){say(r.err==='used'?T('这个码你已经用过啦'):r.err==='full'?T('这个码被抢光了 😢'):r.err==='old'?T('这个码过期了'):r.err==='slow'?T('试得太多啦，过一会儿再来'):T('现在兑换不了，等会儿再试'),2600);return}}catch(e){}}
   if(gk.length===6&&btlOK()){const ok=await refUse(gk);if(ok!==null)return}
   if(!/^[A-Z0-9]{4}-[A-Z0-9]{4}$/.test(c)){say(T('没有这个兑换码 🤔'),2400);return}
@@ -4393,7 +4393,7 @@ function beachLine(kind,look){const nc=look?!!look.cx?.b:isNonCrab();
   if(kind==='wait')return nc?L3('好，我在家等你们 🏠','OK, I will wait at home 🏠','Gut, ich warte zu Hause 🏠'):L3('好，我在家磨钳子等你们 🏠','OK, I will wait at home polishing my claws 🏠','Gut, ich warte zu Hause und poliere meine Scheren 🏠');
   if(kind==='back')return nc?L3('海边回来啦，捡了好多东西 ✨','Back from the beach with lots of finds ✨','Zurück vom Strand mit vielen Funden ✨'):L3('赶海回来啦，钳子里都是宝贝 🦀','Back from beachcombing, claws full of treasure 🦀','Zurück vom Strand, Scheren voller Schätze 🦀');
   return nc?L3('海风好舒服，想捡贝壳 ✨','Lovely sea breeze, let us find shells ✨','Schöne Meeresbrise, Muscheln suchen ✨'):L3('钳子痒痒，想捡贝壳 🦀','My claws are itching to find shells 🦀','Meine Scheren jucken, Muscheln suchen 🦀')}
-function beachShow(){const b=$('beach');if(!b||!OUT||OUT.job){pet.classList.remove('beach');return}
+function beachShow(){const b=$('beach');if(!b||!OUT||OUT.job!=null){pet.classList.remove('beach');return}
   /* 同行名单：多人 party（最多 3 位朋友+自己=4 只）；广场伙伴/居民也算一位 */
   const party=(Array.isArray(OUT.party)?OUT.party.slice(0,3):OUT.with?[OUT.with]:OUT.p?[OUT.p]:OUT.res!=null&&RESIDENTS[OUT.res]?[{pn:rName(RESIDENTS[OUT.res]),res:OUT.res}]:[]);
   const u=PW/14,ph=PW*.6875,own=beachBox(LOOK),ownW=own.w*u;
@@ -4484,7 +4484,7 @@ function brMap(){const map=$('brMap');if(!map)return;let html='';
 function brLoop(){cancelAnimationFrame(BR.raf);
   const step=()=>{if(!$('beachscene').classList.contains('on'))return;brPlace();BR.raf=requestAnimationFrame(step)};
   BR.raf=requestAnimationFrame(step)}
-const beachTrip=()=>!!OUT&&!OUT.job&&!OUT.p&&OUT.res==null;
+const beachTrip=()=>!!OUT&&OUT.job==null&&!OUT.p&&OUT.res==null;
 function brParty(){return Array.isArray(OUT?.party)?OUT.party.slice(0,3):OUT?.with?[OUT.with]:[]}
 function brActor(key,name,look,tag,x,y){const box=beachBox(look),w=Math.round(Math.max(46,Math.min(84,box.w*4.4)));
   const pos=BR.pos[key]||(BR.pos[key]={x,y});
@@ -4725,8 +4725,8 @@ function combParty(m,p){if(!OUT||OUT.host!==p.by||!Array.isArray(m.data.party))r
   OUT.party=m.data.party.filter(x=>x&&typeof x.by==='string'&&x.by!==myBy()).slice(0,3)
     .map(x=>{const look=x.look&&typeof x.look==='object'?cleanLook(x.look):cleanLook({c:x.c});return{by:x.by,pn:cleanName(x.pn)||'小钳',name:cleanName(x.name)||'',c:look.c,look}});
   beachShow();beachSceneSync();pushMe()}
-async function plazaBack(early){if(!OUT)return;const o=OUT;OUT=null;clearTimeout(o.tm);pet.classList.remove('out');beachHide(!o.job&&!early);hop();pushMe();if(room?._request)matchEnsure(true);const z=pz();let t;
-  if(o.job){const sp=early?'':allowanceSpend();returnTell(lifeJobBack(o,early)+sp,sp?'spend':undefined);plazaNext=Date.now()+(4+Math.random()*4)*60000;homeRefresh();return}
+async function plazaBack(early){if(!OUT)return;const o=OUT;OUT=null;clearTimeout(o.tm);pet.classList.remove('out');beachHide(o.job==null&&!early);hop();pushMe();if(room?._request)matchEnsure(true);const z=pz();let t;
+  if(o.job!=null){const sp=early?'':allowanceSpend();returnTell(lifeJobBack(o,early)+sp,sp?'spend':undefined);plazaNext=Date.now()+(4+Math.random()*4)*60000;homeRefresh();return}
   if(o.p){const p=allFriends.find(x=>x.by===o.p.by)||{by:o.p.by,peer:o.p.peer,presence:{pn:o.p.pn,nick:o.p.name,ps:o.p.ps,look:{c:o.p.c}}};const pal=bumpPal(p);heart(2);
     plazaLogAdd('pal',z.met(z.pl[o.pi],z.who(pal.pn,pal.name),z.ac[o.ai])+z.lv(pal.n));t=z.met(z.pl[o.pi],z.who(pal.pn,pal.name),z.ac[o.ai])+z.lv(pal.n)+(LIFE.on?lifeMeet(o.p.by):'')+(COMB?'\n'+await homeHaul(0):'');if(early)t=z.early+t;{const sp=early?'':allowanceSpend();returnTell(t+sp,sp?'spend':(LIFE.on?'friend':undefined))}if(pal.n>=(pal.ask||3)&&!FRIENDS[o.p.by])setTimeout(()=>introPal(o.p.by),early||idle<60000?7000:0)}
   else if(o.res!=null&&RESIDENTS[o.res]){const r=RESIDENTS[o.res],line=z.met(z.pl[o.pi],L3('居民 ','resident ','Bewohner ')+rName(r),z.ac[o.ai]),h=await homeHaul(0);heart(1);sfx('back');plazaLogAdd('res',line);t=(early?z.early:'')+line+'\n'+h;{const sp=early?'':allowanceSpend();returnTell(t+sp,sp?'spend':undefined)}}
@@ -4867,7 +4867,7 @@ function allowanceSpend(now=Date.now(),rand=Math.random){pocketEnsure();
   if(rand()>=.6){HM.pocketNext=now+(30+rand()*30)*60000;saveHome();return''} /* 这次忍住了，过会儿再说 */
   const pick=allowancePick(HM.pocket,rand);if(!pick)return'';
   HM.pocket-=pick.a;pocketLog('out',pick.a,pick.it[1]);HM.pocketNext=now+(2+rand()*3)*3600000;saveHome();
-  const line='\n'+pick.it[0]+' '+L3('我用零花钱'+pick.it[1][0]+'，花了 🐚'+pick.a+'。钱袋里还剩 🐚'+HM.pocket+'。',
+  const line='\n'+pick.it[0]+' '+L3('我用零花钱'+pick.it[1][0]+'，花了 🐚'+pick.a+'。小钳的零花钱袋里还剩 🐚'+HM.pocket+'。',
     'I '+pick.it[1][1]+' with my allowance, 🐚'+pick.a+'. 🐚'+HM.pocket+' left in my pouch.',
     'Ich habe mit meinem Taschengeld '+pick.it[1][2]+', 🐚'+pick.a+'. Noch 🐚'+HM.pocket+' im Beutel.');
   moment(pick.it[0]+' '+L3('用零花钱'+pick.it[1][0]+' 🐚'+pick.a,pick.it[1][1]+' with allowance 🐚'+pick.a,'Mit Taschengeld '+pick.it[1][2]+' 🐚'+pick.a),'trade');
@@ -4954,7 +4954,7 @@ function beachGiftRoll(n){let r=Math.random()/(1+.15*Math.min(3,n|0));for(const 
 async function homeHaul(n,frac,o){n=Math.min(3,Math.max(0,n|0));frac=frac==null?1:Math.max(0,Math.min(1,frac));
   let c;const r=Math.random();c=r<.05?15+(Math.random()*16|0):r<.3?5+(Math.random()*5|0):1+(Math.random()*4|0);
   c=Math.max(frac>0?1:0,Math.floor(c*(1+.25*n)*frac))+Math.min(5,Math.max(0,o?.picked|0));HM.coins+=c;saveHome();
-  let t='+'+c+' 🐚'+T('（一共 ')+HM.coins+T('）');if(c>=15)t=T('捡到一大把！')+t;
+  let t='+'+c+' 🐚'+L3('（你的贝壳一共 ',' (your shells: ',' (deine Muscheln: ')+HM.coins+T('）');if(c>=15)t=T('捡到一大把！')+t;
   const gift=frac<.5?null:o?.beachSeen?(o.specialPicked||null):beachGiftRoll(n);
   if(gift){const line=await beachGiftGive(gift);if(line){beachTrove(gift.icon+'✨');heart(3);t+='\n'+line}}
   t+=allowanceGift('beach');return t}
@@ -5002,7 +5002,7 @@ let BTLR=store.get('clawd-btlr',[]);if(!Array.isArray(BTLR))BTLR=[];   // 我收
 let BTLM=store.get('clawd-btlm',{});if(!BTLM||typeof BTLM!=='object')BTLM={}; // 我扔的：id -> 写的话
 const btlOK=()=>!!room?._request;
 const okShop=x=>x&&typeof x.u==='string'&&typeof x.n==='string'&&(x.k==='e'?okPk(x.u):UOK.test(x.u)&&ARTK.includes(x.k));
-let SHOP=(store.get('clawd-shop',[])||[]).filter(okShop); // 大家投稿、审核通过的商店装扮（服务器上一份，每个人上线就拿）。花贝壳买断，贝壳给作者
+let SHOP=(store.get('clawd-shop',[])||[]).filter(okShop); // 大家投稿、直接上架的商店装扮（服务器上一份，每个人上线就拿）。花贝壳买断，贝壳给作者
 let OWN=new Set((store.get('clawd-own',[])||[]).filter(x=>typeof x==='string')); // 我买断的（服务器也记着一份，换电脑也在）
 const shopHave=x=>x.m||OWN.has(x.id)||(x.k==='e'?PACKS.some(p=>pkStr(p)===x.u):ITEMS.some(i=>i.u===x.u&&i.k===x.k));
 async function shopSync(){if(!btlOK())return;try{const r=await room._request({t:'shopList',canvas2:1},8000);if(!r?.ok||!Array.isArray(r.l))return;
@@ -5173,12 +5173,14 @@ async function shopWithdraw(it){if(!btlOK()){say(T('要连着联机服务器才�
     if(it._pk){delete it._pk.sub;pkSave();openPack(it._pk)}else{delete it.sub;store.set('clawd-items',ITEMS);buildDress()}
     shopSync();sfx('pop');say(r.where==='shop'?T('作品已从商店下架'):T('投稿已撤回'),2400)}catch(e){say(T('连不上服务器…等会儿再试'),2400)}}
 function shopOffButton(it,onShop){const b=el('button','ghost',onShop?T('下架作品'):T('撤回投稿'));b.type='button';b.title=onShop?T('从商店下架，不会影响已经买到的人'):T('从审核队列撤回这次投稿');b.onclick=()=>{if(!b.dataset.ok){b.dataset.ok='1';b.textContent=T('确定？');setTimeout(()=>{if(b.isConnected){delete b.dataset.ok;b.textContent=onShop?T('下架作品'):T('撤回投稿')}},2500);return}shopWithdraw(it)};return b}
+async function shopReport(x){const v=await choose(L3('举报「'+x.n+'」？','Report “'+x.n+'”?','„'+x.n+'“ melden?'),[{label:T('算了'),value:null},{label:L3('像现成角色/IP','Looks like an existing character/IP','Bekannte Figur/IP'),value:'ip'},{label:L3('不合适','Inappropriate','Unpassend'),value:'bad'},{label:L3('其他','Other','Sonstiges'),value:'other'}]);if(!v)return;
+  try{const r=await room._request({t:'shopRep',id2:x.id,why:v},8000);if(r?.ok){say(L3('举报收到啦，谢谢你。两个人举报就会先下架','Report received, thank you. Two reports hide it','Meldung erhalten, danke. Zwei Meldungen blenden es aus'),3600);if(r.hidden){SHOP=SHOP.filter(y=>y.id!==x.id);store.set('clawd-shop',SHOP);buildHome()}}else say(T('没报出去，等会儿再试'),2400)}catch(e){say(T('连不上服务器…等会儿再试'),2400)}}
 async function shopSubmit(it){if(!btlOK()){say(T('要连着联机服务器才能投稿'),2400);return}
   if(SHOP.some(x=>x.u===it.u&&x.k===it.k)){say(T('这件已经上架啦'),2000);return}
-  const p=await askPrice(T('把「')+it.n+T('」投稿到商店？你自己定价：填卖多少贝壳（1~9999）。通过后会写上你的名字，别人买一次，贝壳全给你'),10,T('📮 投稿'),9999);if(!p)return;
+  const p=await askPrice(L3('把「'+it.n+'」投稿到商店？你自己定价：填卖多少贝壳（1~9999）。不用审核、直接上架，会写上你的名字，别人买一次，贝壳全给你','Submit “'+it.n+'” to the shop? Set your price in shells (1–9999). No review — it lists right away with your name, and every sale pays you','„'+it.n+'“ in den Shop stellen? Preis in Muscheln (1–9999). Keine Prüfung — sofort im Shop, mit deinem Namen, jeder Kauf zahlt an dich'),10,T('📮 投稿'),9999);if(!p)return;
   try{const r=await room._request({t:'shopSub',n:it.n,k:it.k,u:it.u,z:it.z,sleep:it.sleep||undefined,p},8000);
-    if(!r?.ok){say(r?.err==='dup'?T('这件已经上架啦'):r?.err==='wait'?T('已经投过了，在等审核'):r?.err==='word'?T('名字里有不太好的词，换个名字再投'):r?.err==='full'?T('投稿箱满了，等管理员审一审'):T('没投出去，等会儿再试'),2600);return}
-    if(it._pk){it._pk.sub=1;pkSave()}else{it.sub=1;store.set('clawd-items',ITEMS)}hop();sfx('pop');say(T('📮 投稿成功！审核通过就会上架商店'),3200);if(it._pk)openPack(it._pk);else buildDress()}catch(e){say(T('连不上服务器…等会儿再试'),2400)}}
+    if(!r?.ok){say(r?.err==='dup'?T('这件已经上架啦'):r?.err==='word'?T('名字里有不太好的词，换个名字再投'):r?.err==='full'?L3('商店装满啦，等会儿再投','The shop is full, try again later','Der Shop ist voll, versuch es später'):T('没投出去，等会儿再试'),2600);return}
+    if(it._pk){it._pk.sub=1;pkSave()}else{it.sub=1;store.set('clawd-items',ITEMS)}hop();sfx('pop');say(L3('📮 投稿成功！已经上架商店啦','📮 Submitted! It is in the shop now','📮 Eingereicht! Jetzt im Shop'),3200);shopSync();if(it._pk)openPack(it._pk);else buildDress()}catch(e){say(T('连不上服务器…等会儿再试'),2400)}}
 let BTLN=store.get('clawd-btln',0)|0,BTLLAST=store.get('clawd-btllast',null); // 还在海上漂的个数 / 上一个扔的瓶子（一键再扔用）
 function btlDone(r,text,gift,allowRes){if(gift.sh){HM.coins-=gift.sh;saveHome()}
   BTLM[r.bid]=text.slice(0,40);const ks=Object.keys(BTLM);if(ks.length>60)delete BTLM[ks[0]];store.set('clawd-btlm',BTLM);
@@ -5522,7 +5524,7 @@ function buildOutBlk(box){const plaza=el('div','plaza-entry'),copy=el('div','pla
   const visitButton=el('button','hb'+(!MATCH||atHome&&!MATCH.matching?' go':''),MATCH&&!atHome?L3('回家','Go home','Nach Hause'):MATCH?.matching?L3('停止匹配','Stop matching','Suche beenden'):L3('一键匹配','Find a home','Besuch finden'));visitButton.type='button';visitButton.onclick=()=>MATCH&&!atHome?matchExit():MATCH?.matching?matchStop():matchStart();visit.append(visitCopy,visitButton);box.appendChild(visit);
   box.appendChild(buildVillCard());box.appendChild(buildPlazaLive())}
 function buildShopCat(cat,box){
-  if(cat==='outfits'){const sh=shopToday();if(sh.items.length){box.appendChild(el('h4',null,T('🏪 今天小摊上的装扮')));const sg=el('div','hgrid');
+  if(cat==='outfits'){const sh=shopToday();if(sh.items.length){box.appendChild(el('h4',null,L3('🏪 官方小摊 · 今天的装扮','🏪 Official stall · today','🏪 Offizieller Stand · heute')));const sg=el('div','hgrid');
     sh.items.forEach(k=>{const w=SWEAR[k.slice(2)];if(!w)return;const got=ownW(k.slice(2));const av=avatar({c:LOOK.c,h:'none',x:'none',s:'none',g:'none',f:'none',cx:{[w.k]:w.f()}});sg.appendChild(homeCard(av,T(w.n),w.p+' 🐚',got?T('已有'):T('买'),!got&&HM.coins>=w.p,()=>buy(k),'fur'))});box.appendChild(sg)}
   box.appendChild(el('h4',null,T('🏆 本周作者收入榜')));{rankLoad();const R2=RANK;
     if(!R2)box.appendChild(el('div','sub',btlOK()?T('加载中…'):T('要连着联机服务器才能看')));
@@ -5927,12 +5929,13 @@ function cardGrid(cards){
       if(c.svg)b.insertAdjacentHTML('beforeend',c.svg);else if(c.l)b.insertAdjacentHTML('beforeend',miniSvg(c.l));else b.appendChild(el('span','plus','＋'));
       b.appendChild(el('span','nm2',c.n));if(c.sub)b.appendChild(el('small',c.lock?'pr':null,c.sub));if(c.lock){b.appendChild(el('span','lk','🔒'));b.title=T('点一下花贝壳买下')}if(c.tip)b.title=(b.title?b.title+'\n':'')+c.tip;b.onclick=c.f;w.appendChild(b);
       if(c.it?.code){const x=el('button','ic','📋');x.type='button';x.title=T('复制兑换码');x.setAttribute('aria-label',T('复制「')+c.it.n+T('」的兑换码'));x.onclick=()=>copyText(c.it.code,T('「')+c.it.n+T('」的兑换码已复制，发给朋友吧'),x);w.appendChild(x)}
+      if(c.sx&&!c.sx.m){const x=el('button','ic r','🚩');x.type='button';x.title=L3('举报：像现成角色或不合适','Report: looks like an existing character or inappropriate','Melden: bekannte Figur oder unpassend');x.onclick=()=>shopReport(c.sx);w.appendChild(x)}
       if(c.sx){const x=el('button','ic gf','🎁');x.type='button';x.title=T('买下送朋友 / 打赏作者');x.setAttribute('aria-label',T('「')+c.sx.n+T('」：买下送朋友或打赏作者'));x.onclick=()=>shopGiftMenu(c.sx);w.appendChild(x)}
       if(c.it?.sk){const x=el('button','ic r','🚩');x.type='button';x.title=T('这个不太好：举报并删掉');x.onclick=()=>reportSea(c.it);w.appendChild(x)}
       g.appendChild(w)});return g}
-/* 商店：大家投稿、审核通过的作品，按类型分好；点一下买断（贝壳全给作者） */
-function buildShop(d,kinds=CXK){d.appendChild(el('h4',null,T('🏪 商店')+' · 🐚'+HM.coins));
-  if(!SHOP.length){d.appendChild(el('div','note',btlOK()?T('还没有上架的作品。在创作者中心画好后投稿，审核通过就会出现在这里'):T('要连着联机服务器才能看商店')));return}
+/* 商店：大家投稿、直接上架的作品，按类型分好；点一下买断（贝壳全给作者） */
+function buildShop(d,kinds=CXK){d.appendChild(el('h4',null,L3('🎨 大家投稿','🎨 Community submissions','🎨 Beiträge von allen')+' · 🐚'+HM.coins));d.appendChild(el('div','note',L3('这里是玩家自己画的投稿，不是官方装扮。像现成角色或不合适的，点卡片上的 🚩 举报，两个人举报就先下架。','Player-made submissions, not official outfits. Tap 🚩 on a card to report lookalikes; two reports hide it pending review.','Von Spielern gemacht, keine offiziellen Outfits. Mit 🚩 melden; zwei Meldungen blenden es bis zur Prüfung aus.')));
+  if(!SHOP.length){d.appendChild(el('div','note',btlOK()?T('还没有上架的作品。在创作者中心画好后投稿，就会直接出现在这里'):T('要连着联机服务器才能看商店')));return}
   const eligible=SHOP.filter(x=>kinds.includes(x.k));if(!eligible.length){d.appendChild(el('div','note',T('这个分类目前还没有上架内容')));return}
   CXK.filter(k=>kinds.includes(k)).forEach(k=>{const l=eligible.filter(x=>x.k===k);if(!l.length)return;const cur=LOOK.cx?.[k];
     d.appendChild(el('div','shk',(CXN[k]||k)+' · '+l.length));
@@ -6175,8 +6178,8 @@ async function startRoom(){
       if(onlAlert&&!p.isMe&&p.by&&!p.presence?.mob&&isFriend(p)&&Date.now()-(onlSeen[p.by]||0)>3600000){onlSeen[p.by]=Date.now();setTimeout(()=>{const q=allFriends.find(x=>x.peer===p.peer)||p;phone('onl',nameOf(q)+' '+T('上线啦 👋'));wake();hop();say(nameOf(q)+' '+T('上线啦 👋'),2600)},1500)}});
     grpLabel();
   },()=>{room=null;friends=[];renderFriends()});
-  /* 有投稿等审核：服务器只会发给后台标了「这是我自己的」的设备。同一批最多每 4 小时提醒一次，不烦人 */
-  room.on('ownerReview',m=>{const n=m?.data?.n|0;if(n<1)return;const last=store.get('clawd-ownrev',0);if(Date.now()-last<4*3600e3)return;store.set('clawd-ownrev',Date.now());setTimeout(()=>{wake();hop();sfx('msg');say('📮 '+n+T(' 件投稿在等你审核（打开后台 → 待审核）'),7000)},1500)});
+  /* 有投稿被举报下架：服务器只会发给后台标了「这是我自己的」的设备。同一批最多每 4 小时提醒一次，不烦人 */
+  room.on('ownerReview',m=>{const n=m?.data?.n|0;if(n<1)return;const last=store.get('clawd-ownrev',0);if(Date.now()-last<4*3600e3)return;store.set('clawd-ownrev',Date.now());setTimeout(()=>{wake();hop();sfx('msg');say('🚩 '+n+L3(' 件投稿被举报下架了（打开后台看看）',' submission(s) hidden after reports (check the admin page)',' Beitrag/Beiträge nach Meldungen ausgeblendet (Admin-Seite ansehen)'),7000)},1500)});
   srvSaveInit();room.on('saveChanged',m=>{if((m?.data?.rev||0)>(srvBase?.rev||0))srvSavePull().catch(()=>{})});
   room.on('mktNews',m=>{try{const d=m?.data;mktNewsAdd(d);
     if(d?.kind==='lottoDraw'){const it=mktNewsClean(d);if(it)say(mktNewsText(it),5200); /* 开奖小气泡，不抢焦点不开面板 */
