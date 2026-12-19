@@ -113,7 +113,7 @@ test('海滩画面（不是房间）：面板内大场景、点走捡东西、�
   assert.match(desk, /不用一直看着，关掉后台继续捡/);
   assert.match(desk, /点螃蟹查看海滩/);
   assert.match(desk, /if\(!on&&!OUT\.beachSeen\)return/); // 关掉后后台继续自己捡
-  assert.match(desk, /beachTrip\(\)\)\{beachSceneOpen\(\);return\}/); // 点螃蟹重开海滩
+  assert.match(desk, /beachTrip\(\)\|\|OUT\.beachSeen/); // 点螃蟹重开海滩，不弹叫回来
 });
 test('邀请先提示跟去/在家，没去的挂在家牌、去的挂赶海中', () => {
   assert.match(desk, /要一起去吗/);

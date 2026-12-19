@@ -1237,7 +1237,7 @@ function love(n=1,talk){if(OUT)return;
 
 /* ---------- 戳、蹭、双击、拖着走 ---------- */
 let d=null,raf=0,taps=0,tapT,rub=0,lastRub=0;
-pet.addEventListener('pointerdown',e=>{if(e.button!==0)return;if(e.target.closest?.('#mailsign')){e.stopPropagation();openMail();return}if(OUT){if(beachTrip()){beachSceneOpen();return}if(!asking){const o=OUT,pr=choose(o.with?T('它正和 ')+o.with.pn+T(' 一起赶海呢，要叫它回来吗？'):o.p?T('螃蟹在外面玩呢，要叫它回来吗？'):T('螃蟹正在赶海，要叫它回来吗？'),[{label:T('让它玩吧'),value:0},{label:T('叫回来'),value:1,go:true}]),box=$('ask');box.classList.add('recall');pr.then(v=>{if(v===1&&OUT===o)plazaBack(true)}).finally(()=>box.classList.remove('recall'))}if($('ask').classList.contains('recall')){stopWalk();try{pet.setPointerCapture(e.pointerId)}catch(_){}d={sx:e.screenX,sy:e.screenY,moved:false,t:Date.now(),p:P?{...P}:null}}return}stopWalk();try{pet.setPointerCapture(e.pointerId)}catch(_){}d={sx:e.screenX,sy:e.screenY,moved:false,t:Date.now(),p:P?{...P}:null}});
+pet.addEventListener('pointerdown',e=>{if(e.button!==0)return;if(e.target.closest?.('#mailsign')){e.stopPropagation();openMail();return}if(OUT){if(beachTrip()||OUT.beachSeen||OUT.party||OUT.with){beachSceneOpen();return} /* 赶海中点小人直接打开大海滩，叫回来只在海滩框「回家」按钮，不弹叫回来 */if(!asking){const o=OUT,pr=choose(o.with?T('它正和 ')+o.with.pn+T(' 一起赶海呢，要叫它回来吗？'):o.p?T('螃蟹在外面玩呢，要叫它回来吗？'):T('螃蟹正在赶海，要叫它回来吗？'),[{label:T('让它玩吧'),value:0},{label:T('叫回来'),value:1,go:true}]),box=$('ask');box.classList.add('recall');pr.then(v=>{if(v===1&&OUT===o)plazaBack(true)}).finally(()=>box.classList.remove('recall'))}if($('ask').classList.contains('recall')){stopWalk();try{pet.setPointerCapture(e.pointerId)}catch(_){}d={sx:e.screenX,sy:e.screenY,moved:false,t:Date.now(),p:P?{...P}:null}}return}stopWalk();try{pet.setPointerCapture(e.pointerId)}catch(_){}d={sx:e.screenX,sy:e.screenY,moved:false,t:Date.now(),p:P?{...P}:null}});
 pet.addEventListener('pointermove',e=>{
   if(d&&!(e.buttons&1)){endDrag();return} /* 鼠标早就松开了（松开事件丢了）：收尾，别让小人一直跟着鼠标跑 */
   if(d)d.t=Date.now();
@@ -4538,7 +4538,7 @@ function beachSrvMove(x,y){if(!BSRV||!room?._request)return; // 位置同步节�
   BR.lastMove=now;
   room._request({t:'beachSyncMove',x,y},4000).then(r=>{if(r?.ok)beachSrvApply(r)}).catch(()=>{})}
 function beachSrvLeave(){BSRV=null;try{room?._request?.({t:'beachSyncStop'},3000).catch(()=>{})}catch(e){}}
-function beachSceneOpen(){if(!beachTrip()||asking)return;OUT.beachSeen=true;
+function beachSceneOpen(){if(!beachTrip())return;if(asking&&$('ask').classList.contains('recall')&&typeof chooseDone==='function')chooseDone(0);OUT.beachSeen=true;
   if(mode!=='chat')setChat(true);
   const roomEl=$('beachscene');roomEl.classList.add('on');
   $('brScene').classList.toggle('br-low',brLowEnd()); // 低端/减少动效：关泡沫云朵闪烁和阴影
