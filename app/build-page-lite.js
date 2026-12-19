@@ -2,7 +2,7 @@
 // 用法：node build-page-lite.js [lite 目录，默认 ../lite] [服务器地址]
 const fs = require('fs'), path = require('path');
 const lite = path.resolve(process.argv[2] || path.join(__dirname, '..', 'lite'));
-const server = process.argv[3] || process.env.CLAWD_SERVER || 'https://repository-name-clawd-server.onrender.com';
+const server = process.argv[3] || process.env.CLAWD_SERVER || 'https://ywlm6o2iang2-production-51d0o10j.europe-west1.suga.run';
 const man = JSON.parse(fs.readFileSync(path.join(lite, 'manifest.json'), 'utf8'));
 const out = path.join(__dirname, 'page');
 fs.mkdirSync(out, { recursive: true });

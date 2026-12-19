@@ -895,7 +895,7 @@ function vapidAuth(endpoint) {
   const aud = new URL(endpoint).origin; const c = vapidJwt.get(aud);
   if (c && c[1] > Date.now() + 3600e3) return c[0];
   const exp = Math.floor(Date.now() / 1000) + 12 * 3600;
-  const sub = process.env.RENDER_EXTERNAL_URL || 'https://repository-name-clawd-server.onrender.com';
+  const sub = process.env.RENDER_EXTERNAL_URL || 'https://ywlm6o2iang2-production-51d0o10j.europe-west1.suga.run';
   const unsigned = b64u(JSON.stringify({ typ: 'JWT', alg: 'ES256' })) + '.' + b64u(JSON.stringify({ aud, exp, sub }));
   const sig = crypto.sign('sha256', Buffer.from(unsigned), { key: VAPID.key, dsaEncoding: 'ieee-p1363' });
   const jwt = unsigned + '.' + b64u(sig); vapidJwt.set(aud, [jwt, exp * 1000]); return jwt;

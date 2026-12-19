@@ -8,7 +8,7 @@
   "scripts": {
     "page": "node build-page.js",
     "start": "electron .",
-    "dist": "node build-page.js https://repository-name-clawd-server.onrender.com && electron-builder --win zip --x64 && npm run icon",
+    "dist": "node build-page.js https://ywlm6o2iang2-production-51d0o10j.europe-west1.suga.run && electron-builder --win zip --x64 && npm run icon",
     "icon": "node seticon.mjs dist/win-unpacked/Xiaoqian.exe icon.ico && cd dist/win-unpacked && rm -f ../xiaoqian-win.zip && zip -qr ../xiaoqian-win.zip .",
     "store": "electron-builder --win appx --x64 -c.appx.artifactName=xiaoqian-store.appx"
   },

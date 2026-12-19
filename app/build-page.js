@@ -1,7 +1,7 @@
 // 从 AI 版的页面生成无 AI 版页面：node build-page.js [服务器地址]
 const fs = require('fs'), path = require('path');
 const src = process.env.CLAWD_SRC || path.join(__dirname, '..', '..', 'clawd2', 'index.html');
-const server = process.argv[2] || process.env.CLAWD_SERVER || '';
+const server = (process.argv[2] || process.env.CLAWD_SERVER || '').replace('repository-name-clawd-server.onrender.com', 'ywlm6o2iang2-production-51d0o10j.europe-west1.suga.run'); // 旧 Render 地址已停机，workflow 里写死的旧参数自动换新家
 let html = fs.readFileSync(src, 'utf8');
 html = html.replace(/<script type="application\/json" id="claude-artifacts-manifest">[\s\S]*?<\/script>\s*/, '');
 html = html.replace(/<link[^>]+fonts\.googleapis[^>]*>\s*/g, '');

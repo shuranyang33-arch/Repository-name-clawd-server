@@ -8,7 +8,7 @@ const flag = path.join(__dirname, 'steam.flag');
 const run = c => execSync(c, { stdio: 'inherit', cwd: __dirname });
 fs.writeFileSync(flag, JSON.stringify({ appId }));
 try {
-  run('node build-page.js https://repository-name-clawd-server.onrender.com');
+  run('node build-page.js https://ywlm6o2iang2-production-51d0o10j.europe-west1.suga.run');
   run('npx electron-builder --win dir --x64 -c.directories.output=dist-steam');
   run('node seticon.mjs dist-steam/win-unpacked/Xiaoqian.exe icon.ico');
   console.log('\nSteam 版已生成：app/dist-steam/win-unpacked （appId=' + appId + '）');
