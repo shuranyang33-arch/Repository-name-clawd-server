@@ -1248,6 +1248,8 @@ function beachSyncState(r) {
 function beachSyncBroadcast(r) { const data = beachSyncState(r); for (const c of r.peers) send(c.ws, { t: 'msg', topic: 'beachSync', data, peer: '', by: '' }); }
 function beachSyncOf(c) { for (const r of BEACH_SYNC.values()) if (r.peers.has(c)) return r; return null; }
 function beachSyncStop(c) { const r = beachSyncOf(c); if (!r) return; r.peers.delete(c);
+  r.pos.delete(c.by); if (r.lastAct && (r.lastAct.from === c.by || r.lastAct.to === c.by)) r.lastAct = null; /* 离开就清位置和互动残留，别人那边不留幽灵 */
+  if (r.carryReq && (r.carryReq.from === c.by || r.carryReq.to === c.by)) { clearTimeout(r.carryReq.timer); r.carryReq = null; }
   const p = r.pos.get(c.by); if (p && p.carry) { const q = r.pos.get(p.carry); if (q) q.carriedBy = ''; p.carry = ''; }
   for (const q of r.pos.values()) if (q.carry === c.by) q.carry = '';
   if (!r.peers.size) { clearTimeout(r.timer); clearTimeout(r.waveTimer); BEACH_SYNC.delete(r.tripBy); } else beachSyncBroadcast(r); }

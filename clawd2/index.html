@@ -132,7 +132,13 @@ body.web .wrap{width:min(380px,94vw);height:min(600px,calc(100vh - 24px));height
 .bactor .brtag{order:-2;font-size:10px;font-weight:700;color:#fff;background:#4a9db8;border-radius:999px;padding:0 6px;margin-bottom:1px}
 .br-arrow{position:absolute;z-index:4;font-size:13px;white-space:nowrap;font-weight:700;color:#2f7d99;background:rgba(255,252,245,.92);border-radius:999px;padding:0 7px;transform:translate(-50%,-50%);pointer-events:none;box-shadow:0 1px 3px rgba(120,85,45,.3)}
 .bactor.carried{margin-bottom:54px;z-index:4}
-.br-fx{position:absolute;z-index:5;font-weight:700;color:#8a5a2b;text-shadow:0 1px 0 #fff;pointer-events:none;animation:brFx 1.4s ease-out forwards}
+.br-photo{position:fixed;inset:0;z-index:60;display:flex;align-items:center;justify-content:center;background:rgba(30,25,20,.55)}
+.br-photo .card{background:#fffdf7;border-radius:14px;padding:12px;max-width:92vw;text-align:center;box-shadow:0 12px 40px rgba(0,0,0,.35)}
+.br-photo img{max-width:88vw;max-height:62vh;border-radius:8px;display:block}
+.br-photo .row{display:flex;gap:8px;justify-content:center;margin-top:10px}
+.br-photo button,.br-photo a{font:inherit;border:1px solid #d8c9a8;background:#fff8ea;border-radius:999px;padding:6px 14px;color:#5b4632;text-decoration:none;cursor:pointer}
+.tl img{display:block;max-width:220px;border-radius:8px;margin:4px 0 6px 44px;cursor:pointer}
+.br-fx{position:absolute;z-index:5;font-size:22px;font-weight:700;color:#8a5a2b;text-shadow:0 1px 0 #fff;pointer-events:none;animation:brFx 1.4s ease-out forwards}
 @keyframes brFx{to{transform:translateY(-34px);opacity:0}}
 .br-world{position:absolute;left:0;bottom:0;width:260%;height:125%;will-change:transform;
  background:
@@ -3946,7 +3952,7 @@ function tlSimilar(a,b){if(Math.abs(a.at-b.at)>TL_WINDOW)return false;
   return tlOverlap(na,nb)>=.55}
 function timelineItems(src){src=src||{};const prio={mem:4,report:4,plaza:3,mom:2,pocket:1},all=[];
   const push=(list,fn)=>{(Array.isArray(list)?list:[]).slice(0,TL_CAP).forEach(x=>{const it=fn(x);if(it&&it.t&&Number.isFinite(it.at)){it._n=tlNorm(it.t);it._a=tlAmt(it.t);all.push(it)}})};
-  push(src.mom,x=>x&&typeof x.t==='string'?{t:x.t,at:x.at,src:'mom',trade:x.k==='trade',n:Math.max(1,x.n|0||1)}:null);
+  push(src.mom,x=>x&&typeof x.t==='string'?{t:x.t,at:x.at,src:'mom',trade:x.k==='trade',n:Math.max(1,x.n|0||1),...(typeof x.img==='string'&&x.img.startsWith('data:image/')?{img:x.img}:{})}:null);
   push(src.pocket,x=>x&&typeof x.t==='string'?{t:x.t,at:x.at,src:'pocket',k:x.k,trade:true}:null);
   push(src.plaza,x=>x&&typeof x.t==='string'?{t:x.t,at:x.at,src:'plaza',k:x.k}:null);
   push(src.reports,x=>x&&typeof x.t==='string'?{t:x.t,at:x.at,src:'report'}:null);
@@ -3984,7 +3990,7 @@ function buildRel0(){const box=$('rel');const top=box.scrollTop;box.innerHTML=''
   
   box.appendChild(plainBlock(L3('🦀 我的卡片','🦀 My card','🦀 Meine Karte'),PERS[PKEY]?.n||'',box=>{const card=el('div','card');card.appendChild(avatar(LOOK));const info=el('div');info.append(el('div','rn',myCrownName()+' · '+(PERS[PKEY]?.n||'')),el('div','st',stNow||curStatus()));{const h=hereList();info.appendChild(el('div','st',T('🏠 我家现在有：')+(h.length?h.map(x=>x[0]+'（'+x[1]+'）').join(T('、')):T('没人来玩'))))}card.appendChild(info);box.appendChild(card);placeRel(box);
   buildPers(box,buildRel)}));
-  {const tlKey=[LANG,MOM.length,MOM[0]?.at,MOM[0]?.n,PLAZALOG.length,PLAZALOG[0]?.at,(HM.pocketLog||[]).length,HM.pocketLog?.[0]?.at,
+  {const tlKey=[LANG,MOM.length,MOM[0]?.at,MOM[0]?.img?1:0,MOM[0]?.n,PLAZALOG.length,PLAZALOG[0]?.at,(HM.pocketLog||[]).length,HM.pocketLog?.[0]?.at,
       (LIFE.reports||[]).length,(LIFE.reports||[]).filter(x=>x.sent).length,(LIFE.mem||[]).length,LIFE.mem?.[LIFE.mem.length-1]?.at].join('|');
    if(!tlCache||tlCache.key!==tlKey)tlCache={key:tlKey,items:timelineItems({mom:MOM,pocket:(HM.pocketLog||[]).map(x=>({t:pocketText(x),at:x.at,k:x.k})),plaza:PLAZALOG,
       reports:(LIFE.reports||[]).filter(x=>x.sent).map(x=>({t:x.text,at:x.sentAt||x.at})),mem:LIFE.mem})};
@@ -3997,7 +4003,7 @@ function buildRel0(){const box=$('rel');const top=box.scrollTop;box.innerHTML=''
      box.appendChild(el('div','note',L3('这条时间线只有你看得到。朋友会在你的名片上看到最近 10 条动态（交易动态看上面的开关）。','Only you can see this timeline. Friends see your latest 10 updates on your card (trading updates follow the switch above).','Diese Zeitleiste siehst nur du. Freunde sehen deine letzten 10 Updates auf deiner Karte (Handelsnews wie oben eingestellt).')));
      if(!items.length){box.appendChild(el('div','note',PNAME+T(' 还没发过动态，过一阵子再来看看')));return}
      const ul=el('ul','tl');let shown=0;
-     const add=n=>{items.slice(shown,shown+n).forEach(m=>{const li=el('li');li.append(el('time',null,ago(m.at)),el('span','tl-t',m.t+(m.n>1?' ×'+m.n:'')+(m.trade&&!PLPUB?' 🔒':'')));ul.appendChild(li)});shown=Math.min(items.length,shown+n)};
+     const add=n=>{items.slice(shown,shown+n).forEach(m=>{const li=el('li');li.append(el('time',null,ago(m.at)),el('span','tl-t',m.t+(m.n>1?' ×'+m.n:'')+(m.trade&&!PLPUB?' 🔒':'')));if(m.img){const im=document.createElement('img');im.src=m.img;im.alt=m.t;im.title=L3('点开看大图','Tap to enlarge','Tippen zum Vergrößern');im.onclick=()=>brPhotoShow(m.img,{pn:''});li.appendChild(im)}ul.appendChild(li)});shown=Math.min(items.length,shown+n)};
      add(Math.min(tlShown,items.length));box.appendChild(ul);
      if(shown<items.length){const more=el('button','hb tl-more');more.type='button';
        const label=()=>more.textContent=L3('看更多（还有 '+(items.length-shown)+' 条）','Show more ('+(items.length-shown)+' left)','Mehr zeigen (noch '+(items.length-shown)+')');
@@ -4572,6 +4578,7 @@ function brTerrain(){const w=$('brWorld');if(!w||w.querySelector('.br-terr'))ret
   (t.deco||[]).forEach(o=>[-BRW,0,BRW].forEach(off=>{const e=document.createElement('span');e.className='br-deco';e.textContent=o.i;
     e.style.left=((o.x+off)/BRW*100)+'%';e.style.bottom=brBotPct(o.y)+'%';w.appendChild(e)}))}
 function brPlace(){const sc=$('brScene'),w=$('brWorld');if(!sc||!w)return;
+  if(BR.pendingAct){const pa=BR.pendingAct;if(Date.now()>pa.until)BR.pendingAct=null;else{const tp=BR.pos['p:'+pa.by],mp=BR.pos.me;if(tp&&mp&&Math.hypot(brDelta(tp.x-mp.x),tp.y-mp.y)<=30){BR.pendingAct=null;BR.sel='p:'+pa.by;brAct(pa.act)}}}
   const SW=sc.clientWidth,SH=sc.clientHeight;if(!SW||!SH)return;
   const now=performance.now(),dt=Math.min(.05,Math.max(0,(now-(BR.frameAt||now))/1000));BR.frameAt=now;
   /* 网游式走路：恒速走向目标点，不瞬移；朋友同样恒速跟随同步位置 */
@@ -4715,12 +4722,45 @@ function brActs(){const bar=$('brActs');if(!bar)return;const m=brSelPal();bar.st
     +btn('give',L3('🐚 递贝壳','🐚 Give shell','🐚 Muschel geben'))
     +btn('photo',L3('📸 合影','📸 Photo','📸 Foto'));
   bar.querySelectorAll('button').forEach(b=>b.onclick=()=>brAct(b.dataset.act))}
-function brSayAt(key,act,ps,look,target){BR.sayBy[key]={t:beachActLine(act,ps,look,target),until:Date.now()+3600}}
+function brSayAt(key,act,ps,look,target){const t=beachActLine(act,ps,look,target);BR.sayBy[key]={t,until:Date.now()+3600};
+  document.querySelectorAll('#brScene .bactor[data-k="'+key+'"] .brsay').forEach(e=>e.textContent=t)} /* 气泡立刻换字，不等下一次全量重建（以前只存 sayBy，真机看着像没反应） */
 function brActFx(act,fromBy,toBy){const icons={poke:'👉',splash:'💦💦',give:'🐚➡',photo:'📸✨',greet:'👋'};
   const tp=toBy===myBy()?BR.pos.me:BR.pos['p:'+toBy];if(tp)brFx(tp.x,tp.y,icons[act]||'✨');
   if(act==='photo'){beachTrove('📸✨');const fp=fromBy===myBy()?BR.pos.me:BR.pos['p:'+fromBy];if(fp)brFx(fp.x,fp.y,'📸')}
   const m=brParty().find(x=>x.by===(fromBy===myBy()?toBy:fromBy));
   if(m&&(act==='photo'||act==='give')){const f=allFriends.find(x=>x.by===m.by);if(f)bump(f,1)}}
+
+/* 合影真照片：canvas 画海滩+双方造型+名字日期，弹窗能看能存，进「小钳的一天」可回看（只留最近6张图，防存档膨胀） */
+function brDrawLook(ctx,look,cx,baseY,scale){const box=beachBox(look);pixels(false,false,look,0).forEach(([x,y,c,h,w,d])=>{if(d||!Number.isFinite(x)||!Number.isFinite(y))return;ctx.fillStyle=c;ctx.fillRect(cx+(x-box.x0-box.w/2)*scale,baseY-(box.y1-y)*scale,Math.max(1,(w||1)*scale),Math.max(1,(h||1)*scale))})}
+function brPhotoMake(m){try{const cv=document.createElement('canvas');cv.width=640;cv.height=420;const x=cv.getContext('2d');const tod=brTod();
+  const sky=x.createLinearGradient(0,0,0,240);const cols=tod==='night'?['#1d2b4f','#35507e']:tod==='dusk'?['#f6c9a0','#f9e3c8']:['#aee3f5','#e8f7ee'];sky.addColorStop(0,cols[0]);sky.addColorStop(1,cols[1]);x.fillStyle=sky;x.fillRect(0,0,640,420);
+  x.font='44px serif';x.fillText(tod==='night'?'🌙':'☀️',540,70);
+  const sea=x.createLinearGradient(0,170,0,280);sea.addColorStop(0,tod==='night'?'#2c4a73':'#5fc4d8');sea.addColorStop(1,tod==='night'?'#3d6496':'#9fe0e8');x.fillStyle=sea;x.fillRect(0,170,640,110);
+  x.fillStyle='rgba(255,255,255,.75)';for(let i=0;i<7;i++)x.fillRect(20+i*92,196+(i%3)*26,46,5);
+  const sand=x.createLinearGradient(0,270,0,420);sand.addColorStop(0,'#f7e3b0');sand.addColorStop(1,'#eecf92');x.fillStyle=sand;x.fillRect(0,270,640,150);
+  x.font='20px serif';['🐚','⭐','🦪','🐚','🌿'].forEach((e,i)=>x.fillText(e,40+i*140,392-(i%2)*22));
+  x.fillStyle='rgba(120,90,40,.18)';x.beginPath();x.ellipse(230,368,86,13,0,0,7);x.ellipse(420,368,86,13,0,0,7);x.fill();
+  brDrawLook(x,{...LOOK},235,362,8);brDrawLook(x,beachPalLook(m),415,362,8);
+  x.font='30px serif';x.fillText('🐚✨',300,238);
+  x.fillStyle='#5b4632';x.font='bold 24px sans-serif';x.textAlign='center';
+  x.fillText(PNAME+' 📸 '+m.pn,320,42);
+  x.font='17px sans-serif';x.fillText(new Date().toLocaleDateString(LANG==='zh'?'zh-CN':LANG==='de'?'de-DE':'en-GB'),320,404);
+  x.strokeStyle='#fffdf7';x.lineWidth=18;x.strokeRect(0,0,640,420);
+  return cv.toDataURL('image/jpeg',.82)}catch(e){return ''}}
+function brPhotoShow(img,m){document.querySelector('.br-photo')?.remove();
+  const d=document.createElement('div');d.className='br-photo';
+  d.innerHTML='<div class="card"><img alt=""><div class="row"><a download="xiaoqian-beach.jpg"></a><button type="button"></button></div></div>';
+  d.querySelector('img').src=img;d.querySelector('img').alt=L3('和 '+m.pn+' 的赶海合影','Beach photo with '+m.pn,'Strandfoto mit '+m.pn);
+  const a=d.querySelector('a');a.href=img;a.textContent=L3('💾 保存照片','💾 Save photo','💾 Foto speichern');
+  const b=d.querySelector('button');b.textContent=L3('关掉','Close','Schließen');b.onclick=()=>d.remove();
+  d.onclick=e=>{if(e.target===d)d.remove()};document.body.appendChild(d)}
+function brPhotoTake(m){const img=brPhotoMake(m);if(!img)return;
+  const t='📸 '+L3('和 '+m.pn+' 在海滩合影啦','Beach photo with '+m.pn,'Strandfoto mit '+m.pn);
+  MOM.unshift({t,at:Date.now(),k:'photo',img});let kept=0;
+  MOM.forEach(x=>{if(x.img&&++kept>6)delete x.img}); /* 只留最近6张，云存档不膨胀；旧的只剩文字 */
+  MOM=MOM.slice(0,LOG_MAX);store.set('clawd-mom',MOM);pushMe();cloudSave();
+  if(tab==='rel'&&mode==='chat')buildRel();
+  brPhotoShow(img,m)}
 async function brAct(act){const m=brSelPal();if(!m)return;
   const btn=document.querySelector('#brActs button[data-act="'+act+'"]'); // 按下立刻有反馈，不等服务器往返
   if(btn){btn.classList.add('pressed');setTimeout(()=>btn.classList.remove('pressed'),450)}
@@ -4732,19 +4772,27 @@ async function brAct(act){const m=brSelPal();if(!m)return;
         else{BR.say='carry';say(beachLine('carry'),2200)}}
       else say(r?.err==='far'?L3('走近一点再申请驮 TA','Get closer first','Erst näher ran'):r?.err==='cool'?L3('TA 刚拒绝过，等一会儿再申请','They just declined — wait a bit','Gerade abgelehnt — kurz warten'):L3('现在驮不了','Cannot carry right now','Tragen geht gerade nicht'),2200)}catch(e){say(L3('没连上，再点一次试试','No connection — tap again','Keine Verbindung — nochmal tippen'),2000)}
     brActs();return}
-  if(BSRV&&room?._request){
-    brSayAt('me',act,PKEY,LOOK,false);brActFx(act,myBy(),m.by);say(beachActLine(act,PKEY,LOOK,false),2000); // 先演出来，服务器确认后对方那边同步
+  const inSync=BSRV&&(BSRV.peers||[]).some(x=>x.by===m.by);
+  if(act==='photo'){brSayAt('me',act,PKEY,LOOK,false);brSayAt('p:'+m.by,act,m.ps,beachPalLook(m),true);brActFx(act,myBy(),m.by);brPhotoTake(m)}
+  if(BSRV&&room?._request&&inSync){
+    if(act!=='photo'){brSayAt('me',act,PKEY,LOOK,false);brSayAt('p:'+m.by,act,m.ps,beachPalLook(m),true);brActFx(act,myBy(),m.by);say(beachActLine(act,PKEY,LOOK,false),2000)} /* 先演出来：气泡立刻换字+特效，服务器确认后对方那边同步 */
     try{const r=await room._request({t:'beachSyncAct',act,to:m.by},4000);
       if(r?.ok)beachSrvApply(r);
-      else if(r?.err==='far'){const pos=BR.pos['p:'+m.by];if(pos)brWalkTo(pos.x+(brDelta(pos.x-(BR.pos.me?.x||118))>0?-12:12),pos.y);
-        say(L3('我走过去啦，走近了再点一次','Walking over — tap again when close','Ich komme näher — dann nochmal tippen'),2200)}
-      else say(r?.err==='none'?L3('还没捡到贝壳，先捡一颗再递','Pick a shell first, then give it','Erst eine Muschel finden'):L3('等一下再玩','Wait a moment','Kurz warten'),2000)}
+      else if(r?.err==='far'){const pos=BR.pos['p:'+m.by];if(pos){brWalkTo(pos.x+(brDelta(pos.x-(BR.pos.me?.x||118))>0?-12:12),pos.y);BR.pendingAct={act,by:m.by,until:Date.now()+15000}}
+        say(L3('我走过去啦，走近了就'+(act==='splash'?'泼水':act==='poke'?'戳 TA':'玩'),'Walking over — will do it when close','Ich komme näher — gleich geht es los'),2200)}
+      else if(r?.err==='cool')say(L3('刚玩过这个，等几秒再来','Just did that — wait a few seconds','Gerade gemacht — kurz warten'),1800);
+      else if(r?.err==='none')say(L3('还没捡到贝壳，先捡一颗再递','Pick a shell first, then give it','Erst eine Muschel finden'),2000);
+      else if(r?.err==='bad'||r?.err==='gone'){say(L3(m.pn+' 好像已经离开海滩啦','Looks like '+m.pn+' left the beach',m.pn+' ist wohl schon weg vom Strand'),2400);brPartyPrune(m.by)}
+      else say(L3('等一下再玩','Wait a moment','Kurz warten'),2000)}
     catch(e){say(L3('没连上，再点一次试试','No connection — tap again','Keine Verbindung — nochmal tippen'),2000)}
+    return}
+  if(BSRV&&!inSync&&act!=='carry'){ /* 朋友在同行名单里但没真进同步（认识新朋友/邀请还没挂上）：本地照样演，不假装服务器确认 */
+    if(act==='give'){if((OUT.picked|0)<1){say(L3('还没捡到贝壳，先捡一颗再递','Pick a shell first, then give it','Erst eine Muschel finden'),2000);return}OUT.picked--}
+    if(act!=='photo'){brSayAt('me',act,PKEY,LOOK,false);brSayAt('p:'+m.by,act,m.ps,beachPalLook(m),true);brActFx(act,myBy(),m.by);say(beachActLine(act,PKEY,LOOK,false),2000)}
     return}
   // 本地画面（没连服务器）：互动照样演，递贝壳扣自己已捡的
   if(act==='give'){if((OUT.picked|0)<1){say(L3('还没捡到贝壳，先捡一颗再递','Pick a shell first, then give it','Erst eine Muschel finden'),2000);return}OUT.picked--}
-  brSayAt('me',act,PKEY,LOOK,false);brSayAt('p:'+m.by,act,m.ps,beachPalLook(m),true);
-  brActFx(act,myBy(),m.by);say(beachActLine(act,PKEY,LOOK,false),2000);brRender()}
+  if(act!=='photo'){brSayAt('me',act,PKEY,LOOK,false);brSayAt('p:'+m.by,act,m.ps,beachPalLook(m),true);brActFx(act,myBy(),m.by);say(beachActLine(act,PKEY,LOOK,false),2000)}brRender()}
 function brGreetCheck(){const me=BR.pos.me;if(!me)return;
   brVillagers().forEach(vi=>{const pos=BR.pos['v:'+vi];if(!pos)return;
     if(Math.hypot(brDelta(pos.x-me.x),pos.y-me.y)>22)return;
@@ -4795,6 +4843,11 @@ function brWalkTo(x,y,done){BR.lastClick=Date.now();if(!$('brScene').querySelect
 
 /* 轻量同步：服务器只同步这一趟的位置/刷点/互动，不建房间；连不上就退回本地画面 */
 let BSRV=null;
+function brPartyPrune(by){ /* 朋友离开海滩：名单/标签/气泡/选中立刻清干净，不留幽灵 */
+  if(OUT&&Array.isArray(OUT.party))OUT.party=OUT.party.filter(x=>x.by!==by);
+  delete BR.sayBy['p:'+by];delete BR.pos['p:'+by];delete BR.disp['p:'+by];
+  if(BR.sel==='p:'+by)BR.sel='';if(BR.pendingAct?.by===by)BR.pendingAct=null;
+  outSignSync();beachShow();renderFriends();if($('beachscene').classList.contains('on'))brRender()}
 function beachSrvApply(d){if(!d||!Array.isArray(d.peers)||!Array.isArray(d.items))return;BSRV=d;
   if(!beachTrip())return;
   const my=myBy(),picked=d.picked?.[my]|0;
@@ -4802,6 +4855,9 @@ function beachSrvApply(d){if(!d||!Array.isArray(d.peers)||!Array.isArray(d.items
   const gotKind=d.got?.[my];
   if(gotKind&&!OUT.specialPicked){const g=BEACH_GIFTS.find(x=>x[0]===gotKind);OUT.specialPicked={kind:gotKind,icon:g?g[1]:'✨'};
     beachTrove(OUT.specialPicked.icon+'✨');BR.say='special';say(beachLine('special'),2600)}
+  const peerBys=new Set(d.peers.map(x=>x.by));
+  (BR.peerBys||[]).forEach(by=>{if(by!==my&&!peerBys.has(by))brPartyPrune(by)}); /* 上次还在同步里、这次没了=离开了，立刻清 */
+  BR.peerBys=[...peerBys];
   d.peers.forEach(m=>{if(m.by!==my)BR.pos['p:'+m.by]={x:m.x,y:brClampY(m.y)}});
   const la=d.lastAct;
   if(la&&la.id&&la.id!==BR.lastActId){BR.lastActId=la.id;
@@ -4911,6 +4967,9 @@ let partyGoneAt={};
 function partyTruthSync(){ /* 对方离线超 15 秒：从同行名单摘掉，牌子/标签/海滩一起更新，不留幽灵同行 */
   if(!OUT||OUT.job!=null||!Array.isArray(OUT.party)||!OUT.party.length){partyGoneAt={};return}
   const online=new Set(allFriends.map(f=>f.by)),now=Date.now();let changed=false;
+  OUT.party=OUT.party.filter(m=>{const f=allFriends.find(x=>x.by===m.by);
+    if(f&&BSRV&&(BR.peerBys||[]).includes(m.by)&&!(BSRV.peers||[]).some(x=>x.by===m.by)){changed=true;delete BR.sayBy['p:'+m.by];return false} /* 在线但已离开海滩同步 */
+    return true});
   OUT.party=OUT.party.filter(m=>{if(!m.by||online.has(m.by)){delete partyGoneAt[m.by];return true}
     if(!partyGoneAt[m.by]){partyGoneAt[m.by]=now;return true}
     if(now-partyGoneAt[m.by]>15000){delete partyGoneAt[m.by];changed=true;return false}return true});

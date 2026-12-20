@@ -17,12 +17,12 @@ test('press gives immediate feedback before server roundtrip',()=>{
   assert.ok(desk.includes('button[data-act="'+"'+act+'"+'"]'));
   assert.match(desk,/classList\.add\('pressed'\)/);
   assert.match(desk,/\.br-acts button\.pressed\{/);
-  assert.match(desk,/先演出来，服务器确认后对方那边同步/);
+  assert.match(desk,/先演出来：气泡立刻换字\+特效，服务器确认后对方那边同步/);
   assert.match(desk,/申请驮 '\+m\.pn\+' 中/);
 });
 test('far act walks over instead of dead button; errors speak',()=>{
-  assert.match(desk,/我走过去啦，走近了再点一次/);
-  assert.match(desk,/Walking over — tap again when close/);
+  assert.match(desk,/我走过去啦，走近了就/);
+  assert.match(desk,/Walking over — will do it when close/);
   assert.match(desk,/没连上，再点一次试试/);
   assert.doesNotMatch(desk,/beachSyncAct[\s\S]{0,600}catch\(e\)\{\}/);
 });

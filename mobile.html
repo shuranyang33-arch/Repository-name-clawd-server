@@ -1533,7 +1533,7 @@ function renderDay(){const c=$('dayCard');if(!c)return;c.innerHTML='';const d=de
     :L3('☁️ 已同步','☁️ Synced','☁️ Synchronisiert'));
   c.appendChild(el('div','day-status',bits.join(' · ')));
   const items=[];
-  (SV.data.mom||[]).forEach(x=>items.push({t:x.t,at:x.at||0,n:Math.max(1,x.n|0||1)}));
+  (SV.data.mom||[]).forEach(x=>items.push({t:x.t,at:x.at||0,n:Math.max(1,x.n|0||1),...(typeof x.img==='string'&&x.img.startsWith('data:image/')?{img:x.img}:{})}));
   (SV.data.home.pocketLog||[]).forEach(x=>items.push({t:pocketTextM(x),at:x.at||0}));
   (SV.data.plaza||[]).forEach(x=>items.push({t:x.t,at:x.at||0}));
   ((SV.data.life&&SV.data.life.reports)||[]).filter(x=>x.sent).forEach(x=>items.push({t:x.text,at:x.sentAt||x.at||0}));
@@ -1546,7 +1546,7 @@ function renderDay(){const c=$('dayCard');if(!c)return;c.innerHTML='';const d=de
   if(!lines.length){c.appendChild(el('div','day-empty',T('还没有动态，等它活动活动就会出现在这里')));return}
   const ul=el('ul','dylist');lines.slice(0,dayShown).forEach(l=>{const li=el('li');
     if(l.at)li.appendChild(el('time',null,dyAgo(l.at)));
-    li.appendChild(document.createTextNode(l.t+(l.n>1?' ×'+l.n:'')));ul.appendChild(li)});
+    li.appendChild(document.createTextNode(l.t+(l.n>1?' ×'+l.n:'')));if(l.img){const im=document.createElement('img');im.src=l.img;im.alt=l.t;im.style.cssText='display:block;max-width:240px;border-radius:8px;margin:4px 0 6px 44px';li.appendChild(im)}ul.appendChild(li)});
   c.appendChild(ul);
   if(dayShown<lines.length){const b=el('button','btn morebtn',L3('看更多（还有 '+(lines.length-dayShown)+' 条）','Show more ('+(lines.length-dayShown)+' left)','Mehr zeigen (noch '+(lines.length-dayShown)+')'));b.type='button';
     b.onclick=()=>{dayShown+=40;renderDay()};c.appendChild(b)}
