@@ -24,10 +24,11 @@ test('桌面和手机页都有 CSP，挡外部脚本和 object',()=>{
 test('调色板颜色必须是十六进制，坏数据进不了 SVG fill',()=>{
   for(const s of [desk,mob])assert.match(s,/if\(\/\^\[0-9a-f\]\{6\}\$\/i\.test\(hx\)\)m\[CUS\[i\]\]='#'\+hx/);
 });
-test('版本号四处一致（package/installer/preload/APPV）',()=>{
+test('版本号统一来源（package/installer/APPV，preload 不再手写）',()=>{
   const v=JSON.parse(fs.readFileSync(path.join(root,'app/package.json'),'utf8')).version;
   assert.equal(JSON.parse(fs.readFileSync(path.join(root,'app/installer/package.json'),'utf8')).version,v);
-  assert.match(preload,new RegExp("version: '"+v.replace(/\./g,'\\.')+"'"));
+  assert.doesNotMatch(preload,/version: '\d+\.\d+\.\d+'/,'preload 不许再手写版本号');
+  assert.match(preload,/--xiaoqian-version=/);assert.match(main,/additionalArguments: \['--xiaoqian-version=' \+ app\.getVersion\(\)\]/);
   const appv=Number(main.match(/const APPV = (\d+)/)[1]);
   const [a,b,c]=v.split('.').map(Number);
   assert.equal(appv,a*100+b*10+c,'APPV 应为 x.y.z 对应的 xyz');

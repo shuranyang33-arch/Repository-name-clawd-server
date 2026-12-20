@@ -19,7 +19,23 @@ const key = crypto.createPrivateKey(keyPem);
 const buf = fs.readFileSync(zip);
 const body = { appv, url, sha256: crypto.createHash('sha256').update(buf).digest('hex'), size: buf.length };
 const sig = crypto.sign(null, Buffer.from(JSON.stringify(body)), key).toString('base64');
+// 国内镜像（可选）：MIRROR_BASE 是 Gitee 发行版附件目录，如
+// https://gitee.com/XIAOQIANhome/xiaoqian-download/releases/download/v1.3.19
+// Gitee 单附件上限 100MB，更新包按 90MB 分卷（xiaoqian-win.zip.part00…），程序自己下载拼合校验，用户不用手动合并。
+// 老字段 url/sig 不动（老版本只认它们）；mirrors 用第二道签名 sig2 覆盖。
+let extra = {};
+const mirrorBase = String(process.env.MIRROR_BASE || '').replace(/\/+$/, '');
+if (mirrorBase) {
+  const PART = 90 * 1024 * 1024, parts = [], zipName = path.basename(zip);
+  for (let off = 0, i = 0; off < buf.length; off += PART, i++) {
+    const chunk = buf.subarray(off, Math.min(buf.length, off + PART));
+    parts.push({ url: mirrorBase + '/' + zipName + '.part' + String(i).padStart(2, '0'),
+      size: chunk.length, sha256: crypto.createHash('sha256').update(chunk).digest('hex') });
+  }
+  const mirrors = [{ name: 'gitee', parts }];
+  extra = { mirrors, sig2: crypto.sign(null, Buffer.from(JSON.stringify({ ...body, mirrors })), key).toString('base64') };
+}
 const out = path.join(repo, 'lite'); fs.mkdirSync(out, { recursive: true });
 const name = MACF ? 'app-mac.json' : 'app.json';
-fs.writeFileSync(path.join(out, name), JSON.stringify({ ...body, sig }));
+fs.writeFileSync(path.join(out, name), JSON.stringify({ ...body, ...extra, sig }));
 console.log('已签名安装包', appv, body.size, '字节 →', path.join(out, name));

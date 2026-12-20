@@ -15,6 +15,7 @@ if (LINUX) app.commandLine.appendSwitch('ozone-platform', 'x11');
 // Steam 版的更新全部交给 Steam：不自己下载外壳、不从服务器换页面，只用安装包里自带的页面。
 const STEAM_FLAG = path.join(__dirname, 'steam.flag');
 const STEAM = fs.existsSync(STEAM_FLAG);
+const STORE = !!process.windowsStore; // 微软商店版：外壳更新由商店负责，不自己下载换包（页面更新照常）
 
 // 测试用：CLAWD_PROFILE 指定一个单独的数据文件夹（不碰正在用的那份）
 if (process.env.CLAWD_PROFILE) app.setPath('userData', process.env.CLAWD_PROFILE);
@@ -22,7 +23,7 @@ else app.setPath('userData', path.join(app.getPath('appData'), 'Clawd')); // 保
 // 程序文件名改成 Xiaoqian.exe；过渡期更新包里还带一份 Clawd.exe（给还没升级的旧版找），两个都认
 const exeIn = d => ['Xiaoqian.exe', 'Clawd.exe'].map(n => path.join(d, n)).find(f => fs.existsSync(f)) || null;
 // 换新安装包时，新版 Xiaoqian.exe 会带着 --clawd-swap <安装文件夹> <旧进程号> 被打开：只负责把自己盖过去，不开窗口
-const SWAPI = MAC ? -1 : process.argv.indexOf('--clawd-swap');
+const SWAPI = (MAC || STORE) ? -1 : process.argv.indexOf('--clawd-swap');
 let GOT_LOCK = true;
 if (SWAPI > 0) runSwap(process.argv[SWAPI + 1], Number(process.argv[SWAPI + 2]));
 else if (!app.requestSingleInstanceLock()) { GOT_LOCK = false; app.quit(); }
@@ -184,14 +185,61 @@ async function fetchSrv(pathname, timeoutMs) { // 主地址失败/超时自动�
 const APPUPD = () => path.join(app.getPath('userData'), 'app-update');
 const q = s => String(s).replace(/'/g, "''"); // PowerShell 单引号字符串转义
 const SYS = (...a) => path.join(process.env.SystemRoot || 'C:\\Windows', 'System32', ...a);
+function appBody(m) { return { appv: m.appv, url: m.url, sha256: m.sha256, size: m.size }; } // 老字段签名体：老版本只认这四项，绝不能改
+function appMirrorsOK(mirrors) {
+  if (!Array.isArray(mirrors) || !mirrors.length || mirrors.length > 4) return false;
+  return mirrors.every(mi => mi && Array.isArray(mi.parts) && mi.parts.length && mi.parts.length <= 16 &&
+    mi.parts.every(pt => pt && /^https:\/\//.test(pt.url || '') && Number.isInteger(pt.size) && pt.size > 0 && pt.size <= 100 * 1024 * 1024 && /^[a-f0-9]{64}$/.test(pt.sha256 || '')));
+}
 function verifyApp(m) {
   if (!m || typeof m.sig !== 'string' || !Number.isInteger(m.appv) || typeof m.url !== 'string' || !/^https?:\/\//.test(m.url) || !/^[a-f0-9]{64}$/.test(m.sha256 || '') || !Number.isInteger(m.size)) return false;
-  const body = { appv: m.appv, url: m.url, sha256: m.sha256, size: m.size };
-  try { return crypto.verify(null, Buffer.from(JSON.stringify(body)), PUB, Buffer.from(m.sig, 'base64')); } catch { return false; }
+  try { if (!crypto.verify(null, Buffer.from(JSON.stringify(appBody(m))), PUB, Buffer.from(m.sig, 'base64'))) return false; } catch { return false; }
+  if (m.mirrors === undefined) return true; // 老格式 app.json 照常
+  // 新字段（mirrors 分卷）用第二道签名 sig2 覆盖，老版本忽略新字段、老签名照样验得过
+  if (!appMirrorsOK(m.mirrors) || typeof m.sig2 !== 'string') return false;
+  if (m.mirrors.some(mi => mi.parts.reduce((a, pt) => a + pt.size, 0) !== m.size)) return false;
+  try { return crypto.verify(null, Buffer.from(JSON.stringify({ ...appBody(m), mirrors: m.mirrors })), PUB, Buffer.from(m.sig2, 'base64')); } catch { return false; }
+}
+function appDownloadPlan(m) { // 纯函数方便测试：先镜像分卷，后 GitHub 整包
+  const plan = [];
+  if (Array.isArray(m.mirrors)) for (const mi of m.mirrors) if (mi && Array.isArray(mi.parts) && mi.parts.length) plan.push({ kind: 'parts', parts: mi.parts });
+  plan.push({ kind: 'url', url: m.url });
+  return plan;
+}
+async function streamToFile(url, file, hash, onGot) { // 边下边写边算哈希，不把整包攒内存
+  const r = await fetch(url, { signal: AbortSignal.timeout(30 * 60000) });
+  if (!r.ok || !r.body || !r.body.getReader) throw new Error('http ' + r.status);
+  const rd = r.body.getReader(), ws = fs.createWriteStream(file, { flags: 'a' });
+  let got = 0;
+  try {
+    for (;;) { const { done, value } = await rd.read(); if (done) break;
+      const b = Buffer.from(value); got += b.length; hash.update(b); onGot(b.length);
+      if (!ws.write(b)) await new Promise(res => ws.once('drain', res)); }
+  } finally { ws.end(); await new Promise(res => ws.once('close', res)); }
+  return got;
+}
+async function downloadAppZip(m, zip) { // 依次试镜像分卷→GitHub；拼合后整体核对大小+sha256，任一卷坏就回退下一条
+  for (const step of appDownloadPlan(m)) {
+    try {
+      fs.rmSync(zip, { force: true });
+      const hash = crypto.createHash('sha256'); let got = 0;
+      const onGot = n => { got += n; tellProg(m.appv, got, m.size); };
+      if (step.kind === 'parts') {
+        for (const pt of step.parts) {
+          const ph = crypto.createHash('sha256'); let pgot = 0;
+          const n = await streamToFile(pt.url, zip, { update: b => { ph.update(b); hash.update(b); } }, x => { pgot += x; onGot(x); });
+          if (n !== pt.size || ph.digest('hex') !== pt.sha256) throw new Error('part bad');
+        }
+      } else await streamToFile(step.url, zip, hash, onGot);
+      if (got === m.size && hash.digest('hex') === m.sha256) return true;
+    } catch {}
+  }
+  fs.rmSync(zip, { force: true });
+  return false;
 }
 let appReady = null, appChecking = false;
 function appPending() { // 已经下载解压好、还没换上的新安装包
-  if (MAC) return null;
+  if (MAC || STORE) return null;
   const r = readJSON(path.join(APPUPD(), 'ready.json'));
   if (!r || !Number.isInteger(r.appv) || r.appv <= APPV) return null;
   const dir = path.join(APPUPD(), String(r.appv));
@@ -204,6 +252,7 @@ function tellProg(appv, got, total, stage, force) { const now = Date.now(); if (
 function tellProgErr(appv) { if (win && !win.isDestroyed()) win.webContents.send('lite-update', { progErr: appv }); }
 async function checkApp() {
   if (STEAM) return { st: 'latest' };
+  if (STORE) return { st: 'store' }; // 商店版关自带外壳更新，商店负责
   if (MAC) return checkAppMac();
   if (!app.isPackaged || process.platform !== 'win32' || appChecking) return { st: 'skip' };
   if (appReady) { tellApp(); return { st: 'ready' }; }
@@ -217,17 +266,10 @@ async function checkApp() {
     const pend = appPending(); if (pend && pend.appv === m.appv) { appReady = pend; tellApp(); return { st: 'ready' }; }
     const root = APPUPD(); ofs.rmSync(root, { recursive: true, force: true }); fs.mkdirSync(root, { recursive: true });
     tellProg(m.appv, 0, m.size, 'dl', true); // 开始下载就告诉页面，用户能看见进度而不是干等
-    const zr = await fetch(m.url, { signal: AbortSignal.timeout(30 * 60000) });
-    if (!zr.ok) { tellProgErr(m.appv); return { st: 'none' }; }
-    let buf;
-    if (zr.body && zr.body.getReader) { const rd = zr.body.getReader(), chunks = []; let got = 0;
-      for (;;) { const { done, value } = await rd.read(); if (done) break; chunks.push(Buffer.from(value)); got += value.length; tellProg(m.appv, got, m.size); }
-      buf = Buffer.concat(chunks);
-    } else buf = Buffer.from(await zr.arrayBuffer());
-    if (buf.length !== m.size || sha(buf) !== m.sha256) { tellProgErr(m.appv); return { st: 'bad' }; }
-    tellProg(m.appv, m.size, m.size, 'unzip', true);
     const zip = path.join(root, 'app.zip'), dir = path.join(root, String(m.appv));
-    fs.writeFileSync(zip, buf); fs.mkdirSync(dir, { recursive: true });
+    if (!await downloadAppZip(m, zip)) { tellProgErr(m.appv); return { st: 'bad' }; }
+    tellProg(m.appv, m.size, m.size, 'unzip', true);
+    fs.mkdirSync(dir, { recursive: true });
     await new Promise((res, rej) => execFile(SYS('tar.exe'), ['-xf', zip, '-C', dir], { windowsHide: true }, e => e ? rej(e) : res()))
       .catch(() => new Promise((res, rej) => execFile(SYS('WindowsPowerShell', 'v1.0', 'powershell.exe'), ['-NoProfile', '-NonInteractive', '-Command', `Expand-Archive -LiteralPath '${q(zip)}' -DestinationPath '${q(dir)}' -Force`], { windowsHide: true }, e => e ? rej(e) : res())));
     fs.rmSync(zip, { force: true });
@@ -244,6 +286,7 @@ const MAC_DL = srv => (srv || FIXED_SRV) + '/download';
 const MAC_TOLD = () => path.join(app.getPath('userData'), 'mac-update-told.json');
 async function checkAppMac(manual) {
   if (STEAM) return { st: 'latest' };
+  if (STORE) return { st: 'store' };
   if (!app.isPackaged || appChecking) return { st: 'skip' };
   appChecking = true;
   try {
@@ -267,7 +310,7 @@ async function checkAppMac(manual) {
   finally { appChecking = false; }
 }
 function applyApp() { // 退出，让新版自己把文件盖上去再打开
-  if (MAC || STEAM) return false;
+  if (MAC || STEAM || STORE) return false;
   const pend = appReady || appPending(); if (!pend || !app.isPackaged) return false;
   const rf = path.join(APPUPD(), 'ready.json'), r = readJSON(rf) || {};
   if ((r.tries | 0) >= 3) { ofs.rmSync(APPUPD(), { recursive: true, force: true }); appReady = null; return false; } // 换了几次都没成功：放弃这个版本，别一直重启
@@ -334,7 +377,7 @@ function create() {
     hasShadow: false, resizable: false, thickFrame: false, minWidth: 40, minHeight: 40, maximizable: false, fullscreenable: false,
     skipTaskbar: false, backgroundColor: '#00000000', title: '小钳',
     icon: path.join(__dirname, process.platform === 'win32' ? 'icon.ico' : 'icon.png'),
-    webPreferences: { preload: path.join(__dirname, 'preload.js'), contextIsolation: true, sandbox: true, spellcheck: false, backgroundThrottling: false }
+    webPreferences: { preload: path.join(__dirname, 'preload.js'), additionalArguments: ['--xiaoqian-version=' + app.getVersion()], contextIsolation: true, sandbox: true, spellcheck: false, backgroundThrottling: false }
   });
   // 「总在最上层」：Windows 上别的窗口（比如浏览器打开网页）抢到前面时会把我们压下去。
   // 由程序本身盯着：切走的那一刻、之后每 1.5 秒都把窗口重新顶到最上层（screen-saver 级别比普通置顶更高；moveTop 不抢焦点）

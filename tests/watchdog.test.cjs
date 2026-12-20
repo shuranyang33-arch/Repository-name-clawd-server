@@ -92,7 +92,8 @@ test('版本号同步到 1.3.18 / APPV 148，SHELL 不动（心跳参数向后�
   for (const f of ['app/package.json', 'app/installer/package.json']) {
     assert.equal(JSON.parse(fs.readFileSync(path.join(__dirname, '..', f), 'utf8')).version, '1.3.18', f);
   }
-  assert.match(fs.readFileSync(path.join(__dirname, '..', 'app', 'preload.js'), 'utf8'), /version: '1\.3\.18'/);
+  const preload=fs.readFileSync(path.join(__dirname, '..', 'app', 'preload.js'), 'utf8');
+  assert.match(preload, /--xiaoqian-version=/); assert.doesNotMatch(preload, /version: '\d+\.\d+\.\d+'/);
   const build = fs.readFileSync(path.join(__dirname, '..', 'app', 'build-page.js'), 'utf8');
   assert.match(build, /minShell: 3/);
 });

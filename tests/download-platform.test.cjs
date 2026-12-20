@@ -25,7 +25,6 @@ function render(userAgent, language = 'en', maxTouchPoints = 0) {
     elements[id] = element();
   }
   elements['mac-install'].hidden = true;
-  elements.cn.hidden = true;
   const context = {
     document: { getElementById: id => elements[id], createElement: element },
     navigator: { userAgent, maxTouchPoints }, location: { origin: 'https://example.test' },
@@ -74,7 +73,7 @@ test('Windows keeps its installer and Linux does not offer a Windows download', 
   assert.equal(windows.dl.hidden, false);
   assert.equal(windows.dlmac.hidden, false);
   assert.equal(windows['mac-install'].hidden, false);
-  assert.equal(windows.cn.hidden, true); // 国内线路v1.3.5旧版先隐藏
+  assert.equal(windows.cn.hidden, false); // 国内镜像按钮可见
   assert.match(windows.portable.innerHTML, /Portable version · just unzip and run/); assert.match(windows.portable.innerHTML, /v1.3.18\/xiaoqian-win\.zip/);
   const linux = render('Mozilla/5.0 (X11; Linux x86_64)');
   assert.equal(linux.dlrow.hidden, true);
@@ -82,12 +81,13 @@ test('Windows keeps its installer and Linux does not offer a Windows download', 
   assert.equal(linux.note.hidden, false);
 });
 
-test('China mirror link: Windows only, points at the real Gitee file, GitHub stays the default', () => {
-  assert.match(html, /<a class="cn" id="cn"[^>]*href="https:\/\/gitee\.com\/XIAOQIANhome\/xiaoqian-download\/releases\/download\/v1\.3\.5\/xiaoqian-setup\.exe" hidden>/);
+test('China mirror button: Gitee releases page v1.3.18, GitHub stays the default', () => {
+  assert.match(html, /<a class="cn" id="cn"[^>]*href="https:\/\/gitee\.com\/XIAOQIANhome\/xiaoqian-download\/releases">/);
+  assert.doesNotMatch(html, /v1\.3\.5/);
   assert.match(html, /<a class="dl" id="dl"[^>]*href="https:\/\/github\.com\/[^"]*\/v1\.3\.18\/xiaoqian-setup\.exe"/);
-  for (const ua of ['Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7)', 'Mozilla/5.0 (X11; Linux x86_64)']) assert.equal(render(ua).cn.hidden, true);
-  assert.match(translations, /cn:'Slow download in China\?/);
-  assert.match(translations, /cn:'In China zu langsam\?/);
+  for (const ua of ['Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7)', 'Mozilla/5.0 (X11; Linux x86_64)']) assert.equal(render(ua).cn.hidden, false);
+  assert.match(translations, /cn:'China mirror v1\.3\.18/);
+  assert.match(translations, /cn:'China-Mirror v1\.3\.18/);
 });
 
 test('feedback email address is written out and clickable', () => {
