@@ -3,6 +3,7 @@
 (function () {
   const L = window.lite;
   const DEFAULT_SERVER = 'https://xiaoqian.shuranyang33.workers.dev';
+  const BACKUP_SERVER = 'https://ywlm6o2iang2-production-51d0o10j.europe-west1.suga.run'; // workers.dev 国内常被拦，备用直达服务器本体
   const ls = { get: (k, d) => { try { const v = localStorage.getItem(k); return v == null ? d : v; } catch { return d; } }, set: (k, v) => { try { localStorage.setItem(k, v); } catch {} } };
   let uid = ls.get('lite-uid', '');
   if (!/^[a-z0-9]{16,}$/.test(uid)) { uid = Array.from(crypto.getRandomValues(new Uint8Array(10)), b => b.toString(36).padStart(2, '0')).join('').slice(0, 20); ls.set('lite-uid', uid); }
@@ -12,12 +13,23 @@
   // 窗口 id：断线重连、刷新页面都不变，另开一个窗口才不同；服务器靠它把同一窗口的旧「幽灵连接」立刻踢掉
   let iid = ''; try { iid = sessionStorage.getItem('lite-iid') || ''; } catch {}
   if (!/^[a-z0-9]{8,32}$/.test(iid)) { iid = Array.from(crypto.getRandomValues(new Uint8Array(8)), b => b.toString(36).padStart(2, '0')).join('').slice(0, 16); try { sessionStorage.setItem('lite-iid', iid); } catch {} }
-  const server = () => { const s = ls.get('lite-server', ''); return s || (DEFAULT_SERVER.startsWith('__') ? '' : DEFAULT_SERVER); };
+  const normSrv = v => String(v || '').trim().replace(/^ws(s?):\/\//i, 'http$1://').replace(/\/+$/, '');
+  // 候选地址：手动填的自定义地址只用它一个（尊重手动）；没填/填的是固定地址时，主地址+备用地址自动切换，
+  // 上次连上的排前面（国内记住备用后下次直接走备用，不再先等主地址超时）
+  const candidates = () => {
+    const manual = normSrv(ls.get('lite-server', ''));
+    if (manual && manual !== DEFAULT_SERVER && manual !== BACKUP_SERVER) return [manual];
+    const ok = normSrv(ls.get('lite-server-ok', ''));
+    const list = [DEFAULT_SERVER, BACKUP_SERVER];
+    return ok && list.includes(ok) ? [ok, ...list.filter(x => x !== ok)] : list;
+  };
+  let curServer = candidates()[0] || DEFAULT_SERVER;
+  const server = () => curServer;
   window.claudeLite = {
     getNick: () => ls.get('lite-nick', ''),
     setNick: v => ls.set('lite-nick', String(v).slice(0, 20)),
     getServer: server,
-    setServer: v => ls.set('lite-server', String(v).trim()),
+    setServer: v => { ls.set('lite-server', String(v).trim()); ls.set('lite-server-ok', ''); },
     uid,
     ukey
   };
@@ -28,19 +40,28 @@
     let ws = null, myPeer = '', welcomed = false, persist = false, myPres = {}, backoff = 1000, reqN = 0;
     const deco = p => ({ peer: p.peer, by: p.by, presence: p.presence || {}, kind: 'viewer', isMe: p.by === uid, sameTab: p.peer === myPeer, snap: !!p._snap });
     const fire = ch => { const all = [...peers.values()].map(deco); ch = { peers: all, joined: (ch.joined || []).map(deco), left: (ch.left || []).map(deco), updated: (ch.updated || []).map(deco) }; peerCbs.forEach(f => { try { f(ch); } catch (e) { console.error(e); } }); };
-    function url() {
-      let s = server(); if (!s) return '';
+    function url(srv) {
+      let s = srv || server(); if (!s) return '';
       if (!/^wss?:\/\//i.test(s)) { const h = s.replace(/^https?:\/\//i, ''); s = (/^http:\/\//i.test(s) || /^(localhost|127\.|192\.168\.|10\.)/.test(h) ? 'ws://' : 'wss://') + h; } // http:// → ws://，https:// → wss://
       s = s.replace(/^http/i, 'ws').replace(/\/+$/, '');
       return s + '/?room=clawd&uid=' + uid + '&k=' + ukey + '&iid=' + iid;
     }
+    let candIdx = 0;
     function connect() {
-      const u = url(); if (!u) return;
-      try { ws = new WebSocket(u); } catch { return retry(); }
-      ws.onmessage = ev => {
+      const list = candidates(); if (!list.length) return;
+      if (candIdx >= list.length) candIdx = 0;
+      curServer = list[candIdx];
+      const u = url(curServer); if (!u) return;
+      let sock; try { sock = new WebSocket(u); } catch { return failover(); }
+      ws = sock;
+      // 主地址被拦时 WebSocket 可能长时间挂着不报错：8 秒没 welcome 就切下一个候选
+      const timer = setTimeout(() => { if (ws === sock && !welcomed) { try { sock.close(); } catch {} } }, 8000);
+      sock._timer = timer;
+      sock.onmessage = ev => {
         let m; try { m = JSON.parse(ev.data); } catch { return; }
         if (m.t === 'welcome') {
           myPeer = m.peer; welcomed = true; persist = !!m.persist; setAI(!!m.ai); backoff = 1000; peers.clear();
+          if (curServer === DEFAULT_SERVER || curServer === BACKUP_SERVER) ls.set('lite-server-ok', curServer); // 记住能用的，下次优先
           // 名单快照里的「另一个自己」可能是还没被心跳清掉的幽灵连接（重启/网卡重连）：先标记，等它真的更新过 presence（活窗口每分钟都会推）才算数，页面不拿它当客人渲染
           (m.peers || []).forEach(p => { if (p.by === uid && p.peer !== myPeer) p._snap = 1; peers.set(p.peer, p); });
           if (Object.keys(myPres).length) send({ t: 'presence', data: myPres });
@@ -56,16 +77,22 @@
           try { f({ topic: m.topic, data: m.data, peer: m.peer, by: m.by, isMe: m.by === uid, sameTab: m.peer === myPeer }); } catch (e) { console.error(e); }
         } else if (m.t === 'res' && pending[m.id]) { pending[m.id](m); delete pending[m.id]; }
       };
-      ws.onclose = ev => {
+      sock.onclose = ev => {
+        clearTimeout(sock._timer);
+        if (ws !== sock) return;
+        const wasWelcomed = welcomed;
         if (ev && ev.code === 4001) { badKey = true; try { window.dispatchEvent(new Event('clawd-badkey')); } catch {} }
         const gone = [...peers.values()].filter(p => p.peer !== myPeer);
         welcomed = false; peers.clear(); if (gone.length) fire({ left: gone });
         Object.values(pending).forEach(f => f({ ok: false, err: 'offline' })); for (const k in pending) delete pending[k];
-        retry();
+        if (wasWelcomed) retry(); else failover(); // 没连上就换下一个地址；连上过断线先重连同一个
       };
     }
     let badKey = false;
     function retry() { if (badKey) return; setTimeout(connect, backoff); backoff = Math.min(30000, backoff * 2); }
+    function failover() { if (badKey) return; const list = candidates(); candIdx++;
+      if (candIdx < list.length) setTimeout(connect, 300); // 还有备用地址，马上试
+      else { candIdx = 0; retry(); } }
     function send(o) { if (ws && ws.readyState === 1) { ws.send(JSON.stringify(o)); return true; } return false; }
     function request(o, ms) { return new Promise((res, rej) => { const id = ++reqN; o.id = id; if (!send(o)) return rej({ code: 'unavailable' }); pending[id] = res; setTimeout(() => { if (pending[id]) { delete pending[id]; rej({ code: 'unavailable' }); } }, ms || 8000); }); }
     connect();
