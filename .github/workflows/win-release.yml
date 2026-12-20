@@ -1,7 +1,8 @@
 # 小钳 Windows 正式发布：版本号自动从 app/package.json 的 version 和
 # app/main.js 的 APPV 读取，不用改这个文件。打包 → 建 GitHub Release 传 zip+setup
 # → 用 Secret 签名 lite/app.json 并提交回 main → Render 部署后旧版自动更新。
-# 只手动触发。Release 已存在、或 lite/app.json 的 appv 不小于目标时直接失败，不重复发。
+# 只手动触发。Release 已有 xiaoqian-win.zip、或 lite/app.json 的 appv 不小于目标时直接失败，不重复发；
+# Release 存在但没有 Windows 包（Mac 先建的）放行，上传步补传。
 # 前提：仓库 Secrets 里已有 CLAWD_UPDATE_KEY（私钥全文，release-page 在用同一把）。
 name: win-release
 
@@ -51,8 +52,11 @@ jobs:
           if (-not $env:CLAWD_UPDATE_KEY -or $env:CLAWD_UPDATE_KEY -notmatch '-----BEGIN') {
             throw '缺少 Secret CLAWD_UPDATE_KEY（私钥全文），先去仓库 Settings → Secrets and variables → Actions 检查'
           }
-          gh release view $env:TAG *> $null
-          if ($LASTEXITCODE -eq 0) { throw "Release $env:TAG 已存在，不重复发布；要重发先在 GitHub 上删掉它" }
+          $assets = gh release view $env:TAG --json assets --jq '.assets[].name' 2>$null
+          if ($LASTEXITCODE -eq 0) {
+            if ($assets -contains 'xiaoqian-win.zip') { throw "Release $env:TAG 已有 xiaoqian-win.zip，不重复发布；要重发先在 GitHub 上删掉它" }
+            Write-Host "Release $env:TAG 已存在但没有 Windows 包（Mac 先建的），继续补传"
+          }
           $global:LASTEXITCODE = 0
           $cur = (Get-Content lite/app.json -Raw | ConvertFrom-Json).appv
           if ($cur -ge [int]$env:APPV) { throw "lite/app.json 已是 appv $cur，不重复发布" }
@@ -116,8 +120,13 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh release create $env:TAG app/dist/xiaoqian-win.zip app/installer/out/xiaoqian-setup.exe --title "小钳 $env:TAG" --notes "小钳 $env:TAG"
-          if ($LASTEXITCODE -ne 0) { throw '建 Release 失败' }
+          gh release view $env:TAG *> $null
+          if ($LASTEXITCODE -eq 0) {
+            gh release upload $env:TAG app/dist/xiaoqian-win.zip app/installer/out/xiaoqian-setup.exe --clobber
+          } else {
+            gh release create $env:TAG app/dist/xiaoqian-win.zip app/installer/out/xiaoqian-setup.exe --title "小钳 $env:TAG" --notes "小钳 $env:TAG"
+          }
+          if ($LASTEXITCODE -ne 0) { throw '建 Release / 上传失败' }
 
       # release-app.js 把 CLAWD_UPDATE_KEY 当文件路径读（和 release-page.js 不同），
       # 所以把 Secret 写到 runner 临时文件再传路径，用完删。不打印内容。
