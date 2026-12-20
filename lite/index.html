@@ -3446,7 +3446,7 @@ function buildMine(d){const mine=ITEMS.filter(x=>x.mine);d.appendChild(el('h4',n
   d.appendChild(el('div','note',T('点「🍾 扔漂流瓶」，别的小螃蟹赶海时可能捡到你画的')));
   const box=el('div','mine');mine.forEach(it=>{const key=String(it.id||it.u),onShop=SHOP.find(x=>x.u===it.u&&x.k===it.k),row=el('details','fold mine-item');row.open=MINE_OPEN.has(key);row.ontoggle=()=>{if(row.open)MINE_OPEN.add(key);else MINE_OPEN.delete(key)};
     const summary=el('summary','mi');if(CXK.includes(it.k))summary.appendChild(avatar({c:LOOK.c,h:'none',x:'none',s:'none',g:'none',f:'none',cx:{[it.k]:it.u},cxZ:{[it.k]:it.z},cxSleep:it.sleep?{b:it.sleep}:undefined}));else{const av=el('div','av');av.innerHTML=artSvg(it.u);summary.appendChild(av)}
-    const status=onShop?L3('已上架','Listed','Im Shop'):it.sub?L3('审核中','In review','In Prüfung'):it.sea?L3('漂流中','In a bottle','In einer Flaschenpost'):L3('未分享','Not shared','Nicht geteilt'),copy=el('span','mi-copy');copy.append(el('span','mn',it.n),el('span','mi-status',status));summary.append(copy,el('span','mi-kind',CXN[it.k]||L3('作品','Work','Werk')));row.appendChild(summary);
+    const status=onShop?L3('已上架','Listed','Im Shop'):it.sub?L3('已投稿','Submitted','Eingereicht'):it.sea?L3('漂流中','In a bottle','In einer Flaschenpost'):L3('未分享','Not shared','Nicht geteilt'),copy=el('span','mi-copy');copy.append(el('span','mn',it.n),el('span','mi-status',status));summary.append(copy,el('span','mi-kind',CXN[it.k]||L3('作品','Work','Werk')));row.appendChild(summary);
     const body=el('div','mi-body'),slotpick=el('div','mi-category');slotpick.setAttribute('aria-label',T('「')+it.n+T('」作品部位'));slotpick.appendChild(el('span',null,L3('类别','Type','Typ')));
     const type=ddrop(ARTK.map(k=>[k,CXN[k]]),it.k,k=>{if(!ARTK.includes(k)||k===it.k)return;const old=it.k,worn=CXK.includes(old)&&LOOK.cx?.[old]===it.u;if(worn)unwear(old);if(old==='d'||old==='q')dropCustomInventory(it,old);delete it.fit;it.k=k;if(it.k!=='b')it.sleep='';it.z=validSize(it.z);it.code=longCode(it.n,it.u,it.k,it.z,it.sleep);store.set('clawd-items',ITEMS);cloudSave();if(it.k==='d'||it.k==='q')addCustomInventory(it);else wear(it);buildDress();toast(T('「')+it.n+T('」已归到「')+CXN[it.k]+T('」'))},T('「')+it.n+T('」作品部位'));slotpick.appendChild(type);
     const size=templateSizeButtons(it.z,next=>adaptItemSize(it,next));size.setAttribute('aria-label',T('「')+it.n+T('」模板大小'));
@@ -3457,7 +3457,7 @@ function buildMine(d){const mine=ITEMS.filter(x=>x.mine);d.appendChild(el('h4',n
     const del=el('button',null,'🗑');del.type='button';del.title=T('删除');del.setAttribute('aria-label',T('删除「')+it.n+T('」'));del.onclick=()=>{if(!del.dataset.ok){del.dataset.ok=1;del.textContent=T('确定？');setTimeout(()=>{if(del.isConnected){delete del.dataset.ok;del.textContent='🗑'}},2500);return}
       if(CXK.includes(it.k)&&LOOK.cx?.[it.k]===it.u)unwear(it.k);if(it.k==='d'||it.k==='q')dropCustomInventory(it,it.k);ITEMS=ITEMS.filter(x=>x!==it);MINE_OPEN.delete(key);store.set('clawd-items',ITEMS);cloudSave();buildDress()};
     const sb=el('button','sea'+(it.sea?' on':''),it.sea?T('🌊 漂着呢 · 收回'):T('🍾 扔漂流瓶'));sb.type='button';sb.title=it.sea?T('在海里漂着（点一下收回来）'):T('装进漂流瓶扔进大海，别人赶海时可能捡到');sb.onclick=()=>it.sea?fromSea(it):toSea(it);
-    const up=el('button','sea'+(onShop||it.sub?' on':''),onShop?T('🏪 已上架')+' · 🐚'+onShop.p:it.sub?T('📮 审核中'):T('📮 投稿'));up.type='button';up.title=onShop?T('点一下改价'):T('投稿给管理员，自己定价，审核通过后上架商店，卖出的贝壳归你');up.onclick=()=>onShop?shopReprice(onShop):shopSubmit(it);
+    const up=el('button','sea'+(onShop||it.sub?' on':''),onShop?T('🏪 已上架')+' · 🐚'+onShop.p:it.sub?L3('📮 已投稿','📮 Submitted','📮 Eingereicht'):T('📮 投稿'));up.type='button';up.title=onShop?T('点一下改价'):L3('投稿到商店，自己定价、不用审核直接上架，卖出的贝壳归你','Submit to the shop: your price, listed right away, sales shells are yours','In den Shop: dein Preis, sofort drin, Verkaufsmuscheln gehören dir');up.onclick=()=>onShop?shopReprice(onShop):shopSubmit(it);
     const off=onShop||it.sub?shopOffButton(it,onShop):null;
     const gi=el('button',null,'🎁');gi.type='button';gi.title=T('送一份给朋友（你自己的还在）');gi.setAttribute('aria-label',T('把「')+it.n+T('」送给朋友'));gi.onclick=async()=>{if(!btlOK()){say(T('要连着联机服务器才能送礼物'),2400);return}const fr=await friendPick(T('把「')+it.n+T('」送给谁？'));if(fr)giftSend(fr,{o:{k:it.k,u:it.u,n:it.n,z:it.z,sleep:it.sleep},n:it.n})};
     body.append(slotpick);if(CXK.includes(it.k)||it.k==='b')body.append(size);body.append(w,cp,ed);if(fitBtn)body.appendChild(fitBtn);body.append(gi,del,sb,up);if(off)body.appendChild(off);row.appendChild(body);box.appendChild(row)});d.appendChild(box)}
@@ -3798,7 +3798,7 @@ function openPack(pk){wsCloseView();$('panel').classList.remove('ws-open');if(ws
   if(!PACKS.includes(pk))return;
   const bar=el('div','mine');const row=el('div','mi');
   const sb=el('button','sea'+(pk.sea?' on':''),pk.sea?T('🌊 漂着呢 · 收回'):T('🍾 扔漂流瓶'));sb.type='button';sb.title=pk.sea?T('在海里漂着（点一下收回来）'):T('装进漂流瓶扔进大海，别人赶海时可能捡到');sb.onclick=()=>pk.sea?fromSeaPk(pk):toSeaPk(pk);
-  const onShop=SHOP.find(x=>x.k==='e'&&x.u===pkStr(pk));const up=el('button','sea'+(onShop||pk.sub?' on':''),onShop?T('🏪 已上架')+' · 🐚'+onShop.p:pk.sub?T('📮 审核中'):T('📮 投稿'));up.type='button';up.title=onShop?T('点一下改价'):T('投稿给管理员，自己定价，审核通过后上架商店，卖出的贝壳归你');up.onclick=()=>onShop?shopReprice(onShop):shopSubmit({n:pk.n||T('我的表情包'),k:'e',u:pkStr(pk),_pk:pk});
+  const onShop=SHOP.find(x=>x.k==='e'&&x.u===pkStr(pk));const up=el('button','sea'+(onShop||pk.sub?' on':''),onShop?T('🏪 已上架')+' · 🐚'+onShop.p:pk.sub?L3('📮 已投稿','📮 Submitted','📮 Eingereicht'):T('📮 投稿'));up.type='button';up.title=onShop?T('点一下改价'):L3('投稿到商店，自己定价、不用审核直接上架，卖出的贝壳归你','Submit to the shop: your price, listed right away, sales shells are yours','In den Shop: dein Preis, sofort drin, Verkaufsmuscheln gehören dir');up.onclick=()=>onShop?shopReprice(onShop):shopSubmit({n:pk.n||T('我的表情包'),k:'e',u:pkStr(pk),_pk:pk});
   const off=onShop||pk.sub?shopOffButton({k:'e',u:pkStr(pk),_pk:pk},onShop):null;
   const del=el('button',null,T('🗑 删掉这套'));del.type='button';del.onclick=()=>{if(!del.dataset.ok){del.dataset.ok=1;del.textContent=T('确定删掉？');setTimeout(()=>{if(del.isConnected){delete del.dataset.ok;del.textContent=T('🗑 删掉这套')}},2500);return}
     if(pk.sea)seaReq({t:'seaDel',k:'e',u:pk.su||pkStr(pk)}).catch(()=>{});PACKS=PACKS.filter(x=>x!==pk);pkSave();buildDress()};
@@ -4770,22 +4770,52 @@ function brActFx(act,fromBy,toBy){const icons={poke:'👉',splash:'💦💦',giv
   if(m&&(act==='photo'||act==='give')){const f=allFriends.find(x=>x.by===m.by);if(f)bump(f,1)}}
 
 /* 合影真照片：canvas 画海滩+双方造型+名字日期，弹窗能看能存，进「小钳的一天」可回看（只留最近6张图，防存档膨胀） */
-function brDrawLook(ctx,look,cx,baseY,scale){const box=beachBox(look);pixels(false,false,look,0).forEach(([x,y,c,h,w,d])=>{if(d||!Number.isFinite(x)||!Number.isFinite(y))return;ctx.fillStyle=c;ctx.fillRect(cx+(x-box.x0-box.w/2)*scale,baseY-(box.y1-y)*scale,Math.max(1,(w||1)*scale),Math.max(1,(h||1)*scale))})}
-function brPhotoMake(m){try{const cv=document.createElement('canvas');cv.width=640;cv.height=420;const x=cv.getContext('2d');const tod=brTod();
-  const sky=x.createLinearGradient(0,0,0,240);const cols=tod==='night'?['#1d2b4f','#35507e']:tod==='dusk'?['#f6c9a0','#f9e3c8']:['#aee3f5','#e8f7ee'];sky.addColorStop(0,cols[0]);sky.addColorStop(1,cols[1]);x.fillStyle=sky;x.fillRect(0,0,640,420);
-  x.font='44px serif';x.fillText(tod==='night'?'🌙':'☀️',540,70);
-  const sea=x.createLinearGradient(0,170,0,280);sea.addColorStop(0,tod==='night'?'#2c4a73':'#5fc4d8');sea.addColorStop(1,tod==='night'?'#3d6496':'#9fe0e8');x.fillStyle=sea;x.fillRect(0,170,640,110);
-  x.fillStyle='rgba(255,255,255,.75)';for(let i=0;i<7;i++)x.fillRect(20+i*92,196+(i%3)*26,46,5);
-  const sand=x.createLinearGradient(0,270,0,420);sand.addColorStop(0,'#f7e3b0');sand.addColorStop(1,'#eecf92');x.fillStyle=sand;x.fillRect(0,270,640,150);
-  x.font='20px serif';['🐚','⭐','🦪','🐚','🌿'].forEach((e,i)=>x.fillText(e,40+i*140,392-(i%2)*22));
-  x.fillStyle='rgba(120,90,40,.18)';x.beginPath();x.ellipse(230,368,86,13,0,0,7);x.ellipse(420,368,86,13,0,0,7);x.fill();
-  brDrawLook(x,{...LOOK},235,362,8);brDrawLook(x,beachPalLook(m),415,362,8);
-  x.font='30px serif';x.fillText('🐚✨',300,238);
-  x.fillStyle='#5b4632';x.font='bold 24px sans-serif';x.textAlign='center';
-  x.fillText(PNAME+' 📸 '+m.pn,320,42);
-  x.font='17px sans-serif';x.fillText(new Date().toLocaleDateString(LANG==='zh'?'zh-CN':LANG==='de'?'de-DE':'en-GB'),320,404);
-  x.strokeStyle='#fffdf7';x.lineWidth=18;x.strokeRect(0,0,640,420);
-  return cv.toDataURL('image/jpeg',.82)}catch(e){return ''}}
+function brDrawLook(ctx,look,cx,baseY,scale){const box=beachBox(look);
+  /* 人物别硬像素格：先离屏按4倍像素格画满（格间重叠1px无缝），再平滑缩回目标大小，边缘干净、色块不糊 */
+  const K=4,oc=document.createElement('canvas');oc.width=Math.ceil(box.w*scale*K)+8;oc.height=Math.ceil(box.h*scale*K)+8;const o=oc.getContext('2d');
+  pixels(false,false,look,0).forEach(([x,y,c,h,w,d])=>{if(d||!Number.isFinite(x)||!Number.isFinite(y))return;o.fillStyle=c;
+    o.fillRect(4+(x-box.x0)*scale*K,4+(y-box.y0)*scale*K,Math.max(2,(w||1)*scale*K+1),Math.max(2,(h||1)*scale*K+1))});
+  ctx.save();ctx.imageSmoothingEnabled=true;ctx.imageSmoothingQuality='high';
+  ctx.shadowColor='rgba(90,60,30,.28)';ctx.shadowBlur=6;ctx.shadowOffsetY=3;
+  ctx.drawImage(oc,cx-box.w*scale/2-2,baseY-box.h*scale-2,box.w*scale+4,box.h*scale+4);ctx.restore()}
+function brPhotoMake(m){try{const S=3,cv=document.createElement('canvas');cv.width=640*S;cv.height=420*S;const x=cv.getContext('2d');x.scale(S,S);x.imageSmoothingEnabled=false;const tod=brTod();
+  /* 背景与海滩场景同套三时段质感：渐变天空/光晕/柔云/岬角/海面碎光/双层柔浪/湿沙光泽/沙面斑点/暗角 */
+  const P=tod==='night'?{sky:['#0d2438','#1d4258','#2a5a74'],sea:['#2c4a73','#3d6496','#5b87b3'],sand:['#a08c6e','#8f7a5c'],wet:'rgba(190,215,235,.35)',sun:'#e8f0ff',glow:'rgba(220,235,255,.5)',cloud:'rgba(200,220,245,.16)',head:'rgba(10,26,44,.55)',ink:'#eef4fb',pill:'rgba(16,34,54,.55)'}
+    :tod==='dusk'?{sky:['#f2a9a0','#f9d9a8','#fdf0cd'],sea:['#7d86c4','#a9aede','#c9c3e8'],sand:['#f9dfba','#eecfa5'],wet:'rgba(255,235,210,.5)',sun:'#ffd9a0',glow:'rgba(255,190,140,.65)',cloud:'rgba(255,240,230,.55)',head:'rgba(150,110,140,.35)',ink:'#5b4632',pill:'rgba(255,250,240,.72)'}
+    :{sky:['#8fd4ee','#bfe6f2','#fdf0cd'],sea:['#4fb2cc','#8fd0dc','#c4ecf0'],sand:['#f9ecca','#eed49e'],wet:'rgba(255,252,235,.55)',sun:'#fff3b0',glow:'rgba(255,236,170,.7)',cloud:'rgba(255,255,255,.75)',head:'rgba(90,150,160,.35)',ink:'#5b4632',pill:'rgba(255,253,247,.78)'};
+  const sky=x.createLinearGradient(0,0,0,250);sky.addColorStop(0,P.sky[0]);sky.addColorStop(.65,P.sky[1]);sky.addColorStop(1,P.sky[2]);x.fillStyle=sky;x.fillRect(0,0,640,420);
+  const sx=tod==='night'?548:96,sy=tod==='dusk'?150:74; /* 太阳/月亮光晕下移到可见区 */
+  const gl=x.createRadialGradient(sx,sy,4,sx,sy,120);gl.addColorStop(0,P.glow);gl.addColorStop(1,'rgba(255,255,255,0)');x.fillStyle=gl;x.fillRect(sx-130,sy-130,260,260);
+  x.fillStyle=P.sun;x.beginPath();x.arc(sx,sy,tod==='night'?20:26,0,7);x.fill();
+  if(tod==='night'){x.fillStyle=P.sky[0];x.beginPath();x.arc(sx+11,sy-6,17,0,7);x.fill();
+    x.fillStyle='rgba(255,255,255,.85)';for(let i=0;i<70;i++){const px=(i*97)%630+5,py=(i*57)%165+8;x.globalAlpha=.35+((i*37)%60)/100;x.fillRect(px,py,i%5?2:3,i%5?2:3)}x.globalAlpha=1}
+  x.fillStyle=P.cloud;[[150,64,54],[196,56,38],[430,92,62],[482,84,40],[300,44,34]].forEach(([cx,cy,r])=>{x.beginPath();x.ellipse(cx,cy,r,r*.34,0,0,7);x.ellipse(cx+r*.5,cy+4,r*.62,r*.26,0,0,7);x.fill()});
+  x.fillStyle=P.head;x.beginPath();x.moveTo(0,214);x.quadraticCurveTo(70,168,150,206);x.quadraticCurveTo(190,224,220,214);x.lineTo(220,240);x.lineTo(0,240);x.fill();
+  x.beginPath();x.moveTo(640,208);x.quadraticCurveTo(566,164,492,202);x.quadraticCurveTo(452,220,424,210);x.lineTo(424,240);x.lineTo(640,240);x.fill();
+  const sea=x.createLinearGradient(0,205,0,300);sea.addColorStop(0,P.sea[0]);sea.addColorStop(.55,P.sea[1]);sea.addColorStop(1,P.sea[2]);x.fillStyle=sea;x.fillRect(0,205,640,95);
+  x.fillStyle='rgba(255,255,255,.8)';for(let i=0;i<46;i++){const px=(i*83)%610+12,py=216+(i*29)%66;x.globalAlpha=.18+((i*41)%55)/100;x.fillRect(px,py,10+(i%4)*7,2)}x.globalAlpha=1; /* 海面碎光，不再白色横线 */
+  const sand=x.createLinearGradient(0,288,0,420);sand.addColorStop(0,P.sand[0]);sand.addColorStop(1,P.sand[1]);x.fillStyle=sand;x.fillRect(0,288,640,132);
+  x.fillStyle=P.wet;x.beginPath();x.moveTo(0,288);for(let px=0;px<=640;px+=40)x.quadraticCurveTo(px+20,288+((px/40)%2?7:-3),px+40,290);x.lineTo(640,318);x.quadraticCurveTo(320,300,0,320);x.fill(); /* 湿沙光泽带 */
+  x.strokeStyle='rgba(255,255,255,.85)';x.lineWidth=3;x.beginPath();for(let px=0;px<=640;px+=8){const py=292+Math.sin(px/46)*4;px?x.lineTo(px,py):x.moveTo(px,py)}x.stroke();
+  x.strokeStyle='rgba(255,255,255,.45)';x.lineWidth=2;x.beginPath();for(let px=0;px<=640;px+=8){const py=304+Math.sin(px/52+1.4)*4;px?x.lineTo(px,py):x.moveTo(px,py)}x.stroke(); /* 双层柔和浪花 */
+  x.fillStyle='rgba(160,120,60,.28)';for(let i=0;i<90;i++)x.fillRect((i*71)%632+4,326+(i*43)%82,3,2);
+  x.font='19px serif';x.textAlign='center';[['🐚',58,398],['⭐',150,376],['🌿',540,392],['🐚',596,368],['🦪',96,352]].forEach(([e,ex,ey])=>{x.fillStyle='rgba(120,90,40,.22)';x.beginPath();x.ellipse(ex,ey+5,13,4,0,0,7);x.fill();x.fillText(e,ex,ey)});
+  x.fillStyle='rgba(120,90,40,.20)';x.beginPath();x.ellipse(232,370,88,13,0,0,7);x.ellipse(418,370,88,13,0,0,7);x.fill();
+  brDrawLook(x,{...LOOK},235,364,8);brDrawLook(x,beachPalLook(m),415,364,8);
+  x.font='27px serif';x.fillText('🐚✨',325,246);
+  /* 名字日期精致排版：半透明小牌，不压画面 */
+  x.font='bold 23px sans-serif';const title=PNAME+'  📸  '+m.pn,tw=x.measureText(title).width+36;
+  x.fillStyle=P.pill;x.beginPath();x.roundRect(320-tw/2,18,tw,40,20);x.fill();
+  x.fillStyle=P.ink;x.textAlign='center';x.textBaseline='middle';x.fillText(title,320,39);
+  x.font='15px sans-serif';x.globalAlpha=.85;x.fillText(new Date().toLocaleDateString(LANG==='zh'?'zh-CN':LANG==='de'?'de-DE':'en-GB'),320,390);x.globalAlpha=1;x.textBaseline='alphabetic';
+  const vg=x.createRadialGradient(320,210,240,320,210,470);vg.addColorStop(0,'rgba(0,0,0,0)');vg.addColorStop(1,'rgba(60,40,20,.16)');x.fillStyle=vg;x.fillRect(0,0,640,420);
+  /* 相框：奶油留白边+细金线内框，克制高级 */
+  x.strokeStyle='#fffdf7';x.lineWidth=22;x.strokeRect(11,11,618,398);
+  x.strokeStyle='rgba(190,155,95,.55)';x.lineWidth=1.6;x.strokeRect(23,23,594,374);
+  x.strokeStyle='rgba(120,90,40,.14)';x.lineWidth=1;x.strokeRect(1,1,638,418);
+  const hi=cv.toDataURL('image/jpeg',.92); /* 保存/弹窗用3倍高清 */
+  const tc=document.createElement('canvas');tc.width=640;tc.height=420;const tx=tc.getContext('2d');tx.imageSmoothingEnabled=true;tx.drawImage(cv,0,0,640,420);
+  return {hi,thumb:tc.toDataURL('image/jpeg',.82)}}catch(e){return null}} /* 云存档只存640缩略图，体积克制 */
 let brPhotoTimer=0;
 function brPhotoClose(){document.querySelector('.br-photo')?.remove();clearTimeout(brPhotoTimer);document.removeEventListener('keydown',brPhotoEsc,true);document.removeEventListener('pointerdown',brPhotoOut,true);
   dispatchEvent(new Event('focus'))} /* 关后走已有 focus 恢复路立刻重判穿透，不留全屏吞点击 */
@@ -4793,21 +4823,20 @@ function brPhotoEsc(e){if(e.key==='Escape'){e.preventDefault();brPhotoClose()}}
 function brPhotoOut(e){if(!e.target.closest('.br-photo'))brPhotoClose()}
 function brPhotoShow(img,m){brPhotoClose();
   const d=document.createElement('div');d.className='br-photo';
-  d.innerHTML='<div class="card"><img alt=""><div class="row"><a download="xiaoqian-beach.jpg"></a><button type="button" class="x"></button><button type="button" class="c"></button></div></div>';
+  d.innerHTML='<div class="card"><img alt=""><div class="row"><a download="xiaoqian-beach.jpg"></a><button type="button" class="c"></button></div></div>';
   d.querySelector('img').src=img;d.querySelector('img').alt=L3('和 '+m.pn+' 的赶海合影','Beach photo with '+m.pn,'Strandfoto mit '+m.pn);
   const a=d.querySelector('a');a.href=img;a.textContent=L3('💾 保存照片','💾 Save photo','💾 Foto speichern');
-  const x=d.querySelector('.x');x.textContent='✕';x.setAttribute('aria-label',L3('关掉','Close','Schließen'));x.onclick=brPhotoClose;
   const b=d.querySelector('.c');b.textContent=L3('关掉','Close','Schließen');b.onclick=brPhotoClose;
   document.body.appendChild(d);
   document.addEventListener('keydown',brPhotoEsc,true);document.addEventListener('pointerdown',brPhotoOut,true);
   clearTimeout(brPhotoTimer);brPhotoTimer=setTimeout(brPhotoClose,60000)} /* 兜底：最长60秒自动关，绝不卡住电脑；打开时鼠标在海滩面板上本就不穿透 */
-function brPhotoTake(m){const img=brPhotoMake(m);if(!img)return;
+function brPhotoTake(m){const ph=brPhotoMake(m);if(!ph)return;const img=ph.thumb;
   const t='📸 '+L3('和 '+m.pn+' 在海滩合影啦','Beach photo with '+m.pn,'Strandfoto mit '+m.pn);
   MOM.unshift({t,at:Date.now(),k:'photo',img});let kept=0;
   MOM.forEach(x=>{if(x.img&&++kept>6)delete x.img}); /* 只留最近6张，云存档不膨胀；旧的只剩文字 */
   MOM=MOM.slice(0,LOG_MAX);store.set('clawd-mom',MOM);pushMe();cloudSave();
   if(tab==='rel'&&mode==='chat')buildRel();
-  brPhotoShow(img,m)}
+  brPhotoShow(ph.hi,m)}
 async function brAct(act){const m=brSelPal();if(!m)return;
   const btn=document.querySelector('#brActs button[data-act="'+act+'"]'); // 按下立刻有反馈，不等服务器往返
   if(btn){btn.classList.add('pressed');setTimeout(()=>btn.classList.remove('pressed'),450)}
@@ -6670,6 +6699,7 @@ function tourSoon(){setTimeout(function t(){if($('ask').classList.contains('on')
 draw();showAff();showName();render();applyPW();startRoom();
 if(LITE){const trip=store.get('clawd-update-trip',null);if(trip&&Number.isFinite(trip.t)&&Number.isFinite(trip.dur)&&trip.dur>0&&trip.dur<=120000){localStorage.removeItem('clawd-update-trip');OUT=trip;if(OUT.job==null){OUT.kind='beach';if(!OUT.meet&&OUT.p){OUT.meet=OUT.p;OUT.party=[{...OUT.meet}]}delete OUT.p}const sign=trip.job!=null?JOBS[trip.job]?.[0]+' '+L3('打工中','at work','bei der Arbeit'):trip.with?'🌊 '+T('和 ')+trip.with.pn+T(' 赶海中'):OUT.meet?'🌊 '+T('和 ')+OUT.meet.pn+T(' 赶海中'):'🌊 '+T('赶海中'); /* 旧版出门存档恢复成赶海，看得见 */outVisual('',sign);OUT.tm=setTimeout(()=>plazaBack(false),Math.max(0,trip.t+trip.dur-Date.now()))}}
 (async()=>{
+  if(typeof claude==='undefined')return; /* 普通网页版没有 claude 通道，别报错 */
   claude.use('mcp').then(m=>{mcp=m;if(calOn)setTimeout(()=>calFetch(false),3000)}).catch(()=>{});
   claude.use('sample').then(async s=>{sample=s;try{canImg=!!(await s?.limits?.())?.images}catch(e){}}).catch(()=>{});
   claude.use('dictation').then(dd=>{if(!dd)return;dict=dd;
