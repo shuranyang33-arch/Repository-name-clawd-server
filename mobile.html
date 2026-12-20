@@ -195,6 +195,7 @@ button.mupd{position:fixed;left:50%;top:calc(10px + env(safe-area-inset-top));tr
 @keyframes mbeachDig{0%,100%{transform:translateX(-12px)}32%{transform:translateX(3px) translateY(2px) rotate(3deg)}48%{transform:translateX(5px) translateY(4px) rotate(5deg)}64%{transform:translateX(2px) rotate(-2deg)}}
 @media(prefers-reduced-motion:reduce){.mbeach::after,.mbeach .mcrab{animation:none}}
 @media (prefers-color-scheme:dark){.mbeach{filter:brightness(.9) saturate(.92)}}
+.mbeach .mactor.vill{animation:mbeachWander 9s ease-in-out infinite alternate}@keyframes mbeachWander{0%{margin-left:-26px}50%{margin-left:18px;margin-bottom:8px}100%{margin-left:34px}}
 .mbeach .mactor{position:absolute;z-index:1;display:flex;flex-direction:column;align-items:center;transform:translateX(-50%)}
 .mbeach .mactor canvas{width:56px;height:56px;image-rendering:pixelated;filter:drop-shadow(0 3px 2px rgba(90,60,30,.25));animation:mbeachDig 3.4s ease-in-out infinite}
 .mbeach .mactor b{order:-1;font-size:11px;color:#5b4632;background:rgba(255,252,245,.92);border-radius:999px;padding:0 7px;max-width:92px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -1571,14 +1572,14 @@ function renderHome(){const c=$('homeCard');$('homeSum').textContent=homeStatus(
         const peer=[...peers.values()].find(x=>x.by!==ME.u&&!x.presence?.mob&&pn(x)===name);
         const pc=el('canvas');crab(pc,cleanLook(m?.look||peer?.presence?.look,peer?.presence?.col),false,0);
         a.append(el('b',null,clean(name)),pc);sc.appendChild(a)});
-      (Array.isArray(d.presence.bv)?d.presence.bv.slice(0,3):[]).forEach((m,i)=>{const a=el('span','mactor');a.style.left=[30,54,78][i]+'%';a.style.bottom=[8,34,14][i]+'%';
+      (Array.isArray(d.presence.bv)?d.presence.bv.slice(0,3):[]).forEach((m,i)=>{const a=el('span','mactor vill');a.style.animationDelay=(i*2.3)+'s';a.style.left=[30,54,78][i]+'%';a.style.bottom=[8,34,14][i]+'%';
         const pc=el('canvas');crab(pc,cleanLook(m?.look),false,0);a.append(el('b',null,clean(m?.pn||'')),pc);sc.appendChild(a)});
       const msay=el('span','msay',myLook().cx?.b?L3('海风好舒服，想捡贝壳 ✨','Lovely sea breeze, let us find shells ✨','Schöne Meeresbrise, Muscheln suchen ✨'):L3('钳子痒痒，想捡贝壳 🦀','My claws are itching to find shells 🦀','Meine Scheren jucken, Muscheln suchen 🦀'));sc.appendChild(msay);
       const cv=el('canvas','mcrab');crab(cv,myLook(),false,0);sc.append(cv);
       sc.onclick=e=>{const r=sc.getBoundingClientRect();cv.style.left=Math.max(12,Math.min(88,(e.clientX-r.left)/r.width*100))+'%';
         cv.style.bottom=Math.max(3,Math.min(36,(r.bottom-e.clientY)/r.height*100))+'%'}; // 只走到沙滩带，不进海
       c.append(sc);
-      c.append(el('div','sub',party.length?L3('和 '+party.map(m=>typeof m==='string'?m:m?.pn||'').join('、')+' 一起赶海 · 点海滩走过去 · 电脑上点朋友能驮、戳、泼水、递贝壳、合影','Beachcombing with '+party.map(m=>typeof m==='string'?m:m?.pn||'').join(', ')+' · tap to walk · on desktop tap a friend to carry, poke, splash, give, photo','Strandsuchen mit '+party.map(m=>typeof m==='string'?m:m?.pn||'').join(', ')+' · tippen zum Laufen · am Computer Freund antippen zum Tragen, Stupsen, Spritzen, Geben, Foto'):L3('点海滩走过去捡东西','Tap the beach to walk and pick things up','Tippe auf den Strand zum Laufen')))}
+      c.append(el('div','sub',party.length?L3('和 '+party.map(m=>typeof m==='string'?m:m?.pn||'').join('、')+' 一起赶海 · 点海滩走过去 · 电脑上点朋友或村民能戳、泼水、合影、石头剪刀布','Beachcombing with '+party.map(m=>typeof m==='string'?m:m?.pn||'').join(', ')+' · tap to walk · on desktop tap a friend or resident to poke, splash, photo, rock paper scissors','Strandsuchen mit '+party.map(m=>typeof m==='string'?m:m?.pn||'').join(', ')+' · tippen zum Laufen · am Computer Freund oder Bewohner antippen zum Stupsen, Spritzen, Foto, Schere Stein Papier'):L3('点海滩走过去捡东西','Tap the beach to walk and pick things up','Tippe auf den Strand zum Laufen')))}
     c.append(d.presence.bu?L3('不限时，想待多久待多久，点回家才结算','No time limit — stays until Go home is tapped','Ohne Zeitlimit — bleibt, bis „Nach Hause“ getippt wird'):T('一会儿就回家'));if(saved)c.append(el('br'),saved);return}
   const st=clean(stView(d.presence?.st,LANG),30).replace(/^🏠\s*/,'');
   c.append(el('b',null,d.presence?.zz?T('💤 {0} 在家睡觉',ME.p):st?'🏠 '+ME.p+' · '+st:T('🏠 {0} 在家',ME.p)),el('br'));

@@ -4553,7 +4553,7 @@ function beachHide(trove){beachSceneClose(false);beachSrvLeave();const was=pet.c
   if(was&&trove&&mode==='pet'){beachPending=true;setTimeout(()=>{if(beachPending)beachTrove('🐚✨')},900)}}
 
 /* 赶海海滩画面（不是房间）：面板内大海滩，点哪里走哪里、捡地上的贝壳/特别战利品；朋友真实样子在场，没去的在院子里挂「在家」牌 */
-let BR={pos:{},disp:{},cam:{x:0,y:0},trip:0,lastClick:0,lastTick:0,sel:'',sayBy:{},greetAt:{},lastActId:'',carryReqId:'',waveId:'',raf:0};
+let BR={pos:{},disp:{},vtgt:{},vpause:{},cam:{x:0,y:0},trip:0,lastClick:0,lastTick:0,sel:'',sayBy:{},greetAt:{},lastActId:'',carryReqId:'',waveId:'',raf:0,rpsOpen:false};
 /* 大地图世界坐标 260x90（约一屏 2.6 倍宽），镜头跟随；移动/镜头只用 transform + rAF 插值，不卡手 */
 const BRW=260,BRH=90;
 /* 沙滩带：脚只能落在干沙/湿沙边（y 6..38），海面在 y>42，东西也只刷沙滩带，不飘海里 */
@@ -4623,7 +4623,10 @@ function brPlace(){const sc=$('brScene'),w=$('brWorld');if(!sc||!w)return;
       if(Math.abs(brDelta(tgt.x-before.x))>.4)a.style.setProperty('--face',brDelta(tgt.x-before.x)<0?-1:1);
       if(isVill){BR.pos[k]={x:brWrap(cur.x),y:cur.y};
         if(arrived){a.classList.add('picking');setTimeout(()=>a.classList.remove('picking'),760);
-          BR.vtgt[k]={x:brWrap(cur.x+(Math.random()*90-45)),y:9+Math.random()*27}}}}
+          if(!BR.vtgt)BR.vtgt={};const vi=+k.slice(2);
+          const items=BSRV?.items||[];const it=items.length&&Math.random()<.6?items[Math.random()*items.length|0]:null;
+          BR.vtgt[k]=it?{x:it.x,y:brClampY(it.y)}:{x:brWrap(cur.x+(Math.random()*110-55)),y:9+Math.random()*27};
+          if(Math.random()<.25)brVillSay(vi,'pick')}}}
     else if(k==='me')moving=!!BR.target;
     else moving=a.classList.contains('walking');
     a.classList.toggle('walking',moving);
@@ -4675,9 +4678,10 @@ function brRender(){if(!beachTrip())return;const tod=brTod();$('beachscene').cla
   w.insertAdjacentHTML('beforeend',[-BRW,0,BRW].map(off=>actors.map(a=>brActor(...a,off)).join('')).join(''));
   const me=BR.pos.me||{x:118,y:24};
   sc.querySelectorAll('.bactor').forEach(a=>{const k=a.dataset.k;if(k==='me'){if(carriedBy[myBy()])a.classList.add('carried');return}
-    if(k.startsWith('v:')){const vi=+k.slice(2);a.title=L3('点我打招呼','Tap to say hi','Tippen zum Grüßen');
-      a.onclick=e=>{e.stopPropagation();const pos=BR.pos[k];if(pos)brWalkTo(pos.x,pos.y);
-        brSayAt(k,'greet',RESIDENTS[vi].ps,cleanLook(villLookSpec(vi)),true);brRender()};return}
+    if(k.startsWith('v:')){const vi=+k.slice(2);a.title=L3('点我一起玩','Tap to play together','Tippen zum Zusammenspielen');
+      a.onclick=e=>{e.stopPropagation();BR.sel=k;BR.rpsOpen=false;const pos=BR.pos[k];
+        if(pos)brWalkTo(pos.x+(brDelta(pos.x-me.x)>0?-14:14),pos.y);
+        brVillSay(vi,'greet');brRender()};return}
     const by=k.slice(2);if(carriedBy[by])a.classList.add('carried');
     a.title=L3('点我一起玩','Tap to play together','Tippen zum Zusammenspielen');
     a.onclick=e=>{e.stopPropagation();BR.sel=k;const pos=BR.pos[k];if(pos)brWalkTo(pos.x+(brDelta(pos.x-me.x)>0?-14:14),pos.y);brRender()};
@@ -4706,26 +4710,60 @@ function beachActLine(act,ps,look,target){
                :['嗨，你在这儿呀 '+e,'Hi, there you are '+e,'Hi, da bist du '+e],
     carryReq:['让我驮你一起捡，好不好？','Let me carry you while we pick, OK?','Darf ich dich beim Sammeln tragen?'],
     carryYes:['好呀，出发 '+e,'OK, let us go '+e,'Gut, los geht es '+e],
-    carryNo:['这次先自己走啦','I will walk on my own this time','Diesmal laufe ich selbst']}[act]||['',' ',' '];
+    carryNo:['这次先自己走啦','I will walk on my own this time','Diesmal laufe ich selbst'],
+    pick:['捡到啦，亮晶晶的 🐚','Found one, it sparkles 🐚','Gefunden, es glitzert 🐚'],
+    rpsWin:['我赢啦！✨','I win! ✨','Ich gewinne! ✨'],
+    rpsLose:['哎呀，输啦，再来！','Aw, I lost — again!','Oh, verloren — nochmal!'],
+    rpsDraw:['平局！心有灵犀','Draw! Great minds','Unentschieden!']}[act]||['',' ',' '];
   return L3(open[0]+core[0],open[1]+core[1],open[2]+core[2])}
-function brSelPal(){const by=(BR.sel||'').slice(2);return brParty().find(m=>m.by===by)||null}
+function brSelPal(){if((BR.sel||'').startsWith('v:')){const vi=+BR.sel.slice(2);return RESIDENTS[vi]?{by:BR.sel,pn:rName(RESIDENTS[vi]),ps:RESIDENTS[vi].ps,look:cleanLook(villLookSpec(vi)),vill:vi}:null}
+  const by=(BR.sel||'').slice(2);return brParty().find(m=>m.by===by)||null}
 function brActs(){const bar=$('brActs');if(!bar)return;const m=brSelPal();bar.style.display=m?'flex':'none';if(!m){if(bar.innerHTML)bar.innerHTML='';BR.actsSig='';return}
   const carrying=(BSRV?.peers||[]).some(x=>x.by===myBy()&&x.carry===(m?.by||''));
   const pending=BSRV?.carryReq&&BSRV.carryReq.from===myBy();
-  const sig=m.by+'|'+m.pn+'|'+carrying+'|'+pending+'|'+LANG; // 没变化就不重建按钮：同步每600ms重建会把正按下的按钮换掉、点击被吞
+  const sig=m.by+'|'+m.pn+'|'+carrying+'|'+pending+'|'+(BR.rpsOpen?1:0)+'|'+LANG; // 没变化就不重建按钮：同步每600ms重建会把正按下的按钮换掉、点击被吞
   if(BR.actsSig===sig&&bar.querySelector('button'))return;BR.actsSig=sig;
   const btn=(act,label,dis)=>'<button type="button" data-act="'+act+'"'+(dis?' disabled':'')+'>'+esc(label)+'</button>';
+  const rpsRow=BR.rpsOpen?btn('rps0','✊ '+L3('石头','Rock','Stein'))+btn('rps1','✌️ '+L3('剪刀','Scissors','Schere'))+btn('rps2','✋ '+L3('布','Paper','Papier')):'';
   bar.innerHTML='<span class="who">'+esc(m.pn)+'</span>'
-    +btn('carry',carrying?L3('放下','Put down','Absetzen'):pending?L3('等 TA 确认…','Waiting…','Warten…'):L3('🎒 驮 TA','🎒 Carry','🎒 Tragen'),pending)
+    +(m.vill!=null?'':btn('carry',carrying?L3('放下','Put down','Absetzen'):pending?L3('等 TA 确认…','Waiting…','Warten…'):L3('🎒 驮 TA','🎒 Carry','🎒 Tragen'),pending))
     +btn('poke',L3('👉 戳一戳','👉 Poke','👉 Stupsen'))
     +btn('splash',L3('💦 泼水','💦 Splash','💦 Spritzen'))
-    +btn('give',L3('🐚 递贝壳','🐚 Give shell','🐚 Muschel geben'))
-    +btn('photo',L3('📸 合影','📸 Photo','📸 Foto'));
+    +(m.vill!=null?'':btn('give',L3('🐚 递贝壳','🐚 Give shell','🐚 Muschel geben')))
+    +btn('photo',L3('📸 合影','📸 Photo','📸 Foto'))
+    +btn('rps',L3('✊✌️✋ 石头剪刀布','✊✌️✋ Rock paper scissors','✊✌️✋ Schere Stein Papier'))+rpsRow;
   bar.querySelectorAll('button').forEach(b=>b.onclick=()=>brAct(b.dataset.act))}
 function brSayAt(key,act,ps,look,target){const t=beachActLine(act,ps,look,target);BR.sayBy[key]={t,until:Date.now()+3600};
   document.querySelectorAll('#brScene .bactor[data-k="'+key+'"] .brsay').forEach(e=>e.textContent=t)} /* 气泡立刻换字，不等下一次全量重建（以前只存 sayBy，真机看着像没反应） */
+let brVillAiAt=0;
+function brVillSay(vi,scene){const r=RESIDENTS[vi];if(!r)return;const look=cleanLook(villLookSpec(vi));
+  brSayAt('v:'+vi,scene==='pick'?'pick':scene,r.ps,look,true); /* 先模板立刻说，AI 回来再换 */
+  if(typeof sample!=='function'||noAI()||Date.now()-brVillAiAt<20000)return;
+  const day=new Date().toDateString(),b=store.get('clawd-vill-ai',{});
+  const st=b&&b.d===day?b:{d:day,n:0};if(st.n>=12)return;st.n++;store.set('clawd-vill-ai',st);brVillAiAt=Date.now();
+  const sceneTxt={greet:'在海滩赶海时碰到朋友的螃蟹来打招呼',poke:'在海滩被朋友的螃蟹戳了一下',splash:'在海滩被朋友的螃蟹泼了水',pick:'在海滩捡到一颗贝壳',rpsWin:'石头剪刀布赢了',rpsLose:'石头剪刀布输了',rpsDraw:'石头剪刀布平局'}[scene]||'在海滩赶海';
+  const p='你是海滩村民小螃蟹「'+rName(r)+'」，性格是 '+r.ps+'。你'+sceneTxt+'。只说一句话，30字以内，不要引号不要换行，用'+(LANG==='de'?'德语':LANG==='en'?'英语':'中文')+'。不要提主人或任何私事。';
+  Promise.race([sample(p,{cache:false}),new Promise((_,j)=>setTimeout(j,20000))]).then(x=>{
+    const t=String(x?.text||'').trim().split('\n')[0].replace(/^[\"“「『'‘]+|[\"”」』'’]+$/g,'').trim().slice(0,60);
+    if(t&&beachTrip()){BR.sayBy['v:'+vi]={t,until:Date.now()+4200};
+      document.querySelectorAll('#brScene .bactor[data-k="v:'+vi+'"] .brsay').forEach(e=>e.textContent=t)}}).catch(()=>{})}
+const RPS_ICON=['✊','✌️','✋'];
+function brRpsResult(a,b){return a===b?0:(a-b+3)%3===2?1:-1} /* 石头0剪刀1布2：a赢返回1 */
+async function brVillAct(act,m){const vi=m.vill;
+  if(act==='photo'){brSayAt('me',act,PKEY,LOOK,false);brVillSay(vi,'greet');brActFx(act,myBy(),m.by);brPhotoTake(m);villBump(vi,'hi');return}
+  if(act==='rps'){BR.rpsOpen=!BR.rpsOpen;BR.actsSig='';brActs();return}
+  if(act.startsWith('rps')){const mine=+act.slice(3),theirs=Math.random()*3|0,res=brRpsResult(mine,theirs);BR.rpsOpen=false;BR.actsSig='';
+    brSayAt('me',res>0?'rpsWin':res<0?'rpsLose':'rpsDraw',PKEY,LOOK,false);
+    brVillSay(vi,res>0?'rpsLose':res<0?'rpsWin':'rpsDraw');
+    const pos=BR.pos[m.by];if(pos)brFx(pos.x,pos.y,RPS_ICON[theirs]+(res>0?' 🎉':res<0?' 😝':' 🤝'));
+    if(res>0){OUT.picked=(OUT.picked|0)+3;say(L3('你出'+RPS_ICON[mine]+'，'+m.pn+'出'+RPS_ICON[theirs]+'，赢啦 +3🐚','You '+RPS_ICON[mine]+' vs '+RPS_ICON[theirs]+' — you win +3🐚','Du '+RPS_ICON[mine]+' gegen '+RPS_ICON[theirs]+' — gewonnen +3🐚'),2600);brHead()}
+    else say(L3('你出'+RPS_ICON[mine]+'，'+m.pn+'出'+RPS_ICON[theirs]+(res<0?'，输啦':'，平局'),'You '+RPS_ICON[mine]+' vs '+RPS_ICON[theirs]+(res<0?' — you lose':' — draw'),'Du '+RPS_ICON[mine]+' gegen '+RPS_ICON[theirs]+(res<0?' — verloren':' — unentschieden')),2400);
+    villBump(vi,'hi');brActs();return}
+  brSayAt('me',act,PKEY,LOOK,false);brVillSay(vi,act);
+  const pos=BR.pos[m.by];if(pos)brFx(pos.x,pos.y,act==='splash'?'💦💦':'👉');
+  say(beachActLine(act,PKEY,LOOK,false),2000);villBump(vi,'hi')}
 function brActFx(act,fromBy,toBy){const icons={poke:'👉',splash:'💦💦',give:'🐚➡',photo:'📸✨',greet:'👋'};
-  const tp=toBy===myBy()?BR.pos.me:BR.pos['p:'+toBy];if(tp)brFx(tp.x,tp.y,icons[act]||'✨');
+  const tp=toBy===myBy()?BR.pos.me:BR.pos[toBy?.startsWith('v:')?toBy:'p:'+toBy];if(tp)brFx(tp.x,tp.y,icons[act]||'✨');
   if(act==='photo'){beachTrove('📸✨');const fp=fromBy===myBy()?BR.pos.me:BR.pos['p:'+fromBy];if(fp)brFx(fp.x,fp.y,'📸')}
   const m=brParty().find(x=>x.by===(fromBy===myBy()?toBy:fromBy));
   if(m&&(act==='photo'||act==='give')){const f=allFriends.find(x=>x.by===m.by);if(f)bump(f,1)}}
@@ -4764,6 +4802,15 @@ function brPhotoTake(m){const img=brPhotoMake(m);if(!img)return;
 async function brAct(act){const m=brSelPal();if(!m)return;
   const btn=document.querySelector('#brActs button[data-act="'+act+'"]'); // 按下立刻有反馈，不等服务器往返
   if(btn){btn.classList.add('pressed');setTimeout(()=>btn.classList.remove('pressed'),450)}
+  if(m.vill!=null)return brVillAct(act,m);
+  if(act==='rps'){BR.rpsOpen=!BR.rpsOpen;BR.actsSig='';brActs();return}
+  if(act.startsWith('rps')){const choice=+act.slice(3);BR.rpsOpen=false;BR.actsSig='';brActs();
+    if(!BSRV||!room?._request){say(L3('连上服务器才能和朋友玩石头剪刀布','Connect to play rock paper scissors with a friend','Zum Spielen mit dem Server verbinden'),2200);return}
+    say(L3('出好啦，等 '+m.pn+' 出…','Locked in — waiting for '+m.pn+'…','Gewählt — warten auf '+m.pn+'…'),2600);
+    try{const r=await room._request({t:'beachSyncAct',act:'rps',to:m.by,choice},4000);
+      if(r?.ok)beachSrvApply(r);else say(L3('现在玩不了，走近一点再试','Cannot play now — get closer','Geht gerade nicht — näher ran'),2200)}
+    catch(e){say(L3('没连上，再点一次试试','No connection — tap again','Keine Verbindung — nochmal tippen'),2000)}
+    return}
   if(act==='carry'){ // 驮人先申请：对方确认才上身（见服务器规则）
     if(!BSRV||!room?._request){say(L3('连上服务器才能驮朋友','Connect to the server to carry a friend','Zum Tragen mit dem Server verbinden'),2200);return}
     say(L3('申请驮 '+m.pn+' 中…','Asking '+m.pn+'…',m.pn+' fragen…'),1600);
@@ -4797,13 +4844,18 @@ function brGreetCheck(){const me=BR.pos.me;if(!me)return;
   brVillagers().forEach(vi=>{const pos=BR.pos['v:'+vi];if(!pos)return;
     if(Math.hypot(brDelta(pos.x-me.x),pos.y-me.y)>22)return;
     if(Date.now()-(BR.greetAt['v'+vi]||0)<40000)return;BR.greetAt['v'+vi]=Date.now();
-    brSayAt('v:'+vi,'greet',RESIDENTS[vi].ps,cleanLook(villLookSpec(vi)),true);brRender()});
+    brVillSay(vi,'greet');brRender()});
   brParty().forEach(m=>{const pos=BR.pos['p:'+m.by];if(!pos)return;
     if(Math.hypot(brDelta(pos.x-me.x),pos.y-me.y)>24)return;
     if(Date.now()-(BR.greetAt[m.by]||0)<25000)return;BR.greetAt[m.by]=Date.now();
     if(BSRV&&room?._request)room._request({t:'beachSyncAct',act:'greet',to:m.by},4000).then(r=>{if(r?.ok)beachSrvApply(r)}).catch(()=>{});
     else{brSayAt('me','greet',PKEY,LOOK,false);brSayAt('p:'+m.by,'greet',m.ps,beachPalLook(m),true);brActFx('greet',myBy(),m.by);brRender()}})}
 /* 收到驮人申请：拒绝按钮做大做红；10 秒不确认的规则在服务器（自动跟去开着才自动上身） */
+async function brRpsPrompt(la){const m=brParty().find(x=>x.by===la.from);const name=m?.pn||L3('朋友','Friend','Freund');
+  const v=await choose(name+L3(' 想和你玩石头剪刀布，出哪个？（不选就自动出）',' wants to play rock paper scissors — pick one (auto-picks if you wait)',' möchte Schere Stein Papier spielen — wähle (sonst automatisch)'),
+    [{label:'✊ '+L3('石头','Rock','Stein'),value:0,go:true},{label:'✌️ '+L3('剪刀','Scissors','Schere'),value:1},{label:'✋ '+L3('布','Paper','Papier'),value:2}],false,14000);
+  if(v===null)return; /* 超时服务器自动出 */
+  try{const r=await room._request({t:'beachSyncAct',act:'rps',to:la.from,choice:v},4000);if(r?.ok)beachSrvApply(r)}catch(e){say(L3('没连上，再点一次试试','No connection — tap again','Keine Verbindung — nochmal tippen'),2000)}}
 async function brCarryPrompt(req){const m=brParty().find(x=>x.by===req.from);
   const name=m?.pn||L3('朋友','Friend','Freund');
   const v=await choose(name+L3(' 想驮着你一起赶海，捡到的两人都有。\n', ' wants to carry you while beachcombing — you both get the finds.\n',' möchte dich beim Strandsuchen tragen — ihr bekommt beide die Funde.\n')
@@ -4861,6 +4913,10 @@ function beachSrvApply(d){if(!d||!Array.isArray(d.peers)||!Array.isArray(d.items
   d.peers.forEach(m=>{if(m.by!==my)BR.pos['p:'+m.by]={x:m.x,y:brClampY(m.y)}});
   const la=d.lastAct;
   if(la&&la.id&&la.id!==BR.lastActId){BR.lastActId=la.id;
+    if(la.act==='rpsReq'&&la.to===my&&BR.rpsPromptId!==la.id){BR.rpsPromptId=la.id;brRpsPrompt(la)}
+    if(la.act==='rps'&&la.rps&&(la.from===my||la.to===my)){const mine=la.from===my?la.rps.a:la.rps.b,theirs=la.from===my?la.rps.b:la.rps.a,res=brRpsResult(mine,theirs);
+      if(res>0)OUT.picked=(OUT.picked|0)+3;
+      say(L3('石头剪刀布：你'+RPS_ICON[mine]+' 对方'+RPS_ICON[theirs]+(res>0?'，赢啦 +3🐚':res<0?'，输啦':'，平局'),'Rock paper scissors: you '+RPS_ICON[mine]+' vs '+RPS_ICON[theirs]+(res>0?' — win +3🐚':res<0?' — lose':' — draw'),'Schere Stein Papier: du '+RPS_ICON[mine]+' gegen '+RPS_ICON[theirs]+(res>0?' — gewonnen +3🐚':res<0?' — verloren':' — unentschieden')),3000);brHead()}
     const fromM=brParty().find(x=>x.by===la.from),toM=brParty().find(x=>x.by===la.to);
     brSayAt(la.from===my?'me':'p:'+la.from,la.act,la.from===my?PKEY:fromM?.ps,la.from===my?LOOK:beachPalLook(fromM||{}),false);
     brSayAt(la.to===my?'me':'p:'+la.to,la.act,la.to===my?PKEY:toM?.ps,la.to===my?LOOK:beachPalLook(toM||{}),true);

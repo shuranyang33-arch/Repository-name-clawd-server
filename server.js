@@ -1237,7 +1237,7 @@ function beachSpawnPos() {
     x = Math.max(6, Math.min(254, Math.round(x))); y = Math.max(BEACH_SAND.y0, Math.min(BEACH_SAND.y1, Math.round(y)));
     if (!beachBlocked(x, y)) return { x, y }; }
   return { x: 130, y: 20 }; }
-const BEACH_ACTS = ['poke', 'splash', 'give', 'photo', 'greet'];
+const BEACH_ACTS = ['poke', 'splash', 'give', 'photo', 'greet', 'rps'];
 function beachSyncState(r) {
   return { trip: r.tripBy, ends: r.ends, unlimited: !!r.unlimited, world: BEACH_WORLD, terrain: BEACH_TERRAIN, wave: r.wave || null,
     peers: [...r.peers].map(c => { const p = r.pos.get(c.by) || { x: 50, y: 16 }; return { by: c.by, peer: c.peer, pn: gameName(c), x: p.x, y: p.y, carry: p.carry || '' }; }),
@@ -1370,6 +1370,24 @@ function beachSyncAct(c, m) {
   if (dist > maxDist && p.carry !== to && q.carriedBy !== c.by) return { ok: false, err: 'far' };
   const now = Date.now(), key = c.by + '>' + to + ':' + act, cool = act === 'greet' ? 20000 : 2500;
   if (now - (r.actAt.get(key) || 0) < cool) return { ok: false, err: 'cool' };
+  if (act === 'rps') { /* 石头剪刀布：服务器判定防作弊；先出的人等对方选，15 秒不选自动出 */
+    const choice = [0,1,2].includes(m.choice) ? m.choice : null;
+    if (choice === null) return { ok: false, err: 'bad' };
+    const pend = r.rpsReq;
+    if (pend && pend.to === c.by && pend.from === to) {
+      clearTimeout(pend.timer); r.rpsReq = null;
+      r.actAt.set(key, now);
+      r.lastAct = { id: now.toString(36) + Math.random().toString(36).slice(2, 7), act: 'rps', from: pend.from, to: c.by, at: now, rps: { a: pend.choice, b: choice } };
+      beachSyncBroadcast(r); return { ok: true, ...beachSyncState(r) }; }
+    if (pend && pend.from === c.by) return { ok: false, err: 'cool' };
+    const req = { from: c.by, to, choice, at: now };
+    req.timer = setTimeout(() => { if (r.rpsReq !== req) return; r.rpsReq = null;
+      r.lastAct = { id: Date.now().toString(36) + Math.random().toString(36).slice(2, 7), act: 'rps', from: req.from, to: req.to, at: Date.now(), rps: { a: req.choice, b: Math.random() * 3 | 0 } };
+      beachSyncBroadcast(r); }, 15000);
+    if (req.timer.unref) req.timer.unref();
+    r.rpsReq = req; r.actAt.set(key, now);
+    r.lastAct = { id: now.toString(36) + Math.random().toString(36).slice(2, 7), act: 'rpsReq', from: c.by, to, at: now };
+    beachSyncBroadcast(r); return { ok: true, ...beachSyncState(r) }; }
   if (act === 'give') { if ((r.picked.get(c.by) || 0) < 1) return { ok: false, err: 'none' };
     r.picked.set(c.by, r.picked.get(c.by) - 1); r.picked.set(to, (r.picked.get(to) || 0) + 1); }
   r.actAt.set(key, now);
