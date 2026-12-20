@@ -63,7 +63,7 @@ test('danger zone counts unchanged',()=>{
 // --- 在家/赶海中标签：只在我出门时挂，回家清掉 ---
 test('friend home/beach tags only while I am out, cleared on return', () => {
   assert.ok(desk.includes("if(OUT){const tg=document.createElement('span')"), 'tag gated on OUT');
-  assert.ok(desk.includes("const out=OUT?frNow(el)?.presence?.out:null"), 'frsign gated on OUT');
+  assert.ok(desk.includes("const out=OUT?(partyBys().has(frNow(el)?.by)?'comb':frNow(el)?.presence?.out):null"), 'frsign gated on OUT');
   assert.ok(desk.includes("pet.classList.remove('out');try{renderFriends()}"), 'plazaBack re-renders yard');
   assert.ok(mob.includes("!deskPeer()?.presence?.out?"), 'mobile status gated on my crab out');
 });

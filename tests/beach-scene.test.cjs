@@ -242,7 +242,7 @@ test('海滩角色真实装扮：自己/朋友/居民/手机同行都不压成�
   assert.match(desk, /if\(m\?\.look&&typeof m\.look==='object'\)return cleanLook\(m\.look\)/); // 离线/同步名单也用真实造型
   assert.match(desk, /cleanLook\(villLookSpec\(m\.res\)\)/); // 居民含心愿装备
   assert.match(desk, /look:LOOK\},\.\.\.OUT\.party/); // combparty 同步带造型
-  assert.match(desk, /bp:.*map\(m=>\(\{pn:m\.pn,look:beachPalLook\(m\)\}\)\)/); // 手机同行带造型
+  assert.match(desk, /bp:.*map\(m=>\(\{by:m\.by,pn:m\.pn,look:beachPalLook\(m\)\}\)\)/); // 手机同行带造型
   assert.match(server, /x\.look && typeof x\.look === 'object'/); // 服务器放行 bp 造型（限大小）
   assert.match(mob, /cleanLook\(m\?\.look\|\|peer\?\.presence\?\.look/); // 手机优先用同步造型
 });

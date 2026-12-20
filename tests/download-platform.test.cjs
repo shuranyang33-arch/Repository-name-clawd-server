@@ -55,7 +55,7 @@ test('Mac download and displayed version match in all three languages', () => {
   for (const language of ['zh', 'en', 'de']) {
     const el = render('Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7)', language);
     assert.match(html, /id="dlmac"[^>]*v1\.3\.18\/xiaoqian-mac\.zip/);
-    assert.match(translations, /metaBoth:'[^']*v1\.3\.17/);
+    assert.match(translations, /metaBoth:'[^']*v1\.3\.18/);
   }
 });
 
@@ -75,7 +75,7 @@ test('Windows keeps its installer and Linux does not offer a Windows download', 
   assert.equal(windows.dlmac.hidden, false);
   assert.equal(windows['mac-install'].hidden, false);
   assert.equal(windows.cn.hidden, true); // 国内线路v1.3.5旧版先隐藏
-  assert.match(windows.portable.innerHTML, /Portable version · just unzip and run/); assert.match(windows.portable.innerHTML, /v1.3.17\/xiaoqian-win\.zip/);
+  assert.match(windows.portable.innerHTML, /Portable version · just unzip and run/); assert.match(windows.portable.innerHTML, /v1.3.18\/xiaoqian-win\.zip/);
   const linux = render('Mozilla/5.0 (X11; Linux x86_64)');
   assert.equal(linux.dlrow.hidden, true);
   assert.equal(linux.meta.hidden, true);
@@ -84,7 +84,7 @@ test('Windows keeps its installer and Linux does not offer a Windows download', 
 
 test('China mirror link: Windows only, points at the real Gitee file, GitHub stays the default', () => {
   assert.match(html, /<a class="cn" id="cn"[^>]*href="https:\/\/gitee\.com\/XIAOQIANhome\/xiaoqian-download\/releases\/download\/v1\.3\.5\/xiaoqian-setup\.exe" hidden>/);
-  assert.match(html, /<a class="dl" id="dl"[^>]*href="https:\/\/github\.com\/[^"]*\/v1\.3\.17\/xiaoqian-setup\.exe"/);
+  assert.match(html, /<a class="dl" id="dl"[^>]*href="https:\/\/github\.com\/[^"]*\/v1\.3\.18\/xiaoqian-setup\.exe"/);
   for (const ua of ['Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7)', 'Mozilla/5.0 (X11; Linux x86_64)']) assert.equal(render(ua).cn.hidden, true);
   assert.match(translations, /cn:'Slow download in China\?/);
   assert.match(translations, /cn:'In China zu langsam\?/);
