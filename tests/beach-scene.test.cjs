@@ -31,7 +31,7 @@ test('beach shows on outing, friend joins, trove on return, job excluded', () =>
 
 test('mobile shows beach scene while desktop crab is beachcombing', () => {
   assert.match(mob, /el\('div','mbeach'/);
-  assert.match(mob, /d\.presence\.out==='comb'/);
+  assert.match(mob, /d\.presence\.out!=='work'/); /* 旧版 plaza presence 也显示海滩，打工不显示 */
   assert.match(mob, /is beachcombing, picking up shells/);
   assert.match(mob, /sucht am Strand Muscheln/);
 });

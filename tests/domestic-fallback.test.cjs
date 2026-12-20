@@ -77,11 +77,11 @@ test('更新候选：固定地址带备用且记住优先，自定义只用自�
   assert.ok(main.includes('verify(man)') && main.includes('verifyApp(m)'), '签名验证保留');
 });
 
-test('手机页同源、下载页 Mac 小字 1.3.17', () => {
+test('手机页同源、下载页 Mac 小字 1.3.18', () => {
   const mob = fs.readFileSync(path.join(root, 'mobile.html'), 'utf8');
   assert.ok(mob.includes("location.origin.replace(/^http/,'ws')"));
   assert.ok(!mob.includes('workers.dev'), '手机页不应跳回 workers.dev');
   const dl = fs.readFileSync(path.join(root, 'download.html'), 'utf8');
   assert.ok(!dl.includes('Mac v1.3.16'));
-  assert.ok(dl.includes('Mac v1.3.17'));
+  assert.ok(dl.includes('Mac v1.3.18'));
 });

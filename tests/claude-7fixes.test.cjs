@@ -3,12 +3,12 @@ const html=fs.readFileSync(path.join(__dirname,'..','clawd2','index.html'),'utf8
 const mob=fs.readFileSync(path.join(__dirname,'..','mobile.html'),'utf8');
 test('trip kind is single truth, return messages not merged across kinds',()=>{
   assert.match(html,/kind:'job',job:j/);
-  assert.match(html,/OUT\.kind=OUT\.p\?'plaza':OUT\.res!=null\?'resident':'beach'/);
-  assert.match(html,/o\.kind=o\.kind\|\|\(o\.job!=null\?'job'/);
-  for(const k of ['return-job','return-plaza','return-resident','return-beach'])assert.ok(html.includes(k),k);
+  assert.match(html,/OUT\.kind='beach'/); /* 出门统一赶海，不再有 plaza/resident 出门类型 */
+  assert.match(html,/o\.kind=o\.job!=null\?'job':'beach'/);
+  for(const k of ['return-job','return-beach'])assert.ok(html.includes(k),k);
   assert.match(html,/kind\.startsWith\('return-'\)\|\|kind==='spend'\|\|kind==='friend'\?text:/);
   assert.match(html,/items=s\.q\.filter\(x=>x\.kind===top\.kind\);s\.q=s\.q\.filter\(x=>x\.kind!==top\.kind\)/);
-  assert.match(html,/out:OUT\?\(OUT\.job!=null\?'work':OUT\.p\?'plaza':'comb'\)/);
+  assert.match(html,/out:OUT\?\(OUT\.job!=null\?'work':'comb'\)/);
   assert.doesNotMatch(html,/OUT&&OUT\.job\)plazaBack/);
 });
 test('shells balance vs allowance pouch labelled',()=>{
