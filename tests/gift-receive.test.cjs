@@ -13,7 +13,7 @@ const code = src.slice(a, b);
 function make(request, receive) {
   const said = [], retries = [];
   const ctx = vm.createContext({
-    btlOK: () => true, said, retries, L3: (zh) => zh, console: { warn() {} },
+    btlOK: () => true, said, retries, errText: e => typeof e === 'string' ? e : (typeof e?.message === 'string' ? e.message : typeof e?.err === 'string' ? e.err : ''), L3: (zh) => zh, console: { warn() {} },
     room: { _request: request }, receiveSafeGift: receive, say: t => said.push(t),
     setTimeout: (f, ms) => { retries.push(ms); return 1; }, clearTimeout() {},
     shopSync() {}, homeRefresh() {}, wake() {}, hop() {}, heart() {}, sfx() {}, moment() {}, buildDress() {},
@@ -32,7 +32,7 @@ test('连接超时：先静默自动重试，连续失败 2 次才提示，且�
   assert.ok(c.retries.length >= 1, '已安排重试');
   await vm.runInContext('giftGet()', c);
   assert.equal(c.said.length, 1);
-  assert.ok(/连接服务器/.test(c.said[0]) && /timeout/.test(c.said[0]));
+  assert.ok(/连接服务器/.test(c.said[0]) && !/timeout|\[object/.test(c.said[0]), '只说人话，不拼内部错误');
   assert.ok(!/存储空间/.test(c.said[0]));
 });
 

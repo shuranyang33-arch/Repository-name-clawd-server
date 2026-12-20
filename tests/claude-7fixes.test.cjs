@@ -50,8 +50,8 @@ test('home beach button three states, call-back-then-beach, visiting leaves room
   assert.match(html,/if\(OUT\)\{await plazaBack\(true\);if\(OUT\)return\}/);
   assert.match(html,/await matchExit\(true\)/);
   assert.match(html,/plazaGo\(true,true\);if\(beachTrip\(\)\)beachSceneOpen\(\)/);
-  assert.match(html,/function plazaGo\(manual,forceBeach\)/);
-  assert.match(html,/PLAZA&&!forceBeach\?plazaPref/);
+  assert.match(html,/function plazaGo\(manual,forceBeach,inviteP\)/);
+  assert.match(html,/PLAZA&&!forceBeach&&!inviteP\?plazaPref/);
 });
 test('beach auto-open: any source pops when switch on, no idle gate',()=>{
   assert.match(html,/if\(beachTrip\(\)&&BAUTO&&!trip\.beachClosed&&!trip\.beachSeen\)beachSceneOpen\(\)/); // 新出发弹，本趟关掉/已看过不重弹

@@ -21,6 +21,7 @@ function createClient() {
     const pkParse=u=>u==='pack'?[{l:'笑',u:'image'}]:null,pkLbl=x=>x,pkStr=p=>p.s.map(x=>x.u).join('|');
     const allPacks=()=>PACKS,pkSave=()=>store.set('clawd-epk',PACKS);
     let room=null,tab='solo',mode='pet',wsLook=null,refT=0;
+    const errText=e=>typeof e==='string'?e:(typeof e?.message==='string'?e.message:typeof e?.err==='string'?e.err:'');
     const btlOK=()=>!!room,shopSync=()=>{},buildDress=()=>{},homeRefresh=()=>{},wake=()=>{},hop=()=>{},heart=()=>{},sfx=()=>{},moment=()=>{},say=()=>{},L3=x=>x;
     ${source.slice(start, end)}
     globalThis.receive=receiveSafeGift;

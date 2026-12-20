@@ -468,7 +468,8 @@ if(!ME){$('pair').hidden=false;$('app').remove();crab($('pc'),cleanLook(null),fa
 $('app').hidden=false;
 
 /* ---------- 基本界面 ---------- */
-let toastT;function toast(t,ms=2600){const e=$('toast');e.textContent=t;e.classList.add('on');clearTimeout(toastT);toastT=setTimeout(()=>e.classList.remove('on'),ms)}
+function errText(e){const m=typeof e==='string'?e:(typeof e?.message==='string'?e.message:typeof e?.err==='string'?e.err:'');return m&&m!=='[object Object]'?m.slice(0,60):''}
+let toastT;function toast(t,ms=2600){const e=$('toast');e.textContent=String(t??'').replaceAll('[object Object]','').replace(/（\s*）/g,'');e.classList.add('on');clearTimeout(toastT);toastT=setTimeout(()=>e.classList.remove('on'),ms)}
 function heartAt(x,y){const h=el('div','heart','❤️');h.style.left=x+'px';h.style.top=y+'px';document.body.appendChild(h);setTimeout(()=>h.remove(),1000)}
 
 /*SAVEMERGE*/
@@ -1570,6 +1571,8 @@ function renderHome(){const c=$('homeCard');$('homeSum').textContent=homeStatus(
         const peer=[...peers.values()].find(x=>x.by!==ME.u&&!x.presence?.mob&&pn(x)===name);
         const pc=el('canvas');crab(pc,cleanLook(m?.look||peer?.presence?.look,peer?.presence?.col),false,0);
         a.append(el('b',null,clean(name)),pc);sc.appendChild(a)});
+      (Array.isArray(d.presence.bv)?d.presence.bv.slice(0,3):[]).forEach((m,i)=>{const a=el('span','mactor');a.style.left=[30,54,78][i]+'%';a.style.bottom=[8,34,14][i]+'%';
+        const pc=el('canvas');crab(pc,cleanLook(m?.look),false,0);a.append(el('b',null,clean(m?.pn||'')),pc);sc.appendChild(a)});
       const msay=el('span','msay',myLook().cx?.b?L3('海风好舒服，想捡贝壳 ✨','Lovely sea breeze, let us find shells ✨','Schöne Meeresbrise, Muscheln suchen ✨'):L3('钳子痒痒，想捡贝壳 🦀','My claws are itching to find shells 🦀','Meine Scheren jucken, Muscheln suchen 🦀'));sc.appendChild(msay);
       const cv=el('canvas','mcrab');crab(cv,myLook(),false,0);sc.append(cv);
       sc.onclick=e=>{const r=sc.getBoundingClientRect();cv.style.left=Math.max(12,Math.min(88,(e.clientX-r.left)/r.width*100))+'%';
@@ -1854,7 +1857,7 @@ function renderFr(){const box=$('frList');box.innerHTML='';
   if(!on.length)box.appendChild(el('div','empty',T('好友们现在都不在线')));
   on.forEach(({f,p})=>{const card=el('div','card fr');const cv=el('canvas');crab(cv,cleanLook(p.presence?.look,p.presence?.col),!!p.presence?.zz);
     const t=el('div','t');t.appendChild(el('div','n',T('{0} 和 {1}',nm(p),pn(p))));{const ff=fl.find(x=>x[0]===f[0]),rl=relLine(ff);if(rl)t.appendChild(el('div','sub rel',rl));t.appendChild(el('div','sub rel',romanceLine(ff)))}
-    let sub=p.presence?.out==='comb'?L3('🌊 赶海中','🌊 Beachcombing','🌊 Am Strand'):p.presence?.out?L3('🏖️ 出去玩','🏖️ Out','🏖️ Unterwegs'):p.presence?.zz?T('💤 睡着了'):L3('🏠 在家','🏠 Home','🏠 Zu Hause')+(clean(stView(p.presence?.st,LANG),30)?' · '+clean(stView(p.presence?.st,LANG),30):'');
+    let sub=!deskPeer()?.presence?.out?(p.presence?.zz?T('💤 睡着了'):(clean(stView(p.presence?.st,LANG),30)||L3('在线','Online','Online'))):p.presence?.out==='comb'?L3('🌊 赶海中','🌊 Beachcombing','🌊 Am Strand'):p.presence?.out?L3('🏖️ 出去玩','🏖️ Out','🏖️ Unterwegs'):p.presence?.zz?T('💤 睡着了'):L3('🏠 在家','🏠 Home','🏠 Zu Hause')+(clean(stView(p.presence?.st,LANG),30)?' · '+clean(stView(p.presence?.st,LANG),30):'');
     const h=hereOf(p);if(h.length)sub+='\n'+T('🏠 家里有：')+h.map(x=>clean(x[0])+T('（')+clean(x[1])+T('）')).join(T('、'))+(h.some(x=>x[2]===ME.u)?T('（你的螃蟹也在）'):'');
     t.appendChild(el('div','sub',sub));
     {const dys=peerMoments(p.presence);if(dys.length){t.appendChild(el('div','sub','“'+dys[0].t.slice(0,40)+(dys[0].n>1?' ×'+dys[0].n:'')+'”'));if(dys.length>1)t.appendChild(el('div','sub',T('📣 动态 · {0} 条',dys.length)))}}
@@ -1863,12 +1866,14 @@ function renderFr(){const box=$('frList');box.innerHTML='';
     pb.disabled=!pokeReady(pokeCd,p.by,Date.now());pb.onclick=()=>pokeFriend(p.peer,p.by,nm(p));a.appendChild(pb);
     const nb=el('button',null,T('💌 私聊'));nb.onclick=()=>noteTo(p);a.appendChild(nb);
     if(!h.some(x=>x[2]===ME.u)){const kb=el('button',null,knocked[p.by]?T('等 TA 回应…'):T('🏠 去 TA 家'));kb.disabled=!!knocked[p.by];kb.onclick=()=>knock(p);a.appendChild(kb)}
+    {const ib=el('button',null,L3('🌊 邀请一起赶海','🌊 Invite to beach','🌊 Zum Strand einladen'));ib.onclick=()=>inviteBeachM(p);a.appendChild(ib)}
     t.appendChild(a);card.append(cv,t);box.appendChild(card)});
   if(off.length){box.appendChild(el('h4',null,T('不在线 · {0}',off.length)));off.forEach(({f,mob})=>{const card=el('div','card fr off');const cv=el('canvas');crab(cv,cleanLook(f[4],'#b9a89d'),true);const t=el('div','t');t.append(el('div','n',T('{0} 和 {1}',f[1]||T('朋友'),f[2]||T('小钳'))),el('div','sub',mob?T('📱 在手机上'):T('离线')));if(relLine(f))t.appendChild(el('div','sub rel',relLine(f)));t.appendChild(el('div','sub rel',romanceLine(f)));
     card.style.opacity='.8';const a=el('div','acts');
     if(mob){const pb=el('button',null,pokeReady(pokeCd,f[0],Date.now())?L3('👉 戳一戳','👉 Poke','👉 Stupsen'):L3('👉 戳过了…','👉 Poked…','👉 Gestupst…'));
       pb.disabled=!pokeReady(pokeCd,f[0],Date.now());pb.onclick=()=>pokeFriend(mob.peer,f[0],f[1]||T('朋友'));a.appendChild(pb)}
-    const nb=el('button',null,f[3]?T('✉️ 留言（推到 TA 手机）'):T('✉️ 留言'));nb.onclick=()=>noteOff(f);a.appendChild(nb);t.appendChild(a);card.append(cv,t);box.appendChild(card)})}}
+    const nb=el('button',null,f[3]?T('✉️ 留言（推到 TA 手机）'):T('✉️ 留言'));nb.onclick=()=>noteOff(f);a.appendChild(nb);
+    {const ib=el('button',null,L3('🌊 邀请一起赶海','🌊 Invite to beach','🌊 Zum Strand einladen'));ib.disabled=true;ib.title=L3('TA 现在不在线，上线了就能邀请赶海 🌊','They are offline; invite them when they are back 🌊','Offline – Einladung geht, wenn sie wieder da sind 🌊');ib.style.opacity='.45';a.appendChild(ib)}t.appendChild(a);card.append(cv,t);box.appendChild(card)})}}
 const mkMid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
 /* 给不在线的好友留言：放进服务器信箱（TA 电脑上线会收到，在「💌 好友」里），TA 开了手机提醒的话再推到 TA 手机 */
 function noteOff(f){$('dT').textContent=T(f[3]?'给 {0} 留言（也推到 TA 手机）':'给 {0} 留言（TA 上线就能看到）',f[1]||T('朋友'));$('dI').value='';$('dlg').classList.add('on');setTimeout(()=>$('dI').focus(),50);
@@ -1909,7 +1914,7 @@ async function enablePush(ask){if(!canPush||pushBusy)return;pushBusy=true;render
     if(!sub)sub=await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:u8(key)});
     const r=await req({t:'pushReg',sub:sub.toJSON()});if(!r.ok)throw new Error(r.err||'reg');
     ls.set('ptok',r.tok);giveTok();if(ask)toast(T('提醒打开啦 🔔'))
-  }catch(e){if(ask)toast(T('没打开成功：')+String(e?.message||e).slice(0,60))}
+  }catch(e){if(ask)toast(T('没打开成功：')+errText(e))}
   finally{pushBusy=false;renderPush()}}
 function pushRefresh(){if(canPush&&Notification.permission==='granted')enablePush(false);else renderPush()}
 function giveTok(){const t=ls.get('ptok','');const d=deskPeer();if(t&&d)emit('poke',{to:d.peer,fr:'ptok',tok:t})}
@@ -1928,6 +1933,9 @@ function pokeFriend(peer,by,name){const now=Date.now();
   pokeCd[by]=now+POKE_CD;
   toast(L3('戳了戳 '+name+' 👉','Poked '+name+' 👉',name+' gestupst 👉'));
   setTimeout(()=>{if(tab==='fr')renderFr()},POKE_CD+50);renderFr();return true}
+function inviteBeachM(p){const d=deskPeer();if(!d){toast(L3('电脑上的小螃蟹不在线，没法出发赶海哦','Your computer crab is offline, so it cannot head out','Die Krabbe am Computer ist offline'));return}
+  if(p.presence?.out){toast(L3('TA 已经在外面玩啦，等 TA 回来再邀 🌊','They are already out; invite them when they return 🌊','Schon unterwegs; später einladen 🌊'));return}
+  if(emit('poke',{to:d.peer,fr:'mcomb',by:p.by}))toast(L3('邀请发出去啦，我的螃蟹同时出发 🌊','Invitation sent; my crab is heading out too 🌊','Einladung raus; meine Krabbe geht auch los 🌊'));else toast(T('没连上，等会儿再试'))}
 function knock(p){if(!deskPeer()){toast(T('电脑上的小螃蟹不在线，没法出门哦'));return}if(emit('poke',{to:p.peer,fr:'knock'})){knocked[p.by]=1;toast(T('敲门啦，等 TA 回应 🚪'));setTimeout(()=>{if(knocked[p.by]){delete knocked[p.by];renderFr()}},65000);renderFr()}else toast(T('没连上，等会儿再试'))}
 
 /* 小纸条 */

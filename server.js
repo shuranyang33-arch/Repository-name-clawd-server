@@ -1227,8 +1227,10 @@ const BEACH_TERRAIN = {
   rocks: [{x:48,y:19,r:9},{x:160,y:28,r:10},{x:232,y:34,r:9}],
   dunes: [{x:96,y:11,r:12},{x:205,y:13,r:13}],
   deco: [{x:30,y:34,i:'🌿'},{x:76,y:29,i:'✦'},{x:122,y:15,i:'🐚'},{x:146,y:36,i:'🌿'},{x:188,y:31,i:'✦'},{x:244,y:17,i:'🌿'},{x:58,y:8,i:'✦'},{x:218,y:35,i:'🐚'}] };
+const beachWrap = x => ((x % BEACH_WORLD.w) + BEACH_WORLD.w) % BEACH_WORLD.w; // 环形地图：坐标归一 0..260
+const beachDelta = d => { d = beachWrap(d); return d > BEACH_WORLD.w / 2 ? d - BEACH_WORLD.w : d; }; // 环形最近距离
 const beachBlocked = (x, y) => BEACH_TERRAIN.rocks
-  .some(o => Math.hypot(x - o.x, (y - o.y) * 1.6) < o.r); // 只有礁石挡路，沙丘/装饰能走上去（与客户端一致）
+  .some(o => Math.hypot(beachDelta(x - o.x), (y - o.y) * 1.6) < o.r); // 只有礁石挡路，沙丘/装饰能走上去（与客户端一致）
 const BEACH_SAND = { y0: 6, y1: 38 }; // 脚和东西只在沙滩带，海面 y>42，不飘海里
 function beachSpawnPos() {
   for (let i = 0; i < 24; i++) { let x = 8 + Math.random() * 244, y = 8 + Math.random() * 28;
@@ -1292,30 +1294,36 @@ function beachSyncAttach(c, m) { // 同行人挂到这一趟的同步上（不�
   if (!r.pos.has(c.by)) r.pos.set(c.by, { x: 70 + r.peers.size * 42, y: 22, carry: '', at: Date.now() });
   beachSyncBroadcast(r); return { ok: true, ...beachSyncState(r) };
 }
+function beachSyncAllow(c, m) { // 已出发后补邀一位好友进这一趟（好友卡邀请）
+  const r = BEACH_SYNC.get(c.by);
+  if (!r || Date.now() > r.ends) return { ok: false, err: 'gone' };
+  if (typeof m.by === 'string' && m.by && m.by !== c.by && r.allowed.size < 6) r.allowed.add(m.by);
+  return { ok: true };
+}
 function beachSyncMove(c, m) {
   const r = beachSyncOf(c); if (!r || Date.now() > r.ends) return { ok: false, err: 'gone' }; beachSyncTouch(r);
   const p = r.pos.get(c.by); if (!p) return { ok: false, err: 'gone' };
   if (p.carriedBy) return { ok: true, ...beachSyncState(r) }; // 被驮着时跟着驮的人走
   const now = Date.now(), dt = Math.max(0.05, (now - (p.at || now)) / 1000); p.at = now;
-  let x = Math.max(4, Math.min(256, +m.x || p.x)), y = Math.max(BEACH_SAND.y0, Math.min(BEACH_SAND.y1, +m.y || p.y));
-  const maxStep = 30 * dt + 6, dx = x - p.x, dy = y - p.y, dist = Math.hypot(dx, dy);
-  if (dist > maxStep) { x = p.x + dx / dist * maxStep; y = p.y + dy / dist * maxStep; }
+  let x = beachWrap(Number.isFinite(+m.x) ? +m.x : p.x), y = Math.max(BEACH_SAND.y0, Math.min(BEACH_SAND.y1, +m.y || p.y));
+  const maxStep = 30 * dt + 6, dx = beachDelta(x - p.x), dy = y - p.y, dist = Math.hypot(dx, dy);
+  if (dist > maxStep) { x = beachWrap(p.x + dx / dist * maxStep); y = p.y + dy / dist * maxStep; }
   if (beachBlocked(x, y)) { // 绕行：先试只走横、再试只走纵，都堵就推到礁石边缘贴边滑过去，不卡在原地
     if (!beachBlocked(x, p.y)) y = p.y; else if (!beachBlocked(p.x, y)) x = p.x;
-    else for (const o of BEACH_TERRAIN.rocks) { const dx2 = x - o.x, dy2 = (y - o.y) * 1.6, d2 = Math.hypot(dx2, dy2);
-      if (d2 < o.r) { const k = (o.r + 0.6) / (d2 || 1); x = o.x + dx2 * k; y = o.y + dy2 * k / 1.6; } } }
+    else for (const o of BEACH_TERRAIN.rocks) { const dx2 = beachDelta(x - o.x), dy2 = (y - o.y) * 1.6, d2 = Math.hypot(dx2, dy2);
+      if (d2 < o.r) { const k = (o.r + 0.6) / (d2 || 1); x = beachWrap(x - dx2 + dx2 * k); y = o.y + dy2 * k / 1.6; } } }
   p.x = Math.round(x * 10) / 10; p.y = Math.round(y * 10) / 10;
   if (p.carry) { const q = r.pos.get(p.carry); if (q) { q.x = p.x; q.y = p.y; } }
   // 靠近自动捡：驮着朋友时两人各得一份
   const earners = p.carry ? [c.by, p.carry] : [c.by];
   for (const it of r.items) { if (it.taken) continue;
-    if (Math.abs(it.x - p.x) <= 9 && Math.abs(it.y - p.y) <= 11) { it.taken = c.by;
+    if (Math.abs(beachDelta(it.x - p.x)) <= 9 && Math.abs(it.y - p.y) <= 11) { it.taken = c.by;
       for (const by of earners) { if (it.kind === 'shell') r.picked.set(by, (r.picked.get(by) || 0) + 1); else if (!r.got.has(by)) r.got.set(by, it.kind); } } }
   beachSyncBroadcast(r); return { ok: true, ...beachSyncState(r) };
 }
 function beachSyncMount(r, from, to) { const p = r.pos.get(from), q = r.pos.get(to);
   if (!p || !q || q.carriedBy || q.carry) return false;
-  if (Math.hypot(q.x - p.x, q.y - p.y) > 30) return false;
+  if (Math.hypot(beachDelta(q.x - p.x), q.y - p.y) > 30) return false;
   if (p.carry) { const old = r.pos.get(p.carry); if (old) old.carriedBy = ''; }
   p.carry = to; q.carriedBy = from; q.x = p.x; q.y = p.y; return true; }
 /* 驮朋友先发申请：对方点同意才上身；拒绝按钮明显。
@@ -1330,7 +1338,7 @@ function beachSyncCarry(c, m) {
     beachSyncBroadcast(r); return { ok: true, ...beachSyncState(r) }; }
   const q = r.pos.get(to), target = [...r.peers].find(x => x.by === to);
   if (!q || !target || q.carriedBy || q.carry) return { ok: false, err: 'busy' };
-  if (Math.hypot(q.x - p.x, q.y - p.y) > 26) return { ok: false, err: 'far' };
+  if (Math.hypot(beachDelta(q.x - p.x), q.y - p.y) > 26) return { ok: false, err: 'far' };
   if (r.carryReq) return { ok: false, err: 'pending' };
   const now = Date.now(), coolKey = c.by + '>' + to;
   if (now - (r.carryCool.get(coolKey) || 0) < 30000) return { ok: false, err: 'cool' };
@@ -1356,7 +1364,7 @@ function beachSyncAct(c, m) {
   const act = BEACH_ACTS.includes(m.act) ? m.act : '', to = typeof m.to === 'string' ? m.to : '';
   const p = r.pos.get(c.by), q = r.pos.get(to);
   if (!act || !p || !q || to === c.by || ![...r.peers].some(x => x.by === to)) return { ok: false, err: 'bad' };
-  const dist = Math.hypot(q.x - p.x, q.y - p.y), maxDist = (act === 'greet' || act === 'photo') ? 46 : 34;
+  const dist = Math.hypot(beachDelta(q.x - p.x), q.y - p.y), maxDist = (act === 'greet' || act === 'photo') ? 46 : 34;
   if (dist > maxDist && p.carry !== to && q.carriedBy !== c.by) return { ok: false, err: 'far' };
   const now = Date.now(), key = c.by + '>' + to + ':' + act, cool = act === 'greet' ? 20000 : 2500;
   if (now - (r.actAt.get(key) || 0) < cool) return { ok: false, err: 'cool' };
@@ -1563,10 +1571,10 @@ wss.on('connection', (ws, req) => {
       if (!target) return;
       const s = JSON.stringify(out);
       for (const x of set) if (x.by === target.by && x.ws.readyState === 1) x.ws.send(s);
-    } else if (['beachSyncBegin', 'beachSyncAttach', 'beachSyncMove', 'beachSyncCarry', 'beachSyncAct', 'beachSyncCarryAnswer', 'beachSyncStop'].includes(m.t)) {
+    } else if (['beachSyncBegin', 'beachSyncAttach', 'beachSyncAllow', 'beachSyncMove', 'beachSyncCarry', 'beachSyncAct', 'beachSyncCarryAnswer', 'beachSyncStop'].includes(m.t)) {
       if (c.mob || !c.by) return send(ws, { t: 'res', id: m.id, ok: false, err: 'bad' });
       if (m.t === 'beachSyncStop') { beachSyncStop(c); return send(ws, { t: 'res', id: m.id, ok: true }); }
-      const fn = { beachSyncBegin, beachSyncAttach, beachSyncMove, beachSyncCarry, beachSyncAct, beachSyncCarryAnswer }[m.t];
+      const fn = { beachSyncBegin, beachSyncAttach, beachSyncAllow, beachSyncMove, beachSyncCarry, beachSyncAct, beachSyncCarryAnswer }[m.t];
       return send(ws, { t: 'res', id: m.id, ...fn(c, m) });
     } else if (m.t === 'matchOpen' || m.t === 'matchJoin' || m.t === 'matchVisit' || m.t === 'matchUpdate' || m.t === 'matchLeave' || m.t === 'matchStop' || m.t === 'matchKick' || m.t === 'matchAnswer' || m.t === 'matchStatus') {
       if (c.mob) return send(ws, { t: 'res', id: m.id, ok: false, err: 'bad' });

@@ -101,6 +101,10 @@ body.web .wrap{width:min(380px,94vw);height:min(600px,calc(100vh - 24px));height
 .br-item{position:absolute;z-index:2;border:0;background:transparent;font-size:24px;line-height:1;padding:4px;cursor:pointer;
  filter:drop-shadow(0 2px 2px rgba(120,85,45,.4));animation:brSpark 1.8s ease-in-out infinite}
 .br-item.special{font-size:30px}
+.br-item.born{animation:brBorn 1.15s ease-out both,brSpark 1.8s ease-in-out 1.15s infinite}
+@keyframes brBorn{0%{opacity:0;transform:translateY(7px) scale(.55);filter:drop-shadow(0 0 7px rgba(255,255,255,.95)) brightness(1.7)}55%{opacity:1;transform:translateY(-2px) scale(1.14)}100%{opacity:1;transform:none}}
+.br-item.gone{transition:opacity .28s ease,transform .28s ease;opacity:0!important;transform:translateY(-9px) scale(1.25);pointer-events:none}
+.bactor.vill b{background:rgba(240,248,240,.94)}
 @keyframes brSpark{50%{transform:translateY(-3px) scale(1.12)}}
 .bactor{position:absolute;z-index:3;display:flex;flex-direction:column;align-items:center;transform:translateX(-50%);cursor:pointer;
  pointer-events:auto;will-change:transform}
@@ -131,9 +135,8 @@ body.web .wrap{width:min(380px,94vw);height:min(600px,calc(100vh - 24px));height
 @keyframes brFx{to{transform:translateY(-34px);opacity:0}}
 .br-world{position:absolute;left:0;bottom:0;width:260%;height:125%;will-change:transform;
  background:
-  radial-gradient(ellipse 46% 13% at 4% 44%,var(--bhead) 0 62%,transparent 72%),
-  radial-gradient(ellipse 40% 11% at 97% 44.5%,var(--bhead) 0 62%,transparent 72%),
-  radial-gradient(circle at 12% 27%,var(--bsun) 0 30px,transparent 90px),
+  radial-gradient(ellipse 43% 12% at 0% 44%,var(--bhead) 0 62%,transparent 72%),
+  radial-gradient(ellipse 43% 12% at 100% 44%,var(--bhead) 0 62%,transparent 72%),
   radial-gradient(circle at 22% 34%,var(--bspark) 0 1.6px,transparent 2.8px),
   radial-gradient(circle at 41% 39%,var(--bspark) 0 1.4px,transparent 2.6px),
   radial-gradient(circle at 63% 33%,var(--bspark) 0 1.6px,transparent 2.8px),
@@ -145,9 +148,10 @@ body.web .wrap{width:min(380px,94vw);height:min(600px,calc(100vh - 24px));height
   radial-gradient(ellipse 62% 9% at 50% 45.5%,rgba(255,255,255,.34),transparent 70%),
   radial-gradient(ellipse 90% 12% at 50% 52%,rgba(255,252,238,.4),transparent 72%),
   linear-gradient(180deg,var(--bsky1) 0,var(--bsky2) 27%,var(--bsea1) 30%,var(--bsea2) 36.5%,var(--bsea3) 43.5%,var(--bwet) 45.2%,var(--bwet) 48.6%,var(--bsand1) 50.6%,var(--bsand2) 100%)}
-.br-world::before{content:"";position:absolute;left:0;right:0;top:43.6%;height:3.4%;pointer-events:none;opacity:.9;
+.br-bg{position:absolute;top:0;width:100%;height:100%;background:inherit;pointer-events:none} /* 环形地图：背景左右各复制一份，走过边缘不露白 */
+.br-world::before,.br-bg::before{content:"";position:absolute;left:0;right:0;top:43.6%;height:3.4%;pointer-events:none;opacity:.9;
  background:radial-gradient(ellipse 22px 4px at 14px 50%,rgba(255,255,255,.55) 0 42%,transparent 72%) 0 0/54px 100% repeat-x;filter:blur(.5px);animation:beachWave 3.2s ease-in-out infinite alternate}
-.br-world::after{content:"";position:absolute;left:0;right:0;top:47.5%;height:2.6%;pointer-events:none;opacity:.55;
+.br-world::after,.br-bg::after{content:"";position:absolute;left:0;right:0;top:47.5%;height:2.6%;pointer-events:none;opacity:.55;
  background:radial-gradient(ellipse 16px 3px at 10px 50%,rgba(255,255,255,.38) 0 40%,transparent 72%) 0 0/42px 100% repeat-x;filter:blur(.6px);animation:beachWave 2.6s ease-in-out infinite alternate-reverse}
 .br-terr{position:absolute;transform:translate(-50%,50%);pointer-events:none;border-radius:50%}
 .br-terr.rock{background:radial-gradient(ellipse at 36% 26%,#d3ccc0,#a49c8e 55%,#7e776b);box-shadow:inset 0 -8px 10px rgba(70,62,50,.28),inset 0 3px 5px rgba(255,255,255,.35),0 5px 8px rgba(90,70,40,.24)}
@@ -807,7 +811,7 @@ div.blk>.blk-b{padding:0}
     <div id="log"></div>
     <div id="atpick" role="listbox" aria-label="选择要 @ 的对象"></div><div id="stkpick" aria-label="小钳贴纸"></div><div id="tip"></div><div id="chips"></div>
     <form id="form"><button type="button" class="mic" id="mic" title="语音输入" aria-label="语音输入">🎤</button><button type="button" class="mic atb" id="atb" title="@ 好友或小螃蟹" aria-label="@ 好友或小螃蟹">@</button><button type="button" class="mic stb" id="stb" title="小钳贴纸" aria-label="小钳贴纸">🦀</button><textarea id="q" rows="1" placeholder="说点什么…"></textarea><button class="send" id="send">发送</button></form>
-    <section id="beachscene" aria-label="赶海海滩"><div class="br-head"><span class="sub" id="brSub"></span><button type="button" id="brGear" aria-label="⚙">⚙</button><button type="button" class="go" id="brHome"></button><button type="button" id="brClose">✕</button></div><div class="br-set" id="brSet" hidden></div><div class="br-scene" id="brScene"><div class="br-world" id="brWorld"><span class="br-cloud" style="left:18%;top:12%">☁️</span><span class="br-cloud" style="left:52%;top:15%;animation-delay:-6s">☁️</span><span class="br-cloud" style="left:84%;top:11%;animation-delay:-11s">☁️</span><div class="br-foam"></div></div></div><div class="br-acts" id="brActs"></div><div class="br-foot" id="brFoot"></div></section>
+    <section id="beachscene" aria-label="赶海海滩"><div class="br-head"><span class="sub" id="brSub"></span><button type="button" id="brGear" aria-label="⚙">⚙</button><button type="button" class="go" id="brHome"></button><button type="button" id="brClose">✕</button></div><div class="br-set" id="brSet" hidden></div><div class="br-scene" id="brScene"><div class="br-world" id="brWorld"><div class="br-bg" style="left:-100%"></div><div class="br-bg" style="left:100%"></div><span class="br-cloud" style="left:18%;top:12%">☁️</span><span class="br-cloud" style="left:52%;top:15%;animation-delay:-6s">☁️</span><span class="br-cloud" style="left:84%;top:11%;animation-delay:-11s">☁️</span><div class="br-foam"></div></div></div><div class="br-acts" id="brActs"></div><div class="br-foot" id="brFoot"></div></section>
     <div id="tour" role="dialog" aria-label="新手教程"></div>
   </section>
   <div id="glow"></div>
@@ -1120,7 +1124,9 @@ async function watchdog(){
 }
 function savePos(){store.set('clawd-pos',P)}
 function tall(ms){tallUntil=Math.max(tallUntil,Date.now()+ms);fit();setTimeout(fit,ms+60)}
-let bt;function say(t,ms=1800){t=String(t??'');if(t.length>200)t=t.slice(0,198)+'…'; // 太长的话（AI 生成的动态）截短，不然气泡会撑得很大
+function errText(e){const m=typeof e==='string'?e:(typeof e?.message==='string'?e.message:typeof e?.err==='string'?e.err:typeof e?.code==='string'?e.code:'');
+  return m&&m!=='[object Object]'?m.slice(0,60):''} // 错误只说人话，对象不许变成 [object Object] 给用户看
+let bt;function say(t,ms=1800){t=String(t??'').replaceAll('[object Object]','').replace(/（\s*）/g,'');if(t.length>200)t=t.slice(0,198)+'…'; // 太长的话（AI 生成的动态）截短，不然气泡会撑得很大
   ms=Math.max(0,Number.isFinite(+ms)?+ms:1800);ms=Math.max(ms,Math.min(9000,1200+t.length*70)); // 字多就多停一会儿，读得完
   if(mode==='chat'){toast(t,Math.max(ms,2200));return}
   clearTimeout(bt);bub.classList.remove('invite');delete bub.dataset.go; // 新的一句盖掉旧的：旧的「点我」状态也一起清掉，不会卡在可点击状态
@@ -1475,7 +1481,7 @@ async function toggleAuto(){
     const hits=await findLnk();
     if(!hits.length){say(T('没找到我的快捷方式 😢\n手动设置：Win+R 输入 shell:startup，把开始菜单里的 小钳 拖进去'),6000);return}
     await desktop.fs.copyFile(hits[0],STARTUP+'/'+AUTOLNK);autoOn=true;say(T('好～以后开机我就自己出来 🦀'),2400)
-  }catch(e){say(T('设置失败了：')+String(e?.message||e).slice(0,40),3200)}}
+  }catch(e){say(T('设置失败了：')+errText(e),3200)}}
 /* ---------- 备份 / 搬家：把本机存的所有东西（clawd-*，安装包还有 lite-*）存成一个文件，换电脑时导回去 ----------
    两个版本互通：安装包的身份 lite-uid ↔ Claude 版串门身份 clawd-luid，昵称 lite-nick ↔ clawd-nick */
 const BK_KEY=k=>/^(clawd-|lite-)/.test(k);
@@ -1487,7 +1493,7 @@ async function bkSaveFile(name,text){
 async function bkExport(){const d=bkData();const n=Object.keys(d).length;if(!n){say(T('还没有东西可以备份'),2000);return}
   const day=new Date(),p=x=>String(x).padStart(2,'0');const name='小螃蟹备份-'+(cleanName(PNAME)||'小钳')+'-'+day.getFullYear()+p(day.getMonth()+1)+p(day.getDate())+'.json';
   const text=JSON.stringify({app:'clawd-backup',v:1,at:Date.now(),from:LITE?'lite':'claude',pn:PNAME,data:d});
-  try{const where=await bkSaveFile(name,text);say(where?T('备份好啦 💾 存在「')+where+T('」里的 ')+name:T('备份文件准备好啦 💾 选个地方存起来吧'),5000)}catch(e){say(T('备份失败了：')+String(e?.message||e).slice(0,40),3000)}}
+  try{const where=await bkSaveFile(name,text);say(where?T('备份好啦 💾 存在「')+where+T('」里的 ')+name:T('备份文件准备好啦 💾 选个地方存起来吧'),5000)}catch(e){say(T('备份失败了：')+errText(e),3000)}}
 function bkImport(){const inp=document.createElement('input');inp.type='file';inp.accept='.json,application/json';inp.style.display='none';document.body.appendChild(inp);
   inp.onchange=async()=>{const f=inp.files?.[0];inp.remove();if(!f)return;let o=null;try{if(f.size>20e6)throw 0;o=JSON.parse(await f.text())}catch(e){}
     if(!o||o.app!=='clawd-backup'||!o.data||typeof o.data!=='object'){say(T('这个文件不是小螃蟹的备份 🤔'),2600);return}
@@ -1497,7 +1503,7 @@ function bkImport(){const inp=document.createElement('input');inp.type='file';in
     else{if(!d['clawd-luid']&&d['lite-uid'])d['clawd-luid']=JSON.stringify(d['lite-uid']);if(!d['clawd-lkey']&&d['lite-ukey'])d['clawd-lkey']=JSON.stringify(d['lite-ukey']);if(!d['clawd-nick']&&d['lite-nick'])d['clawd-nick']=JSON.stringify(d['lite-nick'])}
     const when=new Date(o.at||0).toLocaleString();
     const ok=await choose(T('要用这份备份吗？\n「')+(cleanName(o.pn)||T('小钳'))+T('」，备份于 ')+when+T('\n\n现在这只螃蟹的东西会被换掉。\n原来那台电脑（或另一个版本）别再同时开着，不然朋友会看到两个你。'),[{label:T('算了'),value:false},{label:T('换成备份'),value:true,go:true}]);if(!ok)return;
-    try{const old=Object.keys(bkData());old.forEach(k=>{if(!(k in d)&&k!=='lite-server')localStorage.removeItem(k)});for(const[k,v]of Object.entries(d))localStorage.setItem(k,v);store.set('clawd-tour',1)}catch(e){say(T('恢复失败了：')+String(e?.message||e).slice(0,40),3000);return}
+    try{const old=Object.keys(bkData());old.forEach(k=>{if(!(k in d)&&k!=='lite-server')localStorage.removeItem(k)});for(const[k,v]of Object.entries(d))localStorage.setItem(k,v);store.set('clawd-tour',1)}catch(e){say(T('恢复失败了：')+errText(e),3000);return}
     say(T('恢复好啦，我重新起来一下 🦀'),1500);setTimeout(()=>location.reload(),1200)};
   inp.click()}
 /* 自动备份：每天一次，存到「文档/小螃蟹备份」（文档在 OneDrive 里就会同步到云上），只留最近 7 份。
@@ -1516,7 +1522,7 @@ async function abkRun(force){if(!abkOK())return;if(!force&&(!ABK||Date.now()-sto
       const old=(await desktop.fs.readdir(dir)).map(e=>e.name).filter(n=>/^小螃蟹自动备份-\d{8}\.json$/.test(n)).sort().reverse().slice(ABK_KEEP);
       for(const n of old)await desktop.fs.rm(dir+'/'+n).catch(()=>{});where=dir}
     store.set('clawd-abkat',Date.now());if(force)say(T('备份好啦 💾 存在「')+String(where).replace(/^~\//,'').split(/[\\/]/).slice(-2).join('/')+T('」里'),4000);return where}
-  catch(e){if(force)say(T('备份失败了：')+String(e?.message||e).slice(0,40),3000)}}
+  catch(e){if(force)say(T('备份失败了：')+errText(e),3000)}}
 function setAbk(v){ABK=!!v;store.set('clawd-abk',ABK);say(ABK?T('好～以后每天自动帮你备份一次 💾'):T('自动备份关掉啦'),2400);if(ABK)abkRun(true)}
 async function abkOpen(){try{if(LITE)await window.lite.invoke('bkOpen');else{const dir=await abkDir();if(!dir)throw 0;await desktop.fs.mkdir(dir,{recursive:true});await desktop.shell.openPath(dir)}}catch(e){say(T('打不开备份文件夹'),2200)}}
 Object.assign(I18N.en,{"每天自动备份":"Back up daily","打开备份文件夹":"Open backup folder","现在备份一次":"Back up now","」里":"\"","好～以后每天自动帮你备份一次 💾":"OK, I'll back up once a day 💾","自动备份关掉啦":"Daily backup off","打不开备份文件夹":"Can't open the backup folder"});
@@ -1627,7 +1633,7 @@ function allMenu(){return [
     {type:'separator'},
     ...(noAI()?[]:[{label:T('清空和我的聊天…'),click:()=>clearChat()}]),
     {label:T('刷新 小钳'),click:()=>location.reload()}]}
-function petMenu(settingsOnly){if(!desktop?.Menu)return;if(settingsOnly){desktop.Menu.popup([{label:T('🎮 玩法设置'),submenu:playMenu()},{label:T('⚙️ 全部设置'),submenu:allMenu()},{type:'separator'},{label:T('手机 📱'),submenu:[{label:T('在手机上打开（扫码）'),click:()=>openPhone()},{type:'separator'},{label:T('手机提醒')+(PUSH?' ✓':''),enabled:false},{label:PUSH?T('改提醒码…'):T('设置提醒码…'),click:()=>askPush()},{label:T('人在电脑前也推'),type:'checkbox',checked:pushAll,enabled:!!PUSH,click:()=>{pushAll=!pushAll;store.set('clawd-pushall',pushAll)}},{label:T('发条测试'),enabled:!!PUSH,click:()=>sendPush(T('🦀 测试一下～')).then(()=>say(T('发好啦，看看手机 📱'),2500)).catch(e=>say(T('没发出去：')+String(e?.message||e).slice(0,80),5000))}]},{type:'separator'},{label:T('☕ 打赏作者'),click:()=>openTip()},{label:'♥ '+AFF+' · '+lvName(lvl(AFF)),enabled:false}]).catch(()=>{});return}if(store.get('clawd-rch',0)<99)store.set('clawd-rch',99);
+function petMenu(settingsOnly){if(!desktop?.Menu)return;if(settingsOnly){desktop.Menu.popup([{label:T('🎮 玩法设置'),submenu:playMenu()},{label:T('⚙️ 全部设置'),submenu:allMenu()},{type:'separator'},{label:T('手机 📱'),submenu:[{label:T('在手机上打开（扫码）'),click:()=>openPhone()},{type:'separator'},{label:T('手机提醒')+(PUSH?' ✓':''),enabled:false},{label:PUSH?T('改提醒码…'):T('设置提醒码…'),click:()=>askPush()},{label:T('人在电脑前也推'),type:'checkbox',checked:pushAll,enabled:!!PUSH,click:()=>{pushAll=!pushAll;store.set('clawd-pushall',pushAll)}},{label:T('发条测试'),enabled:!!PUSH,click:()=>sendPush(T('🦀 测试一下～')).then(()=>say(T('发好啦，看看手机 📱'),2500)).catch(e=>say(T('没发出去：')+errText(e),5000))}]},{type:'separator'},{label:T('☕ 打赏作者'),click:()=>openTip()},{label:'♥ '+AFF+' · '+lvName(lvl(AFF)),enabled:false}]).catch(()=>{});return}if(store.get('clawd-rch',0)<99)store.set('clawd-rch',99);
   desktop.Menu.popup([
     ...(mode==='chat'?[{label:noAI()?T('收起面板'):T('收起聊天'),click:()=>setChat(false)}]:[{label:T('打开面板'),click:()=>setChat(true)}]),
     {label:T('做个动作'),submenu:[...Object.entries(EMOS).map(([k,n])=>({label:n,click:()=>emote(k)})),...(friends.length?[{label:T('叠罗汉 🏯'),click:()=>{if(!stackUp(true))say(T('现在叠不了，等会儿再试'),1800)}}]:[]),...(noAI()?[]:[{type:'separator'},{label:T('找我聊聊 💬'),click:()=>invite()}])]},
@@ -1649,7 +1655,7 @@ function petMenu(settingsOnly){if(!desktop?.Menu)return;if(settingsOnly){desktop
       {label:T('手机提醒')+(PUSH?' ✓':''),enabled:false},
       {label:PUSH?T('改提醒码…'):T('设置提醒码…'),click:()=>askPush()},
       {label:T('人在电脑前也推'),type:'checkbox',checked:pushAll,enabled:!!PUSH,click:()=>{pushAll=!pushAll;store.set('clawd-pushall',pushAll)}},
-      {label:T('发条测试'),enabled:!!PUSH,click:()=>sendPush(T('🦀 测试一下～')).then(()=>say(T('发好啦，看看手机 📱'),2500)).catch(e=>say(T('没发出去：')+String(e?.message||e).slice(0,80),5000))}]},
+      {label:T('发条测试'),enabled:!!PUSH,click:()=>sendPush(T('🦀 测试一下～')).then(()=>say(T('发好啦，看看手机 📱'),2500)).catch(e=>say(T('没发出去：')+errText(e),5000))}]},
     {type:'separator'},
     {label:T('🎮 玩法设置'),submenu:playMenu()},
     {label:T('⚙️ 全部设置'),submenu:allMenu()},
@@ -1690,7 +1696,7 @@ function renderFriends(){
   const box=$('friends');box.innerHTML='';
   const oi=p=>{const i=yardOrder.indexOf(p.peer);return i<0?1e9:i};const row=MATCH&&!meeting?friends.slice():friends.map((p,k)=>[p,k]).sort((a,b)=>oi(a[0])-oi(b[0])||a[1]-b[1]).map(x=>x[0]);yardOrder=row.map(p=>p.peer);
   row.forEach(p=>{const el=document.createElement('div');el.className='fr';el.dataset.peer=p.peer;el.setAttribute('aria-label',petName(p)+T('（')+nameOf(p)+T(' 的）· 单击戳，右键发纸条'));
-    el.innerHTML='<svg viewBox="0 0 14 10"><g></g></svg>';{const tg=document.createElement('span'),o=p.presence?.out;tg.className='frtag'+(o==='comb'?' comb':'');tg.textContent=o==='comb'?L3('🌊 赶海中','🌊 Beach','🌊 Strand'):o?L3('🏖️ 出去玩','🏖️ Out','🏖️ Unterwegs'):L3('🏠 在家','🏠 Home','🏠 Zu Hause');el.appendChild(tg)}const st=frState[p.peer]||(frState[p.peer]={ox:0,tx:null,f:0,walk:0,key:''});st.key='';el._st=st;el._p=p;if(st.jx){el.style.translate=st.jx+'px 0';el._jx=1}{const m=frPad(p);el.style.margin=m?'0 '+m+'px':''}drawFr(el);
+    el.innerHTML='<svg viewBox="0 0 14 10"><g></g></svg>';{const o=p.presence?.out;if(OUT){const tg=document.createElement('span');tg.className='frtag'+(o==='comb'?' comb':'');tg.textContent=o==='comb'?L3('🌊 赶海中','🌊 Beach','🌊 Strand'):o?L3('🏖️ 出去玩','🏖️ Out','🏖️ Unterwegs'):L3('🏠 在家','🏠 Home','🏠 Zu Hause');el.appendChild(tg)}} /* 在家/赶海中牌只在我出门时挂：我一回家全部清掉，不常驻头上 */const st=frState[p.peer]||(frState[p.peer]={ox:0,tx:null,f:0,walk:0,key:''});st.key='';el._st=st;el._p=p;if(st.jx){el.style.translate=st.jx+'px 0';el._jx=1}{const m=frPad(p);el.style.margin=m?'0 '+m+'px':''}drawFr(el);
     const hit=()=>{const q=frNow(el)||p;if(q.presence?.out){say(petName(q)+(q.presence.out==='plaza'?T(' 去沙滩玩了，一会儿回来'):T(' 去赶海了，一会儿回来')),2000);return}poke(p)};
     /* 按下去就戳，不等松开：螃蟹在走动时，按下和松开之间它已经挪走了，浏览器就不算一次点击，所以老是「按了没反应」。click 只留给键盘 / 读屏 */
     el.onpointerdown=e=>{if(e.button!==0)return;el._pd=Date.now();hit()};el.onclick=()=>{if(Date.now()-(el._pd||0)<700)return;hit()};el.oncontextmenu=e=>{e.preventDefault();e.stopPropagation();friendMenu(p)};
@@ -1709,7 +1715,7 @@ const frEls=()=>[...$('friends').querySelectorAll('.fr')];
 const frEl=p=>p&&frEls().find(el=>el.dataset.peer===p.peer);
 /* 朋友的主人走开了、TA 的螃蟹睡着了，在我家也跟着睡 */
 const frNow=el=>allFriends.find(x=>x.peer===el.dataset.peer)||el._p;const frZz=el=>!!frNow(el)?.presence?.zz;
-function drawFr(el){const out=frNow(el)?.presence?.out;if(el.classList.contains('out')!==!!out){el.classList.toggle('out',!!out);let sg=el.querySelector('.frsign');if(!sg){sg=document.createElement('div');sg.className='frsign';el.appendChild(sg)}sg.textContent=out==='plaza'?'🏖️':'🌊'}
+function drawFr(el){const out=OUT?frNow(el)?.presence?.out:null; /* 回家后赶海牌一并清 */if(el.classList.contains('out')!==!!out){el.classList.toggle('out',!!out);let sg=el.querySelector('.frsign');if(!sg){sg=document.createElement('div');sg.className='frsign';el.appendChild(sg)}sg.textContent=out==='plaza'?'🏖️':'🌊'}
   const st=el._st,zz=frZz(el),moving=!zz&&(st.walk>Date.now()||Date.now()<yardMoveUntil);if(moving)st.f+=frK;
   /* 朋友的小人带动画：以前每 60ms 就整张重建一次（innerHTML 重新解析几千个格子，几位朋友一来就把电脑拖死）。
      现在只看「各个动画元素此刻播到第几帧」：帧没换就不重建，和 pixels() 里选帧的算法（animIx）一致 */
@@ -2038,7 +2044,7 @@ async function screenSense(){const pomoOn=(()=>{try{return pomoState().phase==='
       const line=await screenAILine(tr);if(SCREEN)queueProactive('screen',line,{preview:true,recent:true,quick:['rest','chat']});return}}
     if(!k||k===screenLast||Date.now()-screenLastAt<30*60000)return;screenLast=k;screenLastAt=Date.now();
     if(mode==='pet'&&!sleeping&&!asking&&idle<60000)say(SCREEN_LINES[k][0],2800)}
-  catch(e){if(SCREEN){SCREEN=false;store.set('clawd-screen-sense',false)}say(T('屏幕感知读取失败，已自动关闭。')+' '+String(e?.message||e).slice(0,80),4200);if(tab==='dress'&&mode==='chat')buildDress()}
+  catch(e){if(SCREEN){SCREEN=false;store.set('clawd-screen-sense',false)}say(T('屏幕感知读取失败，已自动关闭。')+' '+errText(e),4200);if(tab==='dress'&&mode==='chat')buildDress()}
   finally{screenBusy=false}}
 /*POMO*/
 /* 番茄钟：专注/休息可调；开始前选禁用类别（复用屏幕感知类别，只在本机判断类别、不传标题）。
@@ -3933,8 +3939,9 @@ function buildRel0(){const box=$('rel');const top=box.scrollTop;box.innerHTML=''
     const t=el('div','t'),l1=el('div','rn');l1.append(el('i','dot'+(p?' on':'')),p?friendCrownName(p):pn);if(cr)l1.appendChild(el('span','tag',RELS[cr][1]+' '+RELS[cr][0]));
     t.append(l1,el('div','sub',who+(ur?T(' · 和你是')+RELS[ur][0]+' '+RELS[ur][1]:'')));top.append(t,el('span','hn','♥ '+n));
     top.onclick=()=>{relOpen=relOpen===k?null:k;buildRel();if(relOpen)setTimeout(()=>$('rel').querySelector('.rr.open')?.scrollIntoView({block:'nearest',behavior:'smooth'}),30)};r.appendChild(top);
-    if(isF&&!p?.isMe){const qa=el('div','ra quick');const QB=(txt,fn)=>{const x=el('button','hostb',txt);x.type='button';x.onclick=fn;qa.appendChild(x)};
+    if(isF&&!p?.isMe){const qa=el('div','ra quick');const QB=(txt,fn,off)=>{const x=el('button','hostb',txt);x.type='button';if(off){x.disabled=true;x.title=off;x.style.opacity='.45'}x.onclick=fn;qa.appendChild(x)};
       QB(T('💌 私聊'),()=>dmOpen(by));if(p)QB(L3('👉 戳一戳','👉 Poke','👉 Stupsen'),()=>poke(p));
+      QB(L3('🌊 邀请一起赶海','🌊 Invite to beach','🌊 Zum Strand einladen'),()=>inviteBeach(p),p?'':L3('TA 现在不在线，上线了就能邀请赶海 🌊','They are offline; invite them when they are back 🌊','Offline – Einladung geht, wenn sie wieder da sind 🌊'));
       QB(L3('🏠 去 TA 家','🏠 Visit','🏠 Besuchen'),p?()=>matchVisit(p):()=>say(L3('TA 现在不在线，等 TA 上线就能去串门啦 🏠','They are offline; visit when they are back 🏠','Offline – Besuch geht, wenn sie wieder da sind 🏠'),2600));
       r.appendChild(qa)}
     if(relOpen===k){const dd=el('div','rx');
@@ -4469,98 +4476,127 @@ const BRW=260,BRH=90;
 /* 沙滩带：脚只能落在干沙/湿沙边（y 6..38），海面在 y>42，东西也只刷沙滩带，不飘海里 */
 const BR_SAND={y0:6,y1:38},BR_YK=.0159,BR_SPEED=21;
 const brClampY=y=>Math.max(BR_SAND.y0,Math.min(BR_SAND.y1,y));
+/* 环形地图：世界左右连通，坐标统一归一到 0..260，距离走最近的那边 */
+const brWrap=x=>((x%BRW)+BRW)%BRW;
+const brDelta=d=>{d=((d%BRW)+BRW)%BRW;return d>BRW/2?d-BRW:d};
+const brNear=(x,ref)=>ref+brDelta(x-ref); // 把 x 换成离 ref 最近的那一份坐标
+function brVillagers(){if(!beachTrip())return[];const seed=Math.floor((OUT.t||0)/60000),on=villOnPlaza();
+  return [0,1,2].map(k=>on[(seed+k*2)%on.length]).filter((v,i,a)=>a.indexOf(v)===i).slice(0,3)} // 每趟 3 位村民，不挤
 const brBotPct=y=>brClampY(y)*BR_YK/1.25*100; // 世界高125%时 y->bottom%
 const BR_TERRAIN={rocks:[{x:48,y:19,r:9},{x:160,y:28,r:10},{x:232,y:34,r:9}],
   dunes:[{x:96,y:11,r:12},{x:205,y:13,r:13}],
   deco:[{x:30,y:34,i:'🌿'},{x:76,y:29,i:'✦'},{x:122,y:15,i:'🐚'},{x:146,y:36,i:'🌿'},{x:188,y:31,i:'✦'},{x:244,y:17,i:'🌿'},{x:58,y:8,i:'✦'},{x:218,y:35,i:'🐚'}]};
 const brLowEnd=()=>matchMedia('(prefers-reduced-motion: reduce)').matches||(navigator.hardwareConcurrency||8)<=4||(navigator.deviceMemory||8)<=4;
 function brTerrain(){const w=$('brWorld');if(!w||w.querySelector('.br-terr'))return;const t=BSRV?.terrain||BR_TERRAIN;
-  const add=(list,cls)=>list.forEach(o=>{const e=document.createElement('span');e.className='br-terr '+cls;
-    e.style.left=(o.x/BRW*100)+'%';e.style.bottom=brBotPct(o.y)+'%';
-    e.style.width=(o.r*1.55/BRW*100)+'%';e.style.height=(o.r*.52)+'%';w.appendChild(e)});
+  const add=(list,cls)=>list.forEach(o=>[-BRW,0,BRW].forEach(off=>{const e=document.createElement('span');e.className='br-terr '+cls;
+    e.style.left=((o.x+off)/BRW*100)+'%';e.style.bottom=brBotPct(o.y)+'%';
+    e.style.width=(o.r*1.55/BRW*100)+'%';e.style.height=(o.r*.52)+'%';w.appendChild(e)}));
   add(t.dunes,'dune');add(t.rocks,'rock');
-  (t.deco||[]).forEach(o=>{const e=document.createElement('span');e.className='br-deco';e.textContent=o.i;
-    e.style.left=(o.x/BRW*100)+'%';e.style.bottom=brBotPct(o.y)+'%';w.appendChild(e)})}
+  (t.deco||[]).forEach(o=>[-BRW,0,BRW].forEach(off=>{const e=document.createElement('span');e.className='br-deco';e.textContent=o.i;
+    e.style.left=((o.x+off)/BRW*100)+'%';e.style.bottom=brBotPct(o.y)+'%';w.appendChild(e)}))}
 function brPlace(){const sc=$('brScene'),w=$('brWorld');if(!sc||!w)return;
   const SW=sc.clientWidth,SH=sc.clientHeight;if(!SW||!SH)return;
   const now=performance.now(),dt=Math.min(.05,Math.max(0,(now-(BR.frameAt||now))/1000));BR.frameAt=now;
   /* 网游式走路：恒速走向目标点，不瞬移；朋友同样恒速跟随同步位置 */
-  const stepToward=(cur,tgt,speed)=>{const dx=tgt.x-cur.x,dy=tgt.y-cur.y,d=Math.hypot(dx,dy*.62);
-    if(d<.35){cur.x=tgt.x;cur.y=tgt.y;return true}
+  const stepToward=(cur,tgt,speed)=>{const dx=brDelta(tgt.x-cur.x),dy=tgt.y-cur.y,d=Math.hypot(dx,dy*.62);
+    if(d<.35){cur.x=cur.x+dx;cur.y=tgt.y;return true}
     const st=Math.min(d,speed*dt),nx=cur.x+dx/d*st,ny=brClampY(cur.y+dy/d*st);
     /* 礁石贴边滑过去不卡死：直走被挡就只走横/只走纵，都挡就沿礁石切线绕（沙丘能直接走上去） */
     if(!brBlocked(nx,ny)){cur.x=nx;cur.y=ny}
     else if(!brBlocked(nx,cur.y))cur.x=nx;
     else if(!brBlocked(cur.x,ny))cur.y=ny;
-    else{const o=BR_TERRAIN.rocks.find(o=>Math.hypot(nx-o.x,(ny-o.y)*1.6)<o.r);
-      if(o){const vx=cur.x-o.x,vy=(cur.y-o.y)*1.6,vl=Math.hypot(vx,vy)||1;let tx=-vy/vl,ty=vx/vl/1.6;
+    else{const o=BR_TERRAIN.rocks.find(o=>Math.hypot(brDelta(nx-o.x),(ny-o.y)*1.6)<o.r);
+      if(o){const vx=brDelta(cur.x-o.x),vy=(cur.y-o.y)*1.6,vl=Math.hypot(vx,vy)||1;let tx=-vy/vl,ty=vx/vl/1.6;
         if(tx*dx+ty*dy<0){tx=-tx;ty=-ty}
         const sx2=cur.x+tx*st,sy2=brClampY(cur.y+ty*st);
         if(!brBlocked(sx2,sy2)){cur.x=sx2;cur.y=sy2}}}
-    return Math.hypot(tgt.x-cur.x,(tgt.y-cur.y)*.62)<.35};
+    return Math.hypot(brDelta(tgt.x-cur.x),(tgt.y-cur.y)*.62)<.35};
   if(BR.target&&BR.disp.me){const cur=BR.disp.me,arrived=stepToward(cur,BR.target,BR_SPEED);
-    BR.pos.me={x:cur.x,y:cur.y};
-    if(now-(BR.moveSentAt||0)>450){BR.moveSentAt=now;beachSrvMove(cur.x,cur.y)}
-    if(arrived){const done=BR.target.done;BR.target=null;beachSrvMove(cur.x,cur.y);
+    BR.pos.me={x:brWrap(cur.x),y:cur.y};
+    if(now-(BR.moveSentAt||0)>450){BR.moveSentAt=now;beachSrvMove(brWrap(cur.x),cur.y)}
+    if(arrived){const done=BR.target.done;BR.target=null;beachSrvMove(brWrap(cur.x),cur.y);
       const mk=w.querySelector('.br-mark');if(mk)mk.remove();setTimeout(brGreetCheck,300);
       if(done)done()}}
   const me=BR.disp.me||BR.pos.me||{x:118,y:24};
-  const tx=Math.max(-1.6*SW,Math.min(0,SW*.5-me.x/100*SW));
+  /* 走过左右边缘就整组平移一个世界宽，画面内容由复制层接上，镜头不跳 */
+  if(me.x>=BRW||me.x<0){const sh=me.x>=BRW?-BRW:BRW;
+    [BR.disp.me,BR.pos.me,BR.target].forEach(o=>{if(o)o.x+=sh});
+    Object.values(BR.disp).forEach(o=>{if(o&&o!==BR.disp.me)o.x+=sh});
+    BR.cam.x-=sh/100*SW}
+  const tx=SW*.5-me.x/100*SW;
   const ty=Math.max(0,Math.min(.17*SH,(me.y-13)/25*.17*SH)); // 镜头轻抬，天空/海面壁纸一直看得见
   BR.cam.x+=(tx-BR.cam.x)*Math.min(1,dt*4.5);BR.cam.y+=(ty-BR.cam.y)*Math.min(1,dt*4.5);
   if(Math.abs(tx-BR.cam.x)<.5)BR.cam.x=tx;if(Math.abs(ty-BR.cam.y)<.5)BR.cam.y=ty;
   w.style.transform='translate3d('+BR.cam.x.toFixed(1)+'px,'+BR.cam.y.toFixed(1)+'px,0)';
-  sc.querySelectorAll('.bactor').forEach(a=>{const k=a.dataset.k;
-    const tgt=k==='me'?(BR.disp.me||BR.pos.me):BR.pos[k];if(!tgt)return;
+  sc.querySelectorAll('.bactor').forEach(a=>{const k=a.dataset.k,off=+a.dataset.off||0;
+    const isVill=k.startsWith('v:');
+    let tgt=k==='me'?(BR.disp.me||BR.pos.me):isVill?(BR.vtgt?.[k]||BR.pos[k]):BR.pos[k];if(!tgt)return;
     const cur=BR.disp[k]||(BR.disp[k]={x:tgt.x,y:brClampY(tgt.y)});
     let moving=false;
-    if(k!=='me'){const before={...cur};stepToward(cur,{x:tgt.x,y:brClampY(tgt.y)},BR_SPEED*1.15);
+    if(k!=='me'&&!off){const before={...cur};
+      const arrived=stepToward(cur,{x:tgt.x,y:brClampY(tgt.y)},isVill?BR_SPEED*.55:BR_SPEED*1.15);
       moving=Math.hypot(cur.x-before.x,cur.y-before.y)>.01;
-      if(Math.abs(tgt.x-before.x)>.4)a.style.setProperty('--face',tgt.x<before.x?-1:1)}
-    else moving=!!BR.target;
+      if(Math.abs(brDelta(tgt.x-before.x))>.4)a.style.setProperty('--face',brDelta(tgt.x-before.x)<0?-1:1);
+      if(isVill){BR.pos[k]={x:brWrap(cur.x),y:cur.y};
+        if(arrived){a.classList.add('picking');setTimeout(()=>a.classList.remove('picking'),760);
+          BR.vtgt[k]={x:brWrap(cur.x+(Math.random()*90-45)),y:9+Math.random()*27}}}}
+    else if(k==='me')moving=!!BR.target;
+    else moving=a.classList.contains('walking');
     a.classList.toggle('walking',moving);
     a.style.zIndex=3+Math.round(40-cur.y);
-    a.style.transform='translate3d('+(cur.x/100*SW).toFixed(1)+'px,'+(-(cur.y*BR_YK*SH)).toFixed(1)+'px,0) translateX(-50%)';
+    a.style.transform='translate3d('+((cur.x+off)/100*SW).toFixed(1)+'px,'+(-(cur.y*BR_YK*SH)).toFixed(1)+'px,0) translateX(-50%)';
     });}
 function brLoop(){cancelAnimationFrame(BR.raf);
   const step=()=>{if(!$('beachscene').classList.contains('on'))return;brPlace();BR.raf=requestAnimationFrame(step)};
   BR.raf=requestAnimationFrame(step)}
 const beachTrip=()=>!!OUT&&OUT.job==null&&!OUT.p&&OUT.res==null;
 function brParty(){return Array.isArray(OUT?.party)?OUT.party.slice(0,3):OUT?.with?[OUT.with]:[]}
-function brActor(key,name,look,tag,x,y){const box=beachBox(look),w=Math.round(Math.max(46,Math.min(84,box.w*4.4)));
+function brActor(key,name,look,tag,x,y,off){const box=beachBox(look),w=Math.round(Math.max(46,Math.min(84,box.w*4.4)));
   const pos=BR.pos[key]||(BR.pos[key]={x,y});
   const fresh=BR.sayBy[key]&&BR.sayBy[key].until>Date.now()?BR.sayBy[key].t:'';
-  return '<div class="bactor'+(BR.sel===key?' sel':'')+'" data-k="'+esc(key)+'" style="left:0;bottom:0"><span class="brsay">'+esc(fresh||beachLine(key==='me'?(BR.say||'idle'):'idle',look))+'</span><span class="brtag">'+esc(tag)+'</span><b>'+esc(name)+'</b><svg viewBox="'+(box.x0-.3)+' '+(box.y0-.3)+' '+(box.w+.6)+' '+(box.h+.6)+'" width="'+w+'" aria-hidden="true">'+rects(pixels(false,false,look,0))+'</svg></div>'}
+  return '<div class="bactor'+(BR.sel===key?' sel':'')+(key.startsWith('v:')?' vill':'')+'" data-k="'+esc(key)+'" data-off="'+(off||0)+'" style="left:0;bottom:0"><span class="brsay">'+esc(fresh||beachLine(key==='me'?(BR.say||'idle'):'idle',look))+'</span><span class="brtag">'+esc(tag)+'</span><b>'+esc(name)+'</b><svg viewBox="'+(box.x0-.3)+' '+(box.y0-.3)+' '+(box.w+.6)+' '+(box.h+.6)+'" width="'+w+'" aria-hidden="true">'+rects(pixels(false,false,look,0))+'</svg></div>'}
 function brHead(){const left=Math.max(0,Math.round(((OUT?.t||0)+(OUT?.dur||0)-Date.now())/1000)),gone=Math.max(0,Math.round((Date.now()-(OUT?.t||Date.now()))/1000)),mm=String(Math.floor(gone/60)).padStart(2,'0')+':'+String(gone%60).padStart(2,'0');
   $('brSub').textContent=OUT?.unlimited?L3('🌊 不限时 · 已待 '+mm+' · 🐚 '+((OUT?.picked|0))+' · 点回家才结算','🌊 No time limit · '+mm+' here · 🐚 '+((OUT?.picked|0))+' · tap Go home to finish','🌊 Ohne Zeitlimit · '+mm+' hier · 🐚 '+((OUT?.picked|0))+' · „Nach Hause“ zum Beenden'):L3('⏳ '+left+'秒 · 🐚 '+((OUT?.picked|0)),'⏳ '+left+'s · 🐚 '+((OUT?.picked|0)),'⏳ '+left+'s · 🐚 '+((OUT?.picked|0)));
   $('brClose').textContent='✕';$('brClose').title=$('brClose').ariaLabel=L3('关掉海滩看菜单，赶海在后台继续捡，点螃蟹查看海滩','Close the beach to see the menu; combing continues in the background, tap the crab to view the beach','Strand schließen, um das Menü zu sehen; Suche läuft im Hintergrund weiter, Krabbe antippen, um den Strand zu sehen');$('brHome').textContent=L3('回家','Go home','Nach Hause');
   $('brFoot').textContent=L3('点哪走哪 · 点朋友一起玩','Tap to walk · tap a friend to play','Tippen zum Gehen · Freund antippen zum Spielen')}
 function brItems(){const w=$('brWorld');if(!w)return;brTerrain();w.querySelectorAll('.br-item').forEach(e=>e.remove());
-  const put=(icon,x,y,special,onpick)=>{const b=document.createElement('button');b.type='button';
-    b.className='br-item'+(special?' special':'');b.textContent=icon;b.dataset.x=x;b.dataset.y=y;
-    b.style.left=(x/BRW*100)+'%';b.style.bottom=brBotPct(y)+'%';b.style.zIndex=2+Math.round(40-brClampY(y));
-    b.setAttribute('aria-label',L3('走过去捡','Walk over to pick up','Hingehen zum Aufheben'));
-    b.onclick=e=>{e.stopPropagation();brWalkTo(x,y,onpick)};w.appendChild(b);return b};
-  if(BSRV){BSRV.items.forEach(it=>put(it.icon,it.x,it.y,it.kind!=='shell'));return}
+  if(!BR.knownItems)BR.knownItems=new Set();
+  const put=(icon,x,y,special,onpick,id)=>{let main=null;const born=id&&!BR.knownItems.has(id);
+    if(id)BR.knownItems.add(id);
+    [-BRW,0,BRW].forEach(off=>{const b=document.createElement('button');b.type='button';
+      b.className='br-item'+(special?' special':'')+(born?' born':'');b.textContent=icon;b.dataset.x=x;b.dataset.y=y;
+      if(born)b.style.animationDelay=(Math.random()*.45)+'s'; // 浪冲上来错开淡入，不再突然冒出
+      b.style.left=((x+off)/BRW*100)+'%';b.style.bottom=brBotPct(y)+'%';b.style.zIndex=2+Math.round(40-brClampY(y));
+      b.setAttribute('aria-label',L3('走过去捡','Walk over to pick up','Hingehen zum Aufheben'));
+      b.onclick=e=>{e.stopPropagation();brWalkTo(x,y,onpick)};w.appendChild(b);if(!off)main=b});
+    return main};
+  if(BSRV){BSRV.items.forEach(it=>put(it.icon,it.x,it.y,it.kind!=='shell',null,it.id||(it.x+','+it.y)));return}
   const kinds=['🐚','⭐','🐚','🦪','🐚','🌿','🐚','🐚','⭐','🐚'];
   kinds.forEach((icon,i)=>{const x=12+Math.random()*236;
     const y=8+Math.random()*28;
-    const b=put(icon,Math.round(x),Math.round(y),false,()=>brPick(b));b.style.animationDelay=(-i*.37)+'s'});
-  if(OUT?.specialItem&&!OUT.specialPicked){const b=put(OUT.specialItem.icon,Math.round(20+Math.random()*220),Math.round(10+Math.random()*26),true,()=>brPick(b,true))}}
+    const b=put(icon,Math.round(x),Math.round(y),false,()=>brPick(b),'loc'+i+','+Math.round(x)+','+Math.round(y))});
+  if(OUT?.specialItem&&!OUT.specialPicked){const b=put(OUT.specialItem.icon,Math.round(20+Math.random()*220),Math.round(10+Math.random()*26),true,()=>brPick(b,true),'special')}}
 function brTod(h=new Date().getHours()){return h>=17&&h<20?'dusk':h>=6&&h<17?'day':'night'}
 function brRender(){if(!beachTrip())return;const tod=brTod();$('beachscene').classList.toggle('tod-dusk',tod==='dusk');$('beachscene').classList.toggle('tod-night',tod==='night');brHead();brActs();const sc=$('brScene'),w=$('brWorld');
   sc.querySelectorAll('.br-arrow').forEach(e=>e.remove());w.querySelectorAll('.bactor').forEach(e=>e.remove());brTerrain();
   const tag=L3('🌊 赶海中','🌊 Beach','🌊 Strand');
   const carriedBy={};(BSRV?.peers||[]).forEach(m=>{if(m.carry)carriedBy[m.carry]=m.by});
-  w.insertAdjacentHTML('beforeend',brActor('me',PNAME,LOOK,tag,118,24)+brParty().map((m,i)=>brActor('p:'+(m.by||i),m.pn,beachPalLook(m),tag,[62,182,228][i]||190,[30,18,34][i]||24)).join(''));
+  const vtag=L3('🏖️ 村民','🏖️ Resident','🏖️ Bewohner');
+  const actors=[['me',PNAME,LOOK,tag,118,24],
+    ...brParty().map((m,i)=>['p:'+(m.by||i),m.pn,beachPalLook(m),tag,[62,182,228][i]||190,[30,18,34][i]||24]),
+    ...brVillagers().map((vi,i)=>['v:'+vi,rName(RESIDENTS[vi]),cleanLook(villLookSpec(vi)),vtag,[36,150,214][i]||90,[16,32,12][i]||20])];
+  w.insertAdjacentHTML('beforeend',[-BRW,0,BRW].map(off=>actors.map(a=>brActor(...a,off)).join('')).join(''));
   const me=BR.pos.me||{x:118,y:24};
   sc.querySelectorAll('.bactor').forEach(a=>{const k=a.dataset.k;if(k==='me'){if(carriedBy[myBy()])a.classList.add('carried');return}
+    if(k.startsWith('v:')){const vi=+k.slice(2);a.title=L3('点我打招呼','Tap to say hi','Tippen zum Grüßen');
+      a.onclick=e=>{e.stopPropagation();const pos=BR.pos[k];if(pos)brWalkTo(pos.x,pos.y);
+        brSayAt(k,'greet',RESIDENTS[vi].ps,cleanLook(villLookSpec(vi)),true);brRender()};return}
     const by=k.slice(2);if(carriedBy[by])a.classList.add('carried');
     a.title=L3('点我一起玩','Tap to play together','Tippen zum Zusammenspielen');
-    a.onclick=e=>{e.stopPropagation();BR.sel=k;const pos=BR.pos[k];if(pos)brWalkTo(pos.x+(pos.x>me.x?-14:14),pos.y);brRender()};
+    a.onclick=e=>{e.stopPropagation();BR.sel=k;const pos=BR.pos[k];if(pos)brWalkTo(pos.x+(brDelta(pos.x-me.x)>0?-14:14),pos.y);brRender()};
     const pos=BR.pos[k];
-    if(pos){const SW=sc.clientWidth||360,SH=sc.clientHeight||400;
-      const sx=BR.cam.x+pos.x/100*SW,sb=brClampY(pos.y)*BR_YK*SH-BR.cam.y; // 朋友在屏幕上的位置
+    if(pos&&!(+a.dataset.off)){const SW=sc.clientWidth||360,SH=sc.clientHeight||400;
+      const sx=BR.cam.x+brNear(pos.x,me.x)/100*SW,sb=brClampY(pos.y)*BR_YK*SH-BR.cam.y; // 朋友在屏幕上的位置（环形取最近一份）
       if(sx<24||sx>SW-24||sb<24||sb>SH-24){const ar=document.createElement('span');ar.className='br-arrow';
         ar.style.left=Math.max(34,Math.min(SW-34,sx))+'px';ar.style.bottom=Math.max(18,Math.min(SH-18,sb))+'px';
         ar.textContent=(sx<SW/2?'⬅ ':'➡ ')+(brParty().find(m=>m.by===by)?.pn||'');sc.appendChild(ar)}}});
@@ -4621,8 +4657,12 @@ async function brAct(act){const m=brSelPal();if(!m)return;
   brSayAt('me',act,PKEY,LOOK,false);brSayAt('p:'+m.by,act,m.ps,beachPalLook(m),true);
   brActFx(act,myBy(),m.by);say(beachActLine(act,PKEY,LOOK,false),2000);brRender()}
 function brGreetCheck(){const me=BR.pos.me;if(!me)return;
+  brVillagers().forEach(vi=>{const pos=BR.pos['v:'+vi];if(!pos)return;
+    if(Math.hypot(brDelta(pos.x-me.x),pos.y-me.y)>22)return;
+    if(Date.now()-(BR.greetAt['v'+vi]||0)<40000)return;BR.greetAt['v'+vi]=Date.now();
+    brSayAt('v:'+vi,'greet',RESIDENTS[vi].ps,cleanLook(villLookSpec(vi)),true);brRender()});
   brParty().forEach(m=>{const pos=BR.pos['p:'+m.by];if(!pos)return;
-    if(Math.hypot(pos.x-me.x,pos.y-me.y)>24)return;
+    if(Math.hypot(brDelta(pos.x-me.x),pos.y-me.y)>24)return;
     if(Date.now()-(BR.greetAt[m.by]||0)<25000)return;BR.greetAt[m.by]=Date.now();
     if(BSRV&&room?._request)room._request({t:'beachSyncAct',act:'greet',to:m.by},4000).then(r=>{if(r?.ok)beachSrvApply(r)}).catch(()=>{});
     else{brSayAt('me','greet',PKEY,LOOK,false);brSayAt('p:'+m.by,'greet',m.ps,beachPalLook(m),true);brActFx('greet',myBy(),m.by);brRender()}})}
@@ -4640,27 +4680,29 @@ async function brCarryPrompt(req){const m=brParty().find(x=>x.by===req.from);
 function brFx(x,y,txt){const f=document.createElement('span');f.className='br-fx';f.textContent=txt;f.style.left=(x/BRW*100)+'%';f.style.bottom=(brBotPct(y)+7)+'%';$('brWorld').appendChild(f);setTimeout(()=>f.remove(),1500)}
 function brPickAnim(){const a=document.querySelector('#brScene .bactor[data-k="me"]');if(!a)return;
   a.classList.remove('picking');void a.offsetWidth;a.classList.add('picking');setTimeout(()=>a.classList.remove('picking'),760)}
-function brPick(b,special){brPickAnim();if(!beachTrip()||!b.isConnected)return;const x=+b.dataset.x||118,y=+b.dataset.y||30;b.remove();
+function brPick(b,special){brPickAnim();if(!beachTrip()||!b.isConnected)return;const x=+b.dataset.x||118,y=+b.dataset.y||30;
+  document.querySelectorAll('#brScene .br-item').forEach(e=>{if(e.dataset.x===b.dataset.x&&e.dataset.y===b.dataset.y){e.classList.add('gone');setTimeout(()=>e.remove(),300)}});
   if(special){OUT.specialPicked=OUT.specialItem;brFx(x,y,OUT.specialItem.icon+'✨');beachTrove(OUT.specialItem.icon+'✨');
     BR.say='special';brRender();say(beachLine('special'),2600)}
   else{OUT.picked=(OUT.picked|0)+1;BR.say='pick';brFx(x,y,'+1 🐚');setTimeout(()=>{if(beachTrip())brItems()},4200)}
   brHead()}
-function brBlocked(x,y){return BR_TERRAIN.rocks.some(o=>Math.hypot(x-o.x,(y-o.y)*1.6)<o.r)} // 只有礁石挡路，沙丘能走上去（以前沙丘也挡，点右边目标落在沙丘里整段移动被取消、卡在窗口边）
-function brUnblock(x,y){for(const o of BR_TERRAIN.rocks){const dx=x-o.x,dy=(y-o.y)*1.6,d=Math.hypot(dx,dy);
-    if(d<o.r){const k=(o.r+.6)/(d||1);x=o.x+dx*k;y=o.y+dy*k/1.6}}return{x:Math.max(6,Math.min(254,x)),y:brClampY(y)}} // 目标落在礁石上就推到礁石边缘，不取消移动
+function brBlocked(x,y){return BR_TERRAIN.rocks.some(o=>Math.hypot(brDelta(x-o.x),(y-o.y)*1.6)<o.r)} // 只有礁石挡路，沙丘能走上去（以前沙丘也挡，点右边目标落在沙丘里整段移动被取消、卡在窗口边）
+function brUnblock(x,y){for(const o of BR_TERRAIN.rocks){const dx=brDelta(x-o.x),dy=(y-o.y)*1.6,d=Math.hypot(dx,dy);
+    if(d<o.r){const k=(o.r+.6)/(d||1);x=x-dx+dx*k;y=o.y+dy*k/1.6}}return{x,y:brClampY(y)}} // 目标落在礁石上就推到礁石边缘，不取消移动
 function brWalkTo(x,y,done){BR.lastClick=Date.now();if(!$('brScene').querySelector('[data-k="me"]'))return;
-  x=Math.max(6,Math.min(254,x));y=brClampY(y); // 点到海里也只走到水边沙滩带
+  y=brClampY(y); // 点到海里也只走到水边沙滩带
   const cur=BR.disp.me||BR.pos.me||{x:118,y:24};
+  x=brNear(brWrap(x),cur.x); // 环形：走最近的那边，可以从右边绕回出发点
   ({x,y}=brUnblock(x,y));
   if(!BR.disp.me)BR.disp.me={...cur};
   BR.target={x,y,done};
   const meEl=document.querySelector('#brScene .bactor[data-k="me"]');
-  if(meEl&&Math.abs(x-cur.x)>.5)meEl.style.setProperty('--face',x<cur.x?-1:1);
+  if(meEl&&Math.abs(brDelta(x-cur.x))>.5)document.querySelectorAll('#brScene .bactor[data-k="me"]').forEach(e=>e.style.setProperty('--face',brDelta(x-cur.x)<0?-1:1));
   const w=$('brWorld');w.querySelectorAll('.br-mark').forEach(e=>e.remove());
   const mk=document.createElement('span');mk.className='br-mark';
   mk.style.left=(x/BRW*100)+'%';mk.style.bottom=brBotPct(y)+'%';w.appendChild(mk);
   if(!$('beachscene').classList.contains('on')){/* 关掉后台继续：直接结算位置，后台捡不靠画面走路 */
-    BR.disp.me={x,y};BR.pos.me={x,y};BR.target=null;beachSrvMove(x,y);if(done)done()}}
+    BR.disp.me={x,y};BR.pos.me={x:brWrap(x),y};BR.target=null;beachSrvMove(brWrap(x),y);if(done)done()}}
 
 /* 轻量同步：服务器只同步这一趟的位置/刷点/互动，不建房间；连不上就退回本地画面 */
 let BSRV=null;
@@ -4705,7 +4747,7 @@ function beachSceneOpen(){if(!beachTrip())return;if(asking&&$('ask').classList.c
   if(mode!=='chat')setChat(true);
   const roomEl=$('beachscene');roomEl.classList.add('on');
   $('brScene').classList.toggle('br-low',brLowEnd()); // 低端/减少动效：关泡沫云朵闪烁和阴影
-  if(BR.trip!==OUT.t){BR.trip=OUT.t;BR.pos={};BR.disp={};BR.cam={x:0,y:0};BR.waveId='';brItems()}
+  if(BR.trip!==OUT.t){BR.trip=OUT.t;BR.pos={};BR.disp={};BR.vtgt={};BR.knownItems=new Set();BR.cam={x:0,y:0};BR.waveId='';brItems()}
   brRender();brLoop()}
 function brTick(){const on=$('beachscene').classList.contains('on');
   if(!beachTrip()){if(on)beachSceneClose(false);return}
@@ -4715,7 +4757,7 @@ function brTick(){const on=$('beachscene').classList.contains('on');
     if(k==='me'){if(on&&Date.now()-BR.lastClick<7000)return;
       const items=BSRV?BSRV.items:[...document.querySelectorAll('#brScene .br-item')].map(b=>({x:+b.dataset.x,y:+b.dataset.y}));
       if(BR.target)return;const cur=BR.pos.me||{x:118,y:24};let best=null,bd=1e9;
-      items.forEach(it=>{const d=Math.hypot(it.x-cur.x,it.y-cur.y);if(d<bd){bd=d;best=it}});
+      items.forEach(it=>{const d=Math.hypot(brDelta(it.x-cur.x),it.y-cur.y);if(d<bd){bd=d;best=it}});
       if(best){const btn=BSRV?null:[...document.querySelectorAll('#brScene .br-item')].find(b=>+b.dataset.x===best.x&&+b.dataset.y===best.y);
         brWalkTo(best.x,best.y,btn?()=>brPick(btn,btn.classList.contains('special')):null);return}}
     if(!on||Math.random()<.55||BSRV)return;const x=14+Math.random()*232,y=9+Math.random()*27;
@@ -4733,19 +4775,32 @@ $('brClose').onclick=()=>beachSceneClose(false); /* ✕ 只收海滩框、面板
 $('brHome').onclick=()=>{const un=!!OUT?.unlimited;beachSceneClose(false);plazaBack(!un)}; /* 不限时点回家是正常结算，不是提前叫回 */
 $('brScene').addEventListener('pointerdown',e=>{if(e.target.closest('.br-item,.bactor'))return;if(BR.sel){BR.sel='';brActs();document.querySelectorAll('#brScene .bactor.sel').forEach(a=>a.classList.remove('sel'))}const r=$('brScene').getBoundingClientRect();
   brWalkTo((e.clientX-r.left-BR.cam.x)/r.width*100,((r.bottom-e.clientY)+BR.cam.y)/(BR_YK*r.height))});
-function outVisual(sayText,sign){stopWalk();sleeping=false;const trip=OUT;if(idle<60000&&sayText)say(sayText,1800);setTimeout(()=>{if(!OUT||OUT!==trip)return;pet.classList.add('out');$('outsign').textContent=OUT.sign||sign;beachShow();if(beachTrip()&&BAUTO&&!trip.beachClosed&&!trip.beachSeen)beachSceneOpen() /* 开关开着新出发都弹、不看 idle；但本趟已打开过/已手动关掉就不再重弹盖菜单 */},idle<60000&&sayText?1600:0);pushMe();homeRefresh()}
+function outVisual(sayText,sign){try{renderFriends()}catch(e){}stopWalk();sleeping=false;const trip=OUT;if(idle<60000&&sayText)say(sayText,1800);setTimeout(()=>{if(!OUT||OUT!==trip)return;pet.classList.add('out');$('outsign').textContent=OUT.sign||sign;beachShow();if(beachTrip()&&BAUTO&&!trip.beachClosed&&!trip.beachSeen)beachSceneOpen() /* 开关开着新出发都弹、不看 idle；但本趟已打开过/已手动关掉就不再重弹盖菜单 */},idle<60000&&sayText?1600:0);pushMe();homeRefresh()}
 function combMates(){const seen=new Set(),inYard=new Set(friends.map(f=>f.by));return allFriends.filter(p=>{if(!p.by||p.isMe||seen.has(p.by)||!isFriend(p)||BLOCK[p.by]||p.presence?.out||p.presence?.mob||!p.presence?.cb)return false;seen.add(p.by);return true}).sort((x,y)=>(inYard.has(y.by)?1:0)-(inYard.has(x.by)?1:0))}
-function plazaGo(manual,forceBeach){if(OUT||!manual&&!(PLAZA||COMB||LIFE.on))return;if(!manual&&LIFE.on&&lifeJobOK()&&(!(PLAZA||COMB)||Math.random()<persJobP())){lifeJobGo();return}if(!manual&&!(PLAZA||COMB))return;/* 手动赶海不限次数（Shuran 2026-12-20 取消体力限制）；HM.en/enT 老存档字段保留不动，兼容回退 */const c=PLAZA&&!forceBeach?plazaPref(plazaCands()):[];const z=pz();lastTrip=Date.now();
+function plazaGo(manual,forceBeach,inviteP){if(OUT||!manual&&!(PLAZA||COMB||LIFE.on))return;if(!manual&&LIFE.on&&lifeJobOK()&&(!(PLAZA||COMB)||Math.random()<persJobP())){lifeJobGo();return}if(!manual&&!(PLAZA||COMB))return;/* 手动赶海不限次数（Shuran 2026-12-20 取消体力限制）；HM.en/enT 老存档字段保留不动，兼容回退 */const c=PLAZA&&!forceBeach&&!inviteP?plazaPref(plazaCands()):[];const z=pz();lastTrip=Date.now();
   const dur=(manual?20+Math.random()*15:35+Math.random()*40)*1000;
   OUT={t:Date.now(),dur,kind:'beach',manual:!!manual,unlimited:!!manual,picked:0, /* 主动赶海不限时：dur 只作名义时长（结算比例/服务器首波浪），不设定时回家 */pi:Math.random()*z.pl.length|0,ai:Math.random()*z.ac.length|0};
-  if(!c.length&&PLAZA&&!forceBeach&&Math.random()<.7)OUT.res=Math.random()*RESIDENTS.length|0;
+  if(!c.length&&PLAZA&&!forceBeach&&!inviteP&&Math.random()<.7)OUT.res=Math.random()*RESIDENTS.length|0;
   if(c.length&&(Math.random()<.85||!COMB)){const p=c[Math.random()*c.length|0];OUT.p={...palSnap(p),by:p.by,peer:p.peer};room?.emit('poke',{to:p.peer,fr:'meet',pi:OUT.pi,ai:OUT.ai}).catch(()=>{})}
+  else if(inviteP){OUT.inv=[{by:inviteP.by,peer:inviteP.peer}];OUT.party=[];lastCombInv[inviteP.by]=Date.now();
+    room?.emit('poke',{to:inviteP.peer,fr:'comb',ms:0,unlimited:1,hb:myBy()}).catch(()=>{});beachSrvOpen([inviteP.by],dur,true)}
   else{const ms=combMates().filter(q=>manual||Date.now()-(lastCombInv[q.by]||0)>300000); /* 邀请冷却：同一位 5 分钟内不重复邀，防邀请风暴 */
     if(ms.length&&room&&Math.random()<.85){const pool=manual?ms:ms.slice().sort(()=>Math.random()-.5);
       OUT.inv=pool.slice(0,3).map(q=>({by:q.by,peer:q.peer}));OUT.party=[];
       OUT.inv.forEach(q=>{lastCombInv[q.by]=Date.now();room.emit('poke',{to:q.peer,fr:'comb',ms:manual?0:Math.round(dur),unlimited:manual?1:0,hb:myBy()}).catch(()=>{})});beachSrvOpen(OUT.inv.map(q=>q.by),dur,manual)}}
   if(!OUT.p&&OUT.res==null){OUT.specialItem=beachGiftRoll(Math.min(3,(OUT.inv||[]).length));if(!OUT.inv)beachSrvOpen([],dur,manual)}OUT.kind=OUT.p?'plaza':OUT.res!=null?'resident':'beach';if(OUT.kind!=='beach')OUT.unlimited=false;outVisual(LIFE.on?lifeLeavingLine('plaza'):OUT.p||OUT.res!=null?z.go:beachLine('go'),OUT.p||OUT.res!=null?'🏖️ '+T('出去玩了'):'🌊 '+T('赶海中'));
   if(!OUT.unlimited)OUT.tm=setTimeout(()=>plazaBack(false),dur)} /* 不限时不自动回家，点回家才结算；自动赶海照旧定时 */
+function inviteBeach(p){ /* 好友卡「邀请一起赶海」：走现有 comb 邀请（对方弹窗一起去/在家等），自己同时出发不限时 */
+  if(!p){say(L3('TA 现在不在线，上线了就能邀请赶海 🌊','They are offline; invite them when they are back 🌊','Offline – Einladung geht, wenn sie wieder da sind 🌊'),2600);return}
+  if(p.presence?.out){say(petName(p)+L3(' 已经在外面玩啦，等 TA 回来再邀 🌊',' is already out; invite them when they return 🌊',' ist schon unterwegs; später einladen 🌊'),2600);return}
+  if(OUT&&(OUT.kind==='beach'||OUT.party||OUT.inv)){ /* 已经在赶海：补邀进这一趟 */
+    if((OUT.party||[]).some(m=>m.by===p.by)||(OUT.inv||[]).some(q=>q.by===p.by)){say(L3('已经邀请过啦，等 TA 回应 🌊','Already invited; waiting for their reply 🌊','Schon eingeladen; warten auf Antwort 🌊'),2400);return}
+    OUT.inv=OUT.inv||[];OUT.party=OUT.party||[];OUT.inv.push({by:p.by,peer:p.peer});lastCombInv[p.by]=Date.now();
+    room?._request?.({t:'beachSyncAllow',by:p.by},6000).catch(()=>{});
+    room?.emit('poke',{to:p.peer,fr:'comb',ms:OUT.unlimited?0:Math.max(15000,OUT.t+OUT.dur-Date.now()),unlimited:OUT.unlimited?1:0,hb:myBy()}).catch(()=>{});
+    say(L3('邀请发出去啦，等 '+petName(p)+' 回应 🌊','Invitation sent; waiting for '+petName(p)+' 🌊','Einladung raus; warten auf '+petName(p)+' 🌊'),2400);return}
+  if(OUT){say(L3('我正在外面忙呢，回来再邀请赶海 🌊','I am out right now; invite after I return 🌊','Ich bin gerade unterwegs; später einladen 🌊'),2600);return}
+  plazaGo(true,true,p);say(L3('邀请发出去啦，我先出发，'+petName(p)+' 来不来都等 TA 🌊','Invitation sent; I am heading out and waiting for '+petName(p)+' 🌊','Einladung raus; ich gehe schon mal und warte auf '+petName(p)+' 🌊'),2800)}
 let lastJoin=0;const lastCombInv={};
 async function combJoin(m,p){if(!COMB||OUT||asking||d||Date.now()-lastJoin<120000)return;
   if(mode==='pet'&&idle<60000&&!sleeping){const v=await choose(petName(p)+T('（')+nameOf(p)+T('家的）要去赶海啦 🌊\n要一起去吗？'),[{label:L3('在家等','Stay home','Zu Hause bleiben'),value:0},{label:L3('一起去 🌊','Go together 🌊','Mitkommen 🌊'),value:1,go:true}],false,20000);
@@ -4768,7 +4823,7 @@ function combParty(m,p){if(!OUT||OUT.host!==p.by||!Array.isArray(m.data.party))r
   OUT.party=m.data.party.filter(x=>x&&typeof x.by==='string'&&x.by!==myBy()).slice(0,3)
     .map(x=>{const look=x.look&&typeof x.look==='object'?cleanLook(x.look):cleanLook({c:x.c});return{by:x.by,pn:cleanName(x.pn)||'小钳',name:cleanName(x.name)||'',c:look.c,look}});
   beachShow();beachSceneSync();pushMe()}
-async function plazaBack(early){if(!OUT)return;const o=OUT;OUT=null;o.kind=o.kind||(o.job!=null?'job':o.p?'plaza':o.res!=null?'resident':'beach');clearTimeout(o.tm);pet.classList.remove('out');beachHide(o.job==null&&!early);hop();pushMe();if(room?._request)matchEnsure(true);const z=pz();let t;
+async function plazaBack(early){if(!OUT)return;const o=OUT;OUT=null;o.kind=o.kind||(o.job!=null?'job':o.p?'plaza':o.res!=null?'resident':'beach');clearTimeout(o.tm);pet.classList.remove('out');try{renderFriends()}catch(e){} /* 回家立刻清掉朋友头上的在家/赶海中牌 */beachHide(o.job==null&&!early);hop();pushMe();if(room?._request)matchEnsure(true);const z=pz();let t;
   if(o.kind==='job'){const sp=early?'':allowanceSpend();returnTell(lifeJobBack(o,early)+sp,sp?'spend':'return-job');plazaNext=Date.now()+(4+Math.random()*4)*60000;homeRefresh();return}
   if(o.kind==='plaza'&&o.p){const p=allFriends.find(x=>x.by===o.p.by)||{by:o.p.by,peer:o.p.peer,presence:{pn:o.p.pn,nick:o.p.name,ps:o.p.ps,look:{c:o.p.c}}};const pal=bumpPal(p);heart(2);
     plazaLogAdd('pal',z.met(z.pl[o.pi],z.who(pal.pn,pal.name),z.ac[o.ai])+z.lv(pal.n));t=z.met(z.pl[o.pi],z.who(pal.pn,pal.name),z.ac[o.ai])+z.lv(pal.n)+(LIFE.on?lifeMeet(o.p.by):'')+(COMB?'\n'+await homeHaul(0):'');if(early)t=z.early+t;{const sp=early?'':allowanceSpend();returnTell(t+sp,sp?'spend':(LIFE.on?'friend':'return-plaza'))}if(pal.n>=(pal.ask||3)&&!FRIENDS[o.p.by])setTimeout(()=>introPal(o.p.by),early||idle<60000?7000:0)}
@@ -5173,11 +5228,11 @@ async function giftGet(){if(!btlOK())return;if(giftBusy){giftAgain=true;return}g
     const ack=await room._request({t:'giftAck',rid:x.rid},15000);if(!ack?.ok)throw new Error('礼物确认失败');claimed=false}
   if(mobN){homeRefresh?.();if(tab==='dress'&&mode==='chat'&&!wsLook)buildDress();wake();hop();heart(2);sfx('msg');moment(L3('手机上画的 '+mobN+' 件作品同步过来了','Synced '+mobN+' artworks from the phone','Vom Handy synchronisiert: '+mobN+' Werke'));say(L3('📱 手机上画的 '+mobN+' 件作品已经同步到「我的作品」','📱 '+mobN+' artworks drawn on your phone are now in My artwork','📱 '+mobN+' am Handy gemalte Werke sind jetzt in „Meine Werke“'),5000)}
   if(count===30)giftRetry(1000);giftFails=0;
-}catch(e){console.warn('领取礼物失败：',stage,e);const why=String(e&&e.message||e).slice(0,60);
+}catch(e){console.warn('领取礼物失败：',stage,e);const why=errText(e);
   if(stage==='save'){/* 本机处理这份礼物出错：服务器那边还留着，说出真实原因，最多提示 3 次，之后只静默重试 */
     giftBad++;if(giftBad<=3)say(L3('有一份礼物领不了：'+why+'（已保留，稍后自动重试）','A gift could not be received: '+why+' (kept, retrying)','Ein Geschenk konnte nicht empfangen werden: '+why+' (bleibt erhalten, neuer Versuch)'),4500);giftRetry(60000)}
   else{/* 连接服务器慢或断了：自动重试，连续失败 2 次才提一句，不再把原因都说成网络/存储 */
-    giftFails++;giftRetry(Math.min(60000,5000*giftFails*giftFails));if(giftFails===2||giftFails===6)say(L3('连接服务器有点慢，礼物稍后自动再试（'+why+'）','Server is slow; will retry receiving gifts ('+why+')','Server ist langsam; Geschenke werden erneut versucht ('+why+')'),3500)}
+    giftFails++;giftRetry(Math.min(60000,5000*giftFails*giftFails));if(giftFails===2||giftFails===6)say(L3('连接服务器有点慢，礼物稍后自动再试','Server is slow; will retry receiving gifts','Server ist langsam; Geschenke werden erneut versucht'),3500)}
   }finally{giftBusy=false;if(giftAgain){giftAgain=false;setTimeout(giftGet,500)}}}
 /* 商店卡片上的 🎁：买下送朋友 / 打赏作者 */
 async function shopGiftMenu(x){if(!btlOK()){say(T('要连着联机服务器才行'),2400);return}
@@ -5650,7 +5705,7 @@ async function openPhone(){const srv=mobSrv(),u=myBy();
 async function askPush(){const t=await ask(T('手机提醒：你不在电脑前（小螃蟹睡着了）时，有人 @ 你、敲门、加好友、发小纸条、请你的螃蟹去玩、好友上线，都会推到手机。\n\n国内：微信打开 pushplus.plus 扫码登录，复制「一对一推送」里的 token 粘到这里。\n海外：手机装 ntfy，订阅一个别人猜不到的主题，这里填 https://ntfy.sh/你的主题\n\n留空 = 关掉')+(PUSH?T('\n（现在已经设置了）'):''),true,[T('算了'),T('保存并测试')]);
   if(typeof t!=='string')return;const v=t.trim();if(v&&!pushReq(v)){say(T('这个看起来不对哦：要么是 PushPlus 的 token，要么是 https:// 开头的网址'),4000);return}
   PUSH=v;store.set('clawd-push',v);if(!v){say(T('手机提醒关掉啦'),2000);return}
-  say(T('发一条测试消息…'),3000);sendPush(T('🦀 测试成功！以后有朋友找你，我会在这里喊你')).then(()=>say(T('发好啦，看看手机 📱'),3000)).catch(e=>say(T('没发出去：')+String(e?.message||e).slice(0,80),5000))}
+  say(T('发一条测试消息…'),3000);sendPush(T('🦀 测试成功！以后有朋友找你，我会在这里喊你')).then(()=>say(T('发好啦，看看手机 📱'),3000)).catch(e=>say(T('没发出去：')+errText(e),5000))}
 if(!HOSTP||typeof HOSTP!=='object')HOSTP={};
 /* 没有「屏蔽」这回事：自动模式好友都能来；只请我邀请的人模式只有 HOSTP[by]==='in' 的来。以前存下的 'out' 不再起作用 */
 const wantHere=p=>p.isMe||(VMODE!=='pick'||HOSTP[p.by]==='in');
@@ -5834,6 +5889,7 @@ async function onFriendMsg(m,p){const k=m.data.fr;if(!p.by)return;if(m.data?.pro
     if(tooLarge()){say(T('外观太大，暂时无法同步到手机'),4000);return}
     room.emit('poke',data).catch(()=>say(T('手机同步失败，请稍后再试'),3000))}return}
   if(k==='ptok'){if(p.by===myBy())setMyPt(m.data?.tok);return}
+  if(k==='mcomb'){if(p.by===myBy()){const f=allFriends.find(x=>x.by===m.data?.by&&!x.isMe);inviteBeach(f||null)}return} /* 手机好友卡邀请赶海：只认自己手机，电脑走同一邀请流程 */
   if(k==='mpet'){if(p.by===myBy())phonePet(m.data);return}
   if(k==='mktask'){if(p.by===myBy())marketToPhone(m.peer);return}
   if(k==='mtrade'||k==='mlev'||k==='mlevclose'||k==='mtip'||k==='mpin'||k==='mallow'||k==='mchat'){if(p.by!==myBy())return;
@@ -6174,11 +6230,11 @@ function makeBridgeRoom(dk,uid,nickFn){
     else if(m.t==='msg'){const f=handlers[m.topic];if(!f)return;try{f({topic:m.topic,data:m.data,peer:m.peer,by:m.by,isMe:m.by===uid,sameTab:m.peer===myP})}catch(e){console.error(e)}}}
   function down(why){if(!cp)return;cp=null;bridgeOK=false;if(why)bridgeSt=why;const gone=[...peers.values()].filter(p=>p.peer!==myP);welcomed=false;peers.clear();if(gone.length)fire({left:gone});if(!dead){setTimeout(connect,backoff);backoff=Math.min(60000,backoff*2)}}
   function connect(){if(dead)return;let c;
-    try{c=dk.childProcess.spawn('powershell.exe',['-NoProfile','-NonInteractive','-ExecutionPolicy','Bypass','-EncodedCommand',psEnc(PS_BRIDGE.replace('__URL__',(bsrv()+'/?room=clawd&uid='+uid+'&k='+bKey()+'&iid='+bIid()).replace(/[^\w:\/.?=&%-]/g,'')))])}catch(e){bridgeSt=String(e?.message||e);return}
+    try{c=dk.childProcess.spawn('powershell.exe',['-NoProfile','-NonInteractive','-ExecutionPolicy','Bypass','-EncodedCommand',psEnc(PS_BRIDGE.replace('__URL__',(bsrv()+'/?room=clawd&uid='+uid+'&k='+bKey()+'&iid='+bIid()).replace(/[^\w:\/.?=&%-]/g,'')))])}catch(e){bridgeSt=errText(e);return}
     cp=c;let buf='',err='';
     c.stdout.on('data',ch=>{buf+=ch;let i;while((i=buf.indexOf('\n'))>=0){const l=buf.slice(0,i).trim();buf=buf.slice(i+1);if(l[0]==='M'){try{onMsg(JSON.parse(b64utf8(l.slice(1))))}catch(e){}}}});
     c.stderr.on('data',ch=>{err=(err+ch).slice(-400)});
-    c.on('error',e=>{if(cp===c)down(String(e?.message||e))});
+    c.on('error',e=>{if(cp===c)down(errText(e))});
     c.on('exit',()=>{if(cp===c)down(err.trim().split('\n').pop()||T('连接断开了'))})}
   function send(o){if(!cp||!welcomed&&o.t!=='presence')return false;cp.stdin.write(asciiJSON(o)+'\n').catch(()=>{});return true}
   connect();
@@ -6217,7 +6273,7 @@ async function startRoom(){
   if(!room)room=await claude.use('room').catch(()=>null);if(!room)return;
   let me=null;try{me=await userCap?.me?.()}catch(e){}
   const col=(me?.color&&/^#[0-9a-f]{6}$/i.test(me.color))?me.color:COLS[Math.random()*COLS.length|0];
-  pushMe=()=>{try{if(srvProfileDirty())srvSaveSoon()}catch(e){}room.presence({col,aff:AFF,v:1,look:LOOK,pn:PNAME,crownHidden:CROWN_HIDDEN,gt:!!gTalk&&gIn,ps:PKEY,num:myNum,gc:gIn,vis:visOn,homeRoom:homeReady?1:undefined,grp:GRP.id,gn:GRP.n,st:stNow,...(()=>{const dys=pubMoments(MOM,PLPUB);return{dy:dys[0]?.t||'',dys}})(),here:hereList(),nick:myName||undefined,zz:!!sleeping,plz:PLAZA?1:undefined,cb:COMB?1:0,out:OUT?(OUT.job!=null?'work':OUT.p?'plaza':'comb'):undefined,bp:OUT&&!OUT.p&&OUT.job==null?(OUT.party||[]).map(m=>({pn:m.pn,look:beachPalLook(m)})).slice(0,3):undefined,bu:OUT?.unlimited?1:undefined,pt:MYPT||undefined,fx:fxP(),cs:csP(),pf:pfP()}).catch(()=>{});room._request?.({t:'admStat',coins:Math.max(0,Math.floor(Number(HM.coins)||0)),ver:String(store.get('clawd-lastver','')||'')},8000).catch(()=>{})};pushMe();crownMe();setInterval(()=>{pushMe();try{srvSaveTick()}catch(e){}},60000);
+  pushMe=()=>{try{if(srvProfileDirty())srvSaveSoon()}catch(e){}room.presence({col,aff:AFF,v:1,look:LOOK,pn:PNAME,crownHidden:CROWN_HIDDEN,gt:!!gTalk&&gIn,ps:PKEY,num:myNum,gc:gIn,vis:visOn,homeRoom:homeReady?1:undefined,grp:GRP.id,gn:GRP.n,st:stNow,...(()=>{const dys=pubMoments(MOM,PLPUB);return{dy:dys[0]?.t||'',dys}})(),here:hereList(),nick:myName||undefined,zz:!!sleeping,plz:PLAZA?1:undefined,cb:COMB?1:0,out:OUT?(OUT.job!=null?'work':OUT.p?'plaza':'comb'):undefined,bp:OUT&&!OUT.p&&OUT.job==null?(OUT.party||[]).map(m=>({pn:m.pn,look:beachPalLook(m)})).slice(0,3):undefined,bu:OUT?.unlimited?1:undefined,bv:beachTrip()?brVillagers().map(vi=>({pn:rName(RESIDENTS[vi]),look:cleanLook(villLookSpec(vi))})):undefined,pt:MYPT||undefined,fx:fxP(),cs:csP(),pf:pfP()}).catch(()=>{});room._request?.({t:'admStat',coins:Math.max(0,Math.floor(Number(HM.coins)||0)),ver:String(store.get('clawd-lastver','')||'')},8000).catch(()=>{})};pushMe();crownMe();setInterval(()=>{pushMe();try{srvSaveTick()}catch(e){}},60000);
   if(room._request){const getPt=()=>room._request({t:'pushMine'},8000).then(r=>{if(r?.ok&&r.tok)setMyPt(r.tok)}).catch(()=>{});setTimeout(getPt,4000);setInterval(getPt,30*60000);
     const getMail=()=>room._request({t:'mailGet'},8000).then(r=>{if(r?.ok&&Array.isArray(r.mail)&&r.mail.length)gotMail(r.mail)}).catch(()=>{});setTimeout(getMail,5000);setInterval(getMail,90000)}
   room.onPeers(ch=>{[...(ch.joined||[]),...(ch.updated||[])].forEach(p=>{notePt(p);dmFlush(p)});

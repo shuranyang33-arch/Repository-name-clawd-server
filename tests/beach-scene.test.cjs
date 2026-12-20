@@ -142,7 +142,7 @@ test('沙堡没开默认隐藏，摆过家具的老用户保留', () => {
 test('轻量同步：同刷点、靠近自动捡、驮朋友双份、限速防刷、过期清理', () => {
   assert.match(server, /function beachSyncBegin/);
   assert.match(server, /function beachSyncAttach/);
-  assert.match(server, /Math\.abs\(it\.x - p\.x\) <= 9/);
+  assert.match(server, /Math\.abs\(beachDelta\(it\.x - p\.x\)\) <= 9/);
   assert.match(server, /const earners = p\.carry \? \[c\.by, p\.carry\] : \[c\.by\]/);
   assert.match(server, /maxStep = 30 \* dt \+ 6/);
   assert.match(server, /r\.timer = setTimeout\(\(\) => \{ clearTimeout\(r\.waveTimer\); BEACH_SYNC\.delete/); // 到时自动过期，不留房间
@@ -237,7 +237,7 @@ test('服务器轻量同步真跑：同刷点、互动递贝壳、驮人申请/�
 
 });
 test('海滩角色真实装扮：自己/朋友/居民/手机同行都不压成纯色螃蟹', () => {
-  assert.match(desk, /brActor\('me',PNAME,LOOK/); // 自己完整 LOOK（含装扮/自绘小人）
+  assert.match(desk, /['me',PNAME,LOOK,tag,118,24]/); // 自己完整 LOOK（含装扮/自绘小人）
   assert.match(desk, /function palSnap\(p\)\{const f=pfOf\(p\),look=lookOf\(p\)/); // 朋友快照带完整造型
   assert.match(desk, /if\(m\?\.look&&typeof m\.look==='object'\)return cleanLook\(m\.look\)/); // 离线/同步名单也用真实造型
   assert.match(desk, /cleanLook\(villLookSpec\(m\.res\)\)/); // 居民含心愿装备
