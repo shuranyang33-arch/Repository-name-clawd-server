@@ -125,10 +125,8 @@ async function checkUpdate() {
   if (checking) return { st: 'busy' };
   checking = true;
   try {
-    const srv = SRV();
-    if (!srv) return { st: 'nosrv' };
-    const r = await fetch(srv + '/lite/manifest.json', { signal: AbortSignal.timeout(30000), cache: 'no-store' });
-    if (!r.ok) return { st: 'none' };
+    if (!SRV()) return { st: 'nosrv' };
+    const { r, srv } = await fetchSrv('/lite/manifest.json');
     const man = await r.json();
     if (!verify(man)) return { st: 'bad' };
     const bad = readJSON(BAD());
@@ -139,8 +137,7 @@ async function checkUpdate() {
     fs.rmSync(tmp, { recursive: true, force: true }); fs.mkdirSync(tmp, { recursive: true });
     for (const [f, h] of Object.entries(man.files)) {
       if (!okName(f)) return { st: 'bad' };
-      const fr = await fetch(srv + '/lite/' + f, { signal: AbortSignal.timeout(60000), cache: 'no-store' });
-      if (!fr.ok) return { st: 'none' };
+      let fr; try { fr = (await fetchSrv('/lite/' + f, 60000)).r; } catch { return { st: 'none' }; }
       const b = Buffer.from(await fr.arrayBuffer());
       if (sha(b) !== h) return { st: 'bad' };
       fs.writeFileSync(path.join(tmp, f), b);
@@ -158,13 +155,32 @@ async function checkUpdate() {
    服务器 /lite/app.json：{ appv, url, sha256, size, sig }，签名和页面更新用同一把钥匙。
    发现比自己新的：后台下载压缩包 → 核对大小和 sha256 → 解压到 userData/app-update/<appv> → 告诉页面「重启更新吗？」。
    用户点了就退出，由新版 Xiaoqian.exe（带 --clawd-swap）等我们退出后把自己盖到安装文件夹、再打开；没点的话，下次打开时先自动换好再启动。 */
-const APPV = 147; // 安装包版本号：v1.3.17 → 147。发新安装包时调大，再用 release-app.js 签名
+const APPV = 148; // 安装包版本号：v1.3.18 → 148。发新安装包时调大，再用 release-app.js 签名
 const FIXED_SRV = 'https://xiaoqian.shuranyang33.workers.dev';
 const SRV = () => { let s = String(bundledVer().server || '').replace(/\/+$/, '');
   // 旧安装包把更新地址写死在内置 version.json 里（旧 Render 已停机），设置里改联机地址救不了更新；
   // 这里把旧地址/空地址统一迁到固定地址，以后搬家只改 Worker 的 TARGET。
   if (!s || s.includes('repository-name-clawd-server.onrender.com')) s = FIXED_SRV;
   return /^https:\/\//.test(s) || /^http:\/\/localhost(:\d+)?$/.test(s) ? s : FIXED_SRV; };
+const BACKUP_SRV = 'https://ywlm6o2iang2-production-51d0o10j.europe-west1.suga.run'; // workers.dev 国内常被拦，备用直达
+const SRV_OK = () => path.join(app.getPath('userData'), 'server-ok.json');
+function srvCandidates(primary, remembered) { // 纯函数方便测试
+  if (primary !== FIXED_SRV) return [primary]; // 自定义更新地址只用它，不覆盖
+  const list = [FIXED_SRV, BACKUP_SRV];
+  return remembered && list.includes(remembered) ? [remembered, ...list.filter(x => x !== remembered)] : list;
+}
+async function fetchSrv(pathname, timeoutMs) { // 主地址失败/超时自动试备用；成功记住，下次优先。签名验证在调用方照旧
+  const remembered = (readJSON(SRV_OK()) || {}).srv;
+  let lastErr = null;
+  for (const srv of srvCandidates(SRV(), remembered)) {
+    try {
+      const r = await fetch(srv + pathname, { signal: AbortSignal.timeout(timeoutMs || 12000), cache: 'no-store' });
+      if (r.ok) { try { fs.writeFileSync(SRV_OK(), JSON.stringify({ srv })); } catch {} return { r, srv }; }
+      lastErr = new Error('http ' + r.status);
+    } catch (e) { lastErr = e; }
+  }
+  throw lastErr || new Error('no server');
+}
 const APPUPD = () => path.join(app.getPath('userData'), 'app-update');
 const q = s => String(s).replace(/'/g, "''"); // PowerShell 单引号字符串转义
 const SYS = (...a) => path.join(process.env.SystemRoot || 'C:\\Windows', 'System32', ...a);
@@ -193,9 +209,8 @@ async function checkApp() {
   if (appReady) { tellApp(); return { st: 'ready' }; }
   appChecking = true;
   try {
-    const srv = SRV(); if (!srv) return { st: 'nosrv' };
-    const r = await fetch(srv + '/lite/app.json', { signal: AbortSignal.timeout(30000), cache: 'no-store' });
-    if (!r.ok) return { st: 'none' };
+    if (!SRV()) return { st: 'nosrv' };
+    const { r } = await fetchSrv('/lite/app.json');
     const m = await r.json();
     if (!verifyApp(m)) return { st: 'bad' };
     if (m.appv <= APPV) return { st: 'latest' };
@@ -225,16 +240,15 @@ async function checkApp() {
 }
 /* Mac 第一版：不自己换外壳（没签名的 .app 自己改自己会被 Gatekeeper 拦），只看服务器 /lite/app-mac.json
    （格式和 app.json 一样、同一把钥匙签名），有新的就弹一次窗：「去下载页」。页面更新（index.html / shim.js）照常自动。 */
-const MAC_DL = 'https://xiaoqian.shuranyang33.workers.dev/download';
+const MAC_DL = srv => (srv || FIXED_SRV) + '/download';
 const MAC_TOLD = () => path.join(app.getPath('userData'), 'mac-update-told.json');
 async function checkAppMac(manual) {
   if (STEAM) return { st: 'latest' };
   if (!app.isPackaged || appChecking) return { st: 'skip' };
   appChecking = true;
   try {
-    const srv = SRV(); if (!srv) return { st: 'nosrv' };
-    const r = await fetch(srv + '/lite/app-mac.json', { signal: AbortSignal.timeout(30000), cache: 'no-store' });
-    if (!r.ok) return { st: 'none' };
+    if (!SRV()) return { st: 'nosrv' };
+    const { r, srv } = await fetchSrv('/lite/app-mac.json');
     const m = await r.json();
     if (!verifyApp(m)) return { st: 'bad' };
     if (m.appv <= APPV) return { st: 'latest' };
@@ -247,7 +261,7 @@ async function checkAppMac(manual) {
       : de ? ['Neue Version von Xiaoqian (' + v + ')', 'Lade das neue Mac-Paket von der Download-Seite und ersetze die alte App. Deine Daten bleiben erhalten.', ['Herunterladen', 'Später']]
       : ['New Xiaoqian version (' + v + ')', 'Get the new Mac build from the download page and replace the old app. Your data stays.', ['Download', 'Later']];
     const { response } = await dialog.showMessageBox(win && !win.isDestroyed() ? win : undefined, { type: 'info', message: t[0], detail: t[1], buttons: t[2], defaultId: 0, cancelId: 1 });
-    if (response === 0) shell.openExternal(MAC_DL); // 下载页上有 Gatekeeper 说明，比直接下 zip 好
+    if (response === 0) shell.openExternal(MAC_DL(srv)); // 下载页上有 Gatekeeper 说明，比直接下 zip 好
     return { st: 'told' };
   } catch (e) { return { st: 'err', msg: String(e && e.message || e).slice(0, 200) }; }
   finally { appChecking = false; }

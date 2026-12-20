@@ -1,0 +1,87 @@
+const test = require('node:test');
+const assert = require('node:assert');
+const fs = require('fs');
+const path = require('path');
+const vm = require('vm');
+const root = path.join(__dirname, '..');
+const BACKUP = 'ywlm6o2iang2-production-51d0o10j.europe-west1.suga.run';
+
+function loadShim(store) {
+  const sockets = [];
+  class FakeWS {
+    constructor(url) { this.url = url; this.readyState = 0; sockets.push(this); }
+    send() {}
+    close() { this.readyState = 3; if (this.onclose) this.onclose({ code: 1006 }); }
+    welcome() { this.readyState = 1; this.onmessage({ data: JSON.stringify({ t: 'welcome', peer: 'p1', persist: true, ai: true, peers: [] }) }); }
+  }
+  const ls = { getItem: k => (k in store ? store[k] : null), setItem: (k, v) => { store[k] = String(v); } };
+  const sandbox = {
+    console, setTimeout, clearTimeout, crypto: require('crypto').webcrypto,
+    localStorage: ls, sessionStorage: { getItem: () => null, setItem: () => {} },
+    WebSocket: FakeWS, Event: class {},
+    screen: {}, document: { addEventListener: () => {}, documentElement: { classList: { toggle: () => {} } }, createElement: () => ({ style: {} }), head: { appendChild: () => {} }, getElementById: () => null },
+  };
+  sandbox.window = sandbox;
+  sandbox.window.lite = { invoke: async () => null };
+  sandbox.window.dispatchEvent = () => {};
+  vm.createContext(sandbox);
+  vm.runInContext(fs.readFileSync(path.join(root, 'app/shim.js'), 'utf8'), sandbox);
+  return { sandbox, sockets };
+}
+const wait = ms => new Promise(r => setTimeout(r, ms));
+
+test('主地址连不上自动切备用，连上记住', async () => {
+  const store = {};
+  const { sandbox, sockets } = loadShim(store);
+  const room = await sandbox.window.claude.use('room');
+  assert.ok(room);
+  assert.match(sockets[0].url, /workers\.dev/);
+  sockets[0].close(); // 没 welcome 就断 = 被拦
+  await wait(450);
+  assert.equal(sockets.length, 2);
+  assert.ok(sockets[1].url.includes(BACKUP), sockets[1].url);
+  sockets[1].welcome();
+  assert.ok(store['lite-server-ok'].includes(BACKUP));
+  assert.ok(sandbox.window.claudeLite.getServer().includes(BACKUP)); // 手机二维码也走备用
+});
+
+test('记住备用后下次优先备用', async () => {
+  const store = { 'lite-server-ok': 'https://' + BACKUP };
+  const { sandbox, sockets } = loadShim(store);
+  await sandbox.window.claude.use('room');
+  assert.ok(sockets[0].url.includes(BACKUP));
+});
+
+test('手动自定义地址不覆盖、只连它', async () => {
+  const store = { 'lite-server': 'wss://example.com:9999' };
+  const { sandbox, sockets } = loadShim(store);
+  await sandbox.window.claude.use('room');
+  assert.match(sockets[0].url, /example\.com:9999/);
+  sockets[0].close();
+  await wait(450);
+  assert.ok(sockets.every(s => s.url.includes('example.com')), '不该切到备用');
+});
+
+test('更新候选：固定地址带备用且记住优先，自定义只用自己', () => {
+  const main = fs.readFileSync(path.join(root, 'app/main.js'), 'utf8');
+  const m = main.match(/function srvCandidates[\s\S]*?\n}/);
+  assert.ok(m);
+  const FIXED_SRV = 'https://xiaoqian.shuranyang33.workers.dev';
+  const BACKUP_SRV = 'https://' + BACKUP;
+  const srvCandidates = eval('(' + m[0].replace('function srvCandidates', 'function') + ')');
+  assert.deepEqual(srvCandidates(FIXED_SRV, ''), [FIXED_SRV, BACKUP_SRV]);
+  assert.deepEqual(srvCandidates(FIXED_SRV, BACKUP_SRV), [BACKUP_SRV, FIXED_SRV]);
+  assert.deepEqual(srvCandidates('https://example.com', BACKUP_SRV), ['https://example.com']);
+  for (const p of ['/lite/manifest.json', '/lite/app.json', '/lite/app-mac.json'])
+    assert.ok(main.includes("fetchSrv('" + p + "')"), p + ' 应走备用切换');
+  assert.ok(main.includes('verify(man)') && main.includes('verifyApp(m)'), '签名验证保留');
+});
+
+test('手机页同源、下载页 Mac 小字 1.3.17', () => {
+  const mob = fs.readFileSync(path.join(root, 'mobile.html'), 'utf8');
+  assert.ok(mob.includes("location.origin.replace(/^http/,'ws')"));
+  assert.ok(!mob.includes('workers.dev'), '手机页不应跳回 workers.dev');
+  const dl = fs.readFileSync(path.join(root, 'download.html'), 'utf8');
+  assert.ok(!dl.includes('Mac v1.3.16'));
+  assert.ok(dl.includes('Mac v1.3.17'));
+});
