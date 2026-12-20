@@ -17,9 +17,9 @@ test('tour copy exists in English and German', () => {
   vm.runInNewContext(page.slice(enStart, page.indexOf('let tourAt=0;', enStart)), ctx);
   const keys = ['新手教程 📖', '挂机：派我去赶海', '自己画装扮', '手机上也能看到我', '和朋友一起玩',
     '跳过', '上一步', '下一步', '开始玩吧 🦀',
-    '在「关系」里能看「🦀 小钳的一天」：我去哪了、花了什么、带回什么，全在一条时间线里。',
-    '有问题或想法？「关系 → 其他 → 一键反馈」写一句话就能发给我家主人。',
-    '聊天顶上能切换：和我聊、👥 大厅（所有人一起聊）、💌 好友私聊。好友不在线时，私聊会推到 TA 手机上。'];
+    '在「好友」里能看「🦀 小钳的一天」：我去哪了、花了什么、带回什么，全在一条时间线里。',
+    '有问题或想法？「好友 → 其他 → 一键反馈」写一句话就能发给我家主人。',
+    '「小钳」里和我聊，「聊天」里分 👥 大厅（所有人一起聊）和 💌 私聊。好友不在线时，私聊会推到 TA 手机上。'];
   for (const lang of ['en', 'de']) for (const k of keys) {
     assert.ok(ctx.I18N[lang][k], `${lang} missing ${k}`);
     assert.notEqual(ctx.I18N[lang][k], k);

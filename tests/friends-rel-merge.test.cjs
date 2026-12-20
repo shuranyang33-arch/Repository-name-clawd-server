@@ -4,7 +4,7 @@ const desk=fs.readFileSync(path.join(__dirname,'..','clawd2','index.html'),'utf8
 const mob=fs.readFileSync(path.join(__dirname,'..','mobile.html'),'utf8');
 test('desktop tabs: DM is private chat, rel tab is merged friends',()=>{
   assert.ok(desk.includes('id="cDM">💌 私聊</button>'));
-  assert.ok(desk.includes('id="tRel">好友 ♥</button>'));
+  assert.ok(desk.includes('id="tRel">♥ 好友</button>'));
   assert.ok(desk.includes('"好友 ♥":"Friends ♥"')&&desk.includes('"好友 ♥":"Freunde ♥"'));
 });
 test('friends block first in rel page, quick actions always visible',()=>{

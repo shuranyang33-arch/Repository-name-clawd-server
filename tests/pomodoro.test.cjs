@@ -66,10 +66,10 @@ test('pomo: mobile sync block, same state key, trilingual',()=>{
 test('pomo: danger zone counts unchanged',()=>{
   for(const[p,n]of[['through',19],['setBounds',2],['fit()',37],['poll',28],['resize',9],['setInterval',50]])
     assert.equal(html.split(p).length-1,n,p)});
-test('pomo: own eighth tab desktop, own section mobile',()=>{
+test('pomo: focus entry inside Xiaoqian tab desktop, own section mobile',()=>{
   const d=fs.readFileSync('clawd2/index.html','utf8'),m=fs.readFileSync('mobile.html','utf8');
-  assert.equal((d.match(/<button type="button" id="(?:cSolo|cGroup|cDM|tCreator|tDress|tHome|tRel|tPomo)"/g)||[]).length,8);
-  assert.match(d,/id="tPomo">🍅 专注/);assert.match(d,/id="pomoPage"/);assert.doesNotMatch(d,/foldBlock\('pomo'/);
+  assert.equal((d.match(/<div class="tabs">.*?<\/div>/s)[0].match(/<button/g)||[]).length,5);assert.match(d,/id="solosub"[\s\S]*?id="tPomo"/);
+  assert.match(d,/id="tPomo">🍅 专注（番茄钟）/);assert.match(d,/id="pomoPage"/);assert.doesNotMatch(d,/foldBlock\('pomo'/);
   assert.match(m,/data-t="pomo">🍅 专注/);assert.match(m,/id="s-pomo"/);
 });
 

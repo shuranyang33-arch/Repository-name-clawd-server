@@ -5,7 +5,7 @@ test('onboarding is 3 steps / 30 seconds with actions',()=>{
   const block=d.slice(d.indexOf('function tourSteps'),d.indexOf('Object.assign(I18N.en,{"新手教程'));
   assert.equal((block.match(/\{e:'/g)||[]).length,3);
   assert.match(block,/30 秒认识我/);assert.match(block,/30 seconds/);assert.match(block,/30 Sekunden/);
-  assert.match(block,/带我去广场/);assert.match(block,/现在扫码/);
+  assert.match(block,/带我去沙滩/);assert.match(block,/现在扫码/);
 });
 test('romance stages trilingual desktop+mobile',()=>{
   for(const h of [d,m]){assert.match(h,/RSTAGE/);assert.match(h,/心动萌芽/);assert.match(h,/A little spark/);assert.match(h,/Ein kleiner Funke/);assert.match(h,/暗恋中/)}
