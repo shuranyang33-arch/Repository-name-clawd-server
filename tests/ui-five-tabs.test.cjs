@@ -1,14 +1,14 @@
 const test=require('node:test');const assert=require('node:assert/strict');const fs=require('node:fs');const path=require('node:path');
 const html=fs.readFileSync(path.join(__dirname,'..','clawd2','index.html'),'utf8');
-test('five top tabs in one row',()=>{
+test('six top tabs in one row, focus on top',()=>{
   const tabs=html.match(/<div class="tabs">.*?<\/div>/s)[0];
-  assert.deepEqual([...tabs.matchAll(/id="(\w+)"/g)].map(m=>m[1]),['cSolo','tChat','tDress','tHome','tRel']);
+  assert.deepEqual([...tabs.matchAll(/id="(\w+)"/g)].map(m=>m[1]),['cSolo','tChat','tDress','tHome','tRel','tPomo']);
   for(const n of ['💬 聊天','👒 换装','🏖️ 沙滩','♥ 好友','💬 Chat','🏖️ Beach','🏖️ Strand','♥ Freunde'])assert.ok(html.includes(n),n);
   assert.doesNotMatch(html,/id="tCreator"/);
 });
-test('chat sub tabs lobby/dm, focus inside xiaoqian',()=>{
+test('chat sub tabs lobby/dm, xiaoqian sub chat/my home',()=>{
   assert.match(html,/id="chatsub"[\s\S]*?id="cGroup"[\s\S]*?id="cDM"/);
-  assert.match(html,/id="solosub"[\s\S]*?id="sChat"[\s\S]*?id="tPomo">🍅 专注（番茄钟）/);
+  assert.match(html,/id="solosub"[\s\S]*?id="sChat"[\s\S]*?id="sHome">🏠 小钳的家/);
 });
 test('dress sub wardrobe/shop/my art, shop no longer jumps to plaza',()=>{
   for(const n of ['👒 衣柜','🎨 我画的','👒 Wardrobe','🎨 My art','👒 Garderobe','🎨 Meine Kunst'])assert.ok(html.includes(n),n);
@@ -16,9 +16,11 @@ test('dress sub wardrobe/shop/my art, shop no longer jumps to plaza',()=>{
   assert.doesNotMatch(html,/HMVIEW='shop'/);
   assert.equal((html.match(/buildSpecial\(redeem,'code'\)/g)||[]).length,1);
 });
-test('beach sub castle/shell street only',()=>{
-  assert.match(html,/\[\['castle',T\('🏰 沙堡'\)\],\['market'/);
-  assert.doesNotMatch(html,/\['shop',T\('🏪 商店'\)\]\]/);
+test('beach page go button + shell street, castle moved to my home',()=>{
+  assert.match(html,/id='beachGoBtn'/);
+  assert.match(html,/🌊 去沙滩赶海/);
+  assert.match(html,/function buildMyHomePage/);
+  assert.doesNotMatch(html,/\[\['castle',T\('🏰 沙堡'\)\],\['market'/);
 });
 test('hamburger settings only, right click keeps full menu',()=>{
   assert.match(html,/\$\('menub'\)\.onclick=e=>\{e\.stopPropagation\(\);petMenu\(true\)\}/);

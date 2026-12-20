@@ -16,9 +16,9 @@ test('folded blocks and unseen home views are built lazily, then kept', () => {
   // foldBlock: closed blocks do not build their body until first opened
   assert.match(html, /let built=false;const build=\(\)=>\{if\(built\)return;built=true;fill\(body\)\};\s*\n\s*if\(det\.open\)build\(\);/);
   assert.match(html, /det\.addEventListener\('toggle',\(\)=>\{if\(det\.open\)build\(\);/);
-  // buildHome: only the visible view (castle/market/shop) is built up front
+  // buildBeachPage: market built once, kept
   assert.match(html, /const builtViews=new Set\(\)/);
-  assert.match(html, /buildView\(HMVIEW\);/);
+  assert.match(html, /buildView\('market'\);/);
   assert.doesNotMatch(html, /box\.append\(nav,castle,market,shop\);lifeMarketView\(market\);/);
 });
 

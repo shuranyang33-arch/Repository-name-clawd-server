@@ -269,6 +269,9 @@ test('大地图+地形+浪冲+小地图+流畅', () => {
   assert.match(desk, /id="brWorld"/);
   assert.match(desk, /id="brMap"/); // 小地图
   assert.match(desk, /function brMap\(\)/);
+  assert.match(desk, /\.br-map\.fade\{opacity:\.25\}/); // 角色走到小地图下面自动变淡
+  assert.match(desk, /mapCover=true/);
+  assert.match(desk, /\$\('brMap'\)\?\.classList\.toggle\('fade',mapCover\)/);
   assert.match(desk, /i\.kind!=='shell'\)\.forEach\(i=>html\+=dot\(i\.x,i\.y,'sp'\)\)/); // 特别战利品闪
   assert.match(desk, /requestAnimationFrame\(step\)/); // rAF 插值镜头/移动
   assert.match(desk, /translate3d/);

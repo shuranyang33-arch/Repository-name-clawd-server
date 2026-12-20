@@ -48,14 +48,14 @@ test('Mac visitors see both download buttons and both install guides, Mac emphas
   assert.equal(el.dl.classList.contains('ghost'), true);
   assert.equal(el.dlmac.classList.contains('ghost'), false);
   assert.equal(el['mac-instructions'].children.length, 3);
-  assert.match(html, /id="dlmac"[^>]*href="https:\/\/github\.com\/[^"]*\/v1\.3\.16\/xiaoqian-mac\.zip"/);
+  assert.match(html, /id="dlmac"[^>]*href="https:\/\/github\.com\/[^"]*\/v1\.3\.17\/xiaoqian-mac\.zip"/);
 });
 
 test('Mac download and displayed version match in all three languages', () => {
   for (const language of ['zh', 'en', 'de']) {
     const el = render('Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7)', language);
-    assert.match(html, /id="dlmac"[^>]*v1\.3\.16\/xiaoqian-mac\.zip/);
-    assert.match(translations, /metaBoth:'[^']*v1\.3\.16/);
+    assert.match(html, /id="dlmac"[^>]*v1\.3\.17\/xiaoqian-mac\.zip/);
+    assert.match(translations, /metaBoth:'[^']*v1\.3\.17/);
   }
 });
 

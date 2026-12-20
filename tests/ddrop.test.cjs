@@ -12,7 +12,8 @@ test('desktop panel has no native select left, all four dropdowns are custom', (
 
 test('rebuilds pause while a dropdown is open or a control is focused', () => {
   assert.match(src, /function buildDress\(\)\{if\(ctrlBusy\(\$\('dress'\)\)\)return;/);
-  assert.match(src, /function buildHome\(\)\{const box=\$\('home'\);if\(ctrlBusy\(box\)\)return;/);
+  assert.match(src, /function buildBeachPage\(\)\{const box=\$\('home'\);if\(ctrlBusy\(box\)\)return;/);
+  assert.match(src, /function buildMyHomePage\(\)\{const box=\$\('home'\);if\(ctrlBusy\(box\)\)return;/);
   assert.match(src, /if\(ctrlBusy\(\$\('rel'\)\)\)return;buildRel0\(\)/);
 });
 

@@ -13,7 +13,7 @@ function load(){
 test('pomo: clean defaults 25/5, clamp, ban filter',()=>{
   const{api}=load();const p=api.pomoClean(null);
   assert.equal(p.focusMin,25);assert.equal(p.breakMin,5);assert.deepEqual(p.ban,['media','game']);assert.equal(p.phase,'idle');
-  assert.equal(api.pomoClean({focusMin:999,breakMin:0,ban:['game','hack','game']}).focusMin,120);
+  assert.equal(api.pomoClean({focusMin:999,breakMin:0,ban:['game','hack','game']}).focusMin,180);
   assert.deepEqual(api.pomoClean({ban:['game','hack','game']}).ban,['game']);
   assert.equal(api.pomoFmt(25*60000),'25:00');assert.equal(api.pomoFmt(61000),'01:01');
 });
@@ -66,10 +66,10 @@ test('pomo: mobile sync block, same state key, trilingual',()=>{
 test('pomo: danger zone counts unchanged',()=>{
   for(const[p,n]of[['through',19],['setBounds',2],['fit()',37],['poll',28],['resize',9],['setInterval',50]])
     assert.equal(html.split(p).length-1,n,p)});
-test('pomo: focus entry inside Xiaoqian tab desktop, own section mobile',()=>{
+test('pomo: focus entry on top bar desktop, own section mobile',()=>{
   const d=fs.readFileSync('clawd2/index.html','utf8'),m=fs.readFileSync('mobile.html','utf8');
-  assert.equal((d.match(/<div class="tabs">.*?<\/div>/s)[0].match(/<button/g)||[]).length,5);assert.match(d,/id="solosub"[\s\S]*?id="tPomo"/);
-  assert.match(d,/id="tPomo">🍅 专注（番茄钟）/);assert.match(d,/id="pomoPage"/);assert.doesNotMatch(d,/foldBlock\('pomo'/);
+  assert.equal((d.match(/<div class="tabs">.*?<\/div>/s)[0].match(/<button/g)||[]).length,6);assert.match(d,/<div class="tabs">[\s\S]*?id="tPomo"/);
+  assert.match(d,/id="tPomo">🍅 专注</);assert.match(d,/🍅 专注（番茄钟）/);assert.match(d,/id="pomoPage"/);assert.doesNotMatch(d,/foldBlock\('pomo'/);
   assert.match(m,/data-t="pomo">🍅 专注/);assert.match(m,/id="s-pomo"/);
 });
 
@@ -88,4 +88,32 @@ test('pomo: playlist link remembered, embed only NetEase/Spotify official',()=>{
   for(const s of['专注（番茄钟）','粘贴一次','网易云','Spotify','这轮先不用','按「你用什么打开它」分类','删除'])
     assert.ok(html.includes(s)||mob.includes(s),s);
   assert.match(mob,/pomoEmbedM/);assert.match(mob,/dataset\.sig/); // 手机重渲染不重载播放器
+});
+
+test('pomo: custom minutes 37 kept, reward follows, junk clamps',()=>{
+  const{api}=load();
+  assert.equal(api.pomoClean({focusMin:37,breakMin:7}).focusMin,37);
+  assert.equal(api.pomoClean({focusMin:37,breakMin:7}).breakMin,7);
+  assert.equal(api.pomoReward({focusMin:37,caught:0}),37);
+  assert.equal(api.pomoReward({focusMin:37,caught:1}),35);
+  assert.equal(api.pomoClean({focusMin:'abc',breakMin:-3}).focusMin,25);
+  assert.equal(api.pomoClean({focusMin:0,breakMin:999}).breakMin,60);
+});
+test('pomo: cat/mins clicks write fresh state, not stale pre-tick object',()=>{
+  // regression: buildPomoBlk took p=pomoState() then pomoTick() rebuilt HM.pomo,
+  // so clicks mutated a detached object and nothing changed on the real device.
+  assert.match(html,/function buildPomoBlk\(box\)\{pomoTick\(\);const p=pomoState\(\)/);
+  assert.match(html,/const upd=fn=>\{const q=pomoState\(\);fn\(q\);pomoSave\(\);buildPomoPage\(true\)\}/);
+  assert.match(html,/q\.ban=q\.ban\.includes\(c\)/);
+  assert.doesNotMatch(html,/p\.ban=on\?p\.ban\.filter/);
+  assert.match(mob,/q\.ban=q\.ban\.includes\(cat\)/);
+});
+test('pomo: custom duration UI desktop+mobile, trilingual, input guard',()=>{
+  for(const src of[html,mob]){
+    assert.match(src,/自选/);assert.match(src,/Custom/);assert.match(src,/Eigene/);
+    assert.match(src,/\[15,25,45,60\],180/);assert.match(src,/\[5,10,15\],60/);
+    assert.match(src,/pomo-custom/);
+  }
+  assert.match(html,/ctrlBusy\(box\)/);
+  assert.match(mob,/dataset\.force/);
 });
