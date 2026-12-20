@@ -1128,6 +1128,7 @@ function downloadLang(buf, lang) {
     .replace(/(<meta property="og:url" content="https:\/\/xiaoqian\.shuranyang33\.workers\.dev\/download)(")/, '$1?lang=' + lang + '$2');
   return Buffer.from(s, 'utf8');
 }
+const plRate = new Map(); // 短链展开限频：每 IP 每分钟 20 次
 const server = http.createServer((req, res) => {
   const p = (req.url || '/').split(/[?#]/)[0];
   const out = (type, body, cache) => {
@@ -1156,6 +1157,22 @@ const server = http.createServer((req, res) => {
   if (p === '/manifest.webmanifest') { let h = ''; try { h = new URL(req.url, 'http://x').searchParams.get('h') || ''; } catch {} return out('application/manifest+json', manifestFor(h), 'no-store'); }
   if (p === '/sw.js') return out('text/javascript', SW);
   if (p === '/push/key') return out('text/plain', VAPID.pubB64, 'max-age=3600');
+  // 网易云短链展开：只认 163cn.tv，只回完整歌单/单曲链接，防拿服务器当跳板
+  if (p === '/pl/resolve') {
+    let u = ''; try { u = new URL(req.url, 'http://x').searchParams.get('u') || ''; } catch {}
+    const json = (code, obj) => { res.writeHead(code, { 'content-type': 'application/json; charset=utf-8', 'access-control-allow-origin': '*', 'cache-control': 'no-store' }); res.end(JSON.stringify(obj)); };
+    if (!/^https:\/\/163cn\.tv\/[A-Za-z0-9]+$/.test(u)) return json(400, { url: '' });
+    const ip = String(req.socket.remoteAddress || ''); const now = Date.now();
+    const hits = (plRate.get(ip) || []).filter(t => now - t < 60000);
+    if (hits.length >= 20) return json(429, { url: '' });
+    hits.push(now); plRate.set(ip, hits);
+    fetch(u, { redirect: 'manual', signal: AbortSignal.timeout(8000), headers: { 'user-agent': 'Mozilla/5.0' } })
+      .then(r => { const loc = r.headers.get('location') || '';
+        const m = loc.match(/(?:music|y\.music)\.163\.com[^\s]*?(playlist|song)[?#/]*id=(\d+)/) || loc.match(/music\.163\.com\/(playlist|song)\/(\d+)/);
+        json(200, { url: m ? 'https://music.163.com/' + m[1] + '?id=' + m[2] : '' }); })
+      .catch(() => json(200, { url: '' }));
+    return;
+  }
   // 安装包版自动更新：最新页面放在 lite/ 里（manifest 带签名，安装包自己验）
   if (p === '/lite/manifest.json' || p === '/lite/app.json' || p === '/lite/app-mac.json' || p === '/lite/index.html' || p === '/lite/shim.js') {
     let body; try { body = fs.readFileSync(path.join(__dirname, 'lite', p.slice(6))); } catch { res.writeHead(404); return res.end(); }

@@ -82,7 +82,7 @@ test('pomo: playlist link remembered, embed only NetEase/Spotify official',()=>{
   assert.match(api.pomoEmbed('https://music.163.com/song?id=42').src,/type=2&id=42&auto=0/);
   assert.equal(api.pomoEmbed('https://evil.example/playlist/1'),null);
   assert.equal(api.pomoEmbed('javascript:alert(1)'),null);
-  assert.equal(api.pomoClean({playlist:sp}).playlist,sp); // 粘贴一次记住，随存档同步
+  assert.equal(api.pomoClean({playlist:sp}).playlist,'https://open.spotify.com/playlist/37i9dQZF1DXcBWIGoYBM5M'); // 粘贴一次记住（归一化去 si 参数），随存档同步
   assert.equal(api.pomoClean({playlist:'https://evil.example/x'}).playlist,'');
   assert.equal(api.pomoClean({playlist:''}).playlist,''); // 删除后为空
   for(const s of['专注（番茄钟）','粘贴一次','网易云','Spotify','这轮先不用','按「你用什么打开它」分类','删除'])

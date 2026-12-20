@@ -334,7 +334,7 @@ function create() {
     hasShadow: false, resizable: false, thickFrame: false, minWidth: 40, minHeight: 40, maximizable: false, fullscreenable: false,
     skipTaskbar: false, backgroundColor: '#00000000', title: '小钳',
     icon: path.join(__dirname, process.platform === 'win32' ? 'icon.ico' : 'icon.png'),
-    webPreferences: { preload: path.join(__dirname, 'preload.js'), contextIsolation: true, sandbox: false, spellcheck: false, backgroundThrottling: false }
+    webPreferences: { preload: path.join(__dirname, 'preload.js'), contextIsolation: true, sandbox: true, spellcheck: false, backgroundThrottling: false }
   });
   // 「总在最上层」：Windows 上别的窗口（比如浏览器打开网页）抢到前面时会把我们压下去。
   // 由程序本身盯着：切走的那一刻、之后每 1.5 秒都把窗口重新顶到最上层（screen-saver 级别比普通置顶更高；moveTop 不抢焦点）
@@ -521,11 +521,32 @@ function setAutoLinux(v) {
 }
 h('getAuto', () => LINUX ? getAutoLinux() : MAC ? app.getLoginItemSettings().openAtLogin : app.getLoginItemSettings({ path: process.execPath }).openAtLogin);
 h('setAuto', v => { if (LINUX) setAutoLinux(!!v); else if (MAC) app.setLoginItemSettings({ openAtLogin: !!v }); else app.setLoginItemSettings({ openAtLogin: !!v, path: process.execPath }); });
-h('readdir', async p => (await fs.promises.readdir(expand(p), { withFileTypes: true })).map(d => ({ name: d.name, isDirectory: d.isDirectory(), isFile: d.isFile() })));
-h('stat', async p => { const s = await fs.promises.stat(expand(p)); return { isDirectory: s.isDirectory(), isFile: s.isFile(), size: s.size }; });
-h('trash', async p => { await shell.trashItem(expand(p)); });
 // 自动备份：只能写进「文档/小螃蟹备份」，只留最近 keep 份自动备份
 const BKDIR = () => path.join(app.getPath('documents'), '小螃蟹备份');
+/* 文件接口只许碰自己的数据目录和备份目录：页面里现在没有实际用途（找快捷方式/自动备份走的是 Claude 版
+   desktop.fs 和 bkWrite），留着只是兼容。万一页面被别人内容攻破，也列不出、删不掉用户其他文件。
+   符号链接用 realpath 解析后再比，链接指到外面一样挡住；目录本身不许删。 */
+function fsAllowed(p, forTrash) {
+  if (typeof p !== 'string' || !p || p.length > 4096) throw new Error('forbidden');
+  let target = path.resolve(expand(p));
+  try { target = fs.realpathSync(target); } catch { if (forTrash) throw new Error('forbidden'); }
+  const roots = [app.getPath('userData'), BKDIR()].map(r => { try { return fs.realpathSync(r); } catch { return path.resolve(r); } });
+  const inside = roots.some(r => target === r || target.startsWith(r + path.sep));
+  if (!inside || (forTrash && roots.includes(target))) throw new Error('forbidden');
+  return target;
+}
+h('readdir', async p => (await fs.promises.readdir(fsAllowed(p), { withFileTypes: true })).map(d => ({ name: d.name, isDirectory: d.isDirectory(), isFile: d.isFile() })));
+h('stat', async p => { const s = await fs.promises.stat(fsAllowed(p)); return { isDirectory: s.isDirectory(), isFile: s.isFile(), size: s.size }; });
+h('trash', async p => {
+  const target = fsAllowed(p, true);
+  const zh = /^zh/i.test(app.getLocale()), de = /^de/i.test(app.getLocale());
+  const t = zh ? ['把这个文件移到回收站吗？', target, ['移到回收站', '取消']]
+    : de ? ['Diese Datei in den Papierkorb legen?', target, ['In den Papierkorb', 'Abbrechen']]
+    : ['Move this file to the trash?', target, ['Move to trash', 'Cancel']];
+  const { response } = await dialog.showMessageBox(win && !win.isDestroyed() ? win : undefined, { type: 'warning', message: t[0], detail: t[1], buttons: t[2], defaultId: 1, cancelId: 1 });
+  if (response !== 0) throw new Error('cancelled');
+  await shell.trashItem(target);
+});
 h('bkWrite', async (name, text, keep) => {
   if (typeof name !== 'string' || !/^小螃蟹(自动)?备份-[\w一-鿿-]{1,60}\.json$/.test(name) || typeof text !== 'string' || text.length > 20e6) throw new Error('bad');
   const dir = BKDIR(); await fs.promises.mkdir(dir, { recursive: true });
