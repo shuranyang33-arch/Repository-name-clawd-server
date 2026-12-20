@@ -23,7 +23,7 @@ body.web{background:light-dark(#f3ead9,#1d1a24);display:flex;justify-content:cen
 .wrap{position:relative;width:100%;height:100%}
 body.web .wrap{width:min(380px,94vw);height:min(600px,calc(100vh - 24px));height:min(600px,calc(100dvh - 24px));min-height:360px;margin:max(12px,calc((100vh - 600px)/2)) auto}
 .cute{font-family:"ZCOOL KuaiLe","PingFang SC",sans-serif}
-#pet.out svg{opacity:.3;filter:grayscale(.35)}#outsign{display:none;position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);opacity:.92;background:var(--paper);border:1px solid var(--line);border-radius:14px;padding:2px 7px;font-size:11px;white-space:nowrap;color:var(--ink);box-shadow:0 2px 6px rgba(0,0,0,.18)}#pet.out #outsign{display:block}
+#pet.out svg{opacity:.3;filter:grayscale(.35)}#outsign{display:none;position:absolute;left:50%;bottom:calc(100% + 1px);transform:translateX(-50%);opacity:.82;background:var(--paper);border:1px solid var(--line);border-radius:999px;padding:0 5px;font-size:9px;line-height:1.5;pointer-events:none;white-space:nowrap;color:var(--ink);box-shadow:0 2px 6px rgba(0,0,0,.18)}#pet.out #outsign{display:block}
 /* 赶海小场景：脚下一小片海滩，海滩宽高由 beachShow 按角色实际像素算（大自绘小人海滩变宽、脚踩沙线），不撑窗口、不改穿透判定（整条在 #pet 内，点它走原有叫回来）
    视觉三案（#beach.v1/v2/v3，默认 v1）：v1 清晨浅海 / v2 午后暖沙 / v3 黄昏柔粉。共同点：柔和岛形、海水渐变+碎光、湿沙带、浪花白边两层、沙面纹理点、统一柔光影 */
 #beach{display:none;position:absolute;left:50%;bottom:-3px;width:calc(var(--pw)*1.42);height:calc(var(--pw)*.62);transform:translateX(-50%);pointer-events:none;z-index:0;
@@ -169,7 +169,7 @@ body.web .wrap{width:min(380px,94vw);height:min(600px,calc(100vh - 24px));height
 .br-scene.br-low .br-cloud,.br-scene.br-low .br-foam,.br-scene.br-low .br-item,.br-scene.br-low .bactor svg{animation:none}
 .br-scene.br-low .bactor svg,.br-scene.br-low .br-item{filter:none}
 .br-foot{padding:5px 10px;font-size:11px;opacity:.62;border-top:1px solid var(--line);text-align:center;letter-spacing:.02em}
-.fr .frtag{position:absolute;left:50%;bottom:calc(100% + 2px);transform:translateX(-50%);z-index:4;font-size:10px;font-weight:700;white-space:nowrap;
+.fr .frtag{position:absolute;left:50%;bottom:calc(100% + 2px);transform:translateX(-50%);z-index:4;font-size:8.5px;opacity:.85;pointer-events:none;font-weight:700;white-space:nowrap;
  color:#5b4632;background:rgba(255,252,245,.94);border:1px solid var(--line);border-radius:999px;padding:0 6px;box-shadow:0 1px 3px rgba(0,0,0,.18)}
 .fr .frtag.comb{color:#fff;background:#4a9db8;border-color:#4a9db8}
 @media (prefers-reduced-motion:reduce){.br-scene::after,.br-foam,.br-cloud,.br-item,.bactor svg{animation:none}.bactor{transition:none}}
