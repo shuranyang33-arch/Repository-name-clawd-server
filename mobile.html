@@ -45,7 +45,7 @@ button:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
 @media(prefers-reduced-motion:reduce){button{transition:none}}
 .fr{display:flex;gap:10px;align-items:flex-start}
 .fr canvas{width:48px;height:48px;flex:none;margin-top:-4px}
-.fr.off{opacity:.5}
+.fr.off{opacity:.85}
 .fr .t{flex:1;min-width:0}
 .fr .n{font-weight:600}
 .fr .sub{font-size:13px;color:var(--mute);white-space:pre-line;word-break:break-word}
@@ -105,9 +105,9 @@ button.mupd{position:fixed;left:50%;top:calc(10px + env(safe-area-inset-top));tr
 .seg button.on{background:var(--acc2);color:var(--ink);font-weight:600}
 .seg button i{position:absolute;top:4px;right:18%;min-width:8px;height:8px;border-radius:999px;background:var(--acc)}
 .chatpane{display:none}.chatpane.on{display:block}
-.cr-head,.cr-tools,.cr-types,.cr-parts{display:flex;gap:7px;align-items:center;flex-wrap:wrap}
+.cr-head,.cr-tools,.cr-types{display:flex;gap:7px;align-items:center;flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}.cr-parts{display:flex;gap:7px;align-items:center;flex-wrap:wrap}
 .cr-head{justify-content:space-between;margin-bottom:12px}
-.cr-types button,.cr-parts button{border:1px solid var(--line);background:var(--field);border-radius:999px;padding:7px 10px;font:inherit;font-size:13px;color:var(--ink)}
+.cr-types button{border:1px solid var(--line);background:var(--field);border-radius:999px;padding:7px 10px;font:inherit;font-size:13px;color:var(--ink);white-space:nowrap;flex:1 1 0;min-width:max-content}.cr-parts button{border:1px solid var(--line);background:var(--field);border-radius:999px;padding:7px 10px;font:inherit;font-size:13px;color:var(--ink)}
 .cr-types button.on,.cr-parts button.on{background:var(--acc2);border-color:var(--acc);font-weight:600}
 .cr-field{display:flex;gap:8px;align-items:center;margin:10px 0;color:var(--mute);font-size:13px}
 .cr-field input[type=text]{min-width:0;flex:1;border:1px solid var(--line);border-radius:14px;padding:8px 10px;font:inherit;background:var(--field);color:var(--ink)}

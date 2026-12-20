@@ -8,8 +8,8 @@ const html = fs.readFileSync(path.join(__dirname, '..', 'clawd2', 'index.html'),
 const a = html.indexOf('// ===居民漂流瓶===');
 const b = html.indexOf('// ===/居民漂流瓶===');
 assert.ok(a > 0 && b > a, 'resident bottle block must exist');
-const pa = html.indexOf('// ===广场现场===');
-const pb = html.indexOf('// ===/广场现场===');
+const pa = html.indexOf('// ===沙滩现场===');
+const pb = html.indexOf('// ===/沙滩现场===');
 
 function setup(stored) {
   const saved = {};
@@ -39,7 +39,7 @@ test('every personality used by a resident has 3 canned bottles and 3 canned rep
 test('canned line picks by index and never goes out of range', () => {
   const { ctx } = setup();
   assert.equal(run(ctx, 'rbCanned(6,"r",()=>0)'), '看到了。');
-  assert.equal(run(ctx, 'rbCanned(0,"b",()=>0.999)'), '今天的浪花特别大，好玩！你也来广场玩呀！');
+  assert.equal(run(ctx, 'rbCanned(0,"b",()=>0.999)'), '今天的浪花特别大，好玩！你也来沙滩玩呀！');
   assert.ok(run(ctx, 'rbCanned(99,"b")').length > 0, 'unknown resident falls back');
 });
 

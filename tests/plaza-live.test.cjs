@@ -5,8 +5,8 @@ const path = require('node:path');
 const vm = require('node:vm');
 
 const html = fs.readFileSync(path.join(__dirname, '..', 'clawd2', 'index.html'), 'utf8').replace(/\r\n/g, '\n');
-const a = html.indexOf('// ===广场现场===');
-const b = html.indexOf('// ===/广场现场===');
+const a = html.indexOf('// ===沙滩现场===');
+const b = html.indexOf('// ===/沙滩现场===');
 assert.ok(a > 0 && b > a, 'plaza live helpers must exist');
 
 function setup(stored) {

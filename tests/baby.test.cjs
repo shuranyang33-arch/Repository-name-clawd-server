@@ -208,9 +208,9 @@ test('villager romance: mirror fond, same spark rules, together then baby',()=>{
   assert.match(d,/k\.startsWith\('v:'\)&&k!==not&&o\?\.crel==='ql'/); // loverOf 认村民情侣
   assert.match(d,/return\{by,o,vill,pn:/);
   assert.match(m,/k\.startsWith\('v:'\)&&o&&o\.crel==='ql'/); // 手机认村民情侣、显示宝宝
-  for(const h of [d]){assert.match(h,/广场居民/);assert.match(h,/plaza resident/);assert.match(h,/Plaza-Bewohner/)}
+  for(const h of [d]){assert.match(h,/沙滩居民/);assert.match(h,/beach resident/);assert.match(h,/Strand-Bewohner/)}
   // 村民好感进云存档 fond 并集（merge 不删 v: 条目）
-  const fond={'v:sha':{n:160,plays:20,ps:'genki',pn:'阿沙',name:'广场居民',crel:'ql',qlAt:NOW-3*DAY}};
+  const fond={'v:sha':{n:160,plays:20,ps:'genki',pn:'阿沙',name:'沙滩居民',crel:'ql',qlAt:NOW-3*DAY}};
   for(const mergeSave of [mergeSaveOf(d),mergeSaveOf(m)]){
     const out=mergeSave(save({fond}),save({fond}),save({}),false);
     assert.equal(out.fond['v:sha'].crel,'ql');assert.equal(out.fond['v:sha'].pn,'阿沙');

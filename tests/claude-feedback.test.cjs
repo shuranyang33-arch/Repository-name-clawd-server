@@ -9,12 +9,12 @@ test('check update: immediate visible toast and result toast, reentry guard',()=
 test('status: job 0 is work, not beach; popup matches sign',()=>{
   assert.match(html,/const beachTrip=\(\)=>!!OUT&&OUT\.job==null/);
   assert.match(html,/OUT\.job!=null\)\{pet\.classList\.remove\('beach'\)/);
-  assert.match(html,/if\(o\.job!=null\)\{const sp=/);
+  assert.match(html,/if\(o\.kind==='job'\)\{const sp=/);
   assert.match(html,/螃蟹正在打工呢，要叫它回来吗/);
   assert.doesNotMatch(html,/if\(!b\|\|!OUT\|\|OUT\.job\)/);
 });
 test('shells: total vs pocket labelled',()=>{
-  assert.match(html,/你的贝壳一共 /);
+  assert.match(html,/你现在有 /);
   assert.match(html,/小钳的零花钱袋里还剩/);
 });
 const srv=fs.readFileSync(path.join(__dirname,'..','server.js'),'utf8');

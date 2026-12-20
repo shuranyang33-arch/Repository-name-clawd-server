@@ -9,7 +9,7 @@ test('top bar six tabs incl focus, one row',()=>{
 test('beach page: big go button reuses goComb, outing views beach',()=>{
   assert.match(html,/function buildBeachPage/);
   assert.match(html,/🌊 去沙滩赶海/);assert.match(html,/🌊 Go beachcombing/);assert.match(html,/🌊 An den Strand/);
-  assert.match(html,/go\.onclick=\(\)=>\{if\(beachTrip\(\)\)\{beachSceneOpen\(\);return\}goComb\(\)\}/);
+  assert.match(html,/go\.onclick=\(\)=>goComb\(\);/);
   assert.match(html,/赶海中 · 查看海滩/);
   assert.match(html,/buildView\('market'\)/);
 });

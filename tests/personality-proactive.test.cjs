@@ -12,7 +12,7 @@ function setup(pkey = 'friendly') {
   const c = {
     PKEY: pkey, PNAME: '小钳', LIFE: { mem: [] }, hist: [],
     mode: 'pet', tab: 'solo', sleeping: false, idle: 0,
-    L3: (...a) => a[0],
+    L3: (...a) => a[0], T: x => x,
     saveLife() { c.savedLife = (c.savedLife || 0) + 1; },
     save() { c.saved = (c.saved || 0) + 1; },
     say(t) { (c.said ||= []).push(t); },

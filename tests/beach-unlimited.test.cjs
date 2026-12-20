@@ -6,11 +6,11 @@ test('beach unlimited: manual beachcombing has no energy gate or deduction',()=>
   assert.doesNotMatch(html,/function energy\(\)/);
   assert.doesNotMatch(html,/energy\(\)<1/);
   assert.doesNotMatch(html,/HM\.en=energy\(\)-1/);
-  assert.match(html,/async function goComb\(\)\{if\(OUT\)\{say\(T\('我已经在外面啦'\),1600\);return\}if\(!await matchDepartOK\(\)\)return;/);
+  assert.match(html,/async function goComb\(\)\{if\(beachTrip\(\)\)\{beachSceneOpen\(\);return\}/);
 });
 test('beach unlimited: button and menu only disabled while already out',()=>{
   assert.match(html,/\{label:T\('现在去赶海 🌊'\),enabled:!OUT,click:\(\)=>goComb\(\)\}/);
-  assert.match(html,/const g=el\('button','hb go',T\('现在去赶海'\)\);g\.type='button';g\.disabled=!!OUT;/);
+  assert.match(html,/const g=el\('button','hb go',beachBtnLabel\(\)\);g\.type='button';/);
   assert.doesNotMatch(html,/⚡'\.repeat\(en\)/);
 });
 test('beach unlimited: help copy says no limit in zh/en/de, no fake energy copy',()=>{

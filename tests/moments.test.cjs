@@ -49,7 +49,7 @@ test('reading a friend: new dys array, capped at 10, trade entries dropped', () 
 });
 
 test('reading a friend: old client with only dy still shows one moment', () => {
-  assert.equal(JSON.stringify(peerMoments({ dy: '刚去广场玩啦' })), JSON.stringify([{ t: '刚去广场玩啦', at: 0 }]));
+  assert.equal(JSON.stringify(peerMoments({ dy: '刚去沙滩玩啦' })), JSON.stringify([{ t: '刚去沙滩玩啦', at: 0 }]));
   assert.equal(peerMoments({}).length, 0);
   assert.equal(peerMoments(null).length, 0);
   assert.equal(JSON.stringify(peerMoments({ dys: 'junk', dy: '旧格式' })), JSON.stringify([{ t: '旧格式', at: 0 }]));

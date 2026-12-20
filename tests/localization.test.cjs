@@ -14,7 +14,7 @@ test('new plaza and bottle messages are translated in both languages', () => {
   const context = { I18N: { en: {}, de: {} } };
   vm.runInNewContext(html.slice(start, end), context);
   for (const language of ['en', 'de']) {
-    for (const key of ['🏖️ 广场交友', '没有可以重做的了', '漂流瓶暂未确认，稍后会重试']) {
+    for (const key of ['🏖️ 沙滩交友', '没有可以重做的了', '漂流瓶暂未确认，稍后会重试']) {
       assert.ok(context.I18N[language][key]);
       assert.notEqual(context.I18N[language][key], key);
     }

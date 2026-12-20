@@ -204,7 +204,7 @@ test('client: Shell Street folds (stocks/news/roulette/lotto), trilingual, not o
     assert.ok(page.includes(t), t);
   const marketSeg = page.slice(page.indexOf('function lifeMarketView'), page.indexOf('function buildHome'));
   assert.ok(marketSeg.includes('gameView(body)')); // 轮盘+彩票收在贝壳街里
-  assert.ok(!page.includes('gameView(castle)')); // 不去广场页
+  assert.ok(!page.includes('gameView(castle)')); // 不去沙滩页
   for (const t of ['🐚 贝壳街', '🐚 Shell Street', '🐚 Muschelstraße', "gameFold('stocks'", "gameFold('news'", "gameFold('roulette'", "gameFold('lotto'"])
     assert.ok(page.includes(t), t);
   const order = ["gameFold('stocks'", "gameFold('news'", 'gameView(body)'].map(t => marketSeg.indexOf(t));

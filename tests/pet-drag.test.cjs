@@ -154,7 +154,7 @@ test('页面 hidden 时强制轮询仍会按鼠标位置更新穿透', async () 
 // 兜底：全都静止 2.5 秒以后，偏离的朋友自己回格子；还在动、或还在互动 / 叠罗汉时不碰。
 test('朋友们静止后偏离格子的会被放回，互动中不动', () => {
   const start = src.indexOf('function yardSettle(){');
-  const end = src.indexOf('\nsetInterval(yardSettle,1000);', start);
+  const end = src.indexOf('\nsetInterval(()=>{yardSettle();', start);
   assert.ok(start >= 0 && end > start);
   const mk = () => {
     const a = { _st: { ox: 0, oy: 0, tx: null, walk: 0 } }, b = { _st: { ox: 40, oy: 0, tx: null, walk: 0, jump: 40, done: () => {} } };

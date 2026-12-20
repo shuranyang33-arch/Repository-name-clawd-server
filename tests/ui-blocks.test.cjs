@@ -46,7 +46,7 @@ test('timeline dedupes report/memory and work moment/memory, keeps distinct even
       { t: '打工回来啦！今天在海鲜餐厅洗盘子，赚了 🐚3。跟每个客人都聊了一遍，老板说我话太多 😅', at: T0 + 1000, k: 'work' },
       { t: '今天路过海边，浪花看起来特别温柔。', at: T0 - 7199000, k: 'report' }
     ],
-    plaza: [{ t: '在广场碰到了阿沙，一起堆了沙堡', at: T0 - 1800000, k: 'pal' }]
+    plaza: [{ t: '在沙滩碰到了阿沙，一起堆了沙堡', at: T0 - 1800000, k: 'pal' }]
   });
   assert.deepEqual([...out.map(x => x.src)], ['mem', 'plaza', 'mom', 'mem']);
   assert.match(out[0].t, /打工回来啦/); // longer, more detailed entry wins
