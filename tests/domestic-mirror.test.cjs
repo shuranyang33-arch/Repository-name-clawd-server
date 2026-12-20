@@ -54,9 +54,10 @@ test('商店版关自带外壳更新，页面更新不受影响',()=>{
   assert.match(main,/if \(STORE\) return \{ st: 'store' \}/);
   assert.match(main,/MAC \|\| STEAM \|\| STORE/);
 });
-test('下载页国内/国外双按钮带版本号，无 v1.3.5 旧链接',()=>{
+test('下载页国内按钮同步到位前隐藏（开关保留），无 v1.3.5 旧链接',()=>{
   assert.doesNotMatch(dl,/v1\.3\.5/);
-  assert.match(dl,/gitee\.com\/XIAOQIANhome\/xiaoqian-download\/releases"/);
+  assert.match(dl,/const CN_MIRROR_READY=false;/);
+  assert.match(dl,/<a class="cn" id="cn"[^>]*hidden[^>]*href="https:\/\/gitee\.com\/XIAOQIANhome\/xiaoqian-download\/releases">/);
   assert.match(dl,/国内下载 v1\.3\.18/);assert.match(dl,/China mirror v1\.3\.18/);assert.match(dl,/China-Mirror v1\.3\.18/);
 });
 test('release-app 支持 MIRROR_BASE 分卷+sig2，老字段不动',()=>{

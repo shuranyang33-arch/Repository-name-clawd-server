@@ -58,16 +58,48 @@ async function ensureRelease(token, repo, tag) {
   if (r.ok && r.json && r.json.id) return r.json;
   throw new Error('Gitee 建/查发行版失败 HTTP ' + r.status);
 }
-async function uploadOne(token, repo, releaseId, filePath) {
-  const form = new FormData();
-  form.append('access_token', token);
-  form.append('file', new Blob([fs.readFileSync(filePath)]), path.basename(filePath));
-  const r = await fetch('https://gitee.com/api/v5/repos/' + repo + '/releases/' + releaseId + '/attach_files',
-    { method: 'POST', body: form });
-  if (!r.ok) throw new Error('上传 ' + path.basename(filePath) + ' 失败 HTTP ' + r.status);
-  return r.json().catch(() => null);
+const UPLOAD_TIMEOUT_MS = 240000, UPLOAD_RETRIES = 3;
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+// 重跑补传：上传前列已有附件，同名且大小一致就跳过（上次传一半重跑不重复传）
+async function listAttachments(token, repo, releaseId, fetchImpl = fetch) {
+  const r = await fetchImpl('https://gitee.com/api/v5/repos/' + repo + '/releases/' + releaseId +
+    '/attach_files?access_token=' + encodeURIComponent(token));
+  if (!r.ok) throw new Error('列 Gitee 已有附件失败 HTTP ' + r.status);
+  const j = await r.json().catch(() => null);
+  const arr = Array.isArray(j) ? j : (j && (j.attach_files || j.data)) || [];
+  return arr.map(a => ({ id: a.id, name: a.name || a.file_name || '',
+    size: Number(a.size != null ? a.size : a.file_size) }));
 }
-async function sync({ zip, setup, token, repo, tag, dryRun, log = console.log }) {
+function shouldSkip(existing, name, size) {
+  return existing.some(a => a.name === name && a.size === size);
+}
+async function deleteAttachment(token, repo, releaseId, id, fetchImpl = fetch) {
+  const r = await fetchImpl('https://gitee.com/api/v5/repos/' + repo + '/releases/' + releaseId +
+    '/attach_files/' + id + '?access_token=' + encodeURIComponent(token), { method: 'DELETE' });
+  if (!r.ok) throw new Error('删 Gitee 旧附件失败 HTTP ' + r.status);
+}
+// 每卷上传带超时+重试：单次超时 UPLOAD_TIMEOUT_MS，最多 UPLOAD_RETRIES 次，间隔递增
+async function uploadOne(token, repo, releaseId, filePath, opts = {}) {
+  const fetchImpl = opts.fetchImpl || fetch, timeoutMs = opts.timeoutMs || UPLOAD_TIMEOUT_MS;
+  const retries = opts.retries || UPLOAD_RETRIES, sleepImpl = opts.sleepImpl || sleep;
+  const name = path.basename(filePath); let lastErr;
+  for (let attempt = 1; attempt <= retries; attempt++) {
+    try {
+      const form = new FormData();
+      form.append('access_token', token);
+      form.append('file', new Blob([fs.readFileSync(filePath)]), name);
+      const r = await fetchImpl('https://gitee.com/api/v5/repos/' + repo + '/releases/' + releaseId + '/attach_files',
+        { method: 'POST', body: form, signal: AbortSignal.timeout(timeoutMs) });
+      if (!r.ok) throw new Error('上传 ' + name + ' 失败 HTTP ' + r.status);
+      return r.json().catch(() => null);
+    } catch (e) {
+      lastErr = e;
+      if (attempt < retries) await sleepImpl(2000 * attempt);
+    }
+  }
+  throw new Error('上传 ' + name + ' 重试 ' + retries + ' 次仍失败：' + (lastErr && lastErr.message));
+}
+async function sync({ zip, setup, token, repo, tag, dryRun, log = console.log, fetchImpl, timeoutMs, retries, sleepImpl }) {
   if (!tag) throw new Error('缺 TAG');
   const parts = await splitFile(zip, path.join(path.dirname(zip), 'gitee-parts'));
   log('分卷 ' + parts.length + ' 卷：' + parts.map(p => p.name + ' ' + p.size).join('，'));
@@ -82,9 +114,17 @@ async function sync({ zip, setup, token, repo, tag, dryRun, log = console.log })
   if (dryRun) return { parts, setupNote, dryRun: true };
   if (!token) throw new Error('缺 GITEE_TOKEN');
   const rel = await ensureRelease(token, repo, tag);
-  for (const p of parts) { await uploadOne(token, repo, rel.id, p.path); log('已上传 ' + p.name); }
+  const existing = await listAttachments(token, repo, rel.id, fetchImpl);
+  const upOpts = { fetchImpl, timeoutMs, retries, sleepImpl };
+  const uploadSkip = async (filePath, name, size) => {
+    if (shouldSkip(existing, name, size)) { log('已有同名同大小附件，跳过 ' + name); return 'skipped'; }
+    const stale = existing.find(a => a.name === name && a.id != null);
+    if (stale) { await deleteAttachment(token, repo, rel.id, stale.id, fetchImpl); log('删掉同名不同大小的旧附件 ' + name); }
+    await uploadOne(token, repo, rel.id, filePath, upOpts); log('已上传 ' + name); return 'uploaded';
+  };
+  for (const p of parts) await uploadSkip(p.path, p.name, p.size);
   if (setup && fs.existsSync(setup) && fs.statSync(setup).size <= MAX_SINGLE) {
-    await uploadOne(token, repo, rel.id, setup); log('已上传安装包 ' + path.basename(setup));
+    await uploadSkip(setup, path.basename(setup), fs.statSync(setup).size);
   }
   log('Gitee 镜像同步完成 ' + tag + '，MIRROR_BASE=https://gitee.com/' + repo + '/releases/download/' + tag);
   return { parts, setupNote, releaseId: rel.id };
@@ -94,9 +134,14 @@ if (require.main === module) {
   sync({ zip: args[0], setup: args[1], token: process.env.GITEE_TOKEN,
     repo: process.env.GITEE_REPO || 'XIAOQIANhome/xiaoqian-download',
     tag: process.env.TAG, dryRun: process.argv.includes('--dry-run') })
+    .then(r => { // 同步成功才让 workflow 设 MIRROR_BASE 签 mirrors；失败不签，客户端走老 url
+      if (process.env.GITHUB_OUTPUT && r && !r.dryRun)
+        fs.appendFileSync(process.env.GITHUB_OUTPUT, 'mirror_ok=true\n');
+    })
     .catch(e => { // 同步失败只报警不撤回发布
+      if (process.env.GITHUB_OUTPUT) fs.appendFileSync(process.env.GITHUB_OUTPUT, 'mirror_ok=false\n');
       console.log('::warning::Gitee 同步失败（不影响已发布的 GitHub 版，客户端会回退 GitHub）：' + e.message);
       process.exit(0);
     });
 }
-module.exports = { PART, MAX_SINGLE, planParts, splitFile, sync };
+module.exports = { PART, MAX_SINGLE, UPLOAD_TIMEOUT_MS, UPLOAD_RETRIES, planParts, splitFile, sync, listAttachments, shouldSkip, uploadOne };

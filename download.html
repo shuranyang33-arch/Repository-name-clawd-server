@@ -141,7 +141,8 @@ footer{max-width:1080px;margin:56px auto 0;padding:28px 24px 48px;border-top:1px
   <a class="dl" id="dl" data-t="dl" href="https://github.com/shuranyang33-arch/Repository-name-clawd-server/releases/download/v1.3.18/xiaoqian-setup.exe">下载 Windows 版 ↓</a>
   <a class="dl ghost" id="dlmac" data-t="dlmac" href="https://github.com/shuranyang33-arch/Repository-name-clawd-server/releases/download/v1.3.18/xiaoqian-mac.zip">下载 Mac 版 ↓</a>
   </div>
-  <a class="cn" id="cn" data-t="cn" href="https://gitee.com/XIAOQIANhome/xiaoqian-download/releases">国内下载 v1.3.18（Gitee 国内线路，同步中）↓</a>
+  <!-- 国内镜像同步到位前隐藏，避免下到旧包；放出时把下方 CN_MIRROR_READY 改为 true -->
+  <a class="cn" id="cn" data-t="cn" hidden href="https://gitee.com/XIAOQIANhome/xiaoqian-download/releases">国内下载 v1.3.18（Gitee 国内线路，同步中）↓</a>
   <button class="dl" id="send" type="button" data-t="send" hidden>把链接发到电脑上</button>
   <div class="meta" id="meta" data-t="metaBoth">免费 · Windows 10 / 11 · macOS 11 及以上 · Windows v1.3.18 / Mac v1.3.18，装好后自己更新</div>
   <div class="portable" id="portable" hidden></div>
@@ -350,7 +351,9 @@ document.querySelectorAll('.langs a').forEach(a=>{if(a.dataset.l===LANG)a.setAtt
 // 反馈邮箱：拆开拼，少被爬虫抓去发垃圾邮件
 (()=>{const a=['shuranyang33','gmail.com'].join('@'),m=document.getElementById('mail'),h='mailto:'+a+'?subject='+encodeURIComponent(D.mailsub);m.href=h;const t=document.getElementById('mailtxt');t.textContent=D.mailtxt;const l=document.createElement('a');l.href=h;l.textContent=a;t.appendChild(l)})();
 // 根据设备显示对应的下载和安装说明（Windows / Mac 两个按钮都摆出来，当前系统实心、另一个描边）
-(()=>{const ua=navigator.userAgent,phone=/iPhone|iPod|Android|iPad/i.test(ua)||(/Macintosh/.test(ua)&&navigator.maxTouchPoints>1),win=/Windows/.test(ua),mac=!phone&&/Macintosh|Mac OS X/.test(ua);
+// 国内镜像开关：Gitee 同步到位、文件确认能下后再改 true，一键放出国内按钮
+const CN_MIRROR_READY=false;
+(()=>{document.getElementById('cn').hidden=!CN_MIRROR_READY;const ua=navigator.userAgent,phone=/iPhone|iPod|Android|iPad/i.test(ua)||(/Macintosh/.test(ua)&&navigator.maxTouchPoints>1),win=/Windows/.test(ua),mac=!phone&&/Macintosh|Mac OS X/.test(ua);
 const oth=document.getElementById('other'),dl=document.getElementById('dl'),dlmac=document.getElementById('dlmac'),send=document.getElementById('send'),note=document.getElementById('note'),meta=document.getElementById('meta');
 const url=location.origin+'/download'+(LANG==='zh'?'':'?lang='+LANG),p=(h,c)=>{const e=document.createElement('p');if(c)e.className=c;e.innerHTML=h;note.appendChild(e);return e};
 // 两个平台的安装说明都显示，免得下完找不到怎么装

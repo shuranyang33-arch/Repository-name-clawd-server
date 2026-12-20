@@ -34,3 +34,32 @@ test('app.json老url保留、mirrors第二签名（既有机制不回退）',()=
   const main=fs.readFileSync(path.join(__dirname,'../app/main.js'),'utf8');
   assert.match(main,/mirrors\.some\(mi => mi\.parts\.reduce/); // 拼合总大小校验
 });
+const {shouldSkip,listAttachments,uploadOne,UPLOAD_TIMEOUT_MS,UPLOAD_RETRIES}=require('../app/gitee-sync.js');
+test('重跑补传：已有同名同大小跳过，不同大小不跳',()=>{
+  const ex=[{id:1,name:'xiaoqian-win.zip.part00',size:900},{id:2,name:'xiaoqian-win.zip.part01',size:5}];
+  assert.strictEqual(shouldSkip(ex,'xiaoqian-win.zip.part00',900),true);
+  assert.strictEqual(shouldSkip(ex,'xiaoqian-win.zip.part01',900),false);
+  assert.strictEqual(shouldSkip(ex,'nope',900),false);
+});
+test('列已有附件解析 name/size（含 file_name/file_size 变体）',async()=>{
+  const fake=async()=>({ok:true,json:async()=>[{id:7,file_name:'a.part00',file_size:'123'}]});
+  assert.deepStrictEqual(await listAttachments('t','o/r',9,fake),[{id:7,name:'a.part00',size:123}]);
+});
+test('每卷上传超时重试：失败两次第三次成功，带 AbortSignal',async()=>{
+  const dir=fs.mkdtempSync(path.join(os.tmpdir(),'gitee-')),f=path.join(dir,'a.part00');
+  fs.writeFileSync(f,Buffer.alloc(10,1));let n=0,sawSignal=false;
+  const fake=async(url,opts)=>{n++;sawSignal=!!(opts&&opts.signal);
+    if(n<3)throw new Error('boom');return{ok:true,json:async()=>({id:1})};}
+  await uploadOne('t','o/r',9,f,{fetchImpl:fake,timeoutMs:1000,retries:3,sleepImpl:async()=>{}});
+  assert.strictEqual(n,3);assert.strictEqual(sawSignal,true);
+  assert.ok(UPLOAD_TIMEOUT_MS>0&&UPLOAD_RETRIES>=2);
+});
+test('上传重试用尽抛错（上层只报警不撤回）',async()=>{
+  const dir=fs.mkdtempSync(path.join(os.tmpdir(),'gitee-')),f=path.join(dir,'a.part00');
+  fs.writeFileSync(f,Buffer.alloc(10,1));
+  await assert.rejects(()=>uploadOne('t','o/r',9,f,{fetchImpl:async()=>{throw new Error('down')},
+    timeoutMs:1000,retries:2,sleepImpl:async()=>{}}),/重试 2 次仍失败/);
+});
+test('同步成功才写 mirror_ok，workflow 备好版顺序与单独超时',()=>{
+  assert.match(src,/mirror_ok=true/);assert.match(src,/mirror_ok=false/);
+});
