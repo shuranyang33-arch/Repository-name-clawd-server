@@ -1157,11 +1157,11 @@ const server = http.createServer((req, res) => {
   if (p === '/manifest.webmanifest') { let h = ''; try { h = new URL(req.url, 'http://x').searchParams.get('h') || ''; } catch {} return out('application/manifest+json', manifestFor(h), 'no-store'); }
   if (p === '/sw.js') return out('text/javascript', SW);
   if (p === '/push/key') return out('text/plain', VAPID.pubB64, 'max-age=3600');
-  // 网易云短链展开：只认 163cn.tv，只回完整歌单/单曲链接，防拿服务器当跳板
+  // 短链展开：只认 163cn.tv（网易云）/ b23.tv（Bilibili），只回完整歌单/视频链接，防拿服务器当跳板
   if (p === '/pl/resolve') {
     let u = ''; try { u = new URL(req.url, 'http://x').searchParams.get('u') || ''; } catch {}
     const json = (code, obj) => { res.writeHead(code, { 'content-type': 'application/json; charset=utf-8', 'access-control-allow-origin': '*', 'cache-control': 'no-store' }); res.end(JSON.stringify(obj)); };
-    if (!/^https:\/\/163cn\.tv\/[A-Za-z0-9]+$/.test(u)) return json(400, { url: '' });
+    if (!/^https:\/\/(163cn\.tv|b23\.tv)\/[A-Za-z0-9]+$/.test(u)) return json(400, { url: '' });
     const ip = String(req.socket.remoteAddress || ''); const now = Date.now();
     const hits = (plRate.get(ip) || []).filter(t => now - t < 60000);
     if (hits.length >= 20) return json(429, { url: '' });
@@ -1169,7 +1169,9 @@ const server = http.createServer((req, res) => {
     fetch(u, { redirect: 'manual', signal: AbortSignal.timeout(8000), headers: { 'user-agent': 'Mozilla/5.0' } })
       .then(r => { const loc = r.headers.get('location') || '';
         const m = loc.match(/(?:music|y\.music)\.163\.com[^\s]*?(playlist|song)[?#/]*id=(\d+)/) || loc.match(/music\.163\.com\/(playlist|song)\/(\d+)/);
-        json(200, { url: m ? 'https://music.163.com/' + m[1] + '?id=' + m[2] : '' }); })
+        if (m) return json(200, { url: 'https://music.163.com/' + m[1] + '?id=' + m[2] });
+        const b = loc.match(/bilibili\.com\/video\/(BV[A-Za-z0-9]+|av\d+)/);
+        json(200, { url: b ? 'https://www.bilibili.com/video/' + b[1] : '' }); })
       .catch(() => json(200, { url: '' }));
     return;
   }

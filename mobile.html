@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; media-src data: blob: https:; connect-src 'self' https: wss: ws:; frame-src https://open.spotify.com https://music.163.com; worker-src 'self'; object-src 'none'; base-uri 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; media-src data: blob: https:; connect-src 'self' https: wss: ws:; frame-src https://music.163.com https://www.youtube-nocookie.com https://player.bilibili.com; worker-src 'self'; object-src 'none'; base-uri 'none'">
 <meta name="theme-color" content="#d97757">
 <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#1d1a24">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -217,9 +217,26 @@ button.mupd{position:fixed;left:50%;top:calc(10px + env(safe-area-inset-top));tr
 .pomo-cat.on{border-color:var(--c,#e07840);background:color-mix(in srgb,var(--c,#e07840) 10%,transparent)}
 .pomo-note{font-size:11.5px;opacity:.58;line-height:1.6;text-align:left;margin:10px 2px 0;white-space:pre-line}
 .pomo-custom{display:inline-flex;align-items:center;gap:4px;font-size:12.5px;margin-left:4px}.pomo-custom input{width:58px;font:inherit;font-size:13px;padding:6px 8px;border-radius:999px;border:1px solid var(--line,#ddd);background:transparent;color:inherit;text-align:center}.pomo-custom.on input{border-color:var(--c,#e07840);box-shadow:0 0 0 1px var(--c,#e07840)}
-.pomo-music{text-align:left}.pomo-music iframe{width:100%;border:0;border-radius:14px;margin-top:8px}
-.pomo-presets{display:flex;flex-wrap:wrap;gap:6px;align-items:center;font-size:11.5px;opacity:.85;margin:2px 0 8px}
-.pomo-plist{display:flex;flex-direction:column;gap:5px;margin:2px 0 8px}.pomo-prow{display:flex;gap:5px;align-items:center}.pomo-prow .pname{flex:1;min-width:0;text-align:left;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.pomo-prow input{flex:1;min-width:0;font:inherit;font-size:12.5px;padding:7px 10px;border-radius:999px;border:1px solid var(--line,#ddd)}
+.pomo-music{text-align:left;margin-top:14px;background:var(--soft,rgba(127,127,127,.08));border:1px solid var(--line,#ddd);border-radius:14px;padding:6px 12px 12px}
+.pomo-mhead{display:flex;align-items:center;gap:7px;width:100%;font:inherit;background:none;border:0;color:inherit;cursor:pointer;padding:8px 2px 6px;text-align:left}
+.pomo-mhead b{font-size:13.5px;font-weight:650;flex:1;min-width:0}
+.pomo-mhead .cnt{font-size:11px;opacity:.55;border:1px solid var(--line,#ddd);border-radius:999px;padding:1px 8px}
+.pomo-mhead .chev{font-size:12px;opacity:.6;transition:transform .18s}
+.pomo-music.open .chev{transform:rotate(180deg)}
+.pomo-mnow{display:flex;align-items:center;gap:8px;border:1px solid var(--line,#ddd);border-radius:14px;padding:8px 10px}
+.pomo-mnow .nm{flex:1;min-width:0;font-size:13px;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pomo-dot{flex:none;width:9px;height:9px;border-radius:50%;background:var(--c,#e07840)}
+.pomo-dot.k-spotify{background:#1db954}.pomo-dot.k-netease{background:#e60026}.pomo-dot.k-qq{background:#f5b301}
+.pomo-dot.k-apple{background:#fa2d48}.pomo-dot.k-youtube{background:#ff0033}.pomo-dot.k-bilibili{background:#00a1d6}
+.pomo-mbody{display:flex;flex-direction:column;gap:8px;margin-top:4px}
+.pomo-music iframe{width:100%;border:0;border-radius:14px}
+.pomo-openbtn{width:100%;padding:10px 14px;font-size:13.5px}
+.pomo-mgroup{border-top:1px dashed var(--line,#ddd);padding-top:10px;margin-top:2px}
+.pomo-presets{display:flex;flex-wrap:wrap;gap:6px;align-items:center;font-size:11.5px;opacity:.9}
+.pomo-plist{display:flex;flex-direction:column;gap:6px}
+.pomo-prow{display:flex;gap:6px;align-items:center;border:1px solid var(--line,#ddd);border-radius:14px;padding:5px 6px 5px 11px}
+.pomo-prow .pname{flex:1;min-width:0;text-align:left;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;border:0;background:none}
+.pomo-prow .pname.on{background:none;color:var(--c,#e07840);font-weight:650}.pomo-prow input{flex:1;min-width:0;font:inherit;font-size:12.5px;padding:7px 10px;border-radius:999px;border:1px solid var(--line,#ddd)}
 .pomo-inrow{display:flex;gap:6px}.pomo-inrow input{flex:1;min-width:0;font:inherit;font-size:12.5px;padding:8px 11px;border-radius:999px;border:1px solid var(--line,#ddd);background:transparent;color:inherit}
 </style>
 </head>
@@ -1313,26 +1330,64 @@ function pomoExtractM(text){const u=String(text||'');let m;
   if(m=u.match(/spotify:(playlist|album|track):([A-Za-z0-9]{10,})/))return 'https://open.spotify.com/'+m[1]+'/'+m[2];
   if(m=u.match(/(?:music|y\.music)\.163\.com[^\s]*?(playlist|song)[?#/]*id=(\d+)/))return 'https://music.163.com/'+m[1]+'?id='+m[2];
   if(m=u.match(/music\.163\.com\/(playlist|song)\/(\d+)/))return 'https://music.163.com/'+m[1]+'?id='+m[2];
+  if(m=u.match(/y\.qq\.com\/n\/ryqq\/(playlist|songDetail)\/([A-Za-z0-9]+)/))return 'https://y.qq.com/n/ryqq/'+m[1]+'/'+m[2];
+  if(m=u.match(/y\.qq\.com\/n\/m\/detail\/taoge\/index\.html\?[^\s]*?id=(\d+)/))return 'https://y.qq.com/n/ryqq/playlist/'+m[1];
+  if(m=u.match(/i\.y\.qq\.com\/v8\/playsong\.html\?[^\s]*?songmid=([A-Za-z0-9]+)/))return 'https://y.qq.com/n/ryqq/songDetail/'+m[1];
+  if(m=u.match(/(?:embed\.)?music\.apple\.com\/([a-z]{2})\/(playlist|album|song)\/([^/\s?#]+)\/(pl\.[A-Za-z0-9_-]+|\d+)(?:\?[^\s]*?i=(\d+))?/))return 'https://music.apple.com/'+m[1]+'/'+m[2]+'/'+m[3]+'/'+m[4]+(m[5]?'?i='+m[5]:'');
+  if(m=u.match(/music\.youtube\.com\/playlist\?[^\s]*?list=([A-Za-z0-9_-]+)/))return 'https://music.youtube.com/playlist?list='+m[1];
+  if(m=u.match(/music\.youtube\.com\/watch\?[^\s]*?v=([A-Za-z0-9_-]{6,})(?:[^\s]*?&list=([A-Za-z0-9_-]+))?/))return 'https://music.youtube.com/watch?v='+m[1]+(m[2]?'&list='+m[2]:'');
+  if(m=u.match(/(?:www\.|m\.)?youtube\.com\/playlist\?[^\s]*?list=([A-Za-z0-9_-]+)/))return 'https://www.youtube.com/playlist?list='+m[1];
+  if(m=u.match(/(?:www\.|m\.)?youtube(?:-nocookie)?\.com\/(?:watch\?[^\s]*?v=|embed\/(?:videoseries\?[^\s]*?list=)?|shorts\/)([A-Za-z0-9_-]{6,})/))return /videoseries/.test(m[0])?'https://www.youtube.com/playlist?list='+m[1]:'https://www.youtube.com/watch?v='+m[1];
+  if(m=u.match(/youtu\.be\/([A-Za-z0-9_-]{6,})/))return 'https://www.youtube.com/watch?v='+m[1];
+  if(m=u.match(/(?:www\.|m\.)?bilibili\.com\/video\/(BV[A-Za-z0-9]+|av\d+)/))return 'https://www.bilibili.com/video/'+m[1];
+  if(m=u.match(/player\.bilibili\.com\/player\.html\?[^\s]*?bvid=(BV[A-Za-z0-9]+)/))return 'https://www.bilibili.com/video/'+m[1];
+  if(m=u.match(/b23\.tv\/(BV[A-Za-z0-9]+|av\d+)/))return 'https://www.bilibili.com/video/'+m[1];
   if(m=u.match(/163cn\.tv\/([A-Za-z0-9]+)/))return 'https://163cn.tv/'+m[1];
+  if(m=u.match(/b23\.tv\/([A-Za-z0-9]+)/))return 'https://b23.tv/'+m[1];
   return ''}
-async function pomoResolveShortM(url){if(!/^https:\/\/163cn\.tv\//.test(url))return url;
-  try{const r=await fetch('/pl/resolve?u='+encodeURIComponent(url));const j=await r.json();
+function pomoKindM(url){const u=String(url||'');
+  if(/open\.spotify\.com/.test(u))return 'spotify';if(/music\.163\.com/.test(u))return 'netease';
+  if(/y\.qq\.com/.test(u))return 'qq';if(/music\.apple\.com/.test(u))return 'apple';
+  if(/youtube\.com|youtu\.be/.test(u))return 'youtube';if(/bilibili\.com/.test(u))return 'bilibili';return ''}
+const POMO_OPEN_ONLYM=['spotify','qq','apple']; /* 嵌里面只能预览/嵌不了的：点开完整版 */
+async function pomoResolveShortM(url){if(!/^https:\/\/(163cn\.tv|b23\.tv)\//.test(url))return url;
+  try{const base='';
+    const r=await fetch(base+'/pl/resolve?u='+encodeURIComponent(url));const j=await r.json();
     return pomoExtractM(j&&j.url||'')}catch(e){return ''}}
-function pomoEmbedM(url,auto){const u=String(url||'').trim();let m;
-  if(m=u.match(/open\.spotify\.com\/(?:intl-[a-z-]+\/)?(playlist|album|track)\/([A-Za-z0-9]+)/))
-    return{src:'https://open.spotify.com/embed/'+m[1]+'/'+m[2]+'?utm_source=generator',h:m[1]==='track'?152:352};
+function pomoEmbedM(url,auto){const u=String(url||'').trim();let m; /* 只嵌能播完整的；Spotify/QQ/Apple 不嵌，免得只播一半 */
   if(/music\.163\.com/.test(u)&&(m=u.match(/(playlist|song)[?#/]*id=(\d+)/)))
-    return{src:'https://music.163.com/outchain/player?type='+(m[1]==='playlist'?0:2)+'&id='+m[2]+'&auto='+(auto?1:0)+'&height='+(m[1]==='playlist'?430:66),h:m[1]==='playlist'?450:86};
+    return{src:'https://music.163.com/outchain/player?type='+(m[1]==='playlist'?0:2)+'&id='+m[2]+'&auto='+(auto?1:0)+'&height='+(m[1]==='playlist'?430:66),h:m[1]==='playlist'?450:86,kind:'netease'};
+  if(m=u.match(/youtube\.com\/playlist\?list=([A-Za-z0-9_-]+)/))
+    return{src:'https://www.youtube-nocookie.com/embed/videoseries?list='+m[1]+(auto?'&autoplay=1':''),h:280,kind:'youtube'};
+  if(m=u.match(/youtube\.com\/watch\?v=([A-Za-z0-9_-]+)(?:&list=([A-Za-z0-9_-]+))?/))
+    return{src:'https://www.youtube-nocookie.com/embed/'+m[1]+'?'+(m[2]?'list='+m[2]+'&':'')+(auto?'autoplay=1&':'')+'rel=0',h:280,kind:'youtube'};
+  if(m=u.match(/bilibili\.com\/video\/(BV[A-Za-z0-9]+|av\d+)/))
+    return{src:'https://player.bilibili.com/player.html?'+(m[1].startsWith('BV')?'bvid='+m[1]:'aid='+m[1].slice(2))+'&page=1&danmaku=0&autoplay='+(auto?1:0),h:280,kind:'bilibili'};
   return null}
+function pomoOpenTargetM(url){const u=pomoExtractM(url)||String(url||'');const kind=pomoKindM(u);let uri='';
+  if(kind==='spotify'){const m=u.match(/open\.spotify\.com\/(playlist|album|track)\/([A-Za-z0-9]+)/);if(m)uri='spotify:'+m[1]+':'+m[2]}
+  return{kind,https:u,uri,openOnly:POMO_OPEN_ONLYM.includes(kind)}}
+function pomoOpenM(url){const t=pomoOpenTargetM(url);if(!t.https)return false;
+  /* Spotify 优先 spotify: 唤起应用；桌面外壳旧版只放 https，所以外壳里直接 https（网页版会员也能播完整），
+     普通浏览器先试 uri、没唤起再回退 https。 */
+  if(t.uri&&!window.claudeLite){try{location.href=t.uri}catch(e){}
+    setTimeout(()=>{if(!document.hidden)window.open(t.https,'_blank','noopener')},900);return true}
+  window.open(t.https,'_blank','noopener');return true}
 const POMO_PL_MAX_M=8;
 function pomoPlDefaultNameM(url,i){const x=POMO_PRESETS_M.find(y=>y[3]===url);if(x)return L3(x[0],x[1],x[2]);
-  return (url.includes('163.com')?L3('🔴 网易云歌单','🔴 NetEase playlist','🔴 NetEase-Playlist'):L3('🟢 Spotify 歌单','🟢 Spotify playlist','🟢 Spotify-Playlist'))+(i>0?' '+(i+1):'')}
+  const names={spotify:L3('🟢 Spotify 歌单','🟢 Spotify playlist','🟢 Spotify-Playlist'),
+    netease:L3('🔴 网易云歌单','🔴 NetEase playlist','🔴 NetEase-Playlist'),
+    qq:L3('🟡 QQ音乐歌单','🟡 QQ Music playlist','🟡 QQ-Music-Playlist'),
+    apple:L3('🍎 Apple Music 歌单','🍎 Apple Music playlist','🍎 Apple-Music-Playlist'),
+    youtube:L3('▶️ YouTube 歌单','▶️ YouTube playlist','▶️ YouTube-Playlist'),
+    bilibili:L3('📺 Bilibili 视频','📺 Bilibili video','📺 Bilibili-Video')};
+  return (names[pomoKindM(url)]||names.spotify)+(i>0?' '+(i+1):'')}
 function pomoPlCleanM(p){const seen=new Set(),list=[];
   const raw=Array.isArray(p.playlists)?p.playlists:[];
   for(const it of raw){if(list.length>=POMO_PL_MAX_M)break;
-    const u=pomoExtractM(it&&it.u||it&&it.url||'');if(!u||!pomoEmbedM(u)||seen.has(u))continue;seen.add(u);
+    const u=pomoExtractM(it&&it.u||it&&it.url||'');if(!u||!pomoKindM(u)||seen.has(u))continue;seen.add(u);
     const n=String(it&&it.n||'').trim().slice(0,30);list.push({n:n||pomoPlDefaultNameM(u,list.length),u})}
-  let cur=pomoExtractM(p.playlist||'');if(cur&&!pomoEmbedM(cur))cur='';
+  let cur=pomoExtractM(p.playlist||'');if(cur&&!pomoKindM(cur))cur='';
   if(cur&&!seen.has(cur)){if(list.length>=POMO_PL_MAX_M)list.pop();list.unshift({n:pomoPlDefaultNameM(cur,0),u:cur})}
   if(!cur&&list.length)cur=list[0].u;
   return{list,cur}}
@@ -1349,7 +1404,7 @@ function pomoCleanM(p){p=p&&typeof p==='object'&&!Array.isArray(p)?p:{};
     id:typeof p.id==='string'?p.id.slice(0,40):'',caught:Math.max(0,p.caught|0),
     rewarded:!!p.rewarded,lastCaughtAt:Number.isFinite(p.lastCaughtAt)?p.lastCaughtAt:0,
     doneN:Math.max(0,p.doneN|0),
-    playlist:pomoPlCleanM(p).cur,playlists:pomoPlCleanM(p).list}}
+    autoOpen:p.autoOpen!==false,plOpen:p.plOpen!==false,playlist:pomoPlCleanM(p).cur,playlists:pomoPlCleanM(p).list}}
 const pomoRewardM=p=>Math.max(5,pomoCleanM(p).focusMin-2*pomoCleanM(p).caught);
 const pomoFmtM=ms=>{const s=Math.ceil(Math.max(0,ms)/1000);return String(Math.floor(s/60)).padStart(2,'0')+':'+String(s%60).padStart(2,'0')};
 function pomoTickM(now=Date.now()){const p=pomoCleanM(SV.data.home.pomo);
@@ -1374,7 +1429,7 @@ function renderPomo(){const c=$('pomoCard');if(!c)return;pomoTickM();
     ?L3('专注 '+p.focusMin+' 分 · 休息 '+p.breakMin+' 分','Focus '+p.focusMin+' · break '+p.breakMin,'Fokus '+p.focusMin+' · Pause '+p.breakMin)
     :pomoFmtM(p.endAt-Date.now());
   const emb=pomoEmbedM(p.playlist,p.phase==='focus');
-  const sig=JSON.stringify([p.phase,p.focusMin,p.breakMin,p.ban,p.caught,emb?emb.src:'',p.playlists,p.playlist]);
+  const sig=JSON.stringify([p.phase,p.focusMin,p.breakMin,p.ban,p.caught,emb?emb.src:'',p.playlists,p.playlist,p.autoOpen,p.plOpen]);
   const typing=c.contains(document.activeElement)&&document.activeElement.tagName==='INPUT';
   if(c.dataset.sig===sig||(typing&&!c.dataset.force)){const b=c.querySelector('.pomo-ring b');if(b)b.textContent=pomoFmtM(p.phase==='idle'?p.focusMin*60000:p.endAt-Date.now());return}
   delete c.dataset.force;
@@ -1388,16 +1443,41 @@ function renderPomo(){const c=$('pomoCard');if(!c)return;pomoTickM();
   ring.append(el('b',null,pomoFmtM(left)),el('span',null,p.phase==='focus'?L3('专注中','Focusing','Fokus'):p.phase==='break'?L3('休息中','On a break','Pause'):L3('准备好了吗','Ready when you are','Bereit, wenn du es bist')));
   wrap.appendChild(ring);
   const mut=fn=>svMutate(d=>{const q=pomoCleanM(d.home.pomo);fn(q);d.home.pomo=q}).then(()=>{delete c.dataset.sig;c.dataset.force='1';renderPomo()}).catch(()=>{});
-  const music=()=>{const w=el('div','pomo-music');
-    w.appendChild(el('div','pomo-lab',L3('🎵 我的歌单（存几个，点哪个播哪个）','🎵 My playlists (save a few, tap to play)','🎵 Meine Playlists (einige speichern, antippen zum Abspielen)')));
-    if(emb){const f=document.createElement('iframe');f.src=emb.src;f.height=emb.h;f.loading='lazy';
+  const music=()=>{const open=p.plOpen!==false;
+    const w=el('div','pomo-music'+(open?' open':''));const body=el('div','pomo-mbody');
+    const hd=el('button','pomo-mhead');hd.type='button';hd.setAttribute('aria-expanded',String(open));
+    hd.title=open?L3('收起歌单','Collapse playlists','Playlists einklappen'):L3('展开歌单','Expand playlists','Playlists ausklappen');
+    hd.append(el('b',null,L3('🎵 我的歌单','🎵 My playlists','🎵 Meine Playlists')),
+      el('span','cnt',p.playlists.length+' / '+POMO_PL_MAX_M),el('span','chev','▾'));
+    hd.onclick=()=>mut(q=>{q.plOpen=!(q.plOpen!==false)});
+    w.appendChild(hd);
+    if(!open){const cur=p.playlists.find(x=>x.u===p.playlist);const now=el('div','pomo-mnow');
+      now.appendChild(el('span','pomo-dot k-'+(pomoKindM(p.playlist)||'spotify')));
+      now.appendChild(el('span','nm',cur?cur.n:L3('还没选歌单','No playlist yet','Noch keine Playlist')));
+      const pb=el('button','btn on',p.playlist?L3('▶ 播放','▶ Play','▶ Abspielen'):L3('＋ 添加','＋ Add','＋ Hinzufügen'));pb.type='button';
+      pb.onclick=()=>{if(p.playlist&&POMO_OPEN_ONLYM.includes(pomoKindM(p.playlist)))pomoOpenM(p.playlist);
+        else mut(q=>{q.plOpen=true})};
+      now.appendChild(pb);w.appendChild(now);wrap.appendChild(w);return}
+    const curKind=pomoKindM(p.playlist);
+    if(p.playlist&&emb){const f=document.createElement('iframe');f.src=emb.src;f.height=emb.h;f.loading='lazy';
       f.setAttribute('allow','autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture');
-      f.title=L3('歌单播放器','Playlist player','Playlist-Player');w.appendChild(f);
-      w.appendChild(el('div','pomo-note',L3('开始专注时试着自己播；浏览器拦住自动播放的话，点一下播放键就好。','It tries to start with your focus; if autoplay is blocked, tap play once.','Sie versucht, mit dem Fokus zu starten; ist Autoplay blockiert, einmal Play tippen.')))}
+      f.title=L3('歌单播放器','Playlist player','Playlist-Player');body.appendChild(f);
+      const ob=el('button','btn pomo-openbtn',L3('↗ 打开完整版','↗ Open full version','↗ Vollversion öffnen'));ob.type='button';
+      ob.onclick=()=>pomoOpenM(p.playlist);body.appendChild(ob);
+      body.appendChild(el('div','pomo-note',L3('这个平台能在这里播完整版。开始专注时试着自己播；浏览器拦住自动播放的话，点一下播放键就好。','This platform plays in full right here. It tries to start with your focus; if autoplay is blocked, tap play once.','Diese Plattform spielt hier die Vollversion. Sie versucht, mit dem Fokus zu starten; ist Autoplay blockiert, einmal Play tippen.')))}
+    else if(p.playlist){const plat={spotify:'Spotify',qq:L3('QQ音乐','QQ Music','QQ Music'),apple:'Apple Music'}[curKind]||'';
+      const ob=el('button','btn on pomo-openbtn',L3('▶ 打开 '+plat+' 播完整版','▶ Open in '+plat+' for full playback','▶ In '+plat+' öffnen (Vollversion)'));ob.type='button';
+      ob.onclick=()=>pomoOpenM(p.playlist);body.appendChild(ob);
+      body.appendChild(el('div','pomo-note',L3(plat+' 嵌在小钳里只能播一小段预览，会员也不行，所以点上面去 '+plat+' 听完整的，小钳记着你播的是哪个。',
+        plat+' only allows short previews inside Xiaoqian, even with Premium—tap above to hear the full version in '+plat+'. Xiaoqian remembers which playlist you picked.',
+        plat+' erlaubt in Xiaoqian nur kurze Vorschauen, auch mit Premium—oben tippen und die Vollversion in '+plat+' hören. Xiaoqian merkt sich deine Playlist.')))}
+    if(p.playlist){const lab=el('label','pomo-note');const cb=document.createElement('input');cb.type='checkbox';cb.checked=p.autoOpen!==false;
+      cb.onchange=()=>mut(q=>{q.autoOpen=cb.checked});
+      lab.append(cb,document.createTextNode(L3(' 开始专注时自动打开当前歌单',' Open current playlist when focus starts',' Aktuelle Playlist bei Fokusstart öffnen')));body.appendChild(lab)}
     if(p.playlists.length){const lw=el('div','pomo-plist');
       p.playlists.forEach(it=>{const r=el('div','pomo-prow');
         const nb=el('button','btn pname'+(p.playlist===it.u?' on':''),(p.playlist===it.u?'▶ ':'')+it.n);nb.type='button';
-        nb.onclick=()=>mut(q=>{q.playlist=it.u});
+        nb.onclick=()=>{mut(q=>{q.playlist=it.u});if(POMO_OPEN_ONLYM.includes(pomoKindM(it.u)))pomoOpenM(it.u)};
         const eb=el('button','btn','✏️');eb.type='button';
         eb.onclick=()=>{const inp2=document.createElement('input');inp2.value=it.n;inp2.maxLength=30;
           const done=()=>mut(q=>{const t=q.playlists.find(x=>x.u===it.u);if(t&&inp2.value.trim())t.n=inp2.value.trim().slice(0,30)});
@@ -1406,26 +1486,28 @@ function renderPomo(){const c=$('pomoCard');if(!c)return;pomoTickM();
         const db=el('button','btn','🗑️');db.type='button';
         db.onclick=()=>mut(q=>{q.playlists=q.playlists.filter(x=>x.u!==it.u);
           if(q.playlist===it.u)q.playlist=q.playlists.length?q.playlists[0].u:''});
-        r.append(nb,eb,db);lw.appendChild(r)});w.appendChild(lw)}
-    const prow=el('div','pomo-presets');prow.appendChild(el('span',null,L3('不想粘？点一个现成的：','No pasting? Tap a ready one:','Keine Lust zu kleben? Fertige wählen:')));
+        r.append(el('span','pomo-dot k-'+pomoKindM(it.u)),nb,eb,db);lw.appendChild(r)});body.appendChild(lw)}
+    const prow=el('div','pomo-presets pomo-mgroup');prow.appendChild(el('span',null,L3('不想粘？点一个现成的：','No pasting? Tap a ready one:','Keine Lust zu kleben? Fertige wählen:')));
     POMO_PRESETS_M.forEach(x=>{const b=el('button','btn'+(p.playlist===x[3]?' on':''),L3(x[0],x[1],x[2]));b.type='button';
-      b.onclick=()=>mut(q=>{if(!pomoPlAddM(q,x[3],L3(x[0],x[1],x[2])))toast(L3('🍅 歌单存满啦（最多 8 个），删一个再加。','🍅 Playlist list is full (max 8)—delete one first.','🍅 Playlist-Liste voll (max. 8)—erst eine löschen.'),4200)});prow.appendChild(b)});w.appendChild(prow);
+      b.onclick=()=>{let ok=false;mut(q=>{ok=pomoPlAddM(q,x[3],L3(x[0],x[1],x[2]));if(!ok)toast(L3('🍅 歌单存满啦（最多 8 个），删一个再加。','🍅 Playlist list is full (max 8)—delete one first.','🍅 Playlist-Liste voll (max. 8)—erst eine löschen.'),4200)});pomoOpenM(x[3])};prow.appendChild(b)});body.appendChild(prow);
     const row=el('div','pomo-inrow');const inp=document.createElement('input');
     inp.placeholder=L3('粘新歌单的分享文字，我自己找链接','Paste a new playlist share text—I find the link','Teilen-Text einer neuen Playlist einfügen—ich finde den Link');
     inp.value=''; /* 不预填旧链接，免得新粘的被旧链接抢先提取 */inp.setAttribute('aria-label',inp.placeholder);
     const save=el('button','btn on',L3('＋ 存歌单','＋ Save','＋ Speichern'));save.type='button';
     const doSave=async()=>{const v=inp.value.trim();let ex=v?pomoExtractM(v):'';
-      if(v&&!ex){toast(L3('🍅 没找到歌单链接。Spotify/网易云点分享，整段复制粘进来就行。','🍅 No playlist link found. Tap Share in Spotify/NetEase and paste the whole text.','🍅 Kein Playlist-Link gefunden. In Spotify/NetEase auf Teilen tippen und den ganzen Text einfügen.'),4200);return}
-      if(/^https:\/\/163cn\.tv\//.test(ex)){toast(L3('🍅 网易云短链，我展开一下…','🍅 NetEase short link—expanding it…','🍅 NetEase-Kurzlink—ich erweitere ihn…'),3000);
+      if(v&&!ex){toast(L3('🍅 没找到歌单链接。Spotify、网易云、QQ音乐、Apple Music、YouTube、Bilibili 点分享，整段复制粘进来就行。','🍅 No playlist link found. Tap Share in Spotify, NetEase, QQ Music, Apple Music, YouTube or Bilibili and paste the whole text.','🍅 Kein Playlist-Link gefunden. In Spotify, NetEase, QQ Music, Apple Music, YouTube oder Bilibili auf Teilen tippen und den ganzen Text einfügen.'),4200);return}
+      if(/^https:\/\/(163cn\.tv|b23\.tv)\//.test(ex)){toast(L3('🍅 短链，我展开一下…','🍅 Short link—expanding it…','🍅 Kurzlink—ich erweitere ihn…'),3000);
         ex=await pomoResolveShortM(ex);
-        if(!pomoEmbedM(ex)){toast(L3('🍅 短链没展开成。在浏览器打开它，再把地址栏整段粘进来。','🍅 Short link did not expand. Open it in a browser and paste the full address.','🍅 Kurzlink ließ sich nicht erweitern. Im Browser öffnen und die volle Adresse einfügen.'),4600);return}}
+        if(!pomoKindM(ex)){toast(L3('🍅 短链没展开成。在浏览器打开它，再把地址栏整段粘进来。','🍅 Short link did not expand. Open it in a browser and paste the full address.','🍅 Kurzlink ließ sich nicht erweitern. Im Browser öffnen und die volle Adresse einfügen.'),4600);return}}
       if(!ex)return;
       mut(q=>{if(!pomoPlAddM(q,ex))toast(L3('🍅 歌单存满啦（最多 8 个），删一个再加。','🍅 Playlist list is full (max 8)—delete one first.','🍅 Playlist-Liste voll (max. 8)—erst eine löschen.'),4200)})};
     save.onclick=doSave;inp.onpaste=()=>setTimeout(doSave,30);
     row.append(inp,save);
-    w.appendChild(row);
-    w.appendChild(el('div','pomo-note',L3('🟢 Spotify：打开歌单 → 右上角 … → 分享 → 复制，整段粘进来就行。\n🔴 网易云：打开歌单 → 分享 → 复制链接，整段粘进来就行。走官方播放器，不存歌。','🟢 Spotify: playlist → … → Share → Copy, paste the whole text.\n🔴 NetEase: playlist → Share → Copy link, paste it all. Official player only, no songs stored.','🟢 Spotify: Playlist → … → Teilen → Kopieren, ganzen Text einfügen.\n🔴 NetEase: Playlist → Teilen → Link kopieren, alles einfügen. Nur offizieller Player, keine Songs gespeichert.')));
-    wrap.appendChild(w)};
+    row.classList.add('pomo-mgroup');body.appendChild(row);
+    body.appendChild(el('div','pomo-note',L3('支持 Spotify、网易云、QQ音乐、Apple Music、YouTube Music、Bilibili：打开歌单点分享，整段复制粘进来就行。网易云、YouTube、Bilibili 在这里播完整版；Spotify、QQ音乐、Apple Music 嵌进来只能预览，点歌单就打开完整版。不存歌。',
+      'Supports Spotify, NetEase, QQ Music, Apple Music, YouTube Music and Bilibili: tap Share and paste the whole text. NetEase, YouTube and Bilibili play in full here; Spotify, QQ Music and Apple Music only preview when embedded, so tapping opens the full version. No songs stored.',
+      'Unterstützt Spotify, NetEase, QQ Music, Apple Music, YouTube Music und Bilibili: Teilen und ganzen Text einfügen. NetEase, YouTube und Bilibili spielen hier die Vollversion; Spotify, QQ Music und Apple Music zeigen eingebettet nur Vorschauen, Antippen öffnet die Vollversion. Keine Songs gespeichert.')));
+    w.appendChild(body);wrap.appendChild(w)};
   if(p.phase!=='idle'){
     wrap.appendChild(el('div','pomo-note',L3('这轮先不用：','Off-limits: ','Tabu: ')
       +(p.ban.length?p.ban.map(x=>L3(...POMO_CATS_M.find(y=>y[0]===x)[1])).join(L3('、',', ',',')):L3('无','none','nichts'))
@@ -1459,9 +1541,11 @@ function renderPomo(){const c=$('pomoCard');if(!c)return;pomoTickM();
   wrap.appendChild(el('div','pomo-note',L3('按「你用什么打开它」分类，不按内容。电脑开着时，只看当前软件属于哪一类，不看标题和内容。','Sorted by what you open it with, not content. With the computer on, only the app category is checked—never titles or content.','Sortiert danach, womit du es öffnest, nicht nach Inhalt. Bei laufendem Computer wird nur die App-Kategorie geprüft—nie Titel oder Inhalt.')));
   music();
   const go=el('button','btn on',L3('🍅 开始专注','🍅 Start focus','🍅 Fokus starten'));go.type='button';
-  go.onclick=()=>{mut(q=>{if(q.phase!=='idle')return;q.phase='focus';q.startAt=Date.now();
+  go.onclick=()=>{const openUrl=(p.autoOpen!==false&&POMO_OPEN_ONLYM.includes(pomoKindM(p.playlist)))?p.playlist:'';
+    mut(q=>{if(q.phase!=='idle')return;q.phase='focus';q.startAt=Date.now();
       q.endAt=q.startAt+q.focusMin*60000;q.id=Date.now().toString(36)+Math.random().toString(36).slice(2,6);
       q.caught=0;q.rewarded=false;q.lastCaughtAt=0});
+    if(openUrl)pomoOpenM(openUrl);
     toast(L3('🍅 开始专注，我陪你。','🍅 Focus started, I’m with you.','🍅 Fokus gestartet, ich bin da.'),3200)};
   wrap.appendChild(go);c.appendChild(wrap)}
 /*/POMO-MOBILE*/

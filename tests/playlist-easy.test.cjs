@@ -6,7 +6,7 @@ function load(){
   const seg=html.split('/*POMO*/')[1].split('/*/POMO*/')[0];
   const store={_:{},get(k,d){return k in this._?this._[k]:d},set(k,v){this._[k]=v}};
   const fn=new Function('L3','store','sample','noAI','sysText','PKEY','HM','say','moment','heart','tab','mode','buildHome',
-    seg+';return{pomoClean,pomoEmbed,pomoExtract,POMO_PRESETS}');
+    seg+';return{pomoClean,pomoEmbed,pomoExtract,pomoKind,POMO_PRESETS}');
   return fn((a,b,c)=>a,store,null,()=>true,()=>'SYS','tsun',{coins:100},()=>{},()=>{},()=>{},'home','pet',()=>{});
 }
 test('playlist-easy: whole share text extracts spotify link',()=>{
@@ -38,7 +38,7 @@ test('playlist-easy: clean normalizes stored share text, drops short/junk',()=>{
 test('playlist-easy: presets are spotify playlists, desktop+mobile+server wired',()=>{
   const api=load();
   assert.equal(api.POMO_PRESETS.length,3);
-  for(const x of api.POMO_PRESETS){assert.match(x[3],/^https:\/\/open\.spotify\.com\/playlist\/[A-Za-z0-9]{22}$/);assert.ok(api.pomoEmbed(x[3]))}
+  for(const x of api.POMO_PRESETS){assert.match(x[3],/^https:\/\/open\.spotify\.com\/playlist\/[A-Za-z0-9]{22}$/);assert.equal(api.pomoKind(x[3]),'spotify');assert.equal(api.pomoEmbed(x[3]),null)} // 预置 Spotify 点开完整版，不嵌预览
   assert.match(html,/pomo-presets/);assert.match(html,/粘新歌单的分享文字/);assert.match(html,/onpaste/);
   assert.match(mob,/POMO_PRESETS_M/);assert.match(mob,/pomoExtractM/);assert.match(mob,/粘新歌单的分享文字/);assert.match(mob,/onpaste/);
   assert.match(srv,/\/pl\/resolve/);assert.match(srv,/163cn\\\.tv/);assert.match(srv,/plRate/);

@@ -385,7 +385,7 @@ function create() {
   fixAltTab();
   loadPage();
   if (!STEAM) { setTimeout(checkUpdate, 15000); setInterval(checkUpdate, 6 * 3600e3); }
-  win.webContents.setWindowOpenHandler(({ url }) => { if (/^https:\/\//.test(url)) shell.openExternal(url); return { action: 'deny' }; });
+  win.webContents.setWindowOpenHandler(({ url }) => { if (/^https:\/\//.test(url) || /^spotify:(playlist|album|track):[A-Za-z0-9]+$/.test(url)) shell.openExternal(url); return { action: 'deny' }; }); /* spotify: 唤起 Spotify 应用播完整版，下个安装包生效 */
 }
 
 /* Steam 版启动检查。steam.flag 里的 appId 是 Steamworks 给的应用号（上架前是 0，此时只跳过检查，方便本地测试）。

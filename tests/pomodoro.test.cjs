@@ -73,10 +73,10 @@ test('pomo: focus entry on top bar desktop, own section mobile',()=>{
   assert.match(m,/data-t="pomo">🍅 专注/);assert.match(m,/id="s-pomo"/);
 });
 
-test('pomo: playlist link remembered, embed only NetEase/Spotify official',()=>{
+test('pomo: playlist link remembered, embed only full-playback platforms (Spotify opens full version)',()=>{
   const{api}=load();
   const sp='https://open.spotify.com/playlist/37i9dQZF1DXcBWIGoYBM5M?si=abc';
-  assert.match(api.pomoEmbed(sp).src,/open\.spotify\.com\/embed\/playlist\/37i9dQZF1DXcBWIGoYBM5M/);
+  assert.equal(api.pomoEmbed(sp),null); // Spotify 嵌进来只能预览，不嵌，点开完整版
   const ne='https://music.163.com/#/playlist?id=123456789';
   assert.match(api.pomoEmbed(ne,true).src,/music\.163\.com\/outchain\/player\?type=0&id=123456789&auto=1/);
   assert.match(api.pomoEmbed('https://music.163.com/song?id=42').src,/type=2&id=42&auto=0/);
