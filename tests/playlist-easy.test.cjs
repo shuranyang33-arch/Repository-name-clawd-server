@@ -39,7 +39,7 @@ test('playlist-easy: presets are spotify playlists, desktop+mobile+server wired'
   const api=load();
   assert.equal(api.POMO_PRESETS.length,3);
   for(const x of api.POMO_PRESETS){assert.match(x[3],/^https:\/\/open\.spotify\.com\/playlist\/[A-Za-z0-9]{22}$/);assert.ok(api.pomoEmbed(x[3]))}
-  assert.match(html,/pomo-presets/);assert.match(html,/整段分享文字粘进来就行/);assert.match(html,/onpaste/);
-  assert.match(mob,/POMO_PRESETS_M/);assert.match(mob,/pomoExtractM/);assert.match(mob,/整段分享文字粘进来就行/);assert.match(mob,/onpaste/);
+  assert.match(html,/pomo-presets/);assert.match(html,/粘新歌单的分享文字/);assert.match(html,/onpaste/);
+  assert.match(mob,/POMO_PRESETS_M/);assert.match(mob,/pomoExtractM/);assert.match(mob,/粘新歌单的分享文字/);assert.match(mob,/onpaste/);
   assert.match(srv,/\/pl\/resolve/);assert.match(srv,/163cn\\\.tv/);assert.match(srv,/plRate/);
 });

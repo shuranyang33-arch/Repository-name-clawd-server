@@ -85,7 +85,7 @@ test('pomo: playlist link remembered, embed only NetEase/Spotify official',()=>{
   assert.equal(api.pomoClean({playlist:sp}).playlist,'https://open.spotify.com/playlist/37i9dQZF1DXcBWIGoYBM5M'); // 粘贴一次记住（归一化去 si 参数），随存档同步
   assert.equal(api.pomoClean({playlist:'https://evil.example/x'}).playlist,'');
   assert.equal(api.pomoClean({playlist:''}).playlist,''); // 删除后为空
-  for(const s of['专注（番茄钟）','粘贴一次','网易云','Spotify','这轮先不用','按「你用什么打开它」分类','删除'])
+  for(const s of['专注（番茄钟）','我的歌单','网易云','Spotify','这轮先不用','按「你用什么打开它」分类','删除'])
     assert.ok(html.includes(s)||mob.includes(s),s);
   assert.match(mob,/pomoEmbedM/);assert.match(mob,/dataset\.sig/); // 手机重渲染不重载播放器
 });
