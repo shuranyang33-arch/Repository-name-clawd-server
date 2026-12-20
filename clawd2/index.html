@@ -132,9 +132,9 @@ body.web .wrap{width:min(380px,94vw);height:min(600px,calc(100vh - 24px));height
 .bactor .brtag{order:-2;font-size:10px;font-weight:700;color:#fff;background:#4a9db8;border-radius:999px;padding:0 6px;margin-bottom:1px}
 .br-arrow{position:absolute;z-index:4;font-size:13px;white-space:nowrap;font-weight:700;color:#2f7d99;background:rgba(255,252,245,.92);border-radius:999px;padding:0 7px;transform:translate(-50%,-50%);pointer-events:none;box-shadow:0 1px 3px rgba(120,85,45,.3)}
 .bactor.carried{margin-bottom:54px;z-index:4}
-.br-photo{position:fixed;inset:0;z-index:60;display:flex;align-items:center;justify-content:center;background:rgba(30,25,20,.55)}
+.br-photo{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);z-index:60}
 .br-photo .card{background:#fffdf7;border-radius:14px;padding:12px;max-width:92vw;text-align:center;box-shadow:0 12px 40px rgba(0,0,0,.35)}
-.br-photo img{max-width:88vw;max-height:62vh;border-radius:8px;display:block}
+.br-photo img{max-width:min(88vw,520px);max-height:56vh;border-radius:8px;display:block}
 .br-photo .row{display:flex;gap:8px;justify-content:center;margin-top:10px}
 .br-photo button,.br-photo a{font:inherit;border:1px solid #d8c9a8;background:#fff8ea;border-radius:999px;padding:6px 14px;color:#5b4632;text-decoration:none;cursor:pointer}
 .tl img{display:block;max-width:220px;border-radius:8px;margin:4px 0 6px 44px;cursor:pointer}
@@ -1300,7 +1300,7 @@ function setThrough(v){if(v&&isPicking())v=false;if(!overlayOK||!desktop?.window
      页面这边 through 还是 false，不重发面板就会一直点不动。重发的是同一个值，开销很小 */
   if(v===through&&!(v===false&&Date.now()-thruSentAt>1000))return;
   through=v;thruSentAt=Date.now();try{if(window.__dgAdd&&window.__dgThru!==v){window.__dgThru=v;window.__dgAdd('setThrough '+v)}}catch(_){}const seq=++thruSeq;desktop.window.setIgnoreMouseEvents(v,v?{forward:true}:undefined).catch(e=>{console.error('切换鼠标穿透失败',e);if(typeof window!=='undefined')window.__dgFail=(window.__dgFail|0)+1;if(seq===thruSeq){through=null;thruRetryAt=Date.now()+1000}})}
-function hitAt(x,y){const el=document.elementFromPoint(x,y);if(!el)return false;return pet.contains(el)||!!el.closest('#ask,.fr,.more,.castle,#bub.invite,#ground,.pgrip,#rangeDraw')||(mode==='chat'&&$('panel').contains(el))}
+function hitAt(x,y){const el=document.elementFromPoint(x,y);if(!el)return false;return pet.contains(el)||!!el.closest('#ask,.fr,.more,.castle,#bub.invite,#ground,.pgrip,#rangeDraw,.br-photo')||(mode==='chat'&&$('panel').contains(el))}
 document.addEventListener('mousemove',e=>{if(!d&&!dragOS)setThrough(!hitAt(e.clientX,e.clientY))});
 async function poll(force){
   if(d&&Date.now()-(d.t||0)>30000)d=null;
@@ -4760,9 +4760,11 @@ async function brVillAct(act,m){const vi=m.vill;
     else say(L3('你出'+RPS_ICON[mine]+'，'+m.pn+'出'+RPS_ICON[theirs]+(res<0?'，输啦':'，平局'),'You '+RPS_ICON[mine]+' vs '+RPS_ICON[theirs]+(res<0?' — you lose':' — draw'),'Du '+RPS_ICON[mine]+' gegen '+RPS_ICON[theirs]+(res<0?' — verloren':' — unentschieden')),2400);
     villBump(vi,'hi');brActs();return}
   brSayAt('me',act,PKEY,LOOK,false);brVillSay(vi,act);
-  const pos=BR.pos[m.by];if(pos)brFx(pos.x,pos.y,act==='splash'?'💦💦':'👉');
+  const pos=BR.pos[m.by];if(pos)brFx(pos.x,pos.y,act==='splash'?'💦💦':brPokeIcon(BR.pos.me?BR.pos.me.x:pos.x,pos.x));
   say(beachActLine(act,PKEY,LOOK,false),2000);villBump(vi,'hi')}
+function brPokeIcon(fromX,toX){let dx=toX-fromX;if(dx>BRW/2)dx-=BRW;if(dx<-BRW/2)dx+=BRW;return dx<0?'👈':'👉'} /* 戳的手指朝向对方，环形地图按最近方向 */
 function brActFx(act,fromBy,toBy){const icons={poke:'👉',splash:'💦💦',give:'🐚➡',photo:'📸✨',greet:'👋'};
+  if(act==='poke'){const fp=fromBy===myBy()?BR.pos.me:BR.pos[fromBy?.startsWith('v:')?fromBy:'p:'+fromBy],tp2=toBy===myBy()?BR.pos.me:BR.pos[toBy?.startsWith('v:')?toBy:'p:'+toBy];if(fp&&tp2)icons.poke=brPokeIcon(fp.x,tp2.x)}
   const tp=toBy===myBy()?BR.pos.me:BR.pos[toBy?.startsWith('v:')?toBy:'p:'+toBy];if(tp)brFx(tp.x,tp.y,icons[act]||'✨');
   if(act==='photo'){beachTrove('📸✨');const fp=fromBy===myBy()?BR.pos.me:BR.pos['p:'+fromBy];if(fp)brFx(fp.x,fp.y,'📸')}
   const m=brParty().find(x=>x.by===(fromBy===myBy()?toBy:fromBy));
@@ -4785,13 +4787,21 @@ function brPhotoMake(m){try{const cv=document.createElement('canvas');cv.width=6
   x.font='17px sans-serif';x.fillText(new Date().toLocaleDateString(LANG==='zh'?'zh-CN':LANG==='de'?'de-DE':'en-GB'),320,404);
   x.strokeStyle='#fffdf7';x.lineWidth=18;x.strokeRect(0,0,640,420);
   return cv.toDataURL('image/jpeg',.82)}catch(e){return ''}}
-function brPhotoShow(img,m){document.querySelector('.br-photo')?.remove();
+let brPhotoTimer=0;
+function brPhotoClose(){document.querySelector('.br-photo')?.remove();clearTimeout(brPhotoTimer);document.removeEventListener('keydown',brPhotoEsc,true);document.removeEventListener('pointerdown',brPhotoOut,true);
+  dispatchEvent(new Event('focus'))} /* 关后走已有 focus 恢复路立刻重判穿透，不留全屏吞点击 */
+function brPhotoEsc(e){if(e.key==='Escape'){e.preventDefault();brPhotoClose()}}
+function brPhotoOut(e){if(!e.target.closest('.br-photo'))brPhotoClose()}
+function brPhotoShow(img,m){brPhotoClose();
   const d=document.createElement('div');d.className='br-photo';
-  d.innerHTML='<div class="card"><img alt=""><div class="row"><a download="xiaoqian-beach.jpg"></a><button type="button"></button></div></div>';
+  d.innerHTML='<div class="card"><img alt=""><div class="row"><a download="xiaoqian-beach.jpg"></a><button type="button" class="x"></button><button type="button" class="c"></button></div></div>';
   d.querySelector('img').src=img;d.querySelector('img').alt=L3('和 '+m.pn+' 的赶海合影','Beach photo with '+m.pn,'Strandfoto mit '+m.pn);
   const a=d.querySelector('a');a.href=img;a.textContent=L3('💾 保存照片','💾 Save photo','💾 Foto speichern');
-  const b=d.querySelector('button');b.textContent=L3('关掉','Close','Schließen');b.onclick=()=>d.remove();
-  d.onclick=e=>{if(e.target===d)d.remove()};document.body.appendChild(d)}
+  const x=d.querySelector('.x');x.textContent='✕';x.setAttribute('aria-label',L3('关掉','Close','Schließen'));x.onclick=brPhotoClose;
+  const b=d.querySelector('.c');b.textContent=L3('关掉','Close','Schließen');b.onclick=brPhotoClose;
+  document.body.appendChild(d);
+  document.addEventListener('keydown',brPhotoEsc,true);document.addEventListener('pointerdown',brPhotoOut,true);
+  clearTimeout(brPhotoTimer);brPhotoTimer=setTimeout(brPhotoClose,60000)} /* 兜底：最长60秒自动关，绝不卡住电脑；打开时鼠标在海滩面板上本就不穿透 */
 function brPhotoTake(m){const img=brPhotoMake(m);if(!img)return;
   const t='📸 '+L3('和 '+m.pn+' 在海滩合影啦','Beach photo with '+m.pn,'Strandfoto mit '+m.pn);
   MOM.unshift({t,at:Date.now(),k:'photo',img});let kept=0;
