@@ -3,7 +3,7 @@
 # → 用 Secret 签名 lite/app.json 并提交回 main → Render 部署后旧版自动更新。
 # 只手动触发。发布前先跑 tests/ 里的全部测试，不过就停。Release 已有 xiaoqian-win.zip、或 lite/app.json 的 appv 不小于目标时直接失败，不重复发；
 # Release 存在但没有 Windows 包（Mac 先建的）放行，上传步补传。
-# 前提：仓库 Secrets 里已有 CLAWD_UPDATE_KEY（私钥全文，release-page 在用同一把）。
+# 前提：仓库 Secrets 里已有 CLAWD_UPDATE_KEY（私钥全文，release-page 在用同一把）；国内镜像另需 GITEE_TOKEN（没有就跳过）。
 name: win-release
 
 on:
@@ -141,6 +141,24 @@ jobs:
           }
           if ($LASTEXITCODE -ne 0) { throw '建 Release / 上传失败' }
 
+      # 国内镜像：更新包分卷传到 Gitee。失败只报警、不撤回已发布的 GitHub 版，也不影响后面的签名。
+      # 只有「同步成功 + 第一卷能匿名下载」才设置 MIRROR_BASE；没设就不写 mirrors，客户端照旧走 GitHub。
+      - name: 同步 Gitee 国内镜像（失败只报警）
+        working-directory: .
+        timeout-minutes: 20
+        continue-on-error: true
+        env:
+          GITEE_TOKEN: ${{ secrets.GITEE_TOKEN }}
+        run: |
+          if (-not $env:GITEE_TOKEN) { Write-Host '::warning::没有 GITEE_TOKEN，跳过国内镜像'; exit 0 }
+          $lines = node app/gitee-sync.js app/dist/xiaoqian-win.zip app/installer/out/xiaoqian-setup.exe 2>&1 | ForEach-Object { Write-Host $_; "$_" }
+          $m = ($lines | Select-String 'MIRROR_BASE=(\S+)' | Select-Object -Last 1)
+          if (-not $m) { Write-Host '::warning::Gitee 没同步成功，本次不写国内镜像地址'; exit 0 }
+          $base = $m.Matches[0].Groups[1].Value
+          $probe = curl.exe -sS -L -r 0-99 -o NUL -w '%{http_code}' --max-time 60 "$base/xiaoqian-win.zip.part00"
+          if ($probe -ne '200' -and $probe -ne '206') { Write-Host "::warning::Gitee 第一卷匿名下载不通（HTTP $probe），本次不写国内镜像地址"; exit 0 }
+          "MIRROR_BASE=$base" >> $env:GITHUB_ENV
+          Write-Host "国内镜像就绪：$base"
       # release-app.js 把 CLAWD_UPDATE_KEY 当文件路径读（和 release-page.js 不同），
       # 所以把 Secret 写到 runner 临时文件再传路径，用完删。不打印内容。
       - name: 签名 lite/app.json 并提交回 main
