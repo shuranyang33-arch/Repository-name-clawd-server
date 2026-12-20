@@ -70,7 +70,7 @@ body.web .wrap{width:min(380px,94vw);height:min(600px,calc(100vh - 24px));height
 @media (prefers-color-scheme:dark){#beach{filter:brightness(.9) saturate(.92)}}
 /* 赶海海滩画面（不是房间）：面板内大海滩背景（v1 清晨浅海定稿），点哪里走哪里、捡地上的东西；不撑窗口，沿用面板原有开关 */
 /* 海滩框在菜单栏下方：关系/好友等菜单一直露着能点，不被海滩盖住重合 */
-#beachscene{position:absolute;inset:148px 24px 30px;z-index:40;display:none;flex-direction:column;background:var(--paper);border:1px solid var(--line);border-radius:20px;overflow:hidden;box-shadow:0 10px 28px rgba(70,50,20,.28)}
+#beachscene{position:absolute;inset:148px 24px 30px;z-index:40;display:none;flex-direction:column;background:var(--paper);border:1px solid rgba(190,160,105,.45);border-radius:24px;overflow:hidden;box-shadow:0 18px 44px rgba(70,50,20,.30),0 3px 10px rgba(70,50,20,.16),inset 0 1px 0 rgba(255,255,255,.75)}
 #beachscene.on{display:flex}
 /* 沙滩按时间自动换：白天A清晨浅海 / 黄昏B柔粉 / 夜里C星空海（本地时间，brTod） */
 #beachscene{--bsky1:#bfe6f2;--bsky2:#fdf0cd;--bsea1:#8fd0dc;--bsea2:#55aec6;--bsea3:#358aa8;--bwet:#ecd3a0;--bsand1:#f9ecca;--bsand2:#eed49e;--bsun:rgba(255,214,120,.95);--bhead:rgba(70,130,140,.35);--bspark:rgba(255,255,255,.75)}
@@ -84,22 +84,22 @@ body.web .wrap{width:min(380px,94vw);height:min(600px,calc(100vh - 24px));height
 #beachscene.tod-dusk .br-scene::before{content:"🌇"}
 #beachscene.tod-night .br-scene::before{content:"🌙"}
 #beachscene.tod-night .br-cloud{opacity:.25}
-.br-head{display:flex;align-items:center;gap:6px;padding:7px 10px;border-bottom:1px solid var(--line)}
-.br-head b{font-size:14px;white-space:nowrap}.br-head .sub{flex:1;font-size:11.5px;opacity:.75;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.br-head button{border:1px solid var(--line);background:var(--soft);color:var(--ink);border-radius:999px;padding:4px 8px;font:inherit;font-size:12px;cursor:pointer;white-space:nowrap}
-.br-head button.go{background:var(--c);border-color:var(--c);color:#fff;font-weight:600}
+.br-head{display:flex;align-items:center;gap:6px;padding:8px 12px;border-bottom:1px solid var(--line);background:linear-gradient(180deg,var(--paper),var(--soft))}
+.br-head b{font-size:14px;white-space:nowrap}#beachscene #brSub{white-space:nowrap}.br-head .sub{flex:1;min-width:0;font-size:11.5px;opacity:.75;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.br-head button{border:1px solid var(--line);background:var(--paper);color:var(--ink);border-radius:999px;padding:4px 10px;font:inherit;font-size:12px;cursor:pointer;white-space:nowrap;box-shadow:0 1px 3px rgba(90,60,30,.14);transition:transform .12s,background .12s}.br-head button:hover{transform:translateY(-1px)}.br-head button:active{transform:scale(.95)}
+.br-head button.go{background:linear-gradient(180deg,color-mix(in srgb,var(--c) 82%,#fff),var(--c));border-color:var(--c);color:#fff;font-weight:700;padding:4px 14px}
 #brClose{flex:none;font-weight:700}
-.br-scene{position:relative;flex:1;min-height:170px;overflow:hidden;cursor:pointer;background:#dff3f7;box-shadow:inset 0 0 42px rgba(60,90,110,.16),inset 0 -18px 28px rgba(140,100,50,.12)}
-.br-scene::before{content:"☀️";position:absolute;left:5%;top:3%;font-size:34px;z-index:1;filter:drop-shadow(0 0 18px var(--bsun))}
+.br-scene{position:relative;flex:1;min-height:110px;overflow:hidden;cursor:pointer;background:#dff3f7;box-shadow:inset 0 0 42px rgba(60,90,110,.16),inset 0 -18px 28px rgba(140,100,50,.12)}
+.br-scene::before{content:"☀️";position:absolute;left:5%;top:3%;font-size:calc(34px*var(--brs,1));z-index:1;filter:drop-shadow(0 0 18px var(--bsun))}
 .br-scene::after{content:"";display:none;position:absolute;left:-8%;right:-8%;top:52%;height:20px;border-radius:50%;
  background:radial-gradient(ellipse at 50% 0,rgba(255,255,255,.95) 0 54%,transparent 72%);animation:beachWave 3s ease-in-out infinite alternate}
-.br-cloud{position:absolute;font-size:24px;opacity:.72;filter:blur(.4px) drop-shadow(0 3px 5px rgba(90,120,150,.25));animation:brCloud 16s ease-in-out infinite alternate}
+.br-cloud{position:absolute;font-size:calc(24px*var(--brs,1));opacity:.72;filter:blur(.4px) drop-shadow(0 3px 5px rgba(90,120,150,.25));animation:brCloud 16s ease-in-out infinite alternate}
 @keyframes brCloud{from{transform:translateX(0)}to{transform:translateX(26px)}}
 .br-foam{display:none;position:absolute;left:-6%;right:-6%;top:47%;height:10px;opacity:.55;pointer-events:none;border-radius:50%;pointer-events:none;
  background:radial-gradient(ellipse at 50% 0,rgba(255,255,255,.8) 0 50%,transparent 70%);animation:beachWave 2.5s ease-in-out infinite alternate-reverse}
-.br-item{position:absolute;z-index:2;border:0;background:transparent;font-size:24px;line-height:1;padding:4px;cursor:pointer;
+.br-item{position:absolute;bottom:calc(var(--by,0%)*var(--brs,1));z-index:2;border:0;background:transparent;font-size:calc(24px*var(--brs,1));line-height:1;padding:4px;cursor:pointer;
  filter:drop-shadow(0 2px 2px rgba(120,85,45,.4));animation:brSpark 1.8s ease-in-out infinite}
-.br-item.special{font-size:30px}
+.br-item.special{font-size:calc(30px*var(--brs,1))}
 .br-item.born{animation:brBorn 1.15s ease-out both,brSpark 1.8s ease-in-out 1.15s infinite}
 @keyframes brBorn{0%{opacity:0;transform:translateY(7px) scale(.55);filter:drop-shadow(0 0 7px rgba(255,255,255,.95)) brightness(1.7)}55%{opacity:1;transform:translateY(-2px) scale(1.14)}100%{opacity:1;transform:none}}
 .br-item.gone{transition:opacity .28s ease,transform .28s ease;opacity:0!important;transform:translateY(-9px) scale(1.25);pointer-events:none}
@@ -111,33 +111,33 @@ body.web .wrap{width:min(380px,94vw);height:min(600px,calc(100vh - 24px));height
 .bactor.sel svg{filter:drop-shadow(0 0 6px rgba(74,157,184,.95)) drop-shadow(0 4px 3px rgba(90,60,30,.3))}
 .br-set{display:flex;flex-wrap:wrap;gap:6px;align-items:center;padding:7px 10px;border-bottom:1px solid var(--line);font-size:12.5px}.br-set button{border:1px solid var(--line);background:var(--soft);color:var(--ink);border-radius:999px;padding:4px 10px;font:inherit;font-size:12px;cursor:pointer}.br-set button.on{background:var(--c);border-color:var(--c);color:#fff}
 .br-acts{display:none;gap:6px;flex-wrap:wrap;justify-content:center;align-items:center;padding:7px 10px;border-top:1px solid var(--line);background:var(--paper)}
-.br-acts button{border:1px solid var(--line);background:var(--soft);color:var(--ink);border-radius:999px;padding:5px 11px;font:inherit;font-size:12.5px;cursor:pointer}
+.br-acts button{border:1px solid var(--line);background:var(--paper);color:var(--ink);border-radius:999px;padding:5px 12px;font:inherit;font-size:12.5px;cursor:pointer;box-shadow:0 1px 3px rgba(90,60,30,.13);transition:transform .12s}.br-acts button:hover{transform:translateY(-1px)}.br-acts button:active{transform:scale(.94)}
 .br-acts button:disabled{opacity:.45;cursor:default}
 .br-acts button.pressed{background:#ffd98a;transform:scale(.94);transition:transform .12s,background .12s}
 .br-acts .who{font-size:12.5px;font-weight:700;color:#5b4632}
 #ask .row button.no{background:#d64545;border-color:#d64545;color:#fff;font-weight:800;padding:10px 22px;font-size:15px}
 .fr.tower .frtag{left:calc(50% + var(--twx,0px));z-index:30}
 #pet.tower{overflow:visible}
-.bactor svg{display:block;overflow:visible;shape-rendering:crispEdges;filter:drop-shadow(0 4px 3px rgba(90,60,30,.3));transform:scaleX(var(--face,1));transform-origin:50% 100%}
+.bactor svg{display:block;width:calc(var(--aw,60px)*var(--brs,1));height:auto;overflow:visible;shape-rendering:crispEdges;filter:drop-shadow(0 4px 3px rgba(90,60,30,.3));transform:scaleX(var(--face,1));transform-origin:50% 100%}
 .bactor::after{content:"";position:absolute;left:50%;bottom:-5px;width:82%;height:13px;transform:translateX(-50%);border-radius:50%;background:radial-gradient(ellipse,rgba(90,60,25,.34),rgba(90,60,25,.12) 55%,transparent 72%);filter:blur(1px);z-index:-1}
 .bactor.walking svg{animation:brWalk .42s ease-in-out infinite}
 @keyframes brWalk{0%,100%{transform:scaleX(var(--face,1)) translateY(0) rotate(-2deg)}50%{transform:scaleX(var(--face,1)) translateY(-5px) rotate(2deg)}}
 .bactor.picking svg{animation:brPick .72s ease-in-out}
 @keyframes brPick{0%{transform:scaleX(var(--face,1))}38%{transform:scaleX(var(--face,1)) translateY(5px) rotate(9deg) scale(1.04,.92)}68%{transform:scaleX(var(--face,1)) translateY(-7px) rotate(-3deg)}100%{transform:scaleX(var(--face,1))}}
-.br-mark{position:absolute;z-index:2;width:34px;height:14px;margin:-7px 0 0 -17px;border:2.5px solid rgba(255,255,255,.95);border-radius:50%;box-shadow:0 0 0 2px rgba(53,138,168,.65),inset 0 0 8px rgba(255,255,255,.7);pointer-events:none;animation:brMark .8s ease-out infinite}
+.br-mark{position:absolute;bottom:calc(var(--by,0%)*var(--brs,1));z-index:2;width:calc(34px*var(--brs,1));height:calc(14px*var(--brs,1));margin:calc(-7px*var(--brs,1)) 0 0 calc(-17px*var(--brs,1));border:2.5px solid rgba(255,255,255,.95);border-radius:50%;box-shadow:0 0 0 2px rgba(53,138,168,.65),inset 0 0 8px rgba(255,255,255,.7);pointer-events:none;animation:brMark .8s ease-out infinite}
 @keyframes brMark{0%{transform:scale(.55);opacity:1}100%{transform:scale(1.25);opacity:.25}}
-.bactor b{order:-1;font-size:11px;font-weight:600;color:#5b4632;background:rgba(255,252,245,.92);border-radius:999px;padding:0 7px;margin-bottom:1px;max-width:96px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;box-shadow:0 1px 3px rgba(120,85,45,.3)}
-.bactor .brsay{order:-3;font-size:11px;color:#5b4632;background:rgba(255,252,245,.96);border:1px solid rgba(190,150,90,.35);border-radius:12px;padding:2px 8px;margin-bottom:2px;max-width:150px;text-align:center;box-shadow:0 2px 5px rgba(120,85,45,.22)}
+.bactor b{order:-1;transform:translateX(var(--nx,0px));font-size:max(9.5px,calc(11px*var(--brs,1)));font-weight:600;color:#5b4632;background:rgba(255,252,245,.92);border-radius:999px;padding:0 7px;margin-bottom:1px;max-width:96px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;box-shadow:0 1px 3px rgba(120,85,45,.3)}
+.bactor .brsay{order:-3;font-size:max(9.5px,calc(11px*var(--brs,1)));color:#5b4632;background:rgba(255,252,245,.96);border:1px solid rgba(190,150,90,.35);border-radius:12px;padding:2px 8px;margin-bottom:2px;max-width:calc(112px*max(var(--brs,1),.82));text-align:center;box-shadow:0 2px 5px rgba(120,85,45,.22)}
 .bactor .brtag{order:-2;font-size:10px;font-weight:700;color:#fff;background:#4a9db8;border-radius:999px;padding:0 6px;margin-bottom:1px}
 .br-arrow{position:absolute;z-index:4;font-size:13px;white-space:nowrap;font-weight:700;color:#2f7d99;background:rgba(255,252,245,.92);border-radius:999px;padding:0 7px;transform:translate(-50%,-50%);pointer-events:none;box-shadow:0 1px 3px rgba(120,85,45,.3)}
-.bactor.carried{margin-bottom:54px;z-index:4}
+.bactor.carried{margin-bottom:calc(56px*var(--brs,1));z-index:44!important}
 .br-photo{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);z-index:60}
 .br-photo .card{background:#fffdf7;border-radius:14px;padding:12px;max-width:92vw;text-align:center;box-shadow:0 12px 40px rgba(0,0,0,.35)}
 .br-photo img{max-width:min(88vw,520px);max-height:56vh;border-radius:8px;display:block}
 .br-photo .row{display:flex;gap:8px;justify-content:center;margin-top:10px}
 .br-photo button,.br-photo a{font:inherit;border:1px solid #d8c9a8;background:#fff8ea;border-radius:999px;padding:6px 14px;color:#5b4632;text-decoration:none;cursor:pointer}
 .tl img{display:block;max-width:220px;border-radius:8px;margin:4px 0 6px 44px;cursor:pointer}
-.br-fx{position:absolute;z-index:5;font-size:22px;font-weight:700;color:#8a5a2b;text-shadow:0 1px 0 #fff;pointer-events:none;animation:brFx 1.4s ease-out forwards}
+.br-fx{position:absolute;bottom:calc(var(--by,0%)*var(--brs,1));z-index:5;font-size:calc(22px*var(--brs,1));font-weight:700;color:#8a5a2b;text-shadow:0 1px 0 #fff;pointer-events:none;animation:brFx 1.4s ease-out forwards}
 @keyframes brFx{to{transform:translateY(-34px);opacity:0}}
 .br-world{position:absolute;left:0;bottom:0;width:260%;height:125%;will-change:transform;
  background:
@@ -159,15 +159,15 @@ body.web .wrap{width:min(380px,94vw);height:min(600px,calc(100vh - 24px));height
  background:radial-gradient(ellipse 22px 4px at 14px 50%,rgba(255,255,255,.55) 0 42%,transparent 72%) 0 0/54px 100% repeat-x;filter:blur(.5px);animation:beachWave 3.2s ease-in-out infinite alternate}
 .br-world::after,.br-bg::after{content:"";position:absolute;left:0;right:0;top:47.5%;height:2.6%;pointer-events:none;opacity:.55;
  background:radial-gradient(ellipse 16px 3px at 10px 50%,rgba(255,255,255,.38) 0 40%,transparent 72%) 0 0/42px 100% repeat-x;filter:blur(.6px);animation:beachWave 2.6s ease-in-out infinite alternate-reverse}
-.br-terr{position:absolute;transform:translate(-50%,50%);pointer-events:none;border-radius:50%}
+.br-terr{position:absolute;bottom:calc(var(--by,0%)*var(--brs,1));transform:translate(-50%,50%);pointer-events:none;border-radius:50%}
 .br-terr.rock{background:radial-gradient(ellipse at 36% 26%,#d3ccc0,#a49c8e 55%,#7e776b);box-shadow:inset 0 -8px 10px rgba(70,62,50,.28),inset 0 3px 5px rgba(255,255,255,.35),0 5px 8px rgba(90,70,40,.24)}
 .br-terr.dune{background:radial-gradient(ellipse at 50% 32%,rgba(255,246,214,.95),rgba(238,211,152,.85) 58%,rgba(226,196,132,.55));box-shadow:inset 0 -6px 10px rgba(170,130,70,.18)}
-.br-deco{position:absolute;transform:translate(-50%,50%);pointer-events:none;font-size:13px;opacity:.68;filter:saturate(.85) drop-shadow(0 2px 2px rgba(120,90,50,.3))}
+.br-deco{position:absolute;bottom:calc(var(--by,0%)*var(--brs,1));transform:translate(-50%,50%);pointer-events:none;font-size:calc(13px*var(--brs,1));opacity:.68;filter:saturate(.85) drop-shadow(0 2px 2px rgba(120,90,50,.3))}
 .br-scene.wave .br-foam{animation:brWaveBig 2.2s ease-in-out}
 @keyframes brWaveBig{30%{transform:translateY(46px) scaleY(2.2);opacity:1}}
 .br-scene.br-low .br-cloud,.br-scene.br-low .br-foam,.br-scene.br-low .br-item,.br-scene.br-low .bactor svg{animation:none}
 .br-scene.br-low .bactor svg,.br-scene.br-low .br-item{filter:none}
-.br-foot{padding:6px 10px;font-size:11.5px;opacity:.8;border-top:1px solid var(--line);text-align:center}
+.br-foot{padding:5px 10px;font-size:11px;opacity:.62;border-top:1px solid var(--line);text-align:center;letter-spacing:.02em}
 .fr .frtag{position:absolute;left:50%;bottom:calc(100% + 2px);transform:translateX(-50%);z-index:4;font-size:10px;font-weight:700;white-space:nowrap;
  color:#5b4632;background:rgba(255,252,245,.94);border:1px solid var(--line);border-radius:999px;padding:0 6px;box-shadow:0 1px 3px rgba(0,0,0,.18)}
 .fr .frtag.comb{color:#fff;background:#4a9db8;border-color:#4a9db8}
@@ -3382,7 +3382,7 @@ function itemBtns(row,k){ITEMS.filter(it=>it.k===k).forEach(it=>{const w=el('spa
     if(it.code){const c=el('button','cp','📋');c.type='button';c.title=T('复制兑换码');c.setAttribute('aria-label',T('复制「')+it.n+T('」的兑换码'));c.onclick=()=>copyText(it.code,T('「')+it.n+T('」的兑换码已复制，发给朋友吧'),c);w.appendChild(c)}
     if(it.sk){const r=el('button','cp','🚩');r.type='button';r.title=T('这个不太好：举报并删掉');r.onclick=()=>reportSea(it);w.appendChild(r)}
     row.appendChild(w)})}
-function artSvg(u){const D=cxDim(u),C=cxCol(u),p=cxPx(u);const list=[];let x0=99,y0=99,x1=-99,y1=-99;[...p].forEach((ch,i)=>{const c=C(ch);if(!c)return;const x=(i%D.w)*D.s+D.x0,y=(i/D.w|0)*D.s+D.y0;list.push([x,y,c,D.s,D.s]);x0=Math.min(x0,x);y0=Math.min(y0,y);x1=Math.max(x1,x+D.s);y1=Math.max(y1,y+D.s)});const o=rects(list);if(x1<x0)return'<svg viewBox="-5 -10 24 20" preserveAspectRatio="xMidYMid meet" style="image-rendering:pixelated"></svg>';return'<svg viewBox="'+x0+' '+y0+' '+(x1-x0)+' '+(y1-y0)+'" preserveAspectRatio="xMidYMid meet" style="image-rendering:pixelated" aria-hidden="true">'+o+'</svg>'}
+function artSvg(u){const D=cxDim(u),C=cxCol(u),p=cxPx(u);const list=[];let x0=99,y0=99,x1=-99,y1=-99;[...p].forEach((ch,i)=>{const c=C(ch);if(!c)return;const x=(i%D.w)*D.s+D.x0,y=(i/D.w|0)*D.s+D.y0;list.push([x,y,c,D.s,D.s]);x0=Math.min(x0,x);y0=Math.min(y0,y);x1=Math.max(x1,x+D.s);y1=Math.max(y1,y+D.s)});const o=rects(list);if(x1<x0)return'<svg viewBox="-5 -10 24 20" preserveAspectRatio="xMidYMid meet" style="image-rendering:pixelated"></svg>';return'<svg style="--aw:'+w+'px" viewBox="'+x0+' '+y0+' '+(x1-x0)+' '+(y1-y0)+'" preserveAspectRatio="xMidYMid meet" style="image-rendering:pixelated" aria-hidden="true">'+o+'</svg>'}
 function artEl(u,cls='he'){const d=el('span',cls);d.innerHTML=artSvg(u);return d}
 function adaptItemSize(it,next){next=validSize(next);const old=validSize(it.z);if(next===old)return;const worn=CXK.includes(it.k)&&LOOK.cx?.[it.k]===it.u;it.z=next;it.code=longCode(it.n,it.u,it.k,it.z,it.sleep);store.set('clawd-items',ITEMS);cloudSave();if(worn)wear(it);else buildDress()}
 function fitPreviewLook(it,fit,role){const base=role==='person'?TPL_LOOK():{c:LOOK.c,h:'none',x:'none',s:'none',g:'none',f:'none'};
@@ -4565,20 +4565,22 @@ const brNear=(x,ref)=>ref+brDelta(x-ref); // 把 x 换成离 ref 最近的那一
 function brVillagers(){if(!beachTrip())return[];const seed=Math.floor((OUT.t||0)/60000),on=villOnPlaza();
   const vs=[0,1,2].map(k=>on[(seed+k*2)%on.length]).filter((v,i,a)=>a.indexOf(v)===i);if(OUT.res!=null&&!vs.includes(OUT.res))vs.unshift(OUT.res);return vs.slice(0,3)} // 每趟 3 位村民，不挤；陪的那位居民一定在场
 const brBotPct=y=>brClampY(y)*BR_YK/1.25*100; // 世界高125%时 y->bottom%
+const brScale=(sw,sh)=>Math.max(.5,Math.min(1,sh/320,sw/360)); // 小框时画面整体缩小装进框，不放大框，角色不被裁切
 const BR_TERRAIN={rocks:[{x:48,y:19,r:9},{x:160,y:28,r:10},{x:232,y:34,r:9}],
   dunes:[{x:96,y:11,r:12},{x:205,y:13,r:13}],
   deco:[{x:30,y:34,i:'🌿'},{x:76,y:29,i:'✦'},{x:122,y:15,i:'🐚'},{x:146,y:36,i:'🌿'},{x:188,y:31,i:'✦'},{x:244,y:17,i:'🌿'},{x:58,y:8,i:'✦'},{x:218,y:35,i:'🐚'}]};
 const brLowEnd=()=>matchMedia('(prefers-reduced-motion: reduce)').matches||(navigator.hardwareConcurrency||8)<=4||(navigator.deviceMemory||8)<=4;
 function brTerrain(){const w=$('brWorld');if(!w||w.querySelector('.br-terr'))return;const t=BSRV?.terrain||BR_TERRAIN;
   const add=(list,cls)=>list.forEach(o=>[-BRW,0,BRW].forEach(off=>{const e=document.createElement('span');e.className='br-terr '+cls;
-    e.style.left=((o.x+off)/BRW*100)+'%';e.style.bottom=brBotPct(o.y)+'%';
+    e.style.left=((o.x+off)/BRW*100)+'%';e.style.setProperty('--by',brBotPct(o.y)+'%');
     e.style.width=(o.r*1.55/BRW*100)+'%';e.style.height=(o.r*.52)+'%';w.appendChild(e)}));
   add(t.dunes,'dune');add(t.rocks,'rock');
   (t.deco||[]).forEach(o=>[-BRW,0,BRW].forEach(off=>{const e=document.createElement('span');e.className='br-deco';e.textContent=o.i;
-    e.style.left=((o.x+off)/BRW*100)+'%';e.style.bottom=brBotPct(o.y)+'%';w.appendChild(e)}))}
+    e.style.left=((o.x+off)/BRW*100)+'%';e.style.setProperty('--by',brBotPct(o.y)+'%');w.appendChild(e)}))}
 function brPlace(){const sc=$('brScene'),w=$('brWorld');if(!sc||!w)return;
   if(BR.pendingAct){const pa=BR.pendingAct;if(Date.now()>pa.until)BR.pendingAct=null;else{const tp=BR.pos['p:'+pa.by],mp=BR.pos.me;if(tp&&mp&&Math.hypot(brDelta(tp.x-mp.x),tp.y-mp.y)<=30){BR.pendingAct=null;BR.sel='p:'+pa.by;brAct(pa.act)}}}
   const SW=sc.clientWidth,SH=sc.clientHeight;if(!SW||!SH)return;
+  const s=brScale(SW,SH);if(BR.scale!==s){BR.scale=s;$('beachscene').style.setProperty('--brs',s.toFixed(3))} // 框小画面就缩小，名字气泡 CSS 保底可读
   const now=performance.now(),dt=Math.min(.05,Math.max(0,(now-(BR.frameAt||now))/1000));BR.frameAt=now;
   /* 网游式走路：恒速走向目标点，不瞬移；朋友同样恒速跟随同步位置 */
   const stepToward=(cur,tgt,speed)=>{const dx=brDelta(tgt.x-cur.x),dy=tgt.y-cur.y,d=Math.hypot(dx,dy*.62);
@@ -4611,6 +4613,21 @@ function brPlace(){const sc=$('brScene'),w=$('brWorld');if(!sc||!w)return;
   BR.cam.x+=(tx-BR.cam.x)*Math.min(1,dt*4.5);BR.cam.y+=(ty-BR.cam.y)*Math.min(1,dt*4.5);
   if(Math.abs(tx-BR.cam.x)<.5)BR.cam.x=tx;if(Math.abs(ty-BR.cam.y)<.5)BR.cam.y=ty;
   w.style.transform='translate3d('+BR.cam.x.toFixed(1)+'px,'+BR.cam.y.toFixed(1)+'px,0)';
+  /* 人物错开：追同一颗贝壳站到同一点时，画面上自动横向让开，不叠住看不见（只改显示位置，不改真实坐标/结算） */
+  if(!BR.spread)BR.spread={};
+  const mains=[...sc.querySelectorAll('.bactor')].filter(a=>!(+a.dataset.off)&&!a.classList.contains('carried'));
+  const pts=mains.map(a=>{const k=a.dataset.k,c=BR.disp[k]||BR.pos[k];return c?{k,x:brNear(c.x,me.x)/100*SW,y:c.y*BR_YK*SH*s}:null}).filter(Boolean).sort((p,q)=>(Math.round(p.x/12)-Math.round(q.x/12))||(p.k<q.k?-1:1));
+  const want={};pts.forEach(p=>want[p.k]={dx:0,dy:0,nx:0});
+  /* 同一簇人排队站开：按顺序给每个留 66px 位置，名字牌跟着错开 */
+  let grp=[pts[0]];
+  const flush=()=>{if(!grp||grp.length<2)return;const cx=grp.reduce((a,p)=>a+p.x,0)/grp.length;
+    [...grp].sort((a,b)=>a.k<b.k?-1:1).forEach((p,i)=>{const slot=cx+(i-(grp.length-1)/2)*76*s;want[p.k].dx=slot-p.x;want[p.k].nx=(i-(grp.length-1)/2)*12*s})};
+  for(let i=1;i<pts.length;i++){const prev=grp[grp.length-1];
+    if(pts[i].x-prev.x<70*s&&Math.abs(pts[i].y-prev.y)<46*s)grp.push(pts[i]);else{flush();grp=[pts[i]]}}
+  flush();
+  Object.keys(want).forEach(k=>{const cur=BR.spread[k]||(BR.spread[k]={dx:0,nx:0});
+    cur.dx+=(want[k].dx-cur.dx)*Math.min(1,dt*7);cur.nx+=(want[k].nx-cur.nx)*Math.min(1,dt*7);
+    if(Math.abs(want[k].dx-cur.dx)<.4)cur.dx=want[k].dx});
   sc.querySelectorAll('.bactor').forEach(a=>{const k=a.dataset.k,off=+a.dataset.off||0;
     const isVill=k.startsWith('v:');
     let tgt=k==='me'?(BR.disp.me||BR.pos.me):isVill?(BR.vtgt?.[k]||BR.pos[k]):BR.pos[k];if(!tgt)return;
@@ -4629,18 +4646,23 @@ function brPlace(){const sc=$('brScene'),w=$('brWorld');if(!sc||!w)return;
     else if(k==='me')moving=!!BR.target;
     else moving=a.classList.contains('walking');
     a.classList.toggle('walking',moving);
-    a.style.zIndex=3+Math.round(40-cur.y);
-    a.style.transform='translate3d('+((cur.x+off)/100*SW).toFixed(1)+'px,'+(-(cur.y*BR_YK*SH)).toFixed(1)+'px,0) translateX(-50%)';
+    if(!a.classList.contains('carried'))a.style.zIndex=3+Math.round(40-cur.y)+(k==='me'?6:0);
+    const sp=a.classList.contains('carried')?{dx:16*s,nx:14*s}:(BR.spread?.[k]||{dx:0,nx:0});
+    a.style.setProperty('--nx',(sp.nx||0).toFixed(1)+'px');
+    a.style.transform='translate3d('+((cur.x+off)/100*SW+(sp.dx||0)).toFixed(1)+'px,'+(-(cur.y*BR_YK*SH*s)).toFixed(1)+'px,0) translateX(-50%)';
     });}
 function brLoop(){cancelAnimationFrame(BR.raf);
   const step=()=>{if(!$('beachscene').classList.contains('on'))return;brPlace();BR.raf=requestAnimationFrame(step)};
   BR.raf=requestAnimationFrame(step)}
 const beachTrip=()=>!!OUT&&OUT.job==null; /* 出门只有赶海（打工/串门除外）：认识新朋友、陪居民也都在大海滩里看得见 */
 function brParty(){return Array.isArray(OUT?.party)?OUT.party.slice(0,3):OUT?.with?[OUT.with]:OUT?.meet?[OUT.meet]:OUT?.p?[OUT.p]:[]}
-function brActor(key,name,look,tag,x,y,off){const box=beachBox(look),w=Math.round(Math.max(46,Math.min(84,box.w*4.4)));
+function brActor(key,name,look,tag,x,y,off){const box=beachBox(look),w=Math.round(Math.max(44,Math.min(74,box.w*4.0)));
   const pos=BR.pos[key]||(BR.pos[key]={x,y});
   const fresh=BR.sayBy[key]&&BR.sayBy[key].until>Date.now()?BR.sayBy[key].t:'';
-  return '<div class="bactor'+(BR.sel===key?' sel':'')+(key.startsWith('v:')?' vill':'')+'" data-k="'+esc(key)+'" data-off="'+(off||0)+'" style="left:0;bottom:0"><span class="brsay">'+esc(fresh||beachLine(key==='me'?(BR.say||'idle'):'idle',look))+'</span><span class="brtag">'+esc(tag)+'</span><b>'+esc(name)+'</b><svg viewBox="'+(box.x0-.3)+' '+(box.y0-.3)+' '+(box.w+.6)+' '+(box.h+.6)+'" width="'+w+'" aria-hidden="true">'+rects(pixels(false,false,look,0))+'</svg></div>'}
+  /* 台词气泡一次只露一个（自己/选中的除外），不然一群人打招呼全叠在一起看不见人 */
+  let showSay=BR.sel===key||key==='me';
+  if(!showSay&&fresh){if(!BR.sayKey||BR.sayKey===key||(BR.sayUntil||0)<Date.now()){BR.sayKey=key;BR.sayUntil=BR.sayBy[key].until;showSay=true}}
+  return '<div class="bactor'+(BR.sel===key?' sel':'')+(key.startsWith('v:')?' vill':'')+'" data-k="'+esc(key)+'" data-off="'+(off||0)+'" style="left:0;bottom:0">'+(showSay?'<span class="brsay">'+esc(fresh||beachLine(key==='me'?(BR.say||'idle'):'idle',look))+'</span>':'')+'<b>'+esc(name)+'</b><svg viewBox="'+(box.x0-.3)+' '+(box.y0-.3)+' '+(box.w+.6)+' '+(box.h+.6)+'" width="'+w+'" aria-hidden="true">'+rects(pixels(false,false,look,0))+'</svg></div>'}
 function brHead(){const left=Math.max(0,Math.round(((OUT?.t||0)+(OUT?.dur||0)-Date.now())/1000)),gone=Math.max(0,Math.round((Date.now()-(OUT?.t||Date.now()))/1000)),mm=String(Math.floor(gone/60)).padStart(2,'0')+':'+String(gone%60).padStart(2,'0');
   $('brSub').textContent=OUT?.unlimited?L3('🌊 不限时 · 已待 '+mm+' · 🐚 '+((OUT?.picked|0))+' · 点回家才结算','🌊 No time limit · '+mm+' here · 🐚 '+((OUT?.picked|0))+' · tap Go home to finish','🌊 Ohne Zeitlimit · '+mm+' hier · 🐚 '+((OUT?.picked|0))+' · „Nach Hause“ zum Beenden'):L3('⏳ '+left+'秒 · 🐚 '+((OUT?.picked|0)),'⏳ '+left+'s · 🐚 '+((OUT?.picked|0)),'⏳ '+left+'s · 🐚 '+((OUT?.picked|0)));
   $('brClose').textContent='✕';$('brClose').title=$('brClose').ariaLabel=L3('关掉海滩看菜单，赶海在后台继续捡，点螃蟹查看海滩','Close the beach to see the menu; combing continues in the background, tap the crab to view the beach','Strand schließen, um das Menü zu sehen; Suche läuft im Hintergrund weiter, Krabbe antippen, um den Strand zu sehen');$('brHome').textContent=L3('回家','Go home','Nach Hause');
@@ -4655,7 +4677,7 @@ function brItems(){const w=$('brWorld');if(!w)return;brTerrain();
     [-BRW,0,BRW].forEach(off=>{const b=document.createElement('button');b.type='button';
       b.className='br-item'+(special?' special':'')+(born?' born':'');b.textContent=icon;b.dataset.x=x;b.dataset.y=y;
       if(born)b.style.animationDelay=(Math.random()*.45)+'s'; // 浪冲上来错开淡入，不再突然冒出
-      b.style.left=((x+off)/BRW*100)+'%';b.style.bottom=brBotPct(y)+'%';b.style.zIndex=2+Math.round(40-brClampY(y));
+      b.style.left=((x+off)/BRW*100)+'%';b.style.setProperty('--by',brBotPct(y)+'%');b.style.zIndex=2+Math.round(40-brClampY(y));
       b.setAttribute('aria-label',L3('走过去捡','Walk over to pick up','Hingehen zum Aufheben'));
       b.onclick=e=>{e.stopPropagation();brWalkTo(x,y,onpick)};w.appendChild(b);if(!off)main=b});
     return main};
@@ -4686,7 +4708,7 @@ function brRender(){if(!beachTrip())return;const tod=brTod();$('beachscene').cla
     a.onclick=e=>{e.stopPropagation();BR.sel=k;const pos=BR.pos[k];if(pos)brWalkTo(pos.x+(brDelta(pos.x-me.x)>0?-14:14),pos.y);brRender()};
     const pos=BR.pos[k];
     if(pos&&!(+a.dataset.off)){const SW=sc.clientWidth||360,SH=sc.clientHeight||400;
-      const sx=BR.cam.x+brNear(pos.x,me.x)/100*SW,sb=brClampY(pos.y)*BR_YK*SH-BR.cam.y; // 朋友在屏幕上的位置（环形取最近一份）
+      const sx=BR.cam.x+brNear(pos.x,me.x)/100*SW,sb=brClampY(pos.y)*BR_YK*SH*(BR.scale||1)-BR.cam.y; // 朋友在屏幕上的位置（环形取最近一份）
       if(sx<24||sx>SW-24||sb<24||sb>SH-24){const ar=document.createElement('span');ar.className='br-arrow';
         ar.style.left=Math.max(34,Math.min(SW-34,sx))+'px';ar.style.bottom=Math.max(18,Math.min(SH-18,sb))+'px';
         ar.textContent=(sx<SW/2?'⬅ ':'➡ ')+(brParty().find(m=>m.by===by)?.pn||'');sc.appendChild(ar)}}});
@@ -4904,7 +4926,7 @@ async function brCarryPrompt(req){const m=brParty().find(x=>x.by===req.from);
   if(v===null)return; // 超时交给服务器规则
   try{const r=await room._request({t:'beachSyncCarryAnswer',yes:v===1?1:0},4000);
     if(r?.ok){beachSrvApply(r);say(beachActLine(v===1?'carryYes':'carryNo',PKEY,LOOK,true),2200)}}catch(e){}}
-function brFx(x,y,txt){const f=document.createElement('span');f.className='br-fx';f.textContent=txt;f.style.left=(x/BRW*100)+'%';f.style.bottom=(brBotPct(y)+7)+'%';$('brWorld').appendChild(f);setTimeout(()=>f.remove(),1500)}
+function brFx(x,y,txt){const f=document.createElement('span');f.className='br-fx';f.textContent=txt;f.style.left=(x/BRW*100)+'%';f.style.setProperty('--by',(brBotPct(y)+7)+'%');$('brWorld').appendChild(f);setTimeout(()=>f.remove(),1500)}
 function brPickAnim(){const a=document.querySelector('#brScene .bactor[data-k="me"]');if(!a)return;
   a.classList.remove('picking');void a.offsetWidth;a.classList.add('picking');setTimeout(()=>a.classList.remove('picking'),760)}
 function brPick(b,special){brPickAnim();if(!beachTrip()||!b.isConnected)return;const x=+b.dataset.x||118,y=+b.dataset.y||30;
@@ -4927,7 +4949,7 @@ function brWalkTo(x,y,done){BR.lastClick=Date.now();if(!$('brScene').querySelect
   if(meEl&&Math.abs(brDelta(x-cur.x))>.5)document.querySelectorAll('#brScene .bactor[data-k="me"]').forEach(e=>e.style.setProperty('--face',brDelta(x-cur.x)<0?-1:1));
   const w=$('brWorld');w.querySelectorAll('.br-mark').forEach(e=>e.remove());
   const mk=document.createElement('span');mk.className='br-mark';
-  mk.style.left=(x/BRW*100)+'%';mk.style.bottom=brBotPct(y)+'%';w.appendChild(mk);
+  mk.style.left=(x/BRW*100)+'%';mk.style.setProperty('--by',brBotPct(y)+'%');w.appendChild(mk);
   if(!$('beachscene').classList.contains('on')){/* 关掉后台继续：直接结算位置，后台捡不靠画面走路 */
     BR.disp.me={x,y};BR.pos.me={x:brWrap(x),y};BR.target=null;beachSrvMove(brWrap(x),y);if(done)done()}}
 
@@ -5015,7 +5037,7 @@ $('brGear').onclick=()=>{const p=$('brSet');p.hidden=!p.hidden;if(!p.hidden)brSe
 $('brClose').onclick=()=>beachSceneClose(false); /* ✕ 只收海滩框、面板和菜单留着能看，赶海后台继续；收面板走右上角 ✕/Esc */
 $('brHome').onclick=()=>{const un=!!OUT?.unlimited;beachSceneClose(false);plazaBack(!un)}; /* 不限时点回家是正常结算，不是提前叫回 */
 $('brScene').addEventListener('pointerdown',e=>{if(e.target.closest('.br-item,.bactor'))return;if(BR.sel){BR.sel='';brActs();document.querySelectorAll('#brScene .bactor.sel').forEach(a=>a.classList.remove('sel'))}const r=$('brScene').getBoundingClientRect();
-  brWalkTo((e.clientX-r.left-BR.cam.x)/r.width*100,((r.bottom-e.clientY)+BR.cam.y)/(BR_YK*r.height))});
+  brWalkTo((e.clientX-r.left-BR.cam.x)/r.width*100,((r.bottom-e.clientY)+BR.cam.y)/(BR_YK*(BR.scale||1)*r.height))});
 function outVisual(sayText,sign){try{renderFriends()}catch(e){}stopWalk();sleeping=false;const trip=OUT;if(idle<60000&&sayText)say(sayText,1800);setTimeout(()=>{if(!OUT||OUT!==trip)return;pet.classList.add('out');$('outsign').textContent=OUT.sign||sign;beachShow();if(beachTrip()&&BAUTO&&!trip.beachClosed&&!trip.beachSeen)beachSceneOpen() /* 开关开着新出发都弹、不看 idle；但本趟已打开过/已手动关掉就不再重弹盖菜单 */},idle<60000&&sayText?1600:0);pushMe();homeRefresh()}
 function combMates(){const seen=new Set(),inYard=new Set(friends.map(f=>f.by));return allFriends.filter(p=>{if(!p.by||p.isMe||seen.has(p.by)||!isFriend(p)||BLOCK[p.by]||p.presence?.out||p.presence?.mob||!p.presence?.cb)return false;seen.add(p.by);return true}).sort((x,y)=>(inYard.has(y.by)?1:0)-(inYard.has(x.by)?1:0))}
 function plazaGo(manual,forceBeach,inviteP){if(OUT||!manual&&!(PLAZA||COMB||LIFE.on))return;if(!manual&&LIFE.on&&lifeJobOK()&&(!(PLAZA||COMB)||Math.random()<persJobP())){lifeJobGo();return}if(!manual&&!(PLAZA||COMB))return;/* 手动赶海不限次数（Shuran 2026-12-20 取消体力限制）；HM.en/enT 老存档字段保留不动，兼容回退 */const c=PLAZA&&!forceBeach&&!inviteP?plazaPref(plazaCands()):[];const z=pz();lastTrip=Date.now();
