@@ -109,7 +109,7 @@ test('海滩画面（不是房间）：面板内大场景、点走捡东西、�
   assert.match(desk, /id="brClose"/);
   assert.match(desk, /#beachscene\{position:absolute;inset:148px 24px 30px/); // 小框在菜单栏下方，不盖住关系/好友菜单
   assert.match(desk, /function setTab\(t,keepFocus\)\{[\s\S]{0,220}?beachSceneClose\(false\)/); // 点菜单先收海滩框，关系页能打开、赶海后台继续
-  assert.match(desk, /关掉海滩回桌面，赶海在后台继续捡/); // ✕ 关闭按钮 title 说明后台继续
+  assert.match(desk, /关掉海滩看菜单，赶海在后台继续捡/); // ✕ 关闭按钮 title 说明后台继续、菜单能看
   assert.match(desk, /id="brGear"/); // 设置收进小齿轮
   assert.match(desk, /clawd-beach-auto/); // 赶海自动打开开关记住存档
   assert.match(desk, /bar\.style\.display=m\?'flex':'none'/); // 互动点朋友才出
@@ -145,7 +145,7 @@ test('轻量同步：同刷点、靠近自动捡、驮朋友双份、限速防�
   assert.match(server, /Math\.abs\(it\.x - p\.x\) <= 9/);
   assert.match(server, /const earners = p\.carry \? \[c\.by, p\.carry\] : \[c\.by\]/);
   assert.match(server, /maxStep = 30 \* dt \+ 6/);
-  assert.match(server, /r\.timer = setTimeout\(\(\) => BEACH_SYNC\.delete/); // 到时自动过期，不留房间
+  assert.match(server, /r\.timer = setTimeout\(\(\) => \{ clearTimeout\(r\.waveTimer\); BEACH_SYNC\.delete/); // 到时自动过期，不留房间
   assert.match(server, /beachSyncStop\(c\); \/\/ 断线只清/);
   assert.match(desk, /beachSrvOpen/);
   assert.match(desk, /beachSrvJoin/);
@@ -259,7 +259,7 @@ test('海滩台词按造型分：螃蟹钳子梗、自绘小人中性，三语',
   for (const seg of fn.matchAll(/nc\?L3\('([^']*)'/g)) assert.doesNotMatch(seg[1], /钳子|蟹壳|横着走|🦀/);
 });
 
-test('大地图+地形+浪冲+小地图+流畅', () => {
+test('大地图+地形+浪冲+流畅（小地图已砍）', () => {
   assert.match(server, /BEACH_WORLD = \{ w: 260, h: 90 \}/);
   assert.match(server, /beachBlocked/); // 礁石沙丘绕行
   assert.doesNotMatch(server, /puddles/); assert.doesNotMatch(desk, /puddles|br-terr\.puddle/); // 坑去掉
@@ -267,12 +267,7 @@ test('大地图+地形+浪冲+小地图+流畅', () => {
   assert.match(server, /waveTimer = setTimeout/); // 每趟一波浪冲刷新
   assert.match(server, /dur \* 0\.55/);
   assert.match(desk, /id="brWorld"/);
-  assert.match(desk, /id="brMap"/); // 小地图
-  assert.match(desk, /function brMap\(\)/);
-  assert.match(desk, /\.br-map\.fade\{opacity:\.25\}/); // 角色走到小地图下面自动变淡
-  assert.match(desk, /mapCover=true/);
-  assert.match(desk, /\$\('brMap'\)\?\.classList\.toggle\('fade',mapCover\)/);
-  assert.match(desk, /i\.kind!=='shell'\)\.forEach\(i=>html\+=dot\(i\.x,i\.y,'sp'\)\)/); // 特别战利品闪
+  assert.doesNotMatch(desk, /brMap|br-map|mapCover/); // 小地图整个砍掉，不留占位
   assert.match(desk, /requestAnimationFrame\(step\)/); // rAF 插值镜头/移动
   assert.match(desk, /translate3d/);
   assert.match(desk, /位置同步节流 600ms/);

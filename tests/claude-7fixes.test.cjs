@@ -54,7 +54,7 @@ test('home beach button three states, call-back-then-beach, visiting leaves room
   assert.match(html,/PLAZA&&!forceBeach\?plazaPref/);
 });
 test('beach auto-open: any source pops when switch on, no idle gate',()=>{
-  assert.match(html,/if\(beachTrip\(\)&&BAUTO\)beachSceneOpen\(\)/);
+  assert.match(html,/if\(beachTrip\(\)&&BAUTO&&!trip\.beachClosed&&!trip\.beachSeen\)beachSceneOpen\(\)/); // 新出发弹，本趟关掉/已看过不重弹
   assert.doesNotMatch(html,/BAUTO&&\(OUT\.manual\|\|OUT\.host\|\|idle<60000\)/);
   assert.ok(html.indexOf("let BAUTO=")<html.indexOf("function outVisual"),'BAUTO declared before outVisual');
 });

@@ -23,7 +23,7 @@ test('beach page go button + shell street, castle moved to my home',()=>{
   assert.doesNotMatch(html,/\[\['castle',T\('🏰 沙堡'\)\],\['market'/);
 });
 test('hamburger settings only, right click keeps full menu',()=>{
-  assert.match(html,/\$\('menub'\)\.onclick=e=>\{e\.stopPropagation\(\);petMenu\(true\)\}/);
+  assert.match(html,/\$\('menub'\)\.onclick=e=>\{e\.stopPropagation\(\);[\s\S]{0,120}?petMenu\(true\)\}/); // ☰ 先收海滩框再开菜单
   assert.match(html,/function petMenu\(settingsOnly\)/);
   assert.match(html,/pet\.addEventListener\('contextmenu'[\s\S]*?petMenu\(\)/);
 });

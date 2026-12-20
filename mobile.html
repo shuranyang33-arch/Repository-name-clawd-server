@@ -177,7 +177,7 @@ button.mupd{position:fixed;left:50%;top:calc(10px + env(safe-area-inset-top));tr
 @keyframes tp{0%,100%{opacity:.3;transform:translateY(0)}50%{opacity:1;transform:translateY(-3px)}}
 @media(prefers-reduced-motion:reduce){.typing i{animation:none}.fold .chev{transition:none}}
 /* 赶海小场景（手机首页，桌面赶海时同步显示）：自己真实样子整只装下，通用前倾动作；配色同桌面 v1 清晨浅海 */
-.mbeach{position:relative;height:196px;cursor:pointer;border-radius:14px;overflow:hidden;margin:8px 0 2px;
+.mbeach{position:relative;height:196px;cursor:pointer;border-radius:14px;overflow:hidden;margin:8px 0 2px;box-shadow:inset 0 0 34px rgba(60,90,110,.16),inset 0 -14px 22px rgba(140,100,50,.12);
   background:
    radial-gradient(circle at 16% 24%,rgba(255,255,255,.75) 0 2px,transparent 3px),
    radial-gradient(circle at 68% 16%,rgba(255,255,255,.6) 0 2px,transparent 3px),
@@ -1565,7 +1565,7 @@ function renderHome(){const c=$('homeCard');$('homeSum').textContent=homeStatus(
     if(d.presence.out==='comb'){const _bh=new Date().getHours(),_btod=_bh>=17&&_bh<20?'dusk':_bh>=6&&_bh<17?'day':'night';const sc=el('div','mbeach'+(_btod==='day'?'':' tod-'+_btod));sc.setAttribute('role','img');
       sc.setAttribute('aria-label',L3(ME.p+' 在海边赶海，捡贝壳和海滩冲上来的东西',ME.p+' is beachcombing, picking up shells and things washed ashore',ME.p+' sucht am Strand Muscheln und Angespültes'));
       const party=Array.isArray(d.presence.bp)?d.presence.bp.slice(0,3):[];
-      sc.innerHTML='<span class="msun">'+(_btod==='night'?'🌙':_btod==='dusk'?'🌇':'☀️')+'</span><span class="mtag">'+L3('🌊 赶海中','🌊 Beach','🌊 Strand')+'</span><span class="mshell" style="left:8%;bottom:12%">🐚</span><span class="mshell" style="left:22%;bottom:30%">⭐</span><span class="mshell" style="right:14%;bottom:9%">🐚</span><span class="mshell" style="right:26%;bottom:26%">🍾</span><span class="mshell" style="left:64%;bottom:16%">🦪</span>';
+      sc.innerHTML='<span class="msun">'+(_btod==='night'?'🌙':_btod==='dusk'?'🌇':'☀️')+'</span><span class="mtag">'+(d.presence.bu?L3('🌊 赶海中 · 不限时','🌊 Beach · no time limit','🌊 Strand · ohne Zeitlimit'):L3('🌊 赶海中','🌊 Beach','🌊 Strand'))+'</span><span class="mshell" style="left:8%;bottom:12%">🐚</span><span class="mshell" style="left:22%;bottom:30%">⭐</span><span class="mshell" style="right:14%;bottom:9%">🐚</span><span class="mshell" style="right:26%;bottom:26%">🍾</span><span class="mshell" style="left:64%;bottom:16%">🦪</span>';
       party.forEach((m,i)=>{const name=typeof m==='string'?m:m?.pn||'';const a=el('span','mactor');a.style.left=[16,70,86][i]+'%';a.style.bottom=[26,10,30][i]+'%';
         const peer=[...peers.values()].find(x=>x.by!==ME.u&&!x.presence?.mob&&pn(x)===name);
         const pc=el('canvas');crab(pc,cleanLook(m?.look||peer?.presence?.look,peer?.presence?.col),false,0);
@@ -1576,7 +1576,7 @@ function renderHome(){const c=$('homeCard');$('homeSum').textContent=homeStatus(
         cv.style.bottom=Math.max(3,Math.min(36,(r.bottom-e.clientY)/r.height*100))+'%'}; // 只走到沙滩带，不进海
       c.append(sc);
       c.append(el('div','sub',party.length?L3('和 '+party.map(m=>typeof m==='string'?m:m?.pn||'').join('、')+' 一起赶海 · 点海滩走过去 · 电脑上点朋友能驮、戳、泼水、递贝壳、合影','Beachcombing with '+party.map(m=>typeof m==='string'?m:m?.pn||'').join(', ')+' · tap to walk · on desktop tap a friend to carry, poke, splash, give, photo','Strandsuchen mit '+party.map(m=>typeof m==='string'?m:m?.pn||'').join(', ')+' · tippen zum Laufen · am Computer Freund antippen zum Tragen, Stupsen, Spritzen, Geben, Foto'):L3('点海滩走过去捡东西','Tap the beach to walk and pick things up','Tippe auf den Strand zum Laufen')))}
-    c.append(T('一会儿就回家'));if(saved)c.append(el('br'),saved);return}
+    c.append(d.presence.bu?L3('不限时，想待多久待多久，点回家才结算','No time limit — stays until Go home is tapped','Ohne Zeitlimit — bleibt, bis „Nach Hause“ getippt wird'):T('一会儿就回家'));if(saved)c.append(el('br'),saved);return}
   const st=clean(stView(d.presence?.st,LANG),30).replace(/^🏠\s*/,'');
   c.append(el('b',null,d.presence?.zz?T('💤 {0} 在家睡觉',ME.p):st?'🏠 '+ME.p+' · '+st:T('🏠 {0} 在家',ME.p)),el('br'));
   const h=hereOf(d);c.append(h.length?T('家里来玩的：')+h.map(x=>clean(x[0])+T('（')+clean(x[1])+T('）')).join(T('、')):T('家里现在没人来玩'));
