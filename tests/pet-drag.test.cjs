@@ -47,7 +47,7 @@ test('鼠标早就松开却还在移动：当作松开收尾', () => {
 });
 test('拖动状态长时间没动静：穿透轮询里自己清掉，轮询不会被一直卡住', () => {
   assert.match(src, /async function poll\(force\)\{\n  if\(d&&Date\.now\(\)-\(d\.t\|\|0\)>30000\)d=null;/);
-  assert.equal((src.match(/moved:false,t:Date\.now\(\),p:/g) || []).length, 2, '两处创建 d 的地方都要带时间戳');
+  assert.equal((src.match(/moved:false,t:Date\.now\(\),p:/g) || []).length, 3, '三处创建 d 的地方都要带时间戳（含赶海轻点/拖动区分）');
 });
 
 // 切换"点击穿透"的 IPC 偶尔失败一次：以前会永久放弃管理（overlayOK=false），窗口若停在穿透状态就再也点不了、拖不动
