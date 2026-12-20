@@ -5,7 +5,7 @@ const path = require('node:path');
 const vm = require('node:vm');
 const root = path.join(__dirname, '..');
 const server = fs.readFileSync(path.join(root, 'server.js'), 'utf8');
-const page = fs.readFileSync(path.join(root, 'clawd2/index.html'), 'utf8');
+const page = fs.readFileSync(path.join(root, 'clawd2/index.html'), 'utf8').replace(/\r\n/g, '\n'); // Windows 检出可能是 CRLF，下面的断言按 LF 写
 const admin = fs.readFileSync(path.join(root, 'admin.html'), 'utf8');
 
 function setup() {

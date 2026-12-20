@@ -1,7 +1,7 @@
 # 小钳 Windows 正式发布：版本号自动从 app/package.json 的 version 和
 # app/main.js 的 APPV 读取，不用改这个文件。打包 → 建 GitHub Release 传 zip+setup
 # → 用 Secret 签名 lite/app.json 并提交回 main → Render 部署后旧版自动更新。
-# 只手动触发。Release 已有 xiaoqian-win.zip、或 lite/app.json 的 appv 不小于目标时直接失败，不重复发；
+# 只手动触发。发布前先跑 tests/ 里的全部测试，不过就停。Release 已有 xiaoqian-win.zip、或 lite/app.json 的 appv 不小于目标时直接失败，不重复发；
 # Release 存在但没有 Windows 包（Mac 先建的）放行，上传步补传。
 # 前提：仓库 Secrets 里已有 CLAWD_UPDATE_KEY（私钥全文，release-page 在用同一把）。
 name: win-release
@@ -67,6 +67,19 @@ jobs:
           node-version: 20
           cache: npm
           cache-dependency-path: app/package-lock.json
+
+      - name: 跑测试（没全过就不往下发布）
+        working-directory: .
+        timeout-minutes: 10
+        run: |
+          npm install --no-audit --no-fund
+          # 这三组测试对应 12-17 被回滚的功能（现在页面里没有对应代码，在 main 上本来就是红的），先隔离；
+          # 功能恢复或测试改好后，把名字从这里删掉
+          $skip = 'noncrab-lines', 'ui-heal', 'personality-proactive'
+          $files = Get-ChildItem tests -Filter *.test.cjs | Where-Object { $skip -notcontains ($_.BaseName -replace '\.test$','') } | ForEach-Object { "tests/$($_.Name)" }
+          Write-Host "跑 $($files.Count) 个测试文件（隔离 $($skip.Count) 个）"
+          node --test $files
+          if ($LASTEXITCODE -ne 0) { throw '测试没过，不发布' }
 
       - name: 装依赖
         run: npm ci; if ($LASTEXITCODE -ne 0) { npm install }

@@ -85,3 +85,6 @@ test('手机页同源、下载页 Mac 小字 1.3.18', () => {
   assert.ok(!dl.includes('Mac v1.3.16'));
   assert.ok(dl.includes('Mac v1.3.18'));
 });
+
+// shim 的重连定时器会一直排下去（假 WebSocket 永远连不上），测试跑完进程不会自己退出，CI 里会一直挂着。
+require('node:test').after(() => { setTimeout(() => process.exit(process.exitCode || 0), 300); });
