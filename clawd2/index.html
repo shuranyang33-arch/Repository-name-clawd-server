@@ -1108,8 +1108,9 @@ function fit(){syncFocus();pwClamp();
   vflip=y<a.y; if(vflip)y=P.y-anyHat-8;
   if(yard){/* 朋友站在旁边的"院子"里：靠哪边由 ySide 决定，碰到屏幕边就换到另一边 */
     for(let k=0;k<2;k++){L=Math.min(Lw,Math.max(0,ySide>0?P.x-10-pe-a.x:a.x+a.w-(P.x+PW+10+pe)));x=ySide>0?P.x-10-pe-L:P.x+PW+10+pe-w+L;
-      if(ySide>0&&x+w>a.x+a.w){ySide=-1;continue}
-      if(ySide<0&&x<a.x){ySide=1;continue}break}
+      /* 挤在墙角两边都放不下时不许来回换边（窗口会左右晃）：只有另一边真放得下才换，留 8px 迟滞 */
+      if(ySide>0&&x+w>a.x+a.w+8&&P.x+PW+10+pe-w>=a.x){ySide=-1;continue}
+      if(ySide<0&&x<a.x-8&&P.x-10-pe+w<=a.x+a.w){ySide=1;continue}break}
     hflip=ySide<0;if(fitSide!==ySide){fitSide=ySide;try{settleJump()}catch(e){}}
     const fb=$('friends');fb.style.translate='';fb.style.width=fw+'px';const fbL=ySide>0?P.x+PW+pe+yGap-x:P.x-pe-yGap-fw-x;fb.style.left=fbL+'px';
     const gr=$('ground');if(gr){const pl=ySide>0?10+pe+L:w-10-pe-PW-L,gl=Math.min(pl,fbL),R=Math.max(pl+PW,fbL+fw);gr.style.left=gl+'px';gr.style.width=(R-gl)+'px';gr.hidden=false}
@@ -1229,7 +1230,7 @@ function rangeMenu(){return [
   ...(RANGE.box?[{label:L3('清除框，回到桌面边','Clear box, back to the edge','Rahmen löschen, zurück an den Rand'),click:()=>{RANGE.box=null;setRange('edge')}}]:[])]}
 
 /* ---------- 散步 ---------- */
-let walking=false,walkDir=1,walkEnd=0,walkOn=store.get('clawd-walk',true),walkT=null;
+let walking=false,walkDir=1,walkEnd=0,walkOn=store.get('clawd-walk',true),walkT=null,walkTurnAt=0;
 function face(){$('g').setAttribute('transform',walkDir<0?'translate(14,0) scale(-1,1)':'')}
 function resetFacing(){walkDir=1;face()}
 /* 逐帧走：跟着屏幕刷新动，速度按时间算（还是以 60ms 一拍为单位）；腿每 4 拍换一次姿势，换的时候马上重画。
@@ -1255,14 +1256,17 @@ function startWalk(ms){if(!P||OUT||walking||meeting||TOWER||mode!=='pet'||d||ask
     walkDir=P.x<a.x+PW*2?1:P.x>a.x+a.w-PW*3?-1:((friends.length||castleOn())&&Math.random()<.4?ySide:(Math.random()<.5?-1:1));}
   face();
   walkT=walkLoop(k=>{if(!walking)return false;
-    if(tx!=null){const bb=rangeBounds(),dx=tx-P.x,dy=ty-P.y,dist=Math.hypot(dx,dy),v=1.7*k;
-      if(dist<=Math.max(3,v)){P.x=Math.min(Math.max(tx,bb.x0),bb.x1);P.y=Math.min(Math.max(ty,bb.y0),bb.y1);stopWalk();return false}
+    if(tx!=null){const bb=rangeBounds();tx=Math.min(Math.max(tx,bb.x0),bb.x1);ty=Math.min(Math.max(ty,bb.y0),bb.y1); /* 目标钳进当前范围，墙角不和钳制打架 */
+      const dx=tx-P.x,dy=ty-P.y,dist=Math.hypot(dx,dy),v=1.7*k;
+      if(dist<=Math.max(4,v)){P.x=tx;P.y=ty;stopWalk();return false}
       P.x+=dx/dist*v;P.y+=dy/dist*v;rangeClampP();
     }else{const a=WA(),v=2.4*k;P.x+=walkDir*v;
+      /* 转身只在朝墙走时发生 + 400ms 冷却：挤在墙角不再每帧翻方向左右晃 */
+      const turn=nd=>{if(walkDir!==nd&&Date.now()-walkTurnAt>400){walkDir=nd;walkTurnAt=Date.now();face();return true}return false};
       if(friends.length||castleOn()){yGap-=walkDir*v*ySide;
-        if(yGap<6){yGap=6;walkDir*=-1;face();if(!bumped&&friends.length){bumped=true;bumpInto()}}
-        const MAXG=Math.round(PW*(friends.length?1.5:4.5));if(yGap>MAXG){yGap=MAXG;if(castleOn()){walkDir*=-1;face()}else yardMoveUntil=Date.now()+250}}
-      if(P.x<=a.x+6||P.x>=a.x+a.w-PW-6)walkDir*=-1,face();}
+        if(yGap<6){yGap=6;if(turn(-walkDir)&&!bumped&&friends.length){bumped=true;bumpInto()}}
+        const MAXG=Math.round(PW*(friends.length?1.5:4.5));if(yGap>MAXG){yGap=MAXG;if(castleOn())turn(-walkDir);else yardMoveUntil=Date.now()+250}}
+      if(P.x<=a.x+6){P.x=a.x+6;turn(1)}else if(P.x>=a.x+a.w-PW-6){P.x=a.x+a.w-PW-6;turn(-1)}}
     if(Date.now()>walkEnd||mode!=='pet'||d||asking){stopWalk();return false}fit()})}
 function stopWalk(){if(!walking)return;walking=false;walkStop(walkT);walkT=null;walkDir=1;face();pet.classList.add('bob');savePos()}
 setTimeout(()=>{try{rangeClampP();renderRangeBox()}catch(e){}},800);
