@@ -198,8 +198,8 @@ function verifyApp(m) {
   if (m.mirrors.some(mi => mi.parts.reduce((a, pt) => a + pt.size, 0) !== m.size)) return false;
   try { return crypto.verify(null, Buffer.from(JSON.stringify({ ...appBody(m), mirrors: m.mirrors })), PUB, Buffer.from(m.sig2, 'base64')); } catch { return false; }
 }
-function appDownloadPlan(m) { // 纯函数方便测试：先镜像分卷，后 GitHub 整包
-  const plan = [];
+function appDownloadPlan(m) { // 纯函数方便测试：先 dl.xiaoqian.app 直链，再镜像分卷，最后 GitHub 整包；每条都核对大小+sha256，不对自动回退下一条
+  const plan = [{ kind: 'url', url: 'https://dl.xiaoqian.app/xiaoqian-win.zip' }];
   if (Array.isArray(m.mirrors)) for (const mi of m.mirrors) if (mi && Array.isArray(mi.parts) && mi.parts.length) plan.push({ kind: 'parts', parts: mi.parts });
   plan.push({ kind: 'url', url: m.url });
   return plan;

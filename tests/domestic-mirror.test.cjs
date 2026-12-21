@@ -25,9 +25,9 @@ test('mirrors 进 sig2，老字段老签名不变；篡改分卷验不过',()=>{
   assert.equal(verifyApp(bad),false);
   const nosig2={...m};delete nosig2.sig2;assert.equal(verifyApp(nosig2),false,'有 mirrors 必须有 sig2');
 });
-test('下载计划先镜像分卷后 GitHub',()=>{
+test('下载计划先 dl 直链再镜像分卷后 GitHub',()=>{
   const m=signed([Buffer.alloc(3)]);const plan=appDownloadPlan(m);
-  assert.equal(plan[0].kind,'parts');assert.equal(plan[1].kind,'url');assert.equal(plan[1].url,m.url);
+  assert.equal(plan[0].url,'https://dl.xiaoqian.app/xiaoqian-win.zip');assert.equal(plan[1].kind,'parts');assert.equal(plan[2].kind,'url');assert.equal(plan[2].url,m.url);
 });
 test('分卷拼合流式写盘整体校验，坏卷回退 GitHub',async()=>{
   const parts=[Buffer.alloc(1000,7),Buffer.alloc(500,8)];const m=signed(parts);
@@ -54,11 +54,11 @@ test('商店版关自带外壳更新，页面更新不受影响',()=>{
   assert.match(main,/if \(STORE\) return \{ st: 'store' \}/);
   assert.match(main,/MAC \|\| STEAM \|\| STORE/);
 });
-test('下载页国内按钮同步到位前隐藏（开关保留），无 v1.3.5 旧链接',()=>{
+test('下载页主按钮默认 dl 直链，GitHub 备用小字，无 v1.3.5 旧链接',()=>{
   assert.doesNotMatch(dl,/v1\.3\.5/);
-  assert.match(dl,/const CN_MIRROR_READY=false;/);
-  assert.match(dl,/<a class="cn" id="cn"[^>]*hidden[^>]*href="https:\/\/gitee\.com\/XIAOQIANhome\/xiaoqian-download\/releases">/);
-  assert.match(dl,/国内下载 v1\.3\.18/);assert.match(dl,/China mirror v1\.3\.18/);assert.match(dl,/China-Mirror v1\.3\.18/);
+  assert.match(dl,/<a class="dl" id="dl"[^>]*href="https:\/\/dl\.xiaoqian\.app\/xiaoqian-setup-1\.3\.19\.exe">/);
+  assert.match(dl,/备用下载（GitHub）/);assert.match(dl,/Backup download \(GitHub\)/);assert.match(dl,/Backup-Download \(GitHub\)/);
+  assert.match(dl,/已切换到国内高速线路/);
 });
 test('release-app 支持 MIRROR_BASE 分卷+sig2，老字段不动',()=>{
   assert.match(rel,/MIRROR_BASE/);assert.match(rel,/90 \* 1024 \* 1024/);assert.match(rel,/sig2/);
