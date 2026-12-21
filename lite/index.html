@@ -5915,7 +5915,7 @@ function buildPlazaLive(){const box=el('div','plaza-live');
     const log=el('div','pl-log');log.appendChild(el('h4',null,L3('📮 沙滩见闻','📮 Beach postcards','📮 Beach-Postkarten')));
     if(!PLAZALOG.length)log.appendChild(el('div','sub',PLAZA?L3('小钳出门回来后，见闻会放在这里','When your crab returns from the beach, its stories show up here','Wenn deine Krabbe zurückkommt, erscheinen die Geschichten hier'):L3('开启赶海认识新朋友后，小钳的见闻会放在这里','Turn on meeting friends while beachcombing and stories will show up here','Schalte Freunde beim Strandsuchen ein, dann erscheinen hier die Geschichten')));
     else{const card=x=>{const c=el('div','pl-card');c.append(el('span','pl-ago',plazaAgo(x.at)),el('span','pl-text',x.t));return c};PLAZALOG.slice(0,3).forEach(x=>log.appendChild(card(x)));
-      if(PLAZALOG.length>3)log.appendChild(el('div','sub',L3('更早的见闻在「关系 → 小钳的一天」里','Earlier stories are in Friends → Xiaoqian’s day','Frühere Geschichten stehen unter Freunde → Xiaoqians Tag')))}
+      if(PLAZALOG.length>3)log.appendChild(el('div','sub',L3('更早的见闻在「好友 → 小钳的一天」里','Earlier stories are in Friends → Xiaoqian’s day','Frühere Geschichten stehen unter Freunde → Xiaoqians Tag')))}
     box.appendChild(log)};
   fill();const tm=setInterval(()=>{if(!box.isConnected){clearInterval(tm);return}fill()},15000);return box}
 function plazaRel(box){box.appendChild(el('h4',null,T('🏖️ 螃蟹在沙滩认识的')));
@@ -6073,7 +6073,7 @@ function buildAllowance(box){pocketEnsure();
         :(Array.isArray(x.n)?L3(...x.n):String(x.n||''));
       li.append(el('time',null,plazaAgo(x.at)),el('span','an',label),el('span','aa'+(x.k==='out'?' out':''),(x.k==='out'?'−':'+')+'🐚'+x.a));
       ul.appendChild(li)});
-    card.appendChild(ul);card.appendChild(el('div','sub',L3('完整账目在「关系 → 小钳的一天」里','Full ledger: Friends → Xiaoqian’s day','Alle Buchungen: Freunde → Xiaoqians Tag')))}
+    card.appendChild(ul);card.appendChild(el('div','sub',L3('完整账目在「好友 → 小钳的一天」里','Full ledger: Friends → Xiaoqian’s day','Alle Buchungen: Freunde → Xiaoqians Tag')))}
   else card.appendChild(el('div','sub',L3('还没发过零花钱，发一点试试？','No allowance yet — try giving a little?','Noch kein Taschengeld — gib doch ein bisschen?')));
   box.appendChild(card)}
 setInterval(()=>{proFlush();if(mode!=='pet'||OUT||sleeping||asking||d)return;const line=allowanceSpend();if(line){queueProactive('spend',line.trim(),{preview:true});homeRefresh()}},60000);
