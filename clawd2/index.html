@@ -1909,7 +1909,7 @@ function allMenu(){return [
 function petMenu(settingsOnly){if(!desktop?.Menu)return;if(settingsOnly){desktop.Menu.popup([{label:T('🎮 玩法设置'),submenu:playMenu()},{label:T('⚙️ 全部设置'),submenu:allMenu()},{type:'separator'},{label:T('手机 📱'),submenu:[{label:T('在手机上打开（扫码）'),click:()=>openPhone()},{type:'separator'},{label:T('手机提醒')+(PUSH?' ✓':''),enabled:false},{label:PUSH?T('改提醒码…'):T('设置提醒码…'),click:()=>askPush()},{label:T('人在电脑前也推'),type:'checkbox',checked:pushAll,enabled:!!PUSH,click:()=>{pushAll=!pushAll;store.set('clawd-pushall',pushAll)}},{label:T('发条测试'),enabled:!!PUSH,click:()=>sendPush(T('🦀 测试一下～')).then(()=>say(T('发好啦，看看手机 📱'),2500)).catch(e=>say(T('没发出去：')+errText(e),5000))}]},{type:'separator'},{label:T('☕ 打赏作者'),click:()=>openTip()},{label:'♥ '+AFF+' · '+lvName(lvl(AFF)),enabled:false}]).catch(()=>{});return}if(store.get('clawd-rch',0)<99)store.set('clawd-rch',99);
   desktop.Menu.popup([
     ...(mode==='chat'?[{label:noAI()?T('收起面板'):T('收起聊天'),click:()=>setChat(false)}]:[{label:T('打开面板'),click:()=>setChat(true)}]),
-    {label:T('做个动作'),submenu:[...Object.entries(EMOS).map(([k,n])=>({label:n,click:()=>emote(k)})),...(friends.length?[{label:T('叠罗汉 🏯'),click:()=>{if(!stackUp(true))say(T('现在叠不了，等会儿再试'),1800)}}]:[]),...(noAI()?[]:[{type:'separator'},{label:T('找我聊聊 💬'),click:()=>invite()}])]},
+    {label:T('做个动作'),submenu:[...Object.entries(EMOS).map(([k,n])=>({label:n,click:()=>emote(k)})),{label:T('叠罗汉 🏯'),click:()=>{if(!twGuests().length)say(L3('院子里还没有客人，请朋友来玩就能叠啦 🏯','No guests in the yard yet — invite a friend to stack 🏯','Noch keine Gäste im Hof — lade Freunde zum Stapeln ein 🏯'),2600);else if(!stackUp(true))say(T('现在叠不了，等会儿再试'),1800)}},...(noAI()?[]:[{type:'separator'},{label:T('找我聊聊 💬'),click:()=>invite()}])]},
     {label:L3('👒 换装','👒 Outfits','👒 Outfits'),click:()=>{setChat(true);setTab('dress')}},
     {label:L3('🏖️ 沙滩','🏖️ Beach','🏖️ Strand'),click:()=>{setChat(true);setTab('home')}},
     {label:L3('🏠 小钳的家','🏠 Xiaoqian’s home','🏠 Xiaoqians Zuhause'),click:()=>{setChat(true);setTab('myhome')}},
@@ -2628,7 +2628,7 @@ function danceTapFeedback(count,bpm){if(typeof document==='undefined'||!pet.quer
   b.addEventListener('animationend',()=>b.remove());pet.appendChild(b);
   setTimeout(()=>b.remove(),1000)}
 function danceTap(now=Date.now()){
-  if(typeof ADANCE!=='undefined'&&ADANCE.on){const rr=ADANCE.rerender;audioDanceStopAll(true);DANCE_TAP={times:[],bpm:0};
+  if(typeof ADANCE!=='undefined'&&(ADANCE.on||ADANCE_WANT)){const rr=ADANCE.rerender;audioDanceStopAll(true);DANCE_TAP={times:[],bpm:0};
     if(DANCE.style){DANCE.auto=false;DANCE.bpm=0;DANCE.amp=undefined;danceAnimSet(pet,{s:DANCE.style,b:0},'me');dancePresence()}
     say(L3('🎧 已关掉跟着电脑音乐跳，改成点节拍啦。','🎧 Computer-music dance is off—tap-beat mode now.','🎧 Computerton-Tanz ist aus—jetzt Takt tippen.'),3000);
     if(rr)setTimeout(()=>rr(true),0)}
@@ -2645,10 +2645,12 @@ function danceTap(now=Date.now()){
   danceStart(style,false,bpm);
   say(L3('👏 跟上啦，约 '+bpm+' BPM，我按这个拍子跳！','👏 Got it—about '+bpm+' BPM, dancing to your beat!','👏 Hab’s—ca. '+bpm+' BPM, ich tanze zu deinem Takt!'),3200);
   return{count:ts.length,bpm}}
-/* 🎧 跟着电脑音乐跳（Windows 先行）：开关默认关、每次打开都要自己开，不存档。
+/* 🎧 跟着电脑音乐跳（Windows 先行）：开关状态存本机，上次开着、这次打开就自动接着听，关掉也记住。
    打开才向外壳报名申请系统声音；只在本机分析音量和节拍，不录音、不上传，关掉立刻停轨道。
-   画面轨道拿到就停、从不显示。旧外壳没有这个接口就明说要更新。 */
+   画面轨道拿到就停、从不显示。旧外壳没有这个接口：手动开明说要更新，自动接着听失败就安静跳过。 */
 let ADANCE={on:false,stream:null,ctx:null,raf:0,last:0,bassAvg:0,lastBeat:0,iv:[],bpm:0,quietSince:0,dancing:false,rerender:null,bars:[]};
+let ADANCE_WANT=store.get('clawd-audio-dance',false)===true,ADANCE_TRY=0;
+function audioDanceWant(on){ADANCE_WANT=!!on;store.set('clawd-audio-dance',ADANCE_WANT)}
 function audioDanceRms(buf){if(!buf||!buf.length)return 0;let a=0;for(let i=0;i<buf.length;i++){const v=(buf[i]-128)/128;a+=v*v}return Math.sqrt(a/buf.length)}
 function audioDanceBpm(iv){const ok=(iv||[]).filter(x=>x>=200&&x<=60000);if(ok.length<2)return 0;
   const sorted=[...ok].sort((a,b)=>a-b);const med=sorted[Math.floor(sorted.length/2)];
@@ -2664,27 +2666,34 @@ function audioBarsUpdate(fd,rms){if(typeof document==='undefined')return;const e
     if(rms<=.012)v=Math.min(v,.1+.035*Math.sin(Date.now()/240+i)); /* 安静时小柱待机微亮 */
     const prev=ADANCE.bars[i]||.08,next=v>prev?prev+(v-prev)*.72:prev+(v-prev)*.28; /* 快起慢落，科技感又不抖 */
     ADANCE.bars[i]=next;els[i].style.height=(3+next*11).toFixed(1)+'px'}}
-function audioDanceStopAll(keepDance){if(ADANCE.raf)cancelAnimationFrame(ADANCE.raf);audioBarsShow(false);
+function audioDanceStopAll(keepDance){ADANCE_TRY++;audioDanceWant(false);if(ADANCE.raf)cancelAnimationFrame(ADANCE.raf);audioBarsShow(false);
   if(ADANCE.stream)ADANCE.stream.getTracks().forEach(t=>{try{t.stop()}catch(e){}});
   if(ADANCE.ctx){try{ADANCE.ctx.close()}catch(e){}}
   const was=ADANCE.dancing;ADANCE={on:false,stream:null,ctx:null,raf:0,last:0,bassAvg:0,lastBeat:0,iv:[],bpm:0,quietSince:0,dancing:false,rerender:ADANCE.rerender,bars:[]};
   if(was&&DANCE.auto&&!keepDance)danceStop(false)}
-async function audioDanceToggle(on,rerender){ADANCE.rerender=rerender||ADANCE.rerender;
+async function audioDanceToggle(on,rerender,auto){ADANCE.rerender=rerender||ADANCE.rerender;
   if(!on){audioDanceStopAll();if(rerender)rerender(true);return false}
+  if(ADANCE.on){audioDanceWant(true);return true}
+  const id=++ADANCE_TRY;
+  const fail=msg=>{if(id!==ADANCE_TRY)return false;if(!auto){audioDanceWant(false);say(msg,4200)}if(rerender)rerender(true);return false};
   const need=L3('🎧 跟着电脑音乐跳需要新版 Windows 桌面程序，更新一下就能用啦。','🎧 Dancing to your computer music needs the updated Windows app—update and it will work.','🎧 Zum Computerton tanzen braucht die aktualisierte Windows-App—nach dem Update geht es.');
-  if(typeof LITE==='undefined'||!LITE||!window.lite?.invoke||!navigator.mediaDevices?.getDisplayMedia){say(need,4200);if(rerender)rerender(true);return false}
+  if(typeof LITE==='undefined'||!LITE||typeof window==='undefined'||!window.lite?.invoke||typeof navigator==='undefined'||!navigator.mediaDevices?.getDisplayMedia)return fail(need);
   let armed=false;try{armed=await window.lite.invoke('audioDanceArm')}catch(e){armed=false}
-  if(!armed){say(need,4200);if(rerender)rerender(true);return false}
+  if(id!==ADANCE_TRY)return false; /* 等待期间用户关了开关，就别再打开 */
+  if(!armed)return fail(need);
   let stream=null;
   try{stream=await navigator.mediaDevices.getDisplayMedia({video:true,audio:true})}
-  catch(e){say(L3('🎧 没拿到电脑的声音，开关先关上啦。','🎧 Could not get the computer audio, so the switch stays off.','🎧 Kein Computerton bekommen, der Schalter bleibt aus.'),3600);if(rerender)rerender(true);return false}
+  catch(e){return fail(L3('🎧 没拿到电脑的声音，开关先关上啦。','🎧 Could not get the computer audio, so the switch stays off.','🎧 Kein Computerton bekommen, der Schalter bleibt aus.'))}
+  if(id!==ADANCE_TRY){stream.getTracks().forEach(t=>{try{t.stop()}catch(e){}});return false}
   stream.getVideoTracks().forEach(t=>{try{t.stop()}catch(e){}}); /* 画面不要，立刻停 */
   if(!stream.getAudioTracks().length){stream.getTracks().forEach(t=>{try{t.stop()}catch(e){}});
-    say(L3('🎧 没拿到电脑的声音，开关先关上啦。','🎧 Could not get the computer audio, so the switch stays off.','🎧 Kein Computerton bekommen, der Schalter bleibt aus.'),3600);if(rerender)rerender(true);return false}
+    return fail(L3('🎧 没拿到电脑的声音，开关先关上啦。','🎧 Could not get the computer audio, so the switch stays off.','🎧 Kein Computerton bekommen, der Schalter bleibt aus.'))}
   const AC=window.AudioContext||window.webkitAudioContext;
-  const ctx=new AC();const src=ctx.createMediaStreamSource(stream);const an=ctx.createAnalyser();
+  let ctx,src,an;
+  try{ctx=new AC();src=ctx.createMediaStreamSource(stream);an=ctx.createAnalyser()}
+  catch(e){stream.getTracks().forEach(t=>{try{t.stop()}catch(_){}});return fail(L3('🎧 没拿到电脑的声音，开关先关上啦。','🎧 Could not get the computer audio, so the switch stays off.','🎧 Kein Computerton bekommen, der Schalter bleibt aus.'))}
   an.fftSize=2048;an.smoothingTimeConstant=.55;src.connect(an);
-  ADANCE={on:true,stream,ctx,raf:0,last:0,bassAvg:0,lastBeat:0,iv:[],bpm:0,quietSince:0,dancing:false,rerender:ADANCE.rerender,bars:[]};
+  ADANCE={on:true,stream,ctx,raf:0,last:0,bassAvg:0,lastBeat:0,iv:[],bpm:0,quietSince:0,dancing:false,rerender:ADANCE.rerender,bars:[]};audioDanceWant(true);
   DANCE_TAP={times:[],bpm:0};if(DANCE.style)danceStop(false);audioBarsShow(true); /* 互斥：音频接管，点节拍先清掉 */
   stream.getAudioTracks()[0].onended=()=>{audioDanceStopAll();if(ADANCE.rerender)ADANCE.rerender(true)};
   say(L3('🎧 好，我听着呢，音乐一响我就跳。只听音量和节拍，不录音。','🎧 Listening—music on and I dance. Volume and beat only, no recording.','🎧 Ich höre zu—Musik an und ich tanze. Nur Lautstärke und Takt, keine Aufnahme.'),3600);
@@ -2709,6 +2718,7 @@ async function audioDanceToggle(on,rerender){ADANCE.rerender=rerender||ADANCE.re
       else if(now-ADANCE.quietSince>5000){ADANCE.dancing=false;if(DANCE.auto)danceStop(false)}}};
   ADANCE.raf=requestAnimationFrame(tick);
   if(rerender)rerender(true);return true}
+if(ADANCE_WANT)setTimeout(()=>{if(ADANCE_WANT&&!ADANCE.on)audioDanceToggle(true,null,true).catch(()=>{})},1200); /* 上次开着就自动接着听，失败安静跳过 */
 /* 🎤 桌面歌词：网易云单曲抓歌词一行行显示；Spotify/QQ/Apple 拿不到当前歌曲，只显示歌单名+音符。开关默认关 */
 let LYR_ON=store.get('clawd-lyrics',false)===true;
 let LYR={lines:[],t0:0,timer:0,label:''};
@@ -2756,10 +2766,10 @@ function pomoDanceBlk(p,rerender){const w=el('div','pomo-dance');
   lab.append(cb,document.createTextNode(L3(' 播歌单时自动跳舞',' Dance automatically when a playlist plays',' Automatisch tanzen, wenn eine Playlist läuft')));
   w.appendChild(lab);
   const alab=el('label','pomo-note');alab.style.margin='0';
-  const acb=document.createElement('input');acb.type='checkbox';acb.checked=ADANCE.on;
+  const acb=document.createElement('input');acb.type='checkbox';acb.checked=ADANCE.on||ADANCE_WANT;
   acb.onchange=()=>{audioDanceToggle(acb.checked,rerender)};
   alab.append(acb,document.createTextNode(L3(' 🎧 跟着电脑音乐跳',' 🎧 Dance to computer music',' 🎧 Zum Computerton tanzen')));
-  alab.title=L3('只在本机听音量和节拍，不录音、不上传，关掉立刻停。Windows 新版桌面程序可用。','Volume and beat are analysed on this computer only. No recording, no upload; turning it off stops it at once. Updated Windows app only.','Lautstärke und Takt werden nur auf diesem Computer ausgewertet. Keine Aufnahme, kein Upload; Ausschalten stoppt sofort. Nur aktualisierte Windows-App.');
+  alab.title=L3('会记住开关，下次打开自动接着听。只在本机听音量和节拍，不录音、不上传，关掉立刻停。Windows 新版桌面程序可用。','The switch is remembered and resumes next launch. Volume and beat are analysed on this computer only. No recording, no upload; turning it off stops it at once. Updated Windows app only.','Der Schalter wird gemerkt und beim nächsten Start fortgesetzt. Lautstärke und Takt werden nur auf diesem Computer ausgewertet. Keine Aufnahme, kein Upload; Ausschalten stoppt sofort. Nur aktualisierte Windows-App.');
   w.appendChild(alab);
   const llab=el('label','pomo-note');llab.style.margin='0';
   const lcb=document.createElement('input');lcb.type='checkbox';lcb.checked=LYR_ON;
