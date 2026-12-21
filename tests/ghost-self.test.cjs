@@ -5,10 +5,12 @@ const path = require('node:path');
 const { spawn } = require('node:child_process');
 
 const root = path.join(__dirname, '..');
+// Node 20（CI）没有全局 WebSocket，用依赖里的 ws 兜底；Node 22+ 用内置的
+const WS = globalThis.WebSocket || require('ws');
 
 function connect(port, uid, iid) {
   return new Promise((resolve, reject) => {
-    const ws = new WebSocket(`ws://127.0.0.1:${port}/?room=clawd&uid=${uid}&k=${'k'.repeat(32)}&iid=${iid}`);
+    const ws = new WS(`ws://127.0.0.1:${port}/?room=clawd&uid=${uid}&k=${'k'.repeat(32)}&iid=${iid}`);
     const msgs = [];
     ws.onmessage = ev => { const m = JSON.parse(ev.data); msgs.push(m); if (m.t === 'welcome') resolve({ ws, welcome: m, msgs }); };
     ws.onerror = reject;
