@@ -2141,21 +2141,21 @@ function twMove(el,to,dur,arc,tok,done){const from=twCur(el),t0=performance.now(
     if(p>=1){fin=true;if(fr){fr.dir=0;fr.key=''}cls(el,'land',270);done&&done();return}requestAnimationFrame(step)};
   requestAnimationFrame(step);setTimeout(()=>step(performance.now()),dur+250)} // 窗口看不见时逐帧会停，到点也要落地
 function runTower(base,ups,opt={}){if(TOWER||!base||!ups.length)return false;const tok=Date.now();TOWER=tok;stopWalk();tall(14000);
-  const br=base.getBoundingClientRect(),bc=br.left+br.width/2;let h=base.offsetHeight*.8;
-  /* 叠层错开：左右交替偏移 + 越往上越小 + 层高 .92 不再互相盖住；名字牌跟着错开 */
+  const br=base.getBoundingClientRect(),bc=br.left+br.width/2;let h=base.offsetHeight-3,offAcc=0;
+  /* 叠层错开：每往上一层相对下面那只左右交替挪身体宽 17%，下面脸露出来；脚底对齐下面头顶最高点，只压 3px 不挡眼睛；越往上越小 */
   const plan=ups.slice(0,3).map((el,i)=>{const r=el.getBoundingClientRect(),c=twCur(el),cx=r.left-c[0]+r.width/2,bot=r.bottom-c[1];
-    const off=(i%2?1:-1)*Math.round(r.width*(.16+.07*i)),sc=[.94,.87,.8][i]||.8;
-    const o={el,x:Math.round(bc+off-cx),y:Math.round(br.bottom-h-bot),lvl:i+1,sc,off};h+=el.offsetHeight*.92*sc;return o});
+    offAcc+=(i%2?1:-1)*Math.round(r.width*.17);const off=offAcc,sc=[.94,.87,.8][i]||.8;
+    const o={el,x:Math.round(bc+off-cx),y:Math.round(br.bottom-h-bot),lvl:i+1,sc,off};h+=el.offsetHeight*sc-3;return o});
   const all=[base,...ups];let wob=0;
   const end=()=>{if(TOWER!==tok)return;TOWER=0;clearInterval(wob);all.forEach(el=>{el.style.translate='';el.style.rotate='';el.style.scale='';el.style.transformOrigin='';el.style.zIndex='';el.classList.remove('tower');el.style.removeProperty('--twx')})};
   const down=i=>{if(TOWER!==tok)return;if(i<0){end();opt.after&&opt.after(plan.length+1);return}const o=plan[i];o.el.style.rotate='';twMove(o.el,[0,0],560,Math.max(14,o.el.offsetHeight*.55),tok,()=>setTimeout(()=>down(i-1),140))};
   const wobble=()=>{if(TOWER!==tok)return;if(base===pet)hop();else hopEl(base);sfx('back');const top=plan[plan.length-1].el;setTimeout(()=>fxAt(top,'emo','✨'),400);setTimeout(()=>fxAt(top,'emo',['🏯','🦀','👏'][Math.random()*3|0]),900);
-    wob=setInterval(()=>{const k=Math.sin(performance.now()/130);plan.forEach(o=>{o.el.style.rotate=(k*(1.2+o.lvl*1.3)).toFixed(1)+'deg'})},30);
+    wob=setInterval(()=>{const k=Math.sin(performance.now()/260);base.style.rotate=(k*.7).toFixed(1)+'deg';plan.forEach(o=>{o.el.style.rotate=(k*(.8+o.lvl*.9)).toFixed(1)+'deg'})},30);
     setTimeout(()=>{clearInterval(wob);down(plan.length-1)},2600)};
   base.classList.add('tower');base.style.setProperty('--twx',(-Math.round(base.offsetWidth*.55))+'px');
   let k=0;const next=()=>{if(TOWER!==tok)return;if(k>=plan.length){wobble();return}const o=plan[k++];o.el.style.transformOrigin='50% 100%';o.el.style.zIndex=String(20+o.lvl);
     o.el.classList.add('tower');o.el.style.scale=String(o.sc);o.el.style.setProperty('--twx',(o.off>0?Math.round(o.el.offsetWidth*.55):-Math.round(o.el.offsetWidth*.55))+'px');
-    twMove(o.el,[o.x,o.y],640,Math.max(14,o.el.offsetHeight*.55),tok,()=>{sfx('pop');setTimeout(next,260)})};
+    twMove(o.el,[o.x,o.y],640,Math.max(14,o.el.offsetHeight*.55),tok,()=>{sfx('pop');cls(o.lvl>1?plan[o.lvl-2].el:base,'squish',500);bubAvoid(true);setTimeout(next,260)})};
   setTimeout(next,opt.delay??600);setTimeout(end,22000); // 兜底：中途有螃蟹走了也不会卡住
   return true}
 const twGuests=()=>frEls().filter(el=>el._st&&el._p&&!frZz(el)&&!el.classList.contains('out'));
