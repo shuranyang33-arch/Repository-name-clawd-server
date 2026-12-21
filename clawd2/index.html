@@ -297,6 +297,20 @@ textarea:focus{outline:2px solid var(--c);outline-offset:0}
 @keyframes bow{35%,65%{transform:scaleY(.78) translateY(1px)}}
 @keyframes lunge{45%{transform:translateX(calc(var(--ld,1)*7px)) rotate(calc(var(--ld,1)*6deg))}}
 @keyframes squish{30%{transform:scale(1.15,.8)}60%{transform:scale(.92,1.08)}}
+/* 听音乐跳舞（自动猜风格+手动可改+点节拍）：只动螃蟹自己的 svg，不挡点击不抢焦点 */
+#pet.mdance-conduct svg{animation:mdConduct var(--mdur,1.6s) ease-in-out infinite!important}
+#pet.mdance-glow svg{animation:mdGlow var(--mdur,2.4s) ease-in-out infinite!important}
+#pet.mdance-disco svg{animation:mdDisco var(--mdur,.55s) ease-in-out infinite!important}
+#pet.mdance-swing svg{animation:mdSwing var(--mdur,1.2s) ease-in-out infinite!important}
+#pet[class*="mdance-"]::after{position:absolute;top:-16px;right:-4px;font-size:15px;pointer-events:none;animation:mdNote var(--mnote,1.4s) ease-in-out infinite}
+#pet.mdance-conduct::after{content:"🎼"}#pet.mdance-glow::after{content:"✨"}#pet.mdance-disco::after{content:"🪩"}#pet.mdance-swing::after{content:"🎵"}
+@keyframes mdConduct{0%,100%{transform:rotate(-7deg) translateY(0)}25%{transform:rotate(5deg) translateY(-4px)}50%{transform:rotate(-4deg) translateY(-1px)}75%{transform:rotate(8deg) translateY(-5px)}}
+@keyframes mdGlow{0%,100%{transform:rotate(-9deg) translateX(-3px)}50%{transform:rotate(9deg) translateX(3px)}}
+@keyframes mdDisco{0%,100%{transform:translateY(0) rotateY(0) scale(1.05,.94)}50%{transform:translateY(-13px) rotateY(180deg) scale(.95,1.06)}}
+@keyframes mdSwing{0%,100%{transform:rotate(-11deg) translateY(-2px)}50%{transform:rotate(11deg) translateY(-2px)}}
+@keyframes mdNote{50%{transform:translateY(-5px) rotate(10deg)}}
+.pomo-dance{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:8px;font-size:12px}
+.pomo-dance .hb.on{background:var(--c);color:#fff;border-color:var(--c)}
 .fx.emo{font-size:18px}
 .dress{flex:1;min-height:0;overflow-y:auto;padding:10px 14px 14px;display:none}
 .rel{flex:1;min-height:0;overflow-y:auto;padding:8px 14px 14px;display:none;font-size:13.5px}
@@ -647,7 +661,7 @@ body.web .wrap.ws-full{width:100vw;height:100dvh}
 .m.ai{background:light-dark(#fff1e6,#3a2e2a);border:1px dashed color-mix(in srgb,var(--c) 50%,transparent)}
 .nm{width:100%;font:inherit;font-size:16px;min-height:40px;padding:6px 12px;border-radius:14px;border:1px solid var(--line);background:light-dark(#fff,#1f1b25);color:var(--ink);user-select:text}
 .m .who{display:block;font-size:12px;opacity:.75;margin-bottom:1px}
-@media(prefers-reduced-motion:reduce){#pet.bob svg,#pet.hop svg,.fx,.crumb,.emo-dance svg,.emo-spin svg,.emo-bow svg,.lunge svg,.squish svg{animation:none!important}}
+@media(prefers-reduced-motion:reduce){#pet.bob svg,#pet.hop svg,.fx,.crumb,.emo-dance svg,.emo-spin svg,.emo-bow svg,.lunge svg,.squish svg,#pet[class*="mdance-"] svg,#pet[class*="mdance-"]::after{animation:none!important}}
 #panel.dm-on #gbar,#panel.dm-on #chips,#panel.dm-on #atb,#panel.dm-on #mic{display:none!important}
 .dmrow{display:flex;gap:10px;align-items:center;padding:8px 10px;border-radius:14px;cursor:pointer}.dmrow:hover{background:var(--soft)}.dmrow .t{flex:1;min-width:0}.dmrow .rn{font-weight:600}.dmrow .sub{font-size:12px;opacity:.7;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.dmrow.off{opacity:.6}
 .dmhd{display:flex;gap:8px;align-items:center;padding:2px 2px 8px;border-bottom:1px solid var(--line);margin-bottom:6px;font-size:13px}.dmhd button{font:inherit;font-size:12px;border:1px solid var(--line);background:transparent;color:var(--ink);border-radius:999px;padding:2px 10px;cursor:pointer}
@@ -2252,7 +2266,7 @@ function pomoClean(p){p=p&&typeof p==='object'&&!Array.isArray(p)?p:{};
     id:typeof p.id==='string'?p.id.slice(0,40):'',caught:Math.max(0,p.caught|0),
     rewarded:!!p.rewarded,lastCaughtAt:Number.isFinite(p.lastCaughtAt)?p.lastCaughtAt:0,
     doneN:Math.max(0,p.doneN|0),
-    autoOpen:p.autoOpen!==false,plOpen:p.plOpen===true,playlist:pomoPlClean(p).cur,playlists:pomoPlClean(p).list}}
+    autoOpen:p.autoOpen!==false,plOpen:p.plOpen===true,danceAuto:p.danceAuto!==false,danceStyle:['conduct','glow','disco','swing'].includes(p.danceStyle)?p.danceStyle:'swing',playlist:pomoPlClean(p).cur,playlists:pomoPlClean(p).list}}
 function pomoReward(p){p=pomoClean(p);return Math.max(5,p.focusMin-2*p.caught)}
 function pomoLeft(p,now=Date.now()){p=pomoClean(p);return p.phase==='idle'?0:Math.max(0,p.endAt-now)}
 function pomoFmt(ms){const s=Math.ceil(ms/1000);return String(Math.floor(s/60)).padStart(2,'0')+':'+String(s%60).padStart(2,'0')}
@@ -2319,8 +2333,8 @@ function pomoStart(){const p=pomoState();if(p.phase!=='idle')return;
   p.caught=0;p.rewarded=false;p.lastCaughtAt=0;pomoSave();
   try{moment('🍅 '+L3('开始专注 '+p.focusMin+' 分钟','Started focusing for '+p.focusMin+' min','Fokus gestartet: '+p.focusMin+' Min.'))}catch(e){}
   say(L3('🍅 开始专注 '+p.focusMin+' 分钟，我陪你。','🍅 Focusing for '+p.focusMin+' min, I am with you.','🍅 '+p.focusMin+' Min. Fokus, ich bin bei dir.'),3000);
-  pomoSay('start');if(p.autoOpen!==false&&POMO_OPEN_ONLY.includes(pomoKind(p.playlist)))pomoOpen(p.playlist);if(tab==='pomo')buildPomoPage(true)}
-function pomoStop(){const p=pomoState();if(p.phase==='idle')return;
+  if(p.playlist&&(pomoEmbed(p.playlist,true)||(p.autoOpen!==false&&POMO_OPEN_ONLY.includes(pomoKind(p.playlist)))))danceAutoPlay(p.playlist);pomoSay('start');if(p.autoOpen!==false&&POMO_OPEN_ONLY.includes(pomoKind(p.playlist)))pomoOpen(p.playlist);if(tab==='pomo')buildPomoPage(true)}
+function pomoStop(){const p=pomoState();if(p.phase==='idle')return;if(DANCE.auto)danceStop(false);
   p.phase='idle';p.endAt=0;pomoSave();
   if(tab==='pomo')buildPomoPage(true);moment('🍅 '+L3('番茄钟停下了','Pomodoro stopped','Pomodoro gestoppt'));
   say(L3('🍅 好，先停下，休息也是正事。','🍅 Okay, stopping—rest counts too.','🍅 Gut, Stopp—Pause zählt auch.'),3200);
@@ -2329,7 +2343,7 @@ function pomoTick(now=Date.now()){let p;try{p=pomoState()}catch(e){return}
   if(p.phase==='focus'&&now>=p.endAt){
     const reward=p.rewarded?0:pomoReward(p);
     if(reward){HM.coins+=reward;p.rewarded=true}
-    p.phase='break';p.startAt=now;p.endAt=now+p.breakMin*60000;p.doneN=(p.doneN|0)+1;pomoSave();
+    p.phase='break';p.startAt=now;p.endAt=now+p.breakMin*60000;p.doneN=(p.doneN|0)+1;pomoSave();if(DANCE.auto)danceStop(false);
     moment('🍅 '+L3('专注完成，休息 '+p.breakMin+' 分钟，奖励 🐚'+reward,
       'Focus done, '+p.breakMin+' min break, reward 🐚'+reward,
       'Fokus geschafft, '+p.breakMin+' Min. Pause, Belohnung 🐚'+reward));
@@ -2345,6 +2359,75 @@ function pomoOnCategory(cat,now=Date.now()){let p;try{p=pomoState()}catch(e){ret
     'Switched to '+POMO_CAT_NAME(cat)+' during focus—caught',
     'Im Fokus zu '+POMO_CAT_NAME(cat)+' gewechselt—erwischt'));
   pomoSay('caught',cat);return true}
+/* 听音乐跳舞：播歌单按名字/平台自动猜舞步，手动点舞步随时覆盖；👏 点节拍跟拍跳。不挡点击、不抢焦点 */
+const DANCE_STYLES=[['conduct','🎼 古典指挥','🎼 Conducting','🎼 Dirigieren'],['glow','✨ 荧光棒','✨ Glow stick','✨ Leuchtstab'],['disco','🪩 蹦迪','🪩 Disco','🪩 Disco'],['swing','💃 摇摆舞','💃 Swing','💃 Swing']];
+const DANCE_BEATS={conduct:2,glow:4,disco:1,swing:2}; /* 一个动画周期占几拍，点节拍时按 BPM 换算 */
+let DANCE={style:'',auto:false,bpm:0};
+let DANCE_TAP={times:[],bpm:0};
+const DANCE_LINES={friendly:L3('🎵 跟着音乐摇一摇，心情都亮了。','🎵 Swaying to the music—mood: bright.','🎵 Zur Musik wiegen—Stimmung: hell.'),
+ tsun:L3('🎵 哼，才不是跳给你看的…节奏还行。','🎵 Hmph, not dancing for you… decent beat though.','🎵 Hmpf, nicht für dich… der Beat geht.'),
+ sharp:L3('🎵 节拍很稳。跳舞也讲究纪律。','🎵 Steady beat. Dancing needs discipline too.','🎵 Stabiler Takt. Tanzen braucht auch Disziplin.'),
+ genki:L3('🎵 跳起来！！音乐一响我就来劲！！','🎵 Let’s dance!! Music on, energy up!!','🎵 Tanzen!! Musik an, Energie rauf!!'),
+ cool:L3('🎵 ……在跳。','🎵 …Dancing.','🎵 …Ich tanze.'),
+ dumb:L3('🎵 诶，我的钳子自己动起来啦！','🎵 Whoa, my claws are moving on their own!','🎵 Oh, meine Scheren bewegen sich von selbst!'),
+ poet:L3('🎵 音符落在壳上，我把它跳成一首诗。','🎵 Notes land on my shell; I dance them into a poem.','🎵 Noten fallen auf meinen Panzer; ich tanze sie zu einem Gedicht.')};
+function danceGuessStyle(name,url){let slug='';try{slug=decodeURIComponent(String(url||''))}catch(e){slug=String(url||'')}
+  const t=(String(name||'')+' '+slug+' '+(pomoKind(url)||'')).toLowerCase();
+  if(/古典|钢琴|piano|classical|klassik|klavier|交响|symphony|orchestra|小提琴|violin/.test(t))return 'conduct';
+  if(/快|蹦迪|dance|edm|rock|电音|摇滚|disco|party|派对|hip.?hop|rap|说唱|techno|house|dj\b|燃|嗨/.test(t))return 'disco';
+  if(/lofi|lo-fi|chill|慢|安静|rain|雨|sleep|睡|calm|relax|放松|治愈|ambient|jazz|爵士|ballad|抒情|ruhig|langsam/.test(t))return 'glow';
+  return 'swing'}
+function danceAutoPlay(url,name){if(!url)return '';
+  const q=pomoState();if(q.danceAuto===false)return '';
+  const it=q.playlists.find(x=>x.u===url);
+  const style=danceGuessStyle(name||(it&&it.n)||'',url);
+  q.danceStyle=style;pomoSave();danceStart(style,true);return style}
+function danceStart(style,auto,bpm){if(!DANCE_STYLES.some(x=>x[0]===style))style='swing';
+  try{wake();stopWalk()}catch(e){}
+  const rawBpm=Math.round(bpm)||DANCE.bpm||0;const useBpm=rawBpm?Math.min(180,Math.max(50,rawBpm)):0;
+  DANCE={style,auto:!!auto,bpm:useBpm};
+  pet.classList.remove('mdance-conduct','mdance-glow','mdance-disco','mdance-swing');
+  pet.classList.add('mdance-'+style);
+  if(useBpm&&pet.style){pet.style.setProperty('--mdur',(DANCE_BEATS[style]*60/useBpm).toFixed(3)+'s');
+    pet.style.setProperty('--mnote',(60/useBpm).toFixed(3)+'s')}
+  else if(pet.style){pet.style.removeProperty('--mdur');pet.style.removeProperty('--mnote')}
+  if(!auto)say(DANCE_LINES[PKEY]||DANCE_LINES.friendly,3200)}
+function danceStop(sayIt){if(!DANCE.style)return;DANCE={style:'',auto:false,bpm:0};DANCE_TAP={times:[],bpm:0};
+  pet.classList.remove('mdance-conduct','mdance-glow','mdance-disco','mdance-swing');
+  if(pet.style){pet.style.removeProperty('--mdur');pet.style.removeProperty('--mnote')}
+  if(sayIt)say(L3('🎵 好，停下啦，钳子歇一会儿。','🎵 Okay, stopping—claws need a rest.','🎵 Gut, Stopp—Scheren brauchen Pause.'),2600)}
+function danceTap(now=Date.now()){const t=DANCE_TAP.times;
+  if(t.length&&(now-t[t.length-1]>2500||now<=t[t.length-1]))DANCE_TAP.times=[];
+  DANCE_TAP.times.push(now);if(DANCE_TAP.times.length>5)DANCE_TAP.times.shift();
+  const ts=DANCE_TAP.times;
+  if(ts.length<4)return{count:ts.length,bpm:0};
+  const iv=[];for(let i=1;i<ts.length;i++)iv.push(ts[i]-ts[i-1]);
+  const avg=iv.reduce((a,b)=>a+b,0)/iv.length;
+  const bpm=Math.min(180,Math.max(50,Math.round(60000/avg)));
+  DANCE_TAP.bpm=bpm;
+  const style=DANCE.style||pomoState().danceStyle||'swing';
+  danceStart(style,false,bpm);
+  say(L3('👏 跟上啦，约 '+bpm+' BPM，我按这个拍子跳！','👏 Got it—about '+bpm+' BPM, dancing to your beat!','👏 Hab’s—ca. '+bpm+' BPM, ich tanze zu deinem Takt!'),3200);
+  return{count:ts.length,bpm}}
+function pomoDanceBlk(p,rerender){const w=el('div','pomo-dance');
+  w.appendChild(el('b',null,L3('💃 跳舞','💃 Dance','💃 Tanzen')));
+  DANCE_STYLES.forEach(([k,zh,en,de])=>{const b=el('button','hb'+(DANCE.style===k?' on':''),L3(zh,en,de));b.type='button';
+    b.onclick=()=>{if(DANCE.style===k)danceStop(true);
+      else{const q=pomoState();q.danceStyle=k;pomoSave();danceStart(k,false)}rerender(true)};
+    w.appendChild(b)});
+  const tapN=DANCE_TAP.times.length;
+  const tb=el('button','hb'+(DANCE.bpm?' on':''),DANCE.bpm?L3('👏 '+DANCE.bpm+' BPM','👏 '+DANCE.bpm+' BPM','👏 '+DANCE.bpm+' BPM')
+    :tapN?L3('👏 点节拍 '+tapN+'/4','👏 Tap beat '+tapN+'/4','👏 Takt tippen '+tapN+'/4')
+    :L3('👏 点节拍','👏 Tap beat','👏 Takt tippen'));tb.type='button';
+  tb.title=L3('跟着音乐点 4 下，我按这个拍子跳','Tap 4 times with the music and I dance to that beat','4-mal zur Musik tippen, ich tanze zu diesem Takt');
+  tb.onclick=()=>{danceTap();rerender(true)};w.appendChild(tb);
+  if(DANCE.style){const sb=el('button','hb',L3('⏹ 停下','⏹ Stop','⏹ Stopp'));sb.type='button';
+    sb.onclick=()=>{danceStop(true);rerender(true)};w.appendChild(sb)}
+  const lab=el('label','pomo-note');lab.style.margin='0';
+  const cb=document.createElement('input');cb.type='checkbox';cb.checked=p.danceAuto!==false;
+  cb.onchange=()=>{const q=pomoState();q.danceAuto=cb.checked;pomoSave();if(!cb.checked&&DANCE.auto)danceStop(false);rerender(true)};
+  lab.append(cb,document.createTextNode(L3(' 播歌单时自动跳舞',' Dance automatically when a playlist plays',' Automatisch tanzen, wenn eine Playlist läuft')));
+  w.appendChild(lab);return w}
 function pomoMusicBlk(box,p,rerender){const open=p.plOpen===true;
   const w=el('div','pomo-music'+(open?' open':''));const body=el('div','pomo-mbody');
   const hd=el('button','pomo-mhead');hd.type='button';hd.setAttribute('aria-expanded',String(open));
@@ -2357,22 +2440,22 @@ function pomoMusicBlk(box,p,rerender){const open=p.plOpen===true;
     now.appendChild(el('span','pomo-dot k-'+(pomoKind(p.playlist)||'spotify')));
     now.appendChild(el('span','nm',cur?cur.n:L3('还没选歌单','No playlist yet','Noch keine Playlist')));
     const pb=el('button','hb go',p.playlist?L3('▶ 播放','▶ Play','▶ Abspielen'):L3('＋ 添加','＋ Add','＋ Hinzufügen'));pb.type='button';
-    pb.onclick=()=>{if(p.playlist&&POMO_OPEN_ONLY.includes(pomoKind(p.playlist)))pomoOpen(p.playlist);
+    pb.onclick=()=>{if(p.playlist)danceAutoPlay(p.playlist);if(p.playlist&&POMO_OPEN_ONLY.includes(pomoKind(p.playlist)))pomoOpen(p.playlist);
       else{const q=pomoState();q.plOpen=true;pomoSave();rerender(true)}};
-    now.appendChild(pb);w.appendChild(now);box.appendChild(w);return}
-  const emb=pomoEmbed(p.playlist,p.phase==='focus');
+    now.appendChild(pb);w.appendChild(now);w.appendChild(pomoDanceBlk(p,rerender));box.appendChild(w);return}
+  body.appendChild(pomoDanceBlk(p,rerender));const emb=pomoEmbed(p.playlist,p.phase==='focus');
   const curKind=pomoKind(p.playlist);
   if(p.playlist&&emb){const f=document.createElement('iframe');f.src=emb.src;f.height=emb.h;f.loading='lazy';
     f.setAttribute('allow','autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture');
     f.title=L3('歌单播放器','Playlist player','Playlist-Player');body.appendChild(f);
     const ob=el('button','hb pomo-openbtn',L3('↗ 打开完整版','↗ Open full version','↗ Vollversion öffnen'));ob.type='button';
-    ob.onclick=()=>pomoOpen(p.playlist);body.appendChild(ob);
+    ob.onclick=()=>{danceAutoPlay(p.playlist);pomoOpen(p.playlist)};body.appendChild(ob);
     body.appendChild(el('div','pomo-note',L3('这个平台能在这里播完整版。开始专注时小钳会试着让它自己播；浏览器拦住自动播放的话，点一下播放键就好。',
       'This platform plays in full right here. Xiaoqian tries to start it with your focus; if autoplay is blocked, tap play once.',
       'Diese Plattform spielt hier die Vollversion. Xiaoqian versucht, sie mit dem Fokus zu starten; ist Autoplay blockiert, einmal Play tippen.')))}
   else if(p.playlist){const plat={spotify:'Spotify',qq:L3('QQ音乐','QQ Music','QQ Music'),apple:'Apple Music'}[curKind]||'';
     const ob=el('button','hb go pomo-openbtn',L3('▶ 打开 '+plat+' 播完整版','▶ Open in '+plat+' for full playback','▶ In '+plat+' öffnen (Vollversion)'));ob.type='button';
-    ob.onclick=()=>pomoOpen(p.playlist);body.appendChild(ob);
+    ob.onclick=()=>{danceAutoPlay(p.playlist);pomoOpen(p.playlist)};body.appendChild(ob);
     body.appendChild(el('div','pomo-note',L3(plat+' 嵌在小钳里只能播一小段预览，会员也不行，所以点上面去 '+plat+' 听完整的，小钳记着你播的是哪个。',
       plat+' only allows short previews inside Xiaoqian, even with Premium—tap above to hear the full version in '+plat+'. Xiaoqian remembers which playlist you picked.',
       plat+' erlaubt in Xiaoqian nur kurze Vorschauen, auch mit Premium—oben tippen und die Vollversion in '+plat+' hören. Xiaoqian merkt sich deine Playlist.')))}
@@ -2382,7 +2465,7 @@ function pomoMusicBlk(box,p,rerender){const open=p.plOpen===true;
   if(p.playlists.length){const lw=el('div','pomo-plist');
     p.playlists.forEach(it=>{const r=el('div','pomo-prow');
       const nb=el('button','hb pname'+(p.playlist===it.u?' go':''),(p.playlist===it.u?'▶ ':'')+it.n);nb.type='button';
-      nb.title=it.u;nb.onclick=()=>{const q=pomoState();q.playlist=it.u;pomoSave();rerender(true);if(POMO_OPEN_ONLY.includes(pomoKind(it.u)))pomoOpen(it.u)};
+      nb.title=it.u;nb.onclick=()=>{const q=pomoState();q.playlist=it.u;pomoSave();danceAutoPlay(it.u,it.n);rerender(true);if(POMO_OPEN_ONLY.includes(pomoKind(it.u)))pomoOpen(it.u)};
       const eb=el('button','hb','✏️');eb.type='button';eb.title=L3('改名','Rename','Umbenennen');
       eb.onclick=()=>{const inp2=document.createElement('input');inp2.value=it.n;inp2.maxLength=30;
         const done=()=>{const q=pomoState();const t=q.playlists.find(x=>x.u===it.u);
@@ -2390,12 +2473,12 @@ function pomoMusicBlk(box,p,rerender){const open=p.plOpen===true;
         inp2.onkeydown=e=>{if(e.key==='Enter')done();if(e.key==='Escape')rerender(true)};
         inp2.onblur=done;r.replaceChild(inp2,nb);inp2.focus();inp2.select()};
       const db=el('button','hb','🗑️');db.type='button';db.title=L3('删除这个歌单','Delete this playlist','Diese Playlist löschen');
-      db.onclick=()=>{const q=pomoState();q.playlists=q.playlists.filter(x=>x.u!==it.u);
+      db.onclick=()=>{const q=pomoState();if(q.playlist===it.u&&DANCE.auto)danceStop(false);q.playlists=q.playlists.filter(x=>x.u!==it.u);
         if(q.playlist===it.u)q.playlist=q.playlists.length?q.playlists[0].u:'';pomoSave();rerender(true)};
       r.append(el('span','pomo-dot k-'+pomoKind(it.u)),nb,eb,db);lw.appendChild(r)});body.appendChild(lw)}
   const prow=el('div','pomo-presets pomo-mgroup');prow.appendChild(el('span',null,L3('不想粘？点一个现成的：','No pasting? Tap a ready one:','Keine Lust zu kleben? Fertige wählen:')));
   POMO_PRESETS.forEach(x=>{const b=el('button','hb'+(p.playlist===x[3]?' go':''),L3(x[0],x[1],x[2]));b.type='button';
-    b.onclick=()=>{const q=pomoState();const ok=pomoPlAdd(q,x[3],L3(x[0],x[1],x[2]));if(!ok)say(L3('🍅 歌单存满啦（最多 8 个），删一个再加。','🍅 Playlist list is full (max 8)—delete one first.','🍅 Playlist-Liste voll (max. 8)—erst eine löschen.'),4200);pomoSave();rerender(true);if(ok)pomoOpen(x[3])};prow.appendChild(b)});body.appendChild(prow);
+    b.onclick=()=>{const q=pomoState();const ok=pomoPlAdd(q,x[3],L3(x[0],x[1],x[2]));if(!ok)say(L3('🍅 歌单存满啦（最多 8 个），删一个再加。','🍅 Playlist list is full (max 8)—delete one first.','🍅 Playlist-Liste voll (max. 8)—erst eine löschen.'),4200);pomoSave();if(ok)danceAutoPlay(x[3],L3(x[0],x[1],x[2]));rerender(true);if(ok)pomoOpen(x[3])};prow.appendChild(b)});body.appendChild(prow);
   const row=el('div','pomo-inrow');const inp=document.createElement('input');
   inp.placeholder=L3('粘新歌单的分享文字，我自己找链接','Paste a new playlist share text—I find the link','Teilen-Text einer neuen Playlist einfügen—ich finde den Link');
   inp.value=''; /* 不预填旧链接：预填时新粘的排在旧链接后面，提取先认旧的，换歌单就换不掉 */inp.setAttribute('aria-label',inp.placeholder);

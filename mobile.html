@@ -1405,7 +1405,7 @@ function pomoCleanM(p){p=p&&typeof p==='object'&&!Array.isArray(p)?p:{};
     id:typeof p.id==='string'?p.id.slice(0,40):'',caught:Math.max(0,p.caught|0),
     rewarded:!!p.rewarded,lastCaughtAt:Number.isFinite(p.lastCaughtAt)?p.lastCaughtAt:0,
     doneN:Math.max(0,p.doneN|0),
-    autoOpen:p.autoOpen!==false,plOpen:p.plOpen!==false,playlist:pomoPlCleanM(p).cur,playlists:pomoPlCleanM(p).list}}
+    autoOpen:p.autoOpen!==false,plOpen:p.plOpen!==false,danceAuto:p.danceAuto!==false,danceStyle:['conduct','glow','disco','swing'].includes(p.danceStyle)?p.danceStyle:'swing',playlist:pomoPlCleanM(p).cur,playlists:pomoPlCleanM(p).list}}
 const pomoRewardM=p=>Math.max(5,pomoCleanM(p).focusMin-2*pomoCleanM(p).caught);
 const pomoFmtM=ms=>{const s=Math.ceil(Math.max(0,ms)/1000);return String(Math.floor(s/60)).padStart(2,'0')+':'+String(s%60).padStart(2,'0')};
 function pomoTickM(now=Date.now()){const p=pomoCleanM(SV.data.home.pomo);
