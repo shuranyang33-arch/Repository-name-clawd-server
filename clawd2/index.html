@@ -6676,7 +6676,7 @@ setInterval(async()=>{
   }catch(e){}finally{gBusy=false}
 },60000);
 /* ---------- 桥：Claude 版连到无 AI 版的服务器（只在装好的桌面 App 里、有完整权限时） ---------- */
-const BSRV_DEF='wss://xiaoqian.shuranyang33.workers.dev';
+const BSRV_DEF='wss://xiaoqian.app';
 /* 串门默认打开（12-06 用户要求）：没手动选过的人第一次启动就连过去；以前存过「关」的也重新打开一次 */
 let BRIDGE=!LITE&&(store.get('clawd-bdef2',0)?!!store.get('clawd-bridge',true):true),bridgeOK=false,bridgeSt='';
 function bsrv(){let s=String(store.get('clawd-bsrv','')||BSRV_DEF).trim();if(!/^wss?:\/\//i.test(s))s='wss://'+s.replace(/^https?:\/\//i,'');return s.replace(/\/+$/,'')}

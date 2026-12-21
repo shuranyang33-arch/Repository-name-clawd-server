@@ -35,12 +35,16 @@ test('主地址连不上自动切备用，连上记住', async () => {
   const { sandbox, sockets } = loadShim(store);
   const room = await sandbox.window.claude.use('room');
   assert.ok(room);
-  assert.match(sockets[0].url, /workers\.dev/);
+  assert.match(sockets[0].url, /xiaoqian\.app/);
   sockets[0].close(); // 没 welcome 就断 = 被拦
   await wait(450);
   assert.equal(sockets.length, 2);
-  assert.ok(sockets[1].url.includes(BACKUP), sockets[1].url);
-  sockets[1].welcome();
+  assert.match(sockets[1].url, /workers\.dev/); // 第二候选旧固定地址
+  sockets[1].close();
+  await wait(450);
+  assert.equal(sockets.length, 3);
+  assert.ok(sockets[2].url.includes(BACKUP), sockets[2].url); // 第三候选备用直达
+  sockets[2].welcome();
   assert.ok(store['lite-server-ok'].includes(BACKUP));
   assert.ok(sandbox.window.claudeLite.getServer().includes(BACKUP)); // 手机二维码也走备用
 });
@@ -66,11 +70,12 @@ test('更新候选：固定地址带备用且记住优先，自定义只用自�
   const main = fs.readFileSync(path.join(root, 'app/main.js'), 'utf8');
   const m = main.match(/function srvCandidates[\s\S]*?\n}/);
   assert.ok(m);
-  const FIXED_SRV = 'https://xiaoqian.shuranyang33.workers.dev';
+  const FIXED_SRV = 'https://xiaoqian.app';
+  const OLD_SRV = 'https://xiaoqian.shuranyang33.workers.dev';
   const BACKUP_SRV = 'https://' + BACKUP;
   const srvCandidates = eval('(' + m[0].replace('function srvCandidates', 'function') + ')');
-  assert.deepEqual(srvCandidates(FIXED_SRV, ''), [FIXED_SRV, BACKUP_SRV]);
-  assert.deepEqual(srvCandidates(FIXED_SRV, BACKUP_SRV), [BACKUP_SRV, FIXED_SRV]);
+  assert.deepEqual(srvCandidates(FIXED_SRV, ''), [FIXED_SRV, OLD_SRV, BACKUP_SRV]);
+  assert.deepEqual(srvCandidates(FIXED_SRV, BACKUP_SRV), [BACKUP_SRV, FIXED_SRV, OLD_SRV]);
   assert.deepEqual(srvCandidates('https://example.com', BACKUP_SRV), ['https://example.com']);
   for (const p of ['/lite/manifest.json', '/lite/app.json', '/lite/app-mac.json'])
     assert.ok(main.includes("fetchSrv('" + p + "')"), p + ' 应走备用切换');

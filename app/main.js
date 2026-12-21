@@ -157,17 +157,18 @@ async function checkUpdate() {
    发现比自己新的：后台下载压缩包 → 核对大小和 sha256 → 解压到 userData/app-update/<appv> → 告诉页面「重启更新吗？」。
    用户点了就退出，由新版 Xiaoqian.exe（带 --clawd-swap）等我们退出后把自己盖到安装文件夹、再打开；没点的话，下次打开时先自动换好再启动。 */
 const APPV = 149; // 安装包版本号：v1.3.19 → 149。发新安装包时调大，再用 release-app.js 签名
-const FIXED_SRV = 'https://xiaoqian.shuranyang33.workers.dev';
+const FIXED_SRV = 'https://xiaoqian.app'; // 自己的域名排第一
+const OLD_SRV = 'https://xiaoqian.shuranyang33.workers.dev'; // 旧固定地址排第二
 const SRV = () => { let s = String(bundledVer().server || '').replace(/\/+$/, '');
   // 旧安装包把更新地址写死在内置 version.json 里（旧 Render 已停机），设置里改联机地址救不了更新；
   // 这里把旧地址/空地址统一迁到固定地址，以后搬家只改 Worker 的 TARGET。
-  if (!s || s.includes('repository-name-clawd-server.onrender.com')) s = FIXED_SRV;
+  if (!s || s.includes('repository-name-clawd-server.onrender.com') || s === OLD_SRV) s = FIXED_SRV;
   return /^https:\/\//.test(s) || /^http:\/\/localhost(:\d+)?$/.test(s) ? s : FIXED_SRV; };
 const BACKUP_SRV = 'https://ywlm6o2iang2-production-51d0o10j.europe-west1.suga.run'; // workers.dev 国内常被拦，备用直达
 const SRV_OK = () => path.join(app.getPath('userData'), 'server-ok.json');
 function srvCandidates(primary, remembered) { // 纯函数方便测试
   if (primary !== FIXED_SRV) return [primary]; // 自定义更新地址只用它，不覆盖
-  const list = [FIXED_SRV, BACKUP_SRV];
+  const list = [FIXED_SRV, OLD_SRV, BACKUP_SRV];
   return remembered && list.includes(remembered) ? [remembered, ...list.filter(x => x !== remembered)] : list;
 }
 async function fetchSrv(pathname, timeoutMs) { // 主地址失败/超时自动试备用；成功记住，下次优先。签名验证在调用方照旧
