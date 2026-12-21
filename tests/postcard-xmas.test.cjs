@@ -1,0 +1,47 @@
+const test=require('node:test');const assert=require('node:assert/strict');
+const fs=require('node:fs');const path=require('node:path');
+const desk=fs.readFileSync(path.join(__dirname,'..','clawd2/index.html'),'utf8');
+
+test('xmas window is Dec 20-26 and toggle defaults on',()=>{
+  const m=desk.match(/function xmasOn\(d\)\{[^}]+\}/);assert.ok(m);
+  let XMAS=true;const xmasOn=eval('(()=>{'+m[0]+';return xmasOn})()');
+  assert.equal(xmasOn(new Date(2026,11,19)),false);
+  assert.equal(xmasOn(new Date(2026,11,20)),true);
+  assert.equal(xmasOn(new Date(2026,11,25)),true);
+  assert.equal(xmasOn(new Date(2026,11,26)),true);
+  assert.equal(xmasOn(new Date(2026,11,27)),false);
+  assert.equal(xmasOn(new Date(2026,0,25)),false);
+  XMAS=false;assert.equal(xmasOn(new Date(2026,11,25)),false);
+  assert.match(desk,/let XMAS=store\.get\('clawd-xmas',true\)!==false/);
+});
+test('santa hat only overrides own empty hat slot, saved look untouched',()=>{
+  assert.match(desk,/k==='h'&&look===LOOK&&look\.h==='none'&&!look\.cx\?\.h&&xmasOn\(\)\?HATS\.santa/);
+  assert.doesNotMatch(desk,/LOOK\.h='santa'/);
+  assert.match(desk,/🎄 圣诞活动/);
+  assert.match(desk,/Christmas event/);
+  assert.match(desk,/Weihnachtsaktion/);
+});
+test('castle gets xmas lights, no fireworks anywhere in new code',()=>{
+  assert.match(desk,/typeof xmasOn==='function'&&xmasOn\(\)\)\{const xc=/);
+  const seg=desk.slice(desk.indexOf('圣诞活动：'),desk.indexOf('圣诞活动：')+400);
+  assert.doesNotMatch(seg,/烟花|firework/i);
+});
+test('postcard reuses photo popup (hitAt/Esc/outside/60s) and prints domain',()=>{
+  assert.match(desk,/function postcardMake\(\)/);
+  assert.match(desk,/xiaoqian\.app',320,736/);
+  assert.match(desk,/brPhotoShow\(img,\{pn:PNAME\},\{alt:/);
+  assert.match(desk,/file:'xiaoqian-postcard\.jpg'/);
+  assert.match(desk,/📮 生成今日明信片/);
+  assert.match(desk,/Make today’s postcard/);
+  assert.match(desk,/Postkarte von heute/);
+  assert.match(desk,/function postcardLine\(\)/);
+});
+test('danger zone counts unchanged',()=>{
+  const count=re=>(desk.match(re)||[]).length;
+  assert.equal(count(/through/g),19);
+  assert.equal(count(/setBounds/g),2);
+  assert.equal(count(/fit\(\)/g),37);
+  assert.equal(count(/poll/g),28);
+  assert.equal(count(/resize/g),9);
+  assert.equal(count(/setInterval/g),50);
+});
