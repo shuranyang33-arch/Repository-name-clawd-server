@@ -73,7 +73,7 @@ body.web .wrap{width:min(380px,94vw);height:min(600px,calc(100vh - 24px));height
 /* 海滩框在菜单栏下方：关系/好友等菜单一直露着能点，不被海滩盖住重合 */
 #beachscene{position:absolute;inset:148px 24px 30px;z-index:40;display:none;flex-direction:column;background:var(--paper);border:1px solid rgba(190,160,105,.45);border-radius:24px;overflow:hidden;box-shadow:0 18px 44px rgba(70,50,20,.30),0 3px 10px rgba(70,50,20,.16),inset 0 1px 0 rgba(255,255,255,.75)}
 #beachscene.on{display:flex}
-body.beach-only #panel{visibility:hidden}
+body.beach-only #panel{visibility:hidden}body.beach-only #beachscene{visibility:visible}
 /* 沙滩按时间自动换：白天A清晨浅海 / 黄昏B柔粉 / 夜里C星空海（本地时间，brTod） */
 #beachscene{--bsky1:#bfe6f2;--bsky2:#fdf0cd;--bsea1:#8fd0dc;--bsea2:#55aec6;--bsea3:#358aa8;--bwet:#ecd3a0;--bsand1:#f9ecca;--bsand2:#eed49e;--bsun:rgba(255,214,120,.95);--bhead:rgba(70,130,140,.35);--bspark:rgba(255,255,255,.75)}
 #beachscene.tod-dusk{--bsky1:#f2a9a0;--bsky2:#f9d9a8;--bsea1:#b7a6d4;--bsea2:#8d8fc0;--bsea3:#6d74a8;--bwet:#f0c493;--bsand1:#f9dfba;--bsand2:#eec48f;--bsun:rgba(255,150,90,.95);--bhead:rgba(90,70,120,.4);--bspark:rgba(255,230,200,.8)}
@@ -1463,7 +1463,7 @@ let petTip='';pet.addEventListener('pointerenter',()=>hoverSay('pet',()=>{if(mod
 /* 拖动被打断（系统取消指针、丢了捕获、窗口失焦）：和松手一样收尾，只是不算点一下 */
 function endDrag(){if(!d)return;const m=d.moved;d=null;cancelAnimationFrame(raf);raf=0;if(m){savePos();lastSize='';fit()}}
 pet.addEventListener('pointercancel',endDrag);pet.addEventListener('lostpointercapture',endDrag);addEventListener('blur',endDrag);
-pet.addEventListener('pointerup',()=>{if(!d)return;const m=d.moved,bt=d.beachTap;d=null;if(m){savePos();lastSize='';fit();return}if(bt){if(OUT&&(beachTrip()||OUT.beachSeen||OUT.party||OUT.with)){taps++;clearTimeout(tapT);if(taps>=2){taps=0;beachSceneClose(false);setChat(true)}else tapT=setTimeout(()=>{taps=0;beachSceneOpen()},250)}return}if(OUT)return;
+pet.addEventListener('pointerup',()=>{if(!d)return;const m=d.moved,bt=d.beachTap;d=null;if(m){savePos();lastSize='';fit();return}if(bt){if(OUT&&(beachTrip()||OUT.beachSeen||OUT.party||OUT.with)){taps=0;clearTimeout(tapT);beachSceneOpen()}return} /* 赶海中点螃蟹只开赶海框，不再双击开菜单（真机双击卡机已回退，菜单靠右键/☰） */if(OUT)return;
   taps++;clearTimeout(tapT);if(taps>=2){taps=0;setChat(mode!=='chat');return}
   tapT=setTimeout(()=>{taps=0;sfx('poke');hop();love(1,true)},250)});
 pet.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();setChat(mode!=='chat')}else if(e.key===' '){e.preventDefault();hop();love(1,true)}});
