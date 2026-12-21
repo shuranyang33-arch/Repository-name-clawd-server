@@ -54,9 +54,9 @@ test('商店版关自带外壳更新，页面更新不受影响',()=>{
   assert.match(main,/if \(STORE\) return \{ st: 'store' \}/);
   assert.match(main,/MAC \|\| STEAM \|\| STORE/);
 });
-test('下载页主按钮默认 dl 直链，GitHub 备用小字，无 v1.3.5 旧链接',()=>{
+test('下载页主按钮临时指 GitHub v1.3.20（dl 包未传），GitHub 备用小字，无 v1.3.5 旧链接',()=>{
   assert.doesNotMatch(dl,/v1\.3\.5/);
-  assert.match(dl,/<a class="dl" id="dl"[^>]*href="https:\/\/dl\.xiaoqian\.app\/xiaoqian-setup-1\.3\.20\.exe">/);
+  assert.match(dl,/<a class="dl" id="dl"[^>]*href="https:\/\/github\.com\/shuranyang33-arch\/Repository-name-clawd-server\/releases\/download\/v1\.3\.20\/xiaoqian-setup\.exe">/); // 临时：dl 1.3.20 包未传，主按钮指 GitHub
   assert.match(dl,/备用下载（GitHub）/);assert.match(dl,/Backup download \(GitHub\)/);assert.match(dl,/Backup-Download \(GitHub\)/);
   assert.match(dl,/已切换到国内高速线路/);
 });

@@ -53,7 +53,7 @@ test('three states: invited-not-accepted no together sign, accepted tag comb, of
   assert.equal(OUT.party.length,0);assert.equal(OUT.sign,'🌊 赶海中');assert.ok(renders>0); // 离线摘除，牌子同步
 });
 test('download page windows links all v1.3.20',()=>{
-  assert.equal((dl.match(/releases\/download\/v1\.3\.20\/xiaoqian-setup\.exe/g)||[]).length,1);
+  assert.equal((dl.match(/releases\/download\/v1\.3\.20\/xiaoqian-setup\.exe/g)||[]).length,2); // 临时主按钮+备用都指 GitHub
   assert.equal((dl.match(/dl\.xiaoqian\.app\/xiaoqian-win\.zip/g)||[]).length,6);
   assert.doesNotMatch(dl,/1\.3\.17/);
 });
