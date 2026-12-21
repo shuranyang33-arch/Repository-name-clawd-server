@@ -169,10 +169,27 @@ body.beach-only #panel{visibility:hidden}body.beach-only #beachscene{visibility:
 .br-scene.br-low .br-cloud,.br-scene.br-low .br-foam,.br-scene.br-low .br-item,.br-scene.br-low .bactor svg{animation:none}
 .br-scene.br-low .bactor svg,.br-scene.br-low .br-item{filter:none}
 .br-foot{padding:5px 10px;font-size:11px;opacity:.62;border-top:1px solid var(--line);text-align:center;letter-spacing:.02em}
-.fr .frtag{position:absolute;left:50%;bottom:calc(100% + 2px);transform:translateX(-50%);z-index:4;font-size:8.5px;opacity:.85;pointer-events:none;font-weight:700;white-space:nowrap;
- color:#5b4632;background:rgba(255,252,245,.94);border:1px solid var(--line);border-radius:999px;padding:0 6px;box-shadow:0 1px 3px rgba(0,0,0,.18)}
-.fr .frtag.comb{color:#fff;background:#4a9db8;border-color:#4a9db8}
-@media (prefers-reduced-motion:reduce){.br-scene::after,.br-foam,.br-cloud,.br-item,.bactor svg{animation:none}.bactor{transition:none}}
+
+/* 状态小气泡：平时只有一个图标，鼠标移上去展开文字 */
+.stbub{display:inline-flex;align-items:center;gap:0;background:rgba(255,252,245,.55);backdrop-filter:blur(3px);border:1px solid rgba(120,90,60,.18);border-radius:999px;padding:1px 5px;font-size:11px;line-height:1.5;pointer-events:none;white-space:nowrap;box-shadow:0 1px 3px rgba(0,0,0,.12)}
+.stbub i{font-style:normal;font-size:10px;font-weight:700;color:#5b4632;max-width:0;opacity:0;overflow:hidden;transition:max-width .25s ease,opacity .2s ease,margin .25s ease}
+.fr:hover .stbub i,#pet:hover .stbub i,.bactor:hover .stbub i{max-width:160px;opacity:1;margin-left:4px}
+.stbub:hover{z-index:60!important}
+.fr:hover,.bactor:hover{z-index:45!important}
+.fr .frtag{position:absolute;left:calc(100% - 8px);bottom:72%;z-index:4}
+#petst{position:absolute;left:calc(100% - 10px);bottom:76%;z-index:7;pointer-events:auto;cursor:pointer}
+#pet[class*="mdance-"] #petst{pointer-events:auto;cursor:pointer} /* 跳舞时点头旁气泡打拍子，换歌不用开菜单 */
+#stmenu{position:absolute;left:50%;bottom:calc(100% + 8px);transform:translateX(-38%);z-index:9;width:222px;background:rgba(255,252,245,.96);backdrop-filter:blur(6px);border:1px solid rgba(120,90,60,.22);border-radius:16px;padding:8px;box-shadow:0 10px 28px rgba(90,60,30,.28);display:flex;flex-wrap:wrap;gap:5px}
+.wrap.vflip #stmenu{bottom:auto;top:calc(100% + 8px)}
+#stmenu button{font:inherit;font-size:12px;font-weight:650;border:1px solid rgba(120,90,60,.25);background:#fffdf8;color:#5b4632;border-radius:999px;padding:4px 9px;cursor:pointer}
+#stmenu button.on{background:var(--c);color:#fff;border-color:var(--c)}
+#stmenu .stcustom{display:flex;gap:5px;width:100%}
+#stmenu input{flex:1;min-width:0;font:inherit;font-size:12px;padding:5px 9px;border-radius:999px;border:1px solid rgba(120,90,60,.3);background:#fff;color:#5b4632}
+#lyric{position:absolute;left:calc(100% + 10px);bottom:34%;max-width:230px;width:max-content;background:rgba(255,252,245,.55);backdrop-filter:blur(3px);border:1px solid rgba(120,90,60,.16);border-radius:14px;padding:4px 10px;font-size:13px;font-weight:650;color:#5b4632;pointer-events:none;z-index:7;display:none;box-shadow:0 2px 8px rgba(0,0,0,.12)}
+#lyric.on{display:block}
+.bactor .stbub{font-size:10px;padding:0 4px;position:absolute;left:calc(50% + 16px);top:14px;z-index:4}
+.fr .frsign{display:none!important}
+@media (prefers-reduced-motion:reduce){.br-scene::after,.br-foam,.br-cloud,.br-item,.bactor svg{animation:none}.bactor{transition:none}.stbub i{transition:none}}
 @media (prefers-color-scheme:dark){.br-scene{filter:brightness(.9) saturate(.92)}}
 
 
@@ -297,17 +314,17 @@ textarea:focus{outline:2px solid var(--c);outline-offset:0}
 @keyframes lunge{45%{transform:translateX(calc(var(--ld,1)*7px)) rotate(calc(var(--ld,1)*6deg))}}
 @keyframes squish{30%{transform:scale(1.15,.8)}60%{transform:scale(.92,1.08)}}
 /* 听音乐跳舞（自动猜风格+手动可改+点节拍）：只动螃蟹自己的 svg，不挡点击不抢焦点 */
-#pet.mdance-conduct svg{animation:mdConduct var(--mdur,1.6s) ease-in-out infinite!important}
-#pet.mdance-glow svg{animation:mdGlow var(--mdur,2.4s) ease-in-out infinite!important}
-#pet.mdance-disco svg{animation:mdDisco var(--mdur,.55s) ease-in-out infinite!important}
-#pet.mdance-swing svg{animation:mdSwing var(--mdur,1.2s) ease-in-out infinite!important}
-#pet[class*="mdance-"]::after{position:absolute;top:-16px;right:-4px;font-size:15px;pointer-events:none;animation:mdNote var(--mnote,1.4s) ease-in-out infinite}
-#pet.mdance-conduct::after{content:"🎼"}#pet.mdance-glow::after{content:"✨"}#pet.mdance-disco::after{content:"🪩"}#pet.mdance-swing::after{content:"🎵"}
-@keyframes mdConduct{0%,100%{transform:rotate(-7deg) translateY(0)}25%{transform:rotate(5deg) translateY(-4px)}50%{transform:rotate(-4deg) translateY(-1px)}75%{transform:rotate(8deg) translateY(-5px)}}
-@keyframes mdGlow{0%,100%{transform:rotate(-9deg) translateX(-3px)}50%{transform:rotate(9deg) translateX(3px)}}
-@keyframes mdDisco{0%,100%{transform:translateY(0) rotateY(0) scale(1.05,.94)}50%{transform:translateY(-13px) rotateY(180deg) scale(.95,1.06)}}
-@keyframes mdSwing{0%,100%{transform:rotate(-11deg) translateY(-2px)}50%{transform:rotate(11deg) translateY(-2px)}}
-@keyframes mdNote{50%{transform:translateY(-5px) rotate(10deg)}}
+#pet.mdance-conduct svg,.fr.mdance-conduct svg,.bactor.mdance-conduct svg{animation:none!important;will-change:transform}
+#pet.mdance-glow svg,.fr.mdance-glow svg,.bactor.mdance-glow svg{animation:none!important;will-change:transform}
+#pet.mdance-disco svg,.fr.mdance-disco svg,.bactor.mdance-disco svg{animation:none!important;will-change:transform}
+#pet.mdance-swing svg,.fr.mdance-swing svg,.bactor.mdance-swing svg{animation:none!important;will-change:transform}
+/* 音符从头旁状态气泡里弹出来：每拍一个，快歌密慢歌疏，弹跳上升淡出，像宝物跑出来 */
+.tapbadge{position:absolute;z-index:9;pointer-events:none;background:rgba(255,252,245,.94);border:1.5px solid var(--c);color:#5b4632;border-radius:999px;padding:2px 9px;font-size:13px;font-weight:800;white-space:nowrap;transform:translate(-50%,-130%);box-shadow:0 3px 10px rgba(90,60,30,.25);animation:tapBadge .9s ease-out forwards}
+@keyframes tapBadge{0%{transform:translate(-50%,-110%) scale(.6);opacity:0}22%{transform:translate(-50%,-150%) scale(1.18);opacity:1}45%{transform:translate(-50%,-165%) scale(1)}100%{transform:translate(-50%,-210%) scale(1);opacity:0}}
+#petst.tap-pop{animation:tapPop .38s cubic-bezier(.2,1.6,.4,1)}
+@keyframes tapPop{0%{transform:scale(1)}35%{transform:scale(1.55) rotate(-6deg)}65%{transform:scale(.92) rotate(3deg)}100%{transform:scale(1)}}
+.mdnote{position:absolute;pointer-events:none;z-index:8;font-size:15px;font-weight:800;color:#d97757;text-shadow:0 1px 0 #fff8;line-height:1;transform:translate(-50%,-50%);animation:mdFloat var(--ndur,.9s) cubic-bezier(.2,.9,.3,1) forwards;filter:drop-shadow(0 2px 2px rgba(90,60,30,.25))}
+@keyframes mdFloat{0%{transform:translate(-50%,-50%) scale(.3) rotate(-14deg);opacity:0}18%{transform:translate(calc(-50% + var(--nx,6px)*.3),calc(-50% - 14px)) scale(1.25) rotate(8deg);opacity:1}38%{transform:translate(calc(-50% + var(--nx,6px)*.55),calc(-50% - 20px)) scale(1) rotate(-5deg);opacity:1}62%{transform:translate(calc(-50% + var(--nx,6px)*.8),calc(-50% - 34px)) scale(1.08) rotate(7deg);opacity:.95}100%{transform:translate(calc(-50% + var(--nx,6px)),calc(-50% - 52px)) scale(.92) rotate(var(--nr,14deg));opacity:0}}
 .pomo-dance{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:8px;font-size:12px}
 .pomo-dance .hb.on{background:var(--c);color:#fff;border-color:var(--c)}
 .fx.emo{font-size:18px}
@@ -660,8 +677,7 @@ body.web .wrap.ws-full{width:100vw;height:100dvh}
 .m.ai{background:light-dark(#fff1e6,#3a2e2a);border:1px dashed color-mix(in srgb,var(--c) 50%,transparent)}
 .nm{width:100%;font:inherit;font-size:16px;min-height:40px;padding:6px 12px;border-radius:14px;border:1px solid var(--line);background:light-dark(#fff,#1f1b25);color:var(--ink);user-select:text}
 .m .who{display:block;font-size:12px;opacity:.75;margin-bottom:1px}
-@media(prefers-reduced-motion:reduce){#pet.bob svg,#pet.hop svg,.fx,.crumb,.emo-dance svg,.emo-spin svg,.emo-bow svg,.lunge svg,.squish svg,#pet[class*="mdance-"] svg,#pet[class*="mdance-"]::after{animation:none!important}}
-#panel.dm-on #gbar,#panel.dm-on #chips,#panel.dm-on #atb,#panel.dm-on #mic{display:none!important}
+@media(prefers-reduced-motion:reduce){#pet.bob svg,#pet.hop svg,.fx,.crumb,.emo-dance svg,.emo-spin svg,.emo-bow svg,.lunge svg,.squish svg,#pet[class*="mdance-"] svg,#panel.dm-on #gbar,#panel.dm-on #chips,#panel.dm-on #atb,#panel.dm-on #mic{display:none!important}
 .dmrow{display:flex;gap:10px;align-items:center;padding:8px 10px;border-radius:14px;cursor:pointer}.dmrow:hover{background:var(--soft)}.dmrow .t{flex:1;min-width:0}.dmrow .rn{font-weight:600}.dmrow .sub{font-size:12px;opacity:.7;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.dmrow.off{opacity:.6}
 .dmhd{display:flex;gap:8px;align-items:center;padding:2px 2px 8px;border-bottom:1px solid var(--line);margin-bottom:6px;font-size:13px}.dmhd button{font:inherit;font-size:12px;border:1px solid var(--line);background:transparent;color:var(--ink);border-radius:999px;padding:2px 10px;cursor:pointer}
 .fbta{width:100%;box-sizing:border-box;font:inherit;font-size:13px;padding:8px 10px;border:1px solid var(--line);border-radius:14px;background:var(--paper);color:var(--ink);resize:vertical}
@@ -860,7 +876,7 @@ div.blk>.blk-b{padding:0}
   <div id="baby2" class="baby st0" hidden aria-hidden="true"></div>
   <div id="bub" class="cute"></div>
   <div id="ask" role="dialog" aria-label="确认"><p id="askt"></p><canvas id="askqr" hidden></canvas><input id="askin" type="text" placeholder="" spellcheck="false" hidden><div class="row"></div></div>
-  <div id="pet" class="bob" role="button" tabindex="0" aria-label="小钳：单击戳，双击聊天"><svg viewBox="0 0 14 10"><g id="g"></g></svg><div id="beach" aria-hidden="true"><div class="bsea"></div><div class="bsand"></div><span class="bshell" style="left:6%;bottom:10%">🐚</span><span class="bshell" style="left:20%;bottom:30%">⭐</span><span class="bshell" style="right:16%;bottom:6%">🐚</span><span id="bpals"></span></div><div id="btrove" aria-hidden="true">🐚✨</div><div id="outsign">🏖️</div><div id="mailsign" title="大厅有新消息"><span>✉️</span><b></b></div></div>
+  <div id="pet" class="bob" role="button" tabindex="0" aria-label="小钳：单击戳，双击聊天"><svg viewBox="0 0 14 10"><g id="g"></g></svg><div id="beach" aria-hidden="true"><div class="bsea"></div><div class="bsand"></div><span class="bshell" style="left:6%;bottom:10%">🐚</span><span class="bshell" style="left:20%;bottom:30%">⭐</span><span class="bshell" style="right:16%;bottom:6%">🐚</span><span id="bpals"></span></div><div id="btrove" aria-hidden="true">🐚✨</div><div id="outsign">🏖️</div><span id="petst" class="stbub"></span><div id="lyric"></div><div id="mailsign" title="大厅有新消息"><span>✉️</span><b></b></div></div>
   <div id="install"><span id="itext">把我装到桌面上吧</span><button id="ibtn" hidden>装到桌面</button></div>
 </div>
 <script src="shim.js"></script>
@@ -1075,7 +1091,7 @@ function draw(){paintPet();if(tab==='dress')drawPreview()}
 const SIZES=[[T('迷你'),52],[T('小'),76],[T('中'),100],[T('大'),128]];
 let PW=+store.get('clawd-size',76);if(!(PW>=32&&PW<=6000))PW=76;
 let WSZ=store.get('clawd-wsz','m');if(!['s','m','l'].includes(WSZ))WSZ='m';const WSZD={s:[760,600],m:[960,740],l:[1280,960]}; // 展开画板的小/中/大
-let tallUntil=0,asking=false,lastSize='',friends=[],wsViewMode=0;
+let tallUntil=0,ST_MENU=false,asking=false,lastSize='',friends=[],wsViewMode=0;
 function applyPW(){document.documentElement.style.setProperty('--pw',PW+'px');fit()}
 /* 自己调大小：除了四个档位，还能拖滑条随便调。最大 = 自己、来玩的朋友、沙堡都还放得下（朋友快碰到屏幕边），这就是 100%。
    PWW 是想要的大小（存在 clawd-size），PW 是现在实际的：朋友来了放不下时临时缩小，朋友走了再变回去 */
@@ -1118,7 +1134,7 @@ document.addEventListener('pointerdown',e=>{if(isTyper(e.target)){typing=true;sy
 document.addEventListener('focusin',e=>{if(isTyper(e.target)){typing=true;syncFocus()}});
 document.addEventListener('focusout',()=>setTimeout(()=>{typing=isTyper(document.activeElement);syncFocus()},200));
 window.addEventListener('blur',()=>{typing=false;setTimeout(syncFocus,0)});
-function syncFocus(){const need=((typing||hoverTyper)&&(mode==='chat'||!!asking))||asking==='in';window.__focOn=need;if(need===focOn)return;focOn=need;try{const r=desktop?.window?.setFocusable?.(need);r&&r.catch&&r.catch(()=>{})}catch(e){}}
+function syncFocus(){const need=((typing||hoverTyper)&&(mode==='chat'||!!asking||ST_MENU))||asking==='in';window.__focOn=need;if(need===focOn)return;focOn=need;try{const r=desktop?.window?.setFocusable?.(need);r&&r.catch&&r.catch(()=>{})}catch(e){}}
 setInterval(syncFocus,400);
 function fit(){syncFocus();pwClamp();
   const hp=hatPx();document.documentElement.style.setProperty('--hat',hp+'px');document.documentElement.style.setProperty('--pex',petPad()+'px');
@@ -1139,7 +1155,7 @@ function fit(){syncFocus();pwClamp();
     if(gripping&&PSZ){const need=PSZ.h+ph+16+anyHat+4,room=vflip?dn:up;if(need>room){const d=Math.min(need-room,vflip?P.y-anyHat-8-a0.y:a0.y+a0.h-(P.y+ph+8));if(d>0){P.y+=vflip?-d:d;up=P.y+ph+8-a0.y;dn=a0.y+a0.h-(P.y-anyHat-8)}}}
     const rm=(gripping?(vflip?dn:up):Math.max(up,dn))-(ph+16+anyHat)-4;extra=Math.max(Math.min(PSZ?220:300,rm),Math.min(PSZ?PSZ.h:Math.round(470*PZM),rm))}
   else if(asking){w=Math.max(w,290);extra=Math.max(asking==='in'?230:130,askX)}
-  else if(tallUntil>Date.now()||wrap.classList.contains('dragging')){w=Math.max(w,190);extra=56}
+  else if(ST_MENU||tallUntil>Date.now()||wrap.classList.contains('dragging')){w=Math.max(w,ST_MENU?238:190);extra=ST_MENU?184:56}
   const h=ph+16+anyHat+extra,a=WA();
   clampP();
   const pe=petPad();let y=P.y+ph+8-h;
@@ -1343,7 +1359,7 @@ function setThrough(v){if(v&&isPicking())v=false;if(!overlayOK||!desktop?.window
      页面这边 through 还是 false，不重发面板就会一直点不动。重发的是同一个值，开销很小 */
   if(v===through&&!(v===false&&Date.now()-thruSentAt>1000))return;
   through=v;thruSentAt=Date.now();try{if(window.__dgAdd&&window.__dgThru!==v){window.__dgThru=v;window.__dgAdd('setThrough '+v)}}catch(_){}const seq=++thruSeq;desktop.window.setIgnoreMouseEvents(v,v?{forward:true}:undefined).catch(e=>{console.error('切换鼠标穿透失败',e);if(typeof window!=='undefined')window.__dgFail=(window.__dgFail|0)+1;if(seq===thruSeq){through=null;thruRetryAt=Date.now()+1000}})}
-function hitAt(x,y){const el=document.elementFromPoint(x,y);if(!el)return false;return pet.contains(el)||!!el.closest('#ask,.fr,.more,.castle,#bub.invite,#ground,.pgrip,#rangeDraw,.br-photo')||(mode==='chat'&&$('panel').contains(el))}
+function hitAt(x,y){const el=document.elementFromPoint(x,y);if(!el)return false;return pet.contains(el)||!!el.closest('#ask,.fr,.more,.castle,#bub.invite,#ground,.pgrip,#rangeDraw,.br-photo,#petst,#stmenu')||(mode==='chat'&&$('panel').contains(el))}
 document.addEventListener('mousemove',e=>{if(!d&&!dragOS)setThrough(!hitAt(e.clientX,e.clientY))});
 async function poll(force){
   if(d&&Date.now()-(d.t||0)>30000)d=null;
@@ -1429,7 +1445,7 @@ function love(n=1,talk){if(OUT)return;
 
 /* ---------- 戳、蹭、双击、拖着走 ---------- */
 let d=null,raf=0,taps=0,tapT,rub=0,lastRub=0;
-pet.addEventListener('pointerdown',e=>{if(e.button!==0)return;if(e.target.closest?.('#mailsign')){e.stopPropagation();openMail();return}if(OUT){if(beachTrip()||OUT.beachSeen||OUT.party||OUT.with){stopWalk();try{pet.setPointerCapture(e.pointerId)}catch(_){}d={sx:e.screenX,sy:e.screenY,moved:false,t:Date.now(),p:P?{...P}:null,beachTap:true};return} /* 赶海中点小人直接打开大海滩，叫回来只在海滩框「回家」按钮，不弹叫回来 */if(!asking){const o=OUT,pr=choose(o.with?T('它正和 ')+o.with.pn+T(' 一起赶海呢，要叫它回来吗？'):o.job!=null?L3('螃蟹正在打工呢，要叫它回来吗？','Your crab is at work. Call it back?','Deine Krabbe ist bei der Arbeit. Zurückrufen?'):o.p?T('螃蟹在外面玩呢，要叫它回来吗？'):T('螃蟹正在赶海，要叫它回来吗？'),[{label:T('让它玩吧'),value:0},{label:T('叫回来'),value:1,go:true}]),box=$('ask');box.classList.add('recall');pr.then(v=>{if(v===1&&OUT===o)plazaBack(true)}).finally(()=>box.classList.remove('recall'))}if($('ask').classList.contains('recall')){stopWalk();try{pet.setPointerCapture(e.pointerId)}catch(_){}d={sx:e.screenX,sy:e.screenY,moved:false,t:Date.now(),p:P?{...P}:null}}return}stopWalk();try{pet.setPointerCapture(e.pointerId)}catch(_){}d={sx:e.screenX,sy:e.screenY,moved:false,t:Date.now(),p:P?{...P}:null}});
+pet.addEventListener('pointerdown',e=>{if(e.button!==0)return;if(e.target.closest?.('#petst')){e.stopPropagation();e.preventDefault();if(typeof DANCE!=='undefined'&&DANCE.style)danceTap();else stMenuToggle();return}if(e.target.closest?.('#mailsign')){e.stopPropagation();openMail();return}if(OUT){if(beachTrip()||OUT.beachSeen||OUT.party||OUT.with){stopWalk();try{pet.setPointerCapture(e.pointerId)}catch(_){}d={sx:e.screenX,sy:e.screenY,moved:false,t:Date.now(),p:P?{...P}:null,beachTap:true};return} /* 赶海中点小人直接打开大海滩，叫回来只在海滩框「回家」按钮，不弹叫回来 */if(!asking){const o=OUT,pr=choose(o.with?T('它正和 ')+o.with.pn+T(' 一起赶海呢，要叫它回来吗？'):o.job!=null?L3('螃蟹正在打工呢，要叫它回来吗？','Your crab is at work. Call it back?','Deine Krabbe ist bei der Arbeit. Zurückrufen?'):o.p?T('螃蟹在外面玩呢，要叫它回来吗？'):T('螃蟹正在赶海，要叫它回来吗？'),[{label:T('让它玩吧'),value:0},{label:T('叫回来'),value:1,go:true}]),box=$('ask');box.classList.add('recall');pr.then(v=>{if(v===1&&OUT===o)plazaBack(true)}).finally(()=>box.classList.remove('recall'))}if($('ask').classList.contains('recall')){stopWalk();try{pet.setPointerCapture(e.pointerId)}catch(_){}d={sx:e.screenX,sy:e.screenY,moved:false,t:Date.now(),p:P?{...P}:null}}return}stopWalk();try{pet.setPointerCapture(e.pointerId)}catch(_){}d={sx:e.screenX,sy:e.screenY,moved:false,t:Date.now(),p:P?{...P}:null}});
 pet.addEventListener('pointermove',e=>{
   if(d&&!(e.buttons&1)){endDrag();return} /* 鼠标早就松开了（松开事件丢了）：收尾，别让小人一直跟着鼠标跑 */
   if(d)d.t=Date.now();
@@ -1823,7 +1839,7 @@ function renderFriends(){
   const box=$('friends');box.innerHTML='';
   const oi=p=>{const i=yardOrder.indexOf(p.peer);return i<0?1e9:i};const row=MATCH&&!meeting?friends.slice():friends.map((p,k)=>[p,k]).sort((a,b)=>oi(a[0])-oi(b[0])||a[1]-b[1]).map(x=>x[0]);yardOrder=row.map(p=>p.peer);
   row.forEach(p=>{const el=document.createElement('div');el.className='fr';el.dataset.peer=p.peer;el.setAttribute('aria-label',petName(p)+T('（')+nameOf(p)+T(' 的）· 单击戳，右键发纸条'));
-    el.innerHTML='<svg viewBox="0 0 14 10"><g></g></svg>';{const o=partyBys().has(p.by)?'comb':p.presence?.out;if(OUT){const tg=document.createElement('span');tg.className='frtag'+(o==='comb'?' comb':'');tg.textContent=o==='work'?L3('💼 打工中','💼 At work','💼 Bei der Arbeit'):o?L3('🌊 赶海中','🌊 Beach','🌊 Strand'):L3('🏠 在家','🏠 Home','🏠 Zu Hause');el.appendChild(tg)}} /* 在家/赶海中牌只在我出门时挂：我一回家全部清掉，不常驻头上 */const st=frState[p.peer]||(frState[p.peer]={ox:0,tx:null,f:0,walk:0,key:''});st.key='';el._st=st;el._p=p;if(st.jx){el.style.translate=st.jx+'px 0';el._jx=1}{const m=frPad(p);el.style.margin=m?'0 '+m+'px':''}drawFr(el);
+    el.innerHTML='<svg viewBox="0 0 14 10"><g></g></svg>';{const tg=document.createElement('span');tg.className='frtag stbub';el.appendChild(tg);stBubSet(tg,frStatusText(p))}const st=frState[p.peer]||(frState[p.peer]={ox:0,tx:null,f:0,walk:0,key:''});st.key='';el._st=st;el._p=p;if(st.jx){el.style.translate=st.jx+'px 0';el._jx=1}{const m=frPad(p);el.style.margin=m?'0 '+m+'px':''}drawFr(el);
     const hit=()=>{const q=frNow(el)||p;if(q.presence?.out){say(petName(q)+(q.presence.out==='work'?T(' 去打工了，一会儿回来'):T(' 去赶海了，一会儿回来')),2000);return}poke(p)};
     /* 按下去就戳，不等松开：螃蟹在走动时，按下和松开之间它已经挪走了，浏览器就不算一次点击，所以老是「按了没反应」。click 只留给键盘 / 读屏 */
     el.onpointerdown=e=>{if(e.button!==0)return;el._pd=Date.now();hit()};el.onclick=()=>{if(Date.now()-(el._pd||0)<700)return;hit()};el.oncontextmenu=e=>{e.preventDefault();e.stopPropagation();friendMenu(p)};
@@ -1841,15 +1857,25 @@ function yardW(){const w=[];friends.forEach(p=>w.push(FRW()+2*frPad(p)));if(cast
 const frEls=()=>[...$('friends').querySelectorAll('.fr')];
 const frEl=p=>p&&frEls().find(el=>el.dataset.peer===p.peer);
 /* 朋友的主人走开了、TA 的螃蟹睡着了，在我家也跟着睡 */
+function frStatusText(p){const o=partyBys().has(p?.by)?'comb':p?.presence?.out;
+  if(o==='work')return L3('💼 打工中','💼 At work','💼 Bei der Arbeit');
+  if(o)return L3('🌊 赶海中','🌊 Beachcombing','🌊 Am Strand');
+  if(typeof p?.presence?.st==='string'&&p.presence.st)return stView(p.presence.st,typeof LANG!=='undefined'?LANG:'zh');
+  return L3('🏠 在家','🏠 Home','🏠 Zu Hause')}
 const frNow=el=>allFriends.find(x=>x.peer===el.dataset.peer)||el._p;const frZz=el=>!!frNow(el)?.presence?.zz;
-function drawFr(el){const out=OUT?(partyBys().has(frNow(el)?.by)?'comb':frNow(el)?.presence?.out):null; /* 回家后赶海牌一并清 */if(el.classList.contains('out')!==!!out){el.classList.toggle('out',!!out);let sg=el.querySelector('.frsign');if(!sg){sg=document.createElement('div');sg.className='frsign';el.appendChild(sg)}sg.textContent=out==='work'?'💼':'🌊'}
+function drawFr(el){stBubSet(el.querySelector('.frtag'),frStatusText(frNow(el)));const dn=danceCleanDn(frNow(el)?.presence?.dn);
+  ['conduct','glow','disco','swing'].forEach(k=>el.classList.toggle('mdance-'+k,!!dn&&dn.s===k));
+  if(dn&&dn.b){el.style.setProperty('--mdur',(DANCE_BEATS[dn.s]*60/dn.b).toFixed(3)+'s');el.style.setProperty('--mnote',(60/dn.b).toFixed(3)+'s')}
+  else{el.style.removeProperty('--mdur');el.style.removeProperty('--mnote')}
+  danceAnimSet(el,dn,'fr:'+(el.dataset.peer||''));
+  const out=OUT?(partyBys().has(frNow(el)?.by)?'comb':frNow(el)?.presence?.out):null; /* 回家后赶海牌一并清 */if(el.classList.contains('out')!==!!out){el.classList.toggle('out',!!out);let sg=el.querySelector('.frsign');if(!sg){sg=document.createElement('div');sg.className='frsign';el.appendChild(sg)}sg.textContent=out==='work'?'💼':'🌊'}
   const st=el._st,zz=frZz(el),moving=!zz&&(st.walk>Date.now()||Date.now()<yardMoveUntil);if(moving)st.f+=frK;
   /* 朋友的小人带动画：以前每 60ms 就整张重建一次（innerHTML 重新解析几千个格子，几位朋友一来就把电脑拖死）。
      现在只看「各个动画元素此刻播到第几帧」：帧没换就不重建，和 pixels() 里选帧的算法（animIx）一致 */
   const lkA=!zz&&frNow(el)?.presence?.look?lookOf(frNow(el)):null,cxA=lkA&&lkA.cx;let an=0;
   if(cxA&&typeof cxA==='object'){let s='';for(const k in cxA){const u=cxA[k];if(typeof u==='string'&&u.includes('^'))s+=animIx(cxFr(u).length,lkA.cxFps?.[k])+'.'}an=s}
   const dir=st.dir||(-ySide),leg=moving&&Math.floor(st.f)%8>=4?1:0,key=dir+':'+leg+':'+zz+':'+an;if(key===st.key)return;st.key=key;
-  const g=el.querySelector('g');g.setAttribute('transform',dir<0?'translate(14,0) scale(-1,1)':'');g.innerHTML=rects(pixels(zz,false,lookOf(frNow(el)),leg?4:0,true))}
+  const g=el.querySelector('g');g.setAttribute('transform',dir<0?'translate(14,0) scale(-1,1)':'');g.innerHTML=rects(pixels(zz,false,lookOf(frNow(el)),leg?4:0,true));bubAvoid()}
 var frK=1,frT0=0,frMv=1,frMoving=true;
 function frTick(now){let k=frT0?(now-frT0)/70:1;if(k<.2)return;frT0=now;frK=k=Math.min(k,4);frMv=0; // k：过了几个 70ms 拍
   frEls().forEach(el=>{const st=el._st;if(!st)return;
@@ -2125,7 +2151,7 @@ let SCREEN=store.get('clawd-screen-sense',false)===true,screenBusy=false,screenL
 /* 屏幕感知升级：只记「类别 + 连续时长」，不记标题。攒够时长才触发一句 AI 语录
    （按性格生成，只把类别和时长发给 AI；失败/没 AI 用三语模板兜底）。
    每天最多 3 条、间隔至少 1 小时；气泡预览 + 进私聊，不抢焦点、不开面板。 */
-const SCREEN_LINES={coding:[L3('写代码辛苦啦，我在旁边安静陪你。','Coding looks focused; I’ll keep you company quietly.','Das sieht nach konzentrierter Arbeit aus. Ich leiste dir leise Gesellschaft.')],writing:[L3('写东西需要灵感吗？我给你加油。','Need a little inspiration while writing? I’m cheering you on.','Brauchst du beim Schreiben etwas Inspiration? Ich feuere dich an.')],design:[L3('这个画面颜色真好看，我不打扰你创作啦。','Those colors look lovely. I’ll let you create.','Die Farben sehen toll aus. Ich lasse dich weiter gestalten.')],meeting:[L3('开会辛苦啦，我乖乖待着，等你忙完。','Meetings can be tiring. I’ll wait quietly until you’re done.','Besprechungen sind anstrengend. Ich warte, bis du fertig bist.')],browser:[L3('在网上逛逛呀？我就坐在旁边陪你。','Browsing around? I’ll sit here and keep you company.','Du surfst ein bisschen? Ich leiste dir Gesellschaft.')],media:[L3('休息一下也不错，我陪你听听看看。','A little break is nice. I’ll enjoy it with you.','Eine kleine Pause tut gut. Ich höre oder schaue mit dir.')],game:[L3('在打游戏呀，我在旁边给你加油！','Gaming? I’ll cheer you on from the side!','Du spielst? Ich feuere dich von der Seite an!')],other:[L3('我在这儿陪你忙自己的事，不着急。','I’m here while you do your thing. No rush.','Ich bin da, während du dein Ding machst. Kein Stress.')]};
+const SCREEN_LINES={coding:[L3('写代码辛苦啦，我在旁边安静陪你。','Coding looks focused; I’ll keep you company quietly.','Das sieht nach konzentrierter Arbeit aus. Ich leiste dir leise Gesellschaft.')],writing:[L3('写东西需要灵感吗？我给你加油。','Need a little inspiration while writing? I’m cheering you on.','Brauchst du beim Schreiben etwas Inspiration? Ich feuere dich an.')],design:[L3('这个画面颜色真好看，我不打扰你创作啦。','Those colors look lovely. I’ll let you create.','Die Farben sehen toll aus. Ich lasse dich weiter gestalten.')],meeting:[L3('开会辛苦啦，我乖乖待着，等你忙完。','Meetings can be tiring. I’ll wait quietly until you’re done.','Besprechungen sind anstrengend. Ich warte, bis du fertig bist.')],browser:[L3('在网上逛逛呀？我就坐在旁边陪你。','Browsing around? I’ll sit here and keep you company.','Du surfst ein bisschen? Ich leiste dir Gesellschaft.')],media:[L3('休息一下也不错，我陪你听听看看。','A little break is nice. I’ll enjoy it with you.','Eine kleine Pause tut gut. Ich höre oder schaue mit dir.')],game:[L3('在打游戏呀，我在旁边给你加油！','Gaming? I’ll cheer you on from the side!','Du spielst? Ich feuere dich von der Seite an!')],music:[L3('在听歌呀，我跟着摇一摇 🎵','Music time—I’ll sway along 🎵','Musikzeit—ich wiege mich mit 🎵')],chat:[L3('在聊天呀，我不插话。','Chatting—I won’t interrupt.','Du chattest—ich störe nicht.')],practice:[L3('练琴辛苦啦，我在旁边听。','Practising—listening quietly beside you.','Du übst—ich höre leise zu.')],other:[L3('我在这儿陪你忙自己的事，不着急。','I’m here while you do your thing. No rush.','Ich bin da, während du dein Ding machst. Kein Stress.')]};
 const SCREEN_TRIG={binge:{cats:['media','browser'],mins:60},rest:{cats:['coding','writing','design'],mins:120},game:{cats:['game'],mins:30},night:{cats:null,mins:15}};
 const SCREEN_FALLBACK={
   binge:[L3('都刷了一个小时啦，眼睛休息一下嘛，我陪你发会儿呆。','That’s an hour of scrolling—rest your eyes a bit, I’ll daydream with you.','Schon eine Stunde geschaut—gönn deinen Augen eine Pause, ich träume mit.'),
@@ -2135,7 +2161,7 @@ const SCREEN_FALLBACK={
   game:[L3('打了半小时啦，我在旁边看得好紧张，加油加油！','Half an hour in—I’m nervous just watching. You’ve got this!','Schon eine halbe Stunde—ich bin beim Zuschauen ganz nervös. Weiter so!')],
   night:[L3('都这么晚了，我困得直打哈欠，你也早点睡吧。','It’s so late, I can’t stop yawning—you should sleep soon too.','Es ist so spät, ich muss dauernd gähnen—schlaf du auch bald.'),
          L3('深夜了哦，明天的你会感谢现在去睡觉的你。','It’s deep night—tomorrow-you will thank tonight-you for sleeping.','Tief in der Nacht—dein Morgen-Ich wird dir fürs Schlafen danken.')]};
-let screenCur='',screenSince=0,screenSeenAt=0,screenFired={};
+let screenCur='',screenSince=0,screenSeenAt=0,screenFired={};let SCREEN_CAT='',SCREEN_CAT_AT=0;
 function screenTrack(cat,now=Date.now()){ /* 返回 {kind,cat,mins} 或 null；纯逻辑，可测 */
   if(!SCREEN_LINES[cat]){screenCur='';screenSince=0;screenSeenAt=now;return null}
   if(cat!==screenCur||now-screenSeenAt>150000){screenCur=cat;screenSince=now;screenFired={}} /* 换类别/断了两分半，连续时长重新算 */
@@ -2163,7 +2189,7 @@ async function screenAILine(tr){const fb=SCREEN_FALLBACK[tr.kind][Math.random()*
     const t=String(x?.text||'').trim().split('\n')[0].replace(/^["“「『'‘]+|["”」』'’]+$/g,'').trim().slice(0,80);
     return t||fb}catch(e){return fb}}
 async function screenSense(){const pomoOn=(()=>{try{return pomoState().phase==='focus'}catch(e){return false}})();if((!SCREEN&&!pomoOn)||!LITE||!window.lite?.invoke||screenBusy||document.hidden)return;screenBusy=true;
-  try{const r=await window.lite.invoke('screenContext');const k=SCREEN_LINES[r?.category]?r.category:'';
+  try{const r=await window.lite.invoke('screenContext');const k=SCREEN_LINES[r?.category]?r.category:'';if(SCREEN){SCREEN_CAT=k;SCREEN_CAT_AT=Date.now()}
     if(k&&pomoOnCategory(k))return; /* 番茄钟抓包优先，只看类别不看标题 */
     if(!SCREEN)return;
     const tr=k?screenTrack(k):(screenTrack('',Date.now()),null);
@@ -2376,38 +2402,187 @@ function danceGuessStyle(name,url){let slug='';try{slug=decodeURIComponent(Strin
   if(/快|蹦迪|dance|edm|rock|电音|摇滚|disco|party|派对|hip.?hop|rap|说唱|techno|house|dj\b|燃|嗨/.test(t))return 'disco';
   if(/lofi|lo-fi|chill|慢|安静|rain|雨|sleep|睡|calm|relax|放松|治愈|ambient|jazz|爵士|ballad|抒情|ruhig|langsam/.test(t))return 'glow';
   return 'swing'}
+function danceCleanDn(dn){if(!dn||typeof dn!=='object')return null;
+  if(!DANCE_STYLES.some(x=>x[0]===dn.s))return null;
+  return{s:dn.s,b:Math.min(300,Math.max(1,Math.round(dn.b)||0))}}
+
+/* 平滑跳舞引擎：相位积分，BPM/幅度/舞步参数都指数渐变，改周期不重启、不跳拍。
+   左右晃是柔和正弦摇摆+轻微上下，不再 CSS keyframes 硬切换。 */
+const DANCE_POSE={conduct:{rot:4.5,x:1.2,y:2.2,bob:2,sq:.015},glow:{rot:6.5,x:2.6,y:1.2,bob:1,sq:.01},disco:{rot:3.5,x:1,y:7,bob:1,sq:.05},swing:{rot:7,x:2,y:1.8,bob:2,sq:.02}};
+const DANCE_DEFAULT_BPM={conduct:75,glow:60,disco:120,swing:100};
+let DANCE_ANIM=new Map(),DANCE_RAF=0,DANCE_LAST=0;
+function dancePoseAt(style,phase,amp,pose){const q=pose||DANCE_POSE[style]||DANCE_POSE.swing;
+  const cyc=phase/(DANCE_BEATS[style]||2),a=Math.max(0,Math.min(1.4,amp==null?1:amp));
+  const s=Math.sin(cyc*Math.PI*2),lift=.5-.5*Math.cos(phase*Math.PI*(q.bob||1));
+  const rot=q.rot*s*a,x=q.x*s*a,y=-q.y*lift*a,sq=1+q.sq*(lift-.5)*2*a;
+  return{rot,x,y,sx:2-sq,sy:sq}}
+function danceAnimSet(el,dn,key,amp){if(!el||!el.querySelector)return;
+  const k=key||(el===pet?'me':el.dataset?.peer||el.dataset?.k||'x');
+  if(!dn){const st=DANCE_ANIM.get(k);if(st){st.els.delete(el);if(!st.els.size){st.fade=true;st.ampT=0}}return}
+  let st=DANCE_ANIM.get(k);
+  if(!st){st={els:new Set(),style:dn.s,phase:Math.random(),bpm:dn.b||DANCE_DEFAULT_BPM[dn.s],bpmT:dn.b||DANCE_DEFAULT_BPM[dn.s],amp:0,ampT:amp==null?1:amp,pose:{...DANCE_POSE[dn.s]},fade:false};DANCE_ANIM.set(k,st)}
+  st.els.add(el);st.style=dn.s;st.bpmT=dn.b||DANCE_DEFAULT_BPM[dn.s];st.ampT=amp==null?1:amp;st.fade=false;
+  if(!DANCE_RAF&&typeof requestAnimationFrame==='function'){DANCE_LAST=0;DANCE_RAF=requestAnimationFrame(danceAnimTick)}}
+function danceNotePop(el,bpm){if(!el||!el.appendChild||typeof document==='undefined')return;
+  if(el.querySelectorAll('.mdnote').length>=14)return;
+  const bub=el.querySelector('#petst,.frtag,.stbub');let x,y;
+  if(bub&&el.getBoundingClientRect){const r=el.getBoundingClientRect(),b=bub.getBoundingClientRect();
+    x=b.left-r.left+b.width/2;y=b.top-r.top+b.height/2}
+  else{x=(el.clientWidth||80)*.92;y=(el.clientHeight||60)*.18}
+  const n=document.createElement('span');n.className='mdnote';
+  n.textContent=['🎵','🎶','♪','♫'][Math.floor(Math.random()*4)];
+  n.style.left=x+'px';n.style.top=y+'px';
+  n.style.setProperty('--nx',((Math.random()*22)-6).toFixed(0)+'px');
+  n.style.setProperty('--nr',((Math.random()*28)-14).toFixed(0)+'deg');
+  n.style.setProperty('--ndur',Math.max(.5,Math.min(1.8,108/Math.max(1,bpm))).toFixed(2)+'s'); /* 快拍冒得快也散得快 */
+  n.style.fontSize=(13+Math.random()*6).toFixed(0)+'px';
+  n.addEventListener('animationend',()=>n.remove());el.appendChild(n);
+  if(bub)bub.style.transform='scale(1.22)'; /* 气泡被音符顶一下 */
+  setTimeout(()=>{if(bub)bub.style.transform='';n.remove()},2100)}
+function danceAnimTick(now){DANCE_RAF=0;if(!DANCE_ANIM.size)return;
+  const dt=DANCE_LAST?Math.min(.05,(now-DANCE_LAST)/1000):0;DANCE_LAST=now;
+  const reduced=typeof matchMedia==='function'&&matchMedia('(prefers-reduced-motion: reduce)').matches;
+  for(const[k,st]of[...DANCE_ANIM]){ /* BPM 渐变：时间常数约 .9s，幅度 .45s，舞步参数 .6s */
+    st.bpm+=(st.bpmT-st.bpm)*(1-Math.exp(-dt/.9));
+    st.amp+=(st.ampT-st.amp)*(1-Math.exp(-dt/.45));
+    const tp=DANCE_POSE[st.style]||DANCE_POSE.swing,kk=1-Math.exp(-dt/.6);
+    for(const f of['rot','x','y','bob','sq'])st.pose[f]+=(tp[f]-st.pose[f])*kk;
+    const prevBeat=Math.floor(st.phase);st.phase+=dt*st.bpm/60; /* 相位只积分，永远连续 */
+    if(Math.floor(st.phase)>prevBeat&&!reduced&&st.amp>.15)for(const el of st.els)danceNotePop(el,st.bpm); /* 每拍从气泡冒一个音符，频率跟 BPM */
+    const p=dancePoseAt(st.style,st.phase,st.amp,st.pose);
+    for(const el of[...st.els]){if(!el.isConnected&&el!==pet){st.els.delete(el);continue}
+      const svg=el.querySelector('svg');if(!svg)continue;
+      svg.style.transform=reduced?'':'translate('+p.x.toFixed(2)+'px,'+p.y.toFixed(2)+'px) rotate('+p.rot.toFixed(2)+'deg) scale('+p.sx.toFixed(3)+','+p.sy.toFixed(3)+')'+(el.classList?.contains('bactor')?' scaleX(var(--face,1))':'')}
+    if(st.fade&&st.amp<.02){for(const el of st.els){const svg=el.querySelector('svg');if(svg)svg.style.transform=''}DANCE_ANIM.delete(k)}}
+  if(DANCE_ANIM.size)DANCE_RAF=requestAnimationFrame(danceAnimTick);else DANCE_LAST=0}
+function danceDn(){return DANCE.style?{s:DANCE.style,b:DANCE.bpm||0}:undefined}
+let DANCE_PRES={sig:'',at:0,timer:0};
+function dancePresence(){const dn=danceDn();const sig=dn?dn.s+':'+Math.round((dn.b||0)/5)*5:'';
+  if(sig===DANCE_PRES.sig)return;
+  const now=Date.now(),wait=1500-(now-DANCE_PRES.at);
+  const send=()=>{DANCE_PRES={sig,at:Date.now(),timer:0};if(typeof pushMe==='function')try{pushMe()}catch(e){}};
+  if(wait<=0||!sig){clearTimeout(DANCE_PRES.timer);send()} /* 停跳立刻同步 */
+  else if(!DANCE_PRES.timer)DANCE_PRES.timer=setTimeout(()=>{DANCE_PRES.timer=0;dancePresence()},wait)}
 function danceAutoPlay(url,name){if(!url)return '';
   const q=pomoState();if(q.danceAuto===false)return '';
   const it=q.playlists.find(x=>x.u===url);
   const style=danceGuessStyle(name||(it&&it.n)||'',url);
-  q.danceStyle=style;pomoSave();danceStart(style,true);return style}
+  q.danceStyle=style;pomoSave();danceStart(style,true);lyricStart(url,name||(it&&it.n)||'');return style}
 function danceStart(style,auto,bpm){if(!DANCE_STYLES.some(x=>x[0]===style))style='swing';
   try{wake();stopWalk()}catch(e){}
-  const rawBpm=Math.round(bpm)||DANCE.bpm||0;const useBpm=rawBpm?Math.min(180,Math.max(50,rawBpm)):0;
-  DANCE={style,auto:!!auto,bpm:useBpm};
-  pet.classList.remove('mdance-conduct','mdance-glow','mdance-disco','mdance-swing');
-  pet.classList.add('mdance-'+style);
+  const rawBpm=Math.round(bpm)||DANCE.bpm||0;const useBpm=rawBpm?Math.min(300,Math.max(1,rawBpm)):0; /* 拍子 1-300 BPM，周期再长也照走 */
+  DANCE={style,auto:!!auto,bpm:useBpm,amp:DANCE.amp};
+  if(!pet.classList.contains('mdance-'+style)){pet.classList.remove('mdance-conduct','mdance-glow','mdance-disco','mdance-swing');pet.classList.add('mdance-'+style)}
+  danceAnimSet(pet,{s:style,b:useBpm},'me',DANCE.amp);
   if(useBpm&&pet.style){pet.style.setProperty('--mdur',(DANCE_BEATS[style]*60/useBpm).toFixed(3)+'s');
     pet.style.setProperty('--mnote',(60/useBpm).toFixed(3)+'s')}
   else if(pet.style){pet.style.removeProperty('--mdur');pet.style.removeProperty('--mnote')}
-  if(!auto)say(DANCE_LINES[PKEY]||DANCE_LINES.friendly,3200)}
-function danceStop(sayIt){if(!DANCE.style)return;DANCE={style:'',auto:false,bpm:0};DANCE_TAP={times:[],bpm:0};
+  dancePresence();if(!auto)say(DANCE_LINES[PKEY]||DANCE_LINES.friendly,3200)}
+function danceStop(sayIt){if(!DANCE.style)return;DANCE={style:'',auto:false,bpm:0,amp:undefined};danceAnimSet(pet,null,'me');DANCE_TAP={times:[],bpm:0};dancePresence();
   pet.classList.remove('mdance-conduct','mdance-glow','mdance-disco','mdance-swing');
   if(pet.style){pet.style.removeProperty('--mdur');pet.style.removeProperty('--mnote')}
   if(sayIt)say(L3('🎵 好，停下啦，钳子歇一会儿。','🎵 Okay, stopping—claws need a rest.','🎵 Gut, Stopp—Scheren brauchen Pause.'),2600)}
+function danceTapFeedback(count,bpm){if(typeof document==='undefined'||!pet.querySelector)return;
+  const bub=document.getElementById('petst');
+  if(bub){bub.classList.remove('tap-pop');void bub.offsetWidth;bub.classList.add('tap-pop');
+    setTimeout(()=>bub.classList.remove('tap-pop'),420)}
+  for(let i=0;i<3;i++)setTimeout(()=>danceNotePop(pet,bpm||DANCE.bpm||120),i*70); /* 音符蹦出 */
+  pet.querySelectorAll('.tapbadge').forEach(e=>e.remove());
+  const b=document.createElement('span');b.className='tapbadge';
+  b.textContent=bpm?('👏 '+bpm+' BPM'):('👏 '+count+' / 4');
+  if(bub&&pet.getBoundingClientRect){const r=pet.getBoundingClientRect(),q=bub.getBoundingClientRect();
+    b.style.left=(q.left-r.left+q.width/2)+'px';b.style.top=(q.top-r.top)+'px'}
+  else{b.style.left='92%';b.style.top='12%'}
+  b.addEventListener('animationend',()=>b.remove());pet.appendChild(b);
+  setTimeout(()=>b.remove(),1000)}
 function danceTap(now=Date.now()){const t=DANCE_TAP.times;
-  if(t.length&&(now-t[t.length-1]>2500||now<=t[t.length-1]))DANCE_TAP.times=[];
+  if(t.length&&(now-t[t.length-1]>65000||now<=t[t.length-1]))DANCE_TAP.times=[]; /* 慢到 1 BPM 也能数 */
   DANCE_TAP.times.push(now);if(DANCE_TAP.times.length>5)DANCE_TAP.times.shift();
   const ts=DANCE_TAP.times;
-  if(ts.length<4)return{count:ts.length,bpm:0};
+  if(ts.length<4){danceTapFeedback(ts.length,0);return{count:ts.length,bpm:0}}
   const iv=[];for(let i=1;i<ts.length;i++)iv.push(ts[i]-ts[i-1]);
   const avg=iv.reduce((a,b)=>a+b,0)/iv.length;
-  const bpm=Math.min(180,Math.max(50,Math.round(60000/avg)));
-  DANCE_TAP.bpm=bpm;
+  const bpm=Math.min(300,Math.max(1,Math.round(60000/avg)));
+  DANCE_TAP.bpm=bpm;danceTapFeedback(ts.length,bpm);
   const style=DANCE.style||pomoState().danceStyle||'swing';
   danceStart(style,false,bpm);
   say(L3('👏 跟上啦，约 '+bpm+' BPM，我按这个拍子跳！','👏 Got it—about '+bpm+' BPM, dancing to your beat!','👏 Hab’s—ca. '+bpm+' BPM, ich tanze zu deinem Takt!'),3200);
   return{count:ts.length,bpm}}
+/* 🎧 跟着电脑音乐跳（Windows 先行）：开关默认关、每次打开都要自己开，不存档。
+   打开才向外壳报名申请系统声音；只在本机分析音量和节拍，不录音、不上传，关掉立刻停轨道。
+   画面轨道拿到就停、从不显示。旧外壳没有这个接口就明说要更新。 */
+let ADANCE={on:false,stream:null,ctx:null,raf:0,last:0,bassAvg:0,lastBeat:0,iv:[],bpm:0,quietSince:0,dancing:false,rerender:null};
+function audioDanceRms(buf){if(!buf||!buf.length)return 0;let a=0;for(let i=0;i<buf.length;i++){const v=(buf[i]-128)/128;a+=v*v}return Math.sqrt(a/buf.length)}
+function audioDanceBpm(iv){const ok=(iv||[]).filter(x=>x>=200&&x<=60000);if(ok.length<2)return 0;
+  const sorted=[...ok].sort((a,b)=>a-b);const med=sorted[Math.floor(sorted.length/2)];
+  return Math.min(300,Math.max(1,Math.round(60000/med)))}
+function audioDanceStopAll(){if(ADANCE.raf)cancelAnimationFrame(ADANCE.raf);
+  if(ADANCE.stream)ADANCE.stream.getTracks().forEach(t=>{try{t.stop()}catch(e){}});
+  if(ADANCE.ctx){try{ADANCE.ctx.close()}catch(e){}}
+  const was=ADANCE.dancing;ADANCE={on:false,stream:null,ctx:null,raf:0,last:0,bassAvg:0,lastBeat:0,iv:[],bpm:0,quietSince:0,dancing:false,rerender:ADANCE.rerender};
+  if(was&&DANCE.auto)danceStop(false)}
+async function audioDanceToggle(on,rerender){ADANCE.rerender=rerender||ADANCE.rerender;
+  if(!on){audioDanceStopAll();if(rerender)rerender(true);return false}
+  const need=L3('🎧 跟着电脑音乐跳需要新版 Windows 桌面程序，更新一下就能用啦。','🎧 Dancing to your computer music needs the updated Windows app—update and it will work.','🎧 Zum Computerton tanzen braucht die aktualisierte Windows-App—nach dem Update geht es.');
+  if(typeof LITE==='undefined'||!LITE||!window.lite?.invoke||!navigator.mediaDevices?.getDisplayMedia){say(need,4200);if(rerender)rerender(true);return false}
+  let armed=false;try{armed=await window.lite.invoke('audioDanceArm')}catch(e){armed=false}
+  if(!armed){say(need,4200);if(rerender)rerender(true);return false}
+  let stream=null;
+  try{stream=await navigator.mediaDevices.getDisplayMedia({video:true,audio:true})}
+  catch(e){say(L3('🎧 没拿到电脑的声音，开关先关上啦。','🎧 Could not get the computer audio, so the switch stays off.','🎧 Kein Computerton bekommen, der Schalter bleibt aus.'),3600);if(rerender)rerender(true);return false}
+  stream.getVideoTracks().forEach(t=>{try{t.stop()}catch(e){}}); /* 画面不要，立刻停 */
+  if(!stream.getAudioTracks().length){stream.getTracks().forEach(t=>{try{t.stop()}catch(e){}});
+    say(L3('🎧 没拿到电脑的声音，开关先关上啦。','🎧 Could not get the computer audio, so the switch stays off.','🎧 Kein Computerton bekommen, der Schalter bleibt aus.'),3600);if(rerender)rerender(true);return false}
+  const AC=window.AudioContext||window.webkitAudioContext;
+  const ctx=new AC();const src=ctx.createMediaStreamSource(stream);const an=ctx.createAnalyser();
+  an.fftSize=2048;an.smoothingTimeConstant=.55;src.connect(an);
+  ADANCE={on:true,stream,ctx,raf:0,last:0,bassAvg:0,lastBeat:0,iv:[],bpm:0,quietSince:0,dancing:false,rerender:ADANCE.rerender};
+  stream.getAudioTracks()[0].onended=()=>{audioDanceStopAll();if(ADANCE.rerender)ADANCE.rerender(true)};
+  say(L3('🎧 好，我听着呢，音乐一响我就跳。只听音量和节拍，不录音。','🎧 Listening—music on and I dance. Volume and beat only, no recording.','🎧 Ich höre zu—Musik an und ich tanze. Nur Lautstärke und Takt, keine Aufnahme.'),3600);
+  const td=new Uint8Array(an.fftSize),fd=new Uint8Array(an.frequencyBinCount);
+  const tick=now=>{if(!ADANCE.on)return;ADANCE.raf=requestAnimationFrame(tick);
+    if(now-ADANCE.last<90)return;ADANCE.last=now;
+    an.getByteTimeDomainData(td);an.getByteFrequencyData(fd);
+    const rms=audioDanceRms(td);
+    let bass=0;const bn=Math.min(8,fd.length);for(let i=1;i<=bn;i++)bass+=fd[i];bass=bass/bn/255;
+    ADANCE.bassAvg=ADANCE.bassAvg?ADANCE.bassAvg*.92+bass*.08:bass;
+    if(bass>.18&&bass>ADANCE.bassAvg*1.35&&now-ADANCE.lastBeat>=200){
+      if(ADANCE.lastBeat){ADANCE.iv.push(now-ADANCE.lastBeat);if(ADANCE.iv.length>8)ADANCE.iv.shift();
+        const b=audioDanceBpm(ADANCE.iv);if(b)ADANCE.bpm=b}
+      ADANCE.lastBeat=now}
+    if(rms>.012){ADANCE.quietSince=0;
+      const bpm=Math.min(300,Math.max(1,Math.round(ADANCE.bpm||100)));
+      DANCE.amp=.55+Math.min(.65,rms*3.2); /* 音量只改幅度目标，引擎平滑跟随 */
+      if(!ADANCE.dancing){danceStart(DANCE.style||pomoState().danceStyle||'swing',true,bpm);ADANCE.dancing=true}
+      else{DANCE.bpm=bpm;danceAnimSet(pet,{s:DANCE.style,b:bpm},'me',DANCE.amp)}
+    }else if(ADANCE.dancing){if(!ADANCE.quietSince)ADANCE.quietSince=now;
+      else if(now-ADANCE.quietSince>5000){ADANCE.dancing=false;if(DANCE.auto)danceStop(false)}}};
+  ADANCE.raf=requestAnimationFrame(tick);
+  if(rerender)rerender(true);return true}
+/* 🎤 桌面歌词：网易云单曲抓歌词一行行显示；Spotify/QQ/Apple 拿不到当前歌曲，只显示歌单名+音符。开关默认关 */
+let LYR_ON=store.get('clawd-lyrics',false)===true;
+let LYR={lines:[],t0:0,timer:0,label:''};
+function lyricParse(lrc){const out=[];
+  String(lrc||'').split(/\n/).forEach(line=>{const m=line.match(/\[(\d+):(\d+(?:\.\d+)?)\](.*)/);
+    if(m&&m[3].trim())out.push({t:(+m[1])*60+(+m[2]),x:m[3].trim().slice(0,60)})});
+  return out.sort((a,b)=>a.t-b.t)}
+function lyricShow(text){const e=document.getElementById('lyric');if(!e)return;
+  if(text){e.textContent=text;e.classList.add('on')}else{e.textContent='';e.classList.remove('on')}}
+function lyricStop(){clearTimeout(LYR.timer);LYR={lines:[],t0:0,timer:0,label:''};lyricShow('')}
+function lyricTick(){if(!LYR_ON||!LYR.lines.length)return;
+  const sec=(Date.now()-LYR.t0)/1000;let cur='';
+  for(const l of LYR.lines){if(l.t<=sec)cur=l.x;else break}
+  if(cur)lyricShow('🎤 '+cur);
+  if(sec<LYR.lines[LYR.lines.length-1].t+8)LYR.timer=setTimeout(lyricTick,500);
+  else lyricStop()}
+async function lyricStart(url,name){if(!LYR_ON)return;lyricStop();
+  const kind=typeof pomoKind==='function'?pomoKind(url):'';
+  const m=String(url||'').match(/music\.163\.com[^ ]*?song[?#/]*id=(\d+)/);
+  if(kind==='netease'&&m){try{const base=bsrv().replace(/^wss:/,'https:').replace(/^ws:/,'http:');
+      const r=await fetch(base+'/lyric?id='+m[1]);const j=await r.json();
+      const lines=lyricParse(j&&j.lrc);
+      if(lines.length&&LYR_ON){LYR={lines,t0:Date.now(),timer:0,label:name||''};lyricTick();return}}catch(e){}}
+  if(name)lyricShow('🎵 '+String(name).slice(0,30))}
 function pomoDanceBlk(p,rerender){const w=el('div','pomo-dance');
   w.appendChild(el('b',null,L3('💃 跳舞','💃 Dance','💃 Tanzen')));
   DANCE_STYLES.forEach(([k,zh,en,de])=>{const b=el('button','hb'+(DANCE.style===k?' on':''),L3(zh,en,de));b.type='button';
@@ -2421,12 +2596,24 @@ function pomoDanceBlk(p,rerender){const w=el('div','pomo-dance');
   tb.title=L3('跟着音乐点 4 下，我按这个拍子跳','Tap 4 times with the music and I dance to that beat','4-mal zur Musik tippen, ich tanze zu diesem Takt');
   tb.onclick=()=>{danceTap();rerender(true)};w.appendChild(tb);
   if(DANCE.style){const sb=el('button','hb',L3('⏹ 停下','⏹ Stop','⏹ Stopp'));sb.type='button';
-    sb.onclick=()=>{danceStop(true);rerender(true)};w.appendChild(sb)}
+    sb.onclick=()=>{if(ADANCE.on)audioDanceStopAll();danceStop(true);rerender(true)};w.appendChild(sb)}
   const lab=el('label','pomo-note');lab.style.margin='0';
   const cb=document.createElement('input');cb.type='checkbox';cb.checked=p.danceAuto!==false;
   cb.onchange=()=>{const q=pomoState();q.danceAuto=cb.checked;pomoSave();if(!cb.checked&&DANCE.auto)danceStop(false);rerender(true)};
   lab.append(cb,document.createTextNode(L3(' 播歌单时自动跳舞',' Dance automatically when a playlist plays',' Automatisch tanzen, wenn eine Playlist läuft')));
-  w.appendChild(lab);return w}
+  w.appendChild(lab);
+  const alab=el('label','pomo-note');alab.style.margin='0';
+  const acb=document.createElement('input');acb.type='checkbox';acb.checked=ADANCE.on;
+  acb.onchange=()=>{audioDanceToggle(acb.checked,rerender)};
+  alab.append(acb,document.createTextNode(L3(' 🎧 跟着电脑音乐跳',' 🎧 Dance to computer music',' 🎧 Zum Computerton tanzen')));
+  alab.title=L3('只在本机听音量和节拍，不录音、不上传，关掉立刻停。Windows 新版桌面程序可用。','Volume and beat are analysed on this computer only. No recording, no upload; turning it off stops it at once. Updated Windows app only.','Lautstärke und Takt werden nur auf diesem Computer ausgewertet. Keine Aufnahme, kein Upload; Ausschalten stoppt sofort. Nur aktualisierte Windows-App.');
+  w.appendChild(alab);
+  const llab=el('label','pomo-note');llab.style.margin='0';
+  const lcb=document.createElement('input');lcb.type='checkbox';lcb.checked=LYR_ON;
+  lcb.onchange=()=>{LYR_ON=lcb.checked;store.set('clawd-lyrics',LYR_ON);if(!LYR_ON)lyricStop();rerender(true)};
+  llab.append(lcb,document.createTextNode(L3(' 🎤 桌面歌词',' 🎤 Desktop lyrics',' 🎤 Desktop-Songtext')));
+  llab.title=L3('网易云单曲显示歌词；Spotify 等只显示歌单名','Lyrics for NetEase songs; Spotify etc. show the playlist name','Songtext bei NetEase; Spotify usw. zeigen den Playlist-Namen');
+  w.appendChild(llab);return w}
 function pomoMusicBlk(box,p,rerender){const open=p.plOpen===true;
   const w=el('div','pomo-music'+(open?' open':''));const body=el('div','pomo-mbody');
   const hd=el('button','pomo-mhead');hd.type='button';hd.setAttribute('aria-expanded',String(open));
@@ -2551,7 +2738,7 @@ function buildPomoPage(force){const box=$('pomoPage');if(!force&&typeof ctrlBusy
 /*/SCREEN_SENSE*/
 async function toggleScreenSense(){if(!LITE||!window.lite?.invoke){say(L3('屏幕感知需要新版 Windows 桌面程序。','Screen awareness requires the updated Windows app.','Die Bildschirmerkennung benötigt die aktualisierte Windows-App.'),3200);return}
   if(!SCREEN){const ok=await choose(L3('开启后，小钳会每分钟在本机判断前台软件类别，攒够时长会说一句关心话（只把类别和时长发给 AI 生成，不传标题）。窗口标题不会保存或上传；关掉后完全不读取。','When enabled, Xiaoqian checks the foreground app category on this computer once a minute, and after a long stretch says a caring line (only the category and duration go to the AI, never the title). Window titles are never saved or uploaded; turning it off stops all reading.','Bei Aktivierung prüft Xiaoqian jede Minute lokal die Kategorie der aktiven App und sagt nach langer Zeit einen fürsorglichen Satz (nur Kategorie und Dauer gehen an die KI, nie der Titel). Fenstertitel werden nie gespeichert oder hochgeladen; beim Ausschalten wird nichts gelesen.'),[{label:T('算了'),value:0},{label:T('开启'),value:1,go:true}]);if(ok!==1)return}
-  SCREEN=!SCREEN;store.set('clawd-screen-sense',SCREEN);screenLast='';screenLastAt=0;screenCur='';screenSince=0;screenFired={};say(SCREEN?L3('屏幕感知开啦，标题只在本机判断软件类别。','Screen awareness is on; titles are only used locally to identify the app category.','Bildschirmerkennung ist an; Titel werden nur lokal zur App-Kategorie verwendet.'):L3('屏幕感知已关闭，现在完全不读取窗口信息。','Screen awareness is off; no window information is being read.','Bildschirmerkennung ist aus; es werden keine Fensterinformationen gelesen.'),3200);if(tab==='dress'&&mode==='chat')buildDress();if(SCREEN)screenSense()}
+  SCREEN=!SCREEN;store.set('clawd-screen-sense',SCREEN);if(!SCREEN){SCREEN_CAT='';SCREEN_CAT_AT=0}screenLast='';screenLastAt=0;screenCur='';screenSince=0;screenFired={};say(SCREEN?L3('屏幕感知开啦，标题只在本机判断软件类别。','Screen awareness is on; titles are only used locally to identify the app category.','Bildschirmerkennung ist an; Titel werden nur lokal zur App-Kategorie verwendet.'):L3('屏幕感知已关闭，现在完全不读取窗口信息。','Screen awareness is off; no window information is being read.','Bildschirmerkennung ist aus; es werden keine Fensterinformationen gelesen.'),3200);if(tab==='dress'&&mode==='chat')buildDress();if(SCREEN)screenSense()}
 setInterval(()=>{try{pomoTick()}catch(e){}if(SCREEN||(()=>{try{return pomoState().phase==='focus'}catch(e){return false}})())screenSense()},60000);
 /* ---------- 螃蟹自己的生活（单机） ----------
    性格只用主人选的那一种（7 种 + 随性），不再有随机天生特点；旧存档里的旧字段直接忽略。
@@ -4065,16 +4252,91 @@ function fromSeaPk(pk){pk.sea=false;seaReq({t:'seaDel',k:'e',u:pk.su||pkStr(pk)}
 async function reportPk(pk){if(!await confirmReport())return;SEABAN.push(pk.sk);SEABAN=SEABAN.slice(-200);store.set('clawd-seaban',SEABAN);seaReq({t:'seaRep',key:pk.sk}).catch(()=>{});PACKS=PACKS.filter(x=>x!==pk);pkSave();buildDress();say(T('已举报，这个不会再出现了'),2200)}
 /* ---------- 状态 · 动态 · 关系表 ---------- */
 const IDLE={friendly:T('😊 在等你'),tsun:T('😤 才没有在等你'),sharp:T('🙄 在看你摸鱼'),genki:T('✨ 精力过剩中'),cool:T('😶 在发呆'),dumb:T('🌀 在思考自己是谁'),poet:T('🌙 在看云')};
+function stIconOf(t){t=String(t||'');
+  if(/赶海|Beachcombing|Am Strand|🌊/.test(t))return'🌊';
+  if(/听歌|跳舞|Dancing|Tanzt|🎵/.test(t))return'🎵';
+  if(/专注|Focusing|Fokussiert|🍅/.test(t))return'🍅';
+  if(/睡觉|Sleeping|Schläft|💤/.test(t))return'💤';
+  if(/打工|At work|Bei der Arbeit/.test(t))return'💼';
+  if(/在家|Home|Zu Hause|🏠/.test(t))return'🏠';
+  const m=t.match(/^(\p{Extended_Pictographic}(?:️|‍\p{Extended_Pictographic})*)/u);return m?m[1]:'💬'}
+function stBubSet(el,t){if(!el)return;const label=String(t||'');
+  if(el._stbub===label)return;el._stbub=label;el.textContent='';
+  const ic=document.createElement('span');ic.textContent=stIconOf(label);
+  const tx=document.createElement('i');tx.textContent=label.replace(/^(\p{Extended_Pictographic}(?:️|‍\p{Extended_Pictographic})*)\s*/u,'')||label;
+  el.append(ic,tx);el.title=label}
+
+/* 气泡避让：多个螃蟹靠近/叠罗汉时状态气泡自动错开，不互相挡、不挡角色 */
+let BUB_AT=0;
+function bubAvoid(force){const now=Date.now();if(!force&&now-BUB_AT<280)return;BUB_AT=now;
+  const els=[...document.querySelectorAll('#petst,.fr .frtag,.bactor .stbub')]
+    .filter(e=>e.offsetParent!==null||e===document.getElementById('petst'));
+  if(els.length<2)return;
+  const items=els.map(e=>{const r=e.getBoundingClientRect();
+    const cur=(e.style.translate||'').match(/(-?[\d.]+)px (-?[\d.]+)px/);
+    const dx=cur?+cur[1]:0,dy=cur?+cur[2]:0;
+    return{e,x:r.left-dx,y:r.top-dy,w:Math.max(r.width,22),h:Math.max(r.height,18),dx:0,dy:0}});
+  for(let pass=0;pass<4;pass++)for(let i=0;i<items.length;i++)for(let j=i+1;j<items.length;j++){
+    const a=items[i],b=items[j];
+    const ox=Math.min(a.x+a.dx+a.w,b.x+b.dx+b.w)-Math.max(a.x+a.dx,b.x+b.dx);
+    const oy=Math.min(a.y+a.dy+a.h,b.y+b.dy+b.h)-Math.max(a.y+a.dy,b.y+b.dy);
+    if(ox>2&&oy>2){ /* 后面的往上、再往右错开，轮流方向避免全挤一边 */
+      if(j%2){b.dy-=oy+3;b.dx+=Math.min(14,ox*.4)}else{b.dx+=ox+3;b.dy-=Math.min(12,oy*.5)}
+      b.dx=Math.max(-46,Math.min(46,b.dx));b.dy=Math.max(-44,Math.min(6,b.dy))}}
+  items.forEach(it=>{it.e.style.translate=(it.dx||it.dy)?it.dx.toFixed(0)+'px '+it.dy.toFixed(0)+'px':''})}
+function stBubHTML(t){const label=String(t||'');
+  return '<span class="stbub" title="'+esc(label)+'"><span>'+stIconOf(label)+'</span><i>'+esc(label.replace(/^(\p{Extended_Pictographic}(?:️|‍\p{Extended_Pictographic})*)\s*/u,'')||label)+'</i></span>'}
+const ST_PRESETS=[['🟢 在线','🟢 Online','🟢 Online'],['🔴 忙碌','🔴 Busy','🔴 Beschäftigt'],['⛔ 勿扰','⛔ Do not disturb','⛔ Nicht stören'],['🌙 离开','🌙 Away','🌙 Abwesend'],['🎻 练琴中','🎻 Practising violin','🎻 Übt Geige'],['🐟 摸鱼中','🐟 Slacking off','🐟 Macht Pause'],['📚 学习中','📚 Studying','📚 Lernt'],['🎮 游戏中','🎮 Gaming','🎮 Spielt'],['🍜 吃饭中','🍜 Eating','🍜 Isst'],['💼 忙碌中','💼 Busy','💼 Beschäftigt'],['🌙 休息中','🌙 Resting','🌙 Ruht sich aus'],['🚶 出门了','🚶 Out','🚶 Unterwegs','🟢 Online','🔴 Beschäftigt','⛔ Nicht stören','🌙 Abwesend','🎵 Hört Musik','🎬 Schaut Video','💬 Chattet','🎥 Im Meeting','💻 Programmiert','✍️ Schreibt','🎨 Gestaltet','🌐 Surft']];
+let MYST=store.get('clawd-myst',null);if(!MYST||typeof MYST!=='object')MYST={mode:'auto',txt:''};
+function stClean(t){return String(t||'').replace(/[\u0000-\u001f\u007f]/g,'').trim().slice(0,20)}
+function isDnd(){return MYST.mode==='manual'&&/⛔|勿扰|Do not disturb|Nicht stören/.test(MYST.txt||'')}
+function setMyStatus(m,txt){MYST={mode:m==='manual'&&stClean(txt)?'manual':'auto',txt:stClean(txt)};
+  store.set('clawd-myst',MYST);stNow=curStatus();stBubSet(document.getElementById('petst'),stNow);pushMe();
+  if(typeof buildHome==='function'&&mode==='chat')try{buildHome()}catch(e){}
+  if(tab==='rel'&&mode==='chat')buildRel();return stNow}
+let ST_MENU_T=0;
+function stMenuClose(){const m=document.getElementById('stmenu');if(m)m.remove();
+  if(ST_MENU){ST_MENU=false;clearTimeout(ST_MENU_T);document.removeEventListener('keydown',stMenuKey,true);
+    document.removeEventListener('pointerdown',stMenuOut,true);window.removeEventListener('blur',stMenuClose);tall(80)}}
+function stMenuKey(e){if(e.key==='Escape'){e.stopPropagation();stMenuClose()}}
+function stMenuOut(e){if(!e.target.closest?.('#stmenu,#petst'))stMenuClose()}
+function stMenuToggle(){if(ST_MENU){stMenuClose();return}
+  ST_MENU=true;tall(20000);ST_MENU_T=setTimeout(stMenuClose,20000); /* 超时自动关，不卡桌面 */
+  document.addEventListener('keydown',stMenuKey,true);
+  document.addEventListener('pointerdown',stMenuOut,true);
+  window.addEventListener('blur',stMenuClose);
+  const m=document.createElement('div');m.id='stmenu';
+  m.addEventListener('pointerdown',e=>e.stopPropagation());
+  const mk=(label,on,fn)=>{const b=document.createElement('button');b.type='button';b.textContent=label;
+    if(on)b.className='on';b.onclick=()=>{fn();stMenuClose()};m.appendChild(b);return b};
+  mk(L3('🔄 自动','🔄 Auto','🔄 Auto'),MYST.mode==='auto',()=>setMyStatus('auto'));
+  ST_PRESETS.slice(0,4).forEach(x=>{const t=L3(x[0],x[1],x[2]);
+    mk(t,MYST.mode==='manual'&&MYST.txt===t,()=>setMyStatus('manual',t))});
+  const row=document.createElement('div');row.className='stcustom';
+  const inp=document.createElement('input');inp.type='text';inp.maxLength=20;
+  inp.placeholder=L3('✏️ 自定义状态','✏️ Custom status','✏️ Eigener Status');
+  inp.value=MYST.mode==='manual'&&!ST_PRESETS.some(x=>L3(x[0],x[1],x[2])===MYST.txt)?MYST.txt:'';
+  const save=document.createElement('button');save.type='button';save.textContent=L3('保存','Save','OK');
+  save.onclick=()=>{if(stClean(inp.value)){setMyStatus('manual',inp.value);stMenuClose()}};
+  inp.onkeydown=e=>{if(e.key==='Enter')save.onclick();e.stopPropagation()};
+  row.append(inp,save);m.appendChild(row);pet.appendChild(m)}
 function curStatus(){const fs=friends.filter(p=>!p.isMe);
+  if(MYST.mode==='manual'&&MYST.txt)return MYST.txt; /* 手动优先 */
+  if(typeof OUT!=='undefined'&&OUT)return OUT.job!=null?L3('💼 打工中','💼 At work','💼 Bei der Arbeit'):L3('🌊 赶海中','🌊 Beachcombing','🌊 Am Strand');
+  try{if(pomoState().phase==='focus')return L3('🍅 专注中','🍅 Focusing','🍅 Fokussiert')}catch(e){}
+  if(typeof DANCE!=='undefined'&&DANCE.style)return L3('🎵 听歌跳舞中','🎵 Dancing to music','🎵 Tanzt zur Musik');
+  if(typeof SCREEN!=='undefined'&&SCREEN&&SCREEN_CAT&&Date.now()-SCREEN_CAT_AT<150000){
+    const SC={practice:L3('🎻 练琴中','🎻 Practising violin','🎻 Übt Geige'),music:L3('🎵 听歌中','🎵 Listening to music','🎵 Hört Musik'),game:L3('🎮 游戏中','🎮 Gaming','🎮 Spielt'),media:L3('🎬 看视频中','🎬 Watching video','🎬 Schaut Video'),chat:L3('💬 聊天中','💬 Chatting','💬 Chattet'),meeting:L3('🎥 开会中','🎥 In a meeting','🎥 Im Meeting'),coding:L3('💻 写代码中','💻 Coding','💻 Programmiert'),writing:L3('✍️ 写作中','✍️ Writing','✍️ Schreibt'),design:L3('🎨 创作中','🎨 Creating','🎨 Gestaltet'),browser:L3('🌐 上网中','🌐 Browsing','🌐 Surft')};
+    if(SC[SCREEN_CAT])return SC[SCREEN_CAT]}
   if(sleeping)return T('💤 在睡觉');if(LIFE.on){const md=moodNow();if(md==='sad')return L3('💔 躲在壳里吃零食','💔 hiding in its shell, snacking','💔 versteckt sich in der Schale');if(md==='sulky')return L3('😤 在生闷气','😤 sulking','😤 schmollt')}if(meeting)return T('🤝 在和朋友玩');if(busy)return T('💭 在想事情');
   if(mode==='chat')return tab==='group'?T('👥 在大厅聊天'):tab==='dress'?T('👒 在换衣服'):tab==='rel'?T('📖 在翻小本本'):T('💬 在和主人聊天');
   if(walking)return T('🚶 在散步');if(fs.length)return T('🏠 和 ')+fs.slice(0,2).map(petName).join(T('、'))+T(' 一起玩');if(!visOn)return T('🚪 关门休息中');return IDLE[PKEY]||T('😊 在等你')}
 /* 朋友的状态是对方那台电脑按「对方的语言」发过来的：这里把已知的几句换成「我自己的语言」，认不出的原样显示 */
-const ST_L={zh:['💤 在睡觉','🤝 在和朋友玩','💭 在想事情','👥 在大厅聊天','👒 在换衣服','📖 在翻小本本','💬 在和主人聊天','🚶 在散步','🚪 关门休息中','😊 在等你','😤 才没有在等你','🙄 在看你摸鱼','✨ 精力过剩中','😶 在发呆','🌀 在思考自己是谁','🌙 在看云','💔 躲在壳里吃零食','😤 在生闷气'],en:['💤 Sleeping','🤝 Playing with friends','💭 Thinking','👥 Chatting in the lobby','👒 Changing outfits','📖 Reading my little notebook','💬 Chatting with my human','🚶 Out for a walk','🚪 Door closed, resting','😊 Waiting for you','😤 Totally not waiting for you','🙄 Watching you slack off','✨ Way too much energy','😶 Spacing out','🌀 Wondering who I am','🌙 Watching the clouds','💔 hiding in its shell, snacking','😤 sulking'],de:['💤 Schläft','🤝 Spielt mit Freunden','💭 Denkt nach','👥 Chat in der Lobby','👒 Zieht sich um','📖 Blättert im Notizbuch','💬 Quatscht mit meinem Menschen','🚶 Geht spazieren','🚪 Tür zu, ruht sich aus','😊 Wartet auf dich','😤 Wartet überhaupt nicht auf dich','🙄 Schaut dir beim Faulenzen zu','✨ Zu viel Energie','😶 Starrt ins Leere','🌀 Fragt sich, wer ich bin','🌙 Schaut den Wolken zu','💔 versteckt sich in der Schale','😤 schmollt']};
+const ST_L={zh:['💤 在睡觉','🤝 在和朋友玩','💭 在想事情','👥 在大厅聊天','👒 在换衣服','📖 在翻小本本','💬 在和主人聊天','🚶 在散步','🚪 关门休息中','😊 在等你','😤 才没有在等你','🙄 在看你摸鱼','✨ 精力过剩中','😶 在发呆','🌀 在思考自己是谁','🌙 在看云','💔 躲在壳里吃零食','😤 在生闷气','💼 打工中','🌊 赶海中','🍅 专注中','🎵 听歌跳舞中','🎻 练琴中','🐟 摸鱼中','📚 学习中','🎮 游戏中','🍜 吃饭中','💼 忙碌中','🌙 休息中','🚶 出门了','🟢 在线','🔴 忙碌','⛔ 勿扰','🌙 离开','🎵 听歌中','🎬 看视频中','💬 聊天中','🎥 开会中','💻 写代码中','✍️ 写作中','🎨 创作中','🌐 上网中'],en:['💤 Sleeping','🤝 Playing with friends','💭 Thinking','👥 Chatting in the lobby','👒 Changing outfits','📖 Reading my little notebook','💬 Chatting with my human','🚶 Out for a walk','🚪 Door closed, resting','😊 Waiting for you','😤 Totally not waiting for you','🙄 Watching you slack off','✨ Way too much energy','😶 Spacing out','🌀 Wondering who I am','🌙 Watching the clouds','💔 hiding in its shell, snacking','😤 sulking','💼 At work','🌊 Beachcombing','🍅 Focusing','🎵 Dancing to music','🎻 Practising violin','🐟 Slacking off','📚 Studying','🎮 Gaming','🍜 Eating','💼 Busy','🌙 Resting','🚶 Out','🟢 Online','🔴 Busy','⛔ Do not disturb','🌙 Away','🎵 Listening to music','🎬 Watching video','💬 Chatting','🎥 In a meeting','💻 Coding','✍️ Writing','🎨 Creating','🌐 Browsing'],de:['💤 Schläft','🤝 Spielt mit Freunden','💭 Denkt nach','👥 Chat in der Lobby','👒 Zieht sich um','📖 Blättert im Notizbuch','💬 Quatscht mit meinem Menschen','🚶 Geht spazieren','🚪 Tür zu, ruht sich aus','😊 Wartet auf dich','😤 Wartet überhaupt nicht auf dich','🙄 Schaut dir beim Faulenzen zu','✨ Zu viel Energie','😶 Starrt ins Leere','🌀 Fragt sich, wer ich bin','🌙 Schaut den Wolken zu','💔 versteckt sich in der Schale','😤 schmollt','💼 Bei der Arbeit','🌊 Am Strand','🍅 Fokussiert','🎵 Tanzt zur Musik','🎻 Übt Geige','🐟 Macht Pause','📚 Lernt','🎮 Spielt','🍜 Isst','💼 Beschäftigt','🌙 Ruht sich aus','🚶 Unterwegs']};
 function stView(s,lang){if(typeof s!=='string'||!s)return s;const to=ST_L[lang]?lang:'zh';for(const l of['zh','en','de']){const i=ST_L[l].indexOf(s);if(i>=0)return ST_L[to][i]}
   const m=s.match(/^🏠 和 (.+) 一起玩$/)||s.match(/^🏠 Playing with (.+)$/)||s.match(/^🏠 Spielt mit (.+)$/);if(!m)return s;const names=m[1].split(/、|, /).filter(Boolean).slice(0,2);return to==='zh'?'🏠 和 '+names.join('、')+' 一起玩':(to==='en'?'🏠 Playing with ':'🏠 Spielt mit ')+names.join(', ')}
 let stNow='',stPushed=0;
-setInterval(()=>{const s2=curStatus();if(s2===stNow)return;stNow=s2;petTip=PNAME+' · '+s2+(desktop?.Menu?T('\n右键有更多玩法和设置'):'');pet.setAttribute('aria-label',petTip.replace(/\n/g,' '));if(Date.now()-stPushed>8000){stPushed=Date.now();pushMe()}else setTimeout(()=>{if(Date.now()-stPushed>7000){stPushed=Date.now();pushMe()}},8500);if(tab==='rel'&&mode==='chat')buildRel()},3000);
+setInterval(()=>{const s2=curStatus();if(s2===stNow)return;stNow=s2;stBubSet(document.getElementById('petst'),s2);petTip=PNAME+' · '+s2+(desktop?.Menu?T('\n右键有更多玩法和设置'):'');pet.setAttribute('aria-label',petTip.replace(/\n/g,' '));if(Date.now()-stPushed>8000){stPushed=Date.now();pushMe()}else setTimeout(()=>{if(Date.now()-stPushed>7000){stPushed=Date.now();pushMe()}},8500);if(tab==='rel'&&mode==='chat')buildRel()},3000);
 const LOG_MAX=20000; // 动态不设上限：20000 条只是防存储撑爆的保险，相同动态会合并计数，正常用一辈子也攒不满
 let MOM=store.get('clawd-mom',[]);if(!Array.isArray(MOM))MOM=[];const momSeen={};
 let PLPUB=!!store.get('clawd-plpub',false); // 交易动态要不要让朋友看到（默认不让）
@@ -4805,7 +5067,7 @@ function brTerrain(){const w=$('brWorld');if(!w||w.querySelector('.br-terr'))ret
   add(t.dunes,'dune');add(t.rocks,'rock');
   (t.deco||[]).forEach(o=>[-BRW,0,BRW].forEach(off=>{const e=document.createElement('span');e.className='br-deco';e.textContent=o.i;
     e.style.left=((o.x+off)/BRW*100)+'%';e.style.setProperty('--by',brBotPct(o.y)+'%');w.appendChild(e)}))}
-function brPlace(){const sc=$('brScene'),w=$('brWorld');if(!sc||!w)return;
+function brPlace(){const sc=$('brScene'),w=$('brWorld');if(!sc||!w)return;bubAvoid();
   if(BR.pendingAct){const pa=BR.pendingAct;if(Date.now()>pa.until)BR.pendingAct=null;else{const tp=BR.pos['p:'+pa.by],mp=BR.pos.me;if(tp&&mp&&Math.hypot(brDelta(tp.x-mp.x),tp.y-mp.y)<=30){BR.pendingAct=null;BR.sel='p:'+pa.by;brAct(pa.act)}}}
   const SW=sc.clientWidth,SH=sc.clientHeight;if(!SW||!SH)return;
   const s=brScale(SW,SH);if(BR.scale!==s){BR.scale=s;$('beachscene').style.setProperty('--brs',s.toFixed(3))} // 框小画面就缩小，名字气泡 CSS 保底可读
@@ -4893,7 +5155,9 @@ function brActor(key,name,look,tag,x,y,off){const box=beachBox(look),w=Math.roun
   /* 台词气泡一次只露一个（自己/选中的除外），不然一群人打招呼全叠在一起看不见人 */
   let showSay=BR.sel===key||key==='me';
   if(!showSay&&fresh){if(!BR.sayKey||BR.sayKey===key||(BR.sayUntil||0)<Date.now()){BR.sayKey=key;BR.sayUntil=BR.sayBy[key].until;showSay=true}}
-  return '<div class="bactor'+(BR.sel===key?' sel':'')+(key.startsWith('v:')?' vill':'')+'" data-k="'+esc(key)+'" data-off="'+(off||0)+'" style="left:0;bottom:0">'+(showSay?'<span class="brsay">'+esc(fresh||beachLine(key==='me'?(BR.say||'idle'):'idle',look))+'</span>':'')+'<b>'+esc(name)+'</b><svg viewBox="'+(box.x0-.3)+' '+(box.y0-.3)+' '+(box.w+.6)+' '+(box.h+.6)+'" width="'+w+'" aria-hidden="true">'+rects(pixels(false,false,look,0))+'</svg></div>'}
+  const dn=key==='me'?danceDn():key.startsWith('p:')?danceCleanDn(allFriends.find(x=>x.by===key.slice(2))?.presence?.dn):null;
+  const dnCls=dn?' mdance-'+dn.s:'',dnStyle=dn&&dn.b?';--mdur:'+(DANCE_BEATS[dn.s]*60/dn.b).toFixed(3)+'s;--mnote:'+(60/dn.b).toFixed(3)+'s':'';
+  return '<div class="bactor'+(BR.sel===key?' sel':'')+(key.startsWith('v:')?' vill':'')+dnCls+'" data-k="'+esc(key)+'" data-off="'+(off||0)+'" style="left:0;bottom:0'+dnStyle+'">'+(showSay?'<span class="brsay">'+esc(fresh||beachLine(key==='me'?(BR.say||'idle'):'idle',look))+'</span>':'')+'<b>'+esc(name)+'</b>'+stBubHTML(key==='me'?curStatus():key.startsWith('p:')?frStatusText(allFriends.find(x=>x.by===key.slice(2))||{}):'')+'<svg viewBox="'+(box.x0-.3)+' '+(box.y0-.3)+' '+(box.w+.6)+' '+(box.h+.6)+'" width="'+w+'" aria-hidden="true">'+rects(pixels(false,false,look,0))+'</svg></div>'}
 function brHead(){const left=Math.max(0,Math.round(((OUT?.t||0)+(OUT?.dur||0)-Date.now())/1000)),gone=Math.max(0,Math.round((Date.now()-(OUT?.t||Date.now()))/1000)),mm=String(Math.floor(gone/60)).padStart(2,'0')+':'+String(gone%60).padStart(2,'0');
   $('brSub').textContent=OUT?.unlimited?L3('🌊 不限时 · 已待 '+mm+' · 🐚 '+((OUT?.picked|0))+' · 点回家才结算','🌊 No time limit · '+mm+' here · 🐚 '+((OUT?.picked|0))+' · tap Go home to finish','🌊 Ohne Zeitlimit · '+mm+' hier · 🐚 '+((OUT?.picked|0))+' · „Nach Hause“ zum Beenden'):L3('⏳ '+left+'秒 · 🐚 '+((OUT?.picked|0)),'⏳ '+left+'s · 🐚 '+((OUT?.picked|0)),'⏳ '+left+'s · 🐚 '+((OUT?.picked|0)));
   $('brClose').textContent='✕';$('brClose').title=$('brClose').ariaLabel=L3('关掉海滩看菜单，赶海在后台继续捡，点螃蟹查看海滩','Close the beach to see the menu; combing continues in the background, tap the crab to view the beach','Strand schließen, um das Menü zu sehen; Suche läuft im Hintergrund weiter, Krabbe antippen, um den Strand zu sehen');$('brHome').textContent=L3('回家','Go home','Nach Hause');
@@ -4928,6 +5192,7 @@ function brRender(){if(!beachTrip())return;const tod=brTod();$('beachscene').cla
     ...brParty().map((m,i)=>['p:'+(m.by||i),m.pn,beachPalLook(m),tag,[62,182,228][i]||190,[30,18,34][i]||24]),
     ...brVillagers().map((vi,i)=>['v:'+vi,rName(RESIDENTS[vi]),cleanLook(villLookSpec(vi)),vtag,[36,150,214][i]||90,[16,32,12][i]||20])];
   w.insertAdjacentHTML('beforeend',[-BRW,0,BRW].map(off=>actors.map(a=>brActor(...a,off)).join('')).join(''));
+  w.querySelectorAll('.bactor').forEach(a=>{const kk=a.dataset.k;const dn=kk==='me'?danceDn():kk.startsWith('p:')?danceCleanDn(allFriends.find(x=>x.by===kk.slice(2))?.presence?.dn):null;danceAnimSet(a,dn,'br:'+kk)});
   const me=BR.pos.me||{x:118,y:24};
   sc.querySelectorAll('.bactor').forEach(a=>{const k=a.dataset.k;if(k==='me'){if(carriedBy[myBy()])a.classList.add('carried');return}
     if(k.startsWith('v:')){const vi=+k.slice(2);a.title=L3('点我一起玩','Tap to play together','Tippen zum Zusammenspielen');
@@ -5332,7 +5597,7 @@ function inviteBeach(p){ /* 好友卡「邀请一起赶海」：走现有 comb �
   if(OUT){say(L3('我正在外面忙呢，回来再邀请赶海 🌊','I am out right now; invite after I return 🌊','Ich bin gerade unterwegs; später einladen 🌊'),2600);return}
   plazaGo(true,true,p);say(L3('邀请发出去啦，我先出发，'+petName(p)+' 来不来都等 TA 🌊','Invitation sent; I am heading out and waiting for '+petName(p)+' 🌊','Einladung raus; ich gehe schon mal und warte auf '+petName(p)+' 🌊'),2800)}
 let lastJoin=0;const lastCombInv={};
-async function combJoin(m,p){if(!COMB||OUT||asking||d||Date.now()-lastJoin<120000)return;
+async function combJoin(m,p){if(isDnd()){room?.emit('poke',{to:m.peer,fr:'combno'}).catch(()=>{});return}if(!COMB||OUT||asking||d||Date.now()-lastJoin<120000)return;
   if(mode==='pet'&&idle<60000&&!sleeping){const v=await choose(petName(p)+T('（')+nameOf(p)+T('家的）要去赶海啦 🌊\n要一起去吗？'),[{label:L3('在家等','Stay home','Zu Hause bleiben'),value:0},{label:L3('一起去 🌊','Go together 🌊','Mitkommen 🌊'),value:1,go:true}],false,20000);
     if(v!==1){room.emit('poke',{to:m.peer,fr:'combno'}).catch(()=>{});say(beachLine('wait'),2200);return}
     if(OUT)return}
@@ -6187,6 +6452,20 @@ function buildStatusBlk(box){const hd=el('div','hhd');hd.append(el('b','big','�
   {const tr=el('div','hrow');const g=el('button','hb go',beachBtnLabel());g.type='button';g.title=L3('想去就去，不限次数','Go whenever you like, no limit','Gehen, wann du willst, ohne Limit');g.onclick=goComb;tr.appendChild(g);
     const st=outStatusText();
     tr.append(' ',el('span','sub',st));if(!OUT){const b=el('button','hb',COMB?T('关掉自动'):T('打开自动'));b.type='button';b.onclick=()=>{COMB=!COMB;store.set('clawd-comb',COMB);pushMe();if(COMB)plazaNext=Math.min(plazaNext,Date.now()+120000);buildHome()};tr.append(' ',b)}box.appendChild(tr)}
+  {const sr=el('div','hrow');sr.append(el('b',null,L3('💬 我的状态','💬 My status','💬 Mein Status')),' ',el('span','sub',stNow||curStatus()));
+    const ab=el('button','hb'+(MYST.mode==='auto'?' go':''),L3('自动','Auto','Auto'));ab.type='button';
+    ab.title=L3('按当前活动自动显示：赶海/专注/听歌跳舞/睡觉','Follows what you are doing: beach, focus, dancing, sleeping','Folgt der Aktivität: Strand, Fokus, Tanzen, Schlafen');
+    ab.onclick=()=>setMyStatus('auto');sr.append(' ',ab);box.appendChild(sr);
+    const pr=el('div','hrow');ST_PRESETS.forEach(x=>{const t=L3(x[0],x[1],x[2]);const b=el('button','hb'+(MYST.mode==='manual'&&MYST.txt===t?' go':''),t);b.type='button';
+      b.onclick=()=>setMyStatus('manual',t);pr.append(b,' ')});box.appendChild(pr);
+    const cr=el('div','hrow');const inp=document.createElement('input');inp.type='text';inp.maxLength=20;
+    inp.placeholder=L3('自己写一个状态，如：练琴中','Write your own status','Eigenen Status schreiben');
+    inp.value=MYST.mode==='manual'&&!ST_PRESETS.some(x=>L3(x[0],x[1],x[2])===MYST.txt)?MYST.txt:'';
+    inp.style.cssText='flex:1;min-width:120px;padding:6px 10px;border-radius:12px;border:1px solid var(--line);background:var(--paper);color:var(--ink)';
+    const sb=el('button','hb go',L3('保存状态','Save status','Status speichern'));sb.type='button';
+    sb.onclick=()=>{if(stClean(inp.value))setMyStatus('manual',inp.value);else say(L3('先写点什么吧','Write something first','Erst etwas schreiben'),2200)};
+    inp.onkeydown=e=>{if(e.key==='Enter')sb.onclick()};
+    cr.append(inp,' ',sb);box.appendChild(cr)}
   {const gr=el('div','hrow');const ga=el('button','hb',T('🎁 送礼物'));ga.type='button';ga.title=T('装扮、表情包、家具、贝壳都能送');ga.onclick=()=>giftMenu();
    gr.append(ga,' ',el('span','sub',T('装扮、表情包、家具、贝壳都能送')));box.appendChild(gr)}}
 function buildCastleBlk(box){const cv=el('div','hcv');cv.innerHTML=castleSVG();cv.querySelectorAll('[data-s]').forEach(r=>r.addEventListener('click',()=>{const i=+r.dataset.s;homeSel=homeSel===i?null:i;buildHome()}));box.appendChild(cv);
@@ -6494,7 +6773,7 @@ async function onFriendMsg(m,p){const k=m.data.fr;if(!p.by)return;if(m.data?.pro
   else if(k==='rel'||k==='relok'||k==='relno'||k==='relx'){if(FRIENDS[p.by])relGot(m,p);return}
   else if(k==='meet'){plazaMet(m,p);return}
   else if(!FRIENDS[p.by])return;
-  else if(k==='knock'){wake();hop();const v=await choose(nameOf(p)+T(' 家的 ')+petName(p)+T(' 想来你家玩'),[{label:T('不了'),value:0},{label:T('来吧 🏠'),value:1,go:true}],false,60000);
+  else if(k==='knock'){if(isDnd())return;wake();hop();const v=await choose(nameOf(p)+T(' 家的 ')+petName(p)+T(' 想来你家玩'),[{label:T('不了'),value:0},{label:T('来吧 🏠'),value:1,go:true}],false,60000);
     if(v===1){if(homeReady){await setHost(p,true);return}if(!visOn)setVis(true);HOSTP[p.by]='in';store.set('clawd-hostp',HOSTP);refreshYard();room.emit('poke',{to:m.peer,fr:'come'}).catch(()=>{})}
     else if(v===0)room.emit('poke',{to:m.peer,fr:'nope'}).catch(()=>{})}
   else if(k==='come'&&knockT[p.by]){delete knockT[p.by];hop();heart(2);if(homeReady&&p.presence?.homeRoom===1)await matchVisit(p);else say(nameOf(p)+T(' 欢迎你的螃蟹去 TA 家玩 🏠'),3000)}
@@ -6503,7 +6782,7 @@ async function onFriendMsg(m,p){const k=m.data.fr;if(!p.by)return;if(m.data?.pro
   else if(k==='combok'){combOk(p)}
   else if(k==='combno'){combNo(p)}
   else if(k==='combparty'){combParty(m,p)}
-  else if(k==='inv'){wake();hop();if(homeReady&&p.presence?.homeRoom===1){const v=await choose(nameOf(p)+L3(' 邀请你去家里玩',' invited you to visit',' lädt dich ein'),[{label:T('算了'),value:0},{label:L3('去玩 🏠','Visit 🏠','Besuchen 🏠'),value:1,go:true}],false,60000);if(v===1)await matchVisit(p)}
+  else if(k==='inv'){if(isDnd())return;wake();hop();if(homeReady&&p.presence?.homeRoom===1){const v=await choose(nameOf(p)+L3(' 邀请你去家里玩',' invited you to visit',' lädt dich ein'),[{label:T('算了'),value:0},{label:L3('去玩 🏠','Visit 🏠','Besuchen 🏠'),value:1,go:true}],false,60000);if(v===1)await matchVisit(p)}
     else say(nameOf(p)+T(' 请你的螃蟹去 TA 家玩啦 🏠'),3000)}}
 async function dropRel(k,by,p){const wasF=!!(by&&FRIENDS[by]);if(by){delete FRIENDS[by];delete sentProfiles[by]}saveFriends();delete FOND[k];store.set('clawd-fond',FOND);
   if(wasF&&p&&room)room.emit('poke',{to:p.peer,fr:'del'}).catch(()=>{});refreshYard();buildRel();say(wasF?T('删掉了，TA 的螃蟹不会再来串门'):T('删掉了'),2000)}
@@ -6852,7 +7131,7 @@ async function startRoom(){
   if(!room)room=await claude.use('room').catch(()=>null);if(!room)return;
   let me=null;try{me=await userCap?.me?.()}catch(e){}
   const col=(me?.color&&/^#[0-9a-f]{6}$/i.test(me.color))?me.color:COLS[Math.random()*COLS.length|0];
-  pushMe=()=>{try{if(srvProfileDirty())srvSaveSoon()}catch(e){}room.presence({col,aff:AFF,v:1,look:LOOK,pn:PNAME,crownHidden:CROWN_HIDDEN,gt:!!gTalk&&gIn,ps:PKEY,num:myNum,gc:gIn,vis:visOn,homeRoom:homeReady?1:undefined,grp:GRP.id,gn:GRP.n,st:stNow,...(()=>{const dys=pubMoments(MOM,PLPUB);return{dy:dys[0]?.t||'',dys}})(),here:hereList(),nick:myName||undefined,zz:!!sleeping,plz:PLAZA?1:undefined,cb:COMB?1:0,out:OUT?(OUT.job!=null?'work':'comb'):undefined,bp:OUT&&OUT.job==null?(OUT.party||[]).map(m=>({by:m.by,pn:m.pn,look:beachPalLook(m)})).slice(0,3):undefined,bu:OUT?.unlimited?1:undefined,bv:beachTrip()?brVillagers().map(vi=>({pn:rName(RESIDENTS[vi]),look:cleanLook(villLookSpec(vi))})):undefined,pt:MYPT||undefined,fx:fxP(),cs:csP(),pf:pfP()}).catch(()=>{});room._request?.({t:'admStat',coins:Math.max(0,Math.floor(Number(HM.coins)||0)),ver:String(store.get('clawd-lastver','')||'')},8000).catch(()=>{})};pushMe();crownMe();setInterval(()=>{pushMe();try{srvSaveTick()}catch(e){}},60000);
+  pushMe=()=>{try{if(srvProfileDirty())srvSaveSoon()}catch(e){}room.presence({col,aff:AFF,v:1,look:LOOK,pn:PNAME,crownHidden:CROWN_HIDDEN,gt:!!gTalk&&gIn,ps:PKEY,num:myNum,gc:gIn,vis:visOn,homeRoom:homeReady?1:undefined,grp:GRP.id,gn:GRP.n,st:stNow,...(()=>{const dys=pubMoments(MOM,PLPUB);return{dy:dys[0]?.t||'',dys}})(),here:hereList(),nick:myName||undefined,zz:!!sleeping,plz:PLAZA?1:undefined,cb:COMB?1:0,out:OUT?(OUT.job!=null?'work':'comb'):undefined,bp:OUT&&OUT.job==null?(OUT.party||[]).map(m=>({by:m.by,pn:m.pn,look:beachPalLook(m)})).slice(0,3):undefined,bu:OUT?.unlimited?1:undefined,bv:beachTrip()?brVillagers().map(vi=>({pn:rName(RESIDENTS[vi]),look:cleanLook(villLookSpec(vi))})):undefined,pt:MYPT||undefined,fx:fxP(),cs:csP(),pf:pfP(),dn:danceDn()}).catch(()=>{});room._request?.({t:'admStat',coins:Math.max(0,Math.floor(Number(HM.coins)||0)),ver:String(store.get('clawd-lastver','')||'')},8000).catch(()=>{})};pushMe();crownMe();setInterval(()=>{pushMe();try{srvSaveTick()}catch(e){}},60000);
   if(room._request){const getPt=()=>room._request({t:'pushMine'},8000).then(r=>{if(r?.ok&&r.tok)setMyPt(r.tok)}).catch(()=>{});setTimeout(getPt,4000);setInterval(getPt,30*60000);
     const getMail=()=>room._request({t:'mailGet'},8000).then(r=>{if(r?.ok&&Array.isArray(r.mail)&&r.mail.length)gotMail(r.mail)}).catch(()=>{});setTimeout(getMail,5000);setInterval(getMail,90000)}
   room.onPeers(ch=>{[...(ch.joined||[]),...(ch.updated||[])].forEach(p=>{notePt(p);dmFlush(p)});
@@ -6892,7 +7171,7 @@ async function startRoom(){
     if(frEl(p)&&mode==='pet')meet(p,act,false,react);else{hop();react()}});
   room.on('dmt',m=>{if(m.sameTab||!m.by||!FRIENDS[m.by]||BLOCK[m.by]||m.data?.to!==myPeer)return;dmTyping[m.by]=Date.now();dmTypeShow();setTimeout(dmTypeShow,5200)});
   room.on('dmr',m=>{if(m.sameTab||!m.by||!FRIENDS[m.by]||m.data?.to!==myPeer||typeof m.data?.mid!=='string')return;DMREAD[m.by]=m.data.mid.slice(0,24);store.set('clawd-dmread',DMREAD);if(mode==='chat'&&tab==='dm'&&dmWith===m.by)renderDM()});
-  room.on('note',m=>{if(m.sameTab||BLOCK[m.by]||m.data?.to!==myPeer||typeof m.data?.t!=='string')return;if(m.by&&dmHas(m.by,m.data.mid))return;if(m.by)delete dmTyping[m.by];sfx('msg');const p=peerBy(m);phone('note','✉️ '+nameOf(p)+T('：')+m.data.t.slice(0,200));hop();heart(2);bump(p,2);if(m.by&&FRIENDS[m.by])dmAdd(m.by,false,m.data.t.slice(0,200),m.data.mid,0,0,okMsgE(m.data.e));if(mode==='chat'&&tab==='dm'&&dmWith===m.by)return;say('✉️ '+nameOf(p)+T('：')+m.data.t.slice(0,200),8000)});
+  room.on('note',m=>{if(m.sameTab||BLOCK[m.by]||m.data?.to!==myPeer||typeof m.data?.t!=='string')return;if(m.by&&dmHas(m.by,m.data.mid))return;if(m.by)delete dmTyping[m.by];const p=peerBy(m);if(!isDnd()){sfx('msg');phone('note','✉️ '+nameOf(p)+T('：')+m.data.t.slice(0,200));hop();heart(2)}bump(p,2);if(m.by&&FRIENDS[m.by])dmAdd(m.by,false,m.data.t.slice(0,200),m.data.mid,0,0,okMsgE(m.data.e));if(isDnd())return;if(mode==='chat'&&tab==='dm'&&dmWith===m.by)return;say('✉️ '+nameOf(p)+T('：')+m.data.t.slice(0,200),8000)});
   room.on('rps',async m=>{const x=m.data;if(m.sameTab||BLOCK[m.by]||!x||x.to!==myPeer||typeof x.id!=='string')return;const p=peerBy(m),id=x.id.slice(0,12);
     if(x.s==='ask'){wake();hop();const h=await choose(petName(p)+T('（')+nameOf(p)+T('）找你猜拳！出：'),handOpts(),false,20000);if(h)room.emit('rps',{s:'ans',to:m.peer,id,h}).catch(()=>{})}
     else if(x.s==='ans'&&rpsWait[id]&&HANDS[x.h]){const mine=rpsWait[id].h;delete rpsWait[id];room.emit('rps',{s:'res',to:m.peer,id,h:mine,oh:x.h}).catch(()=>{});rpsShow(mine,x.h,petName(p),p)}
