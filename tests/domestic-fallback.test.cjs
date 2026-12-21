@@ -14,7 +14,7 @@ function loadShim(store) {
     close() { this.readyState = 3; if (this.onclose) this.onclose({ code: 1006 }); }
     welcome() { this.readyState = 1; this.onmessage({ data: JSON.stringify({ t: 'welcome', peer: 'p1', persist: true, ai: true, peers: [] }) }); }
   }
-  const ls = { getItem: k => (k in store ? store[k] : null), setItem: (k, v) => { store[k] = String(v); } };
+  const ls = { getItem: k => (k in store ? store[k] : null), setItem: (k, v) => { store[k] = String(v); }, removeItem: k => { delete store[k]; } };
   const sandbox = {
     console, setTimeout, clearTimeout, crypto: require('crypto').webcrypto,
     localStorage: ls, sessionStorage: { getItem: () => null, setItem: () => {} },
@@ -56,17 +56,21 @@ test('记住备用后下次优先备用', async () => {
   assert.ok(sockets[0].url.includes(BACKUP));
 });
 
-test('手动自定义地址不覆盖、只连它', async () => {
-  const store = { 'lite-server': 'wss://example.com:9999' };
+test('服务器固定：以前填的自定义地址被清掉，只连固定三地址', async () => {
+  const store = { 'lite-server': 'wss://example.com:9999', 'lite-server-ok': 'https://example.com' };
   const { sandbox, sockets } = loadShim(store);
   await sandbox.window.claude.use('room');
-  assert.match(sockets[0].url, /example\.com:9999/);
+  assert.ok(!('lite-server' in store), '自定义地址应被清掉');
+  assert.match(sockets[0].url, /xiaoqian\.app/);
   sockets[0].close();
   await wait(450);
-  assert.ok(sockets.every(s => s.url.includes('example.com')), '不该切到备用');
+  assert.ok(sockets[1].url.includes(BACKUP), sockets[1].url);
+  assert.ok(sockets.every(s => !s.url.includes('example.com')), '不该连自定义地址');
+  sandbox.window.claudeLite.setServer('https://example.com');
+  assert.ok(!('lite-server' in store), 'setServer 不应再写入自定义地址');
 });
 
-test('更新候选：固定地址带备用且记住优先，自定义只用自己', () => {
+test('更新候选：只走固定三地址且记住优先，自定义被忽略', () => {
   const main = fs.readFileSync(path.join(root, 'app/main.js'), 'utf8');
   const m = main.match(/function srvCandidates[\s\S]*?\n}/);
   assert.ok(m);
@@ -76,19 +80,19 @@ test('更新候选：固定地址带备用且记住优先，自定义只用自�
   const srvCandidates = eval('(' + m[0].replace('function srvCandidates', 'function') + ')');
   assert.deepEqual(srvCandidates(FIXED_SRV, ''), [FIXED_SRV, BACKUP_SRV, OLD_SRV]);
   assert.deepEqual(srvCandidates(FIXED_SRV, BACKUP_SRV), [BACKUP_SRV, FIXED_SRV, OLD_SRV]);
-  assert.deepEqual(srvCandidates('https://example.com', BACKUP_SRV), ['https://example.com']);
+  assert.deepEqual(srvCandidates('https://example.com', BACKUP_SRV), [BACKUP_SRV, FIXED_SRV, OLD_SRV]);
   for (const p of ['/lite/manifest.json', '/lite/app.json', '/lite/app-mac.json'])
     assert.ok(main.includes("fetchSrv('" + p + "')"), p + ' 应走备用切换');
   assert.ok(main.includes('verify(man)') && main.includes('verifyApp(m)'), '签名验证保留');
 });
 
-test('手机页同源、下载页 Mac 小字 1.3.18', () => {
+test('手机页同源、下载页版本 1.3.19', () => {
   const mob = fs.readFileSync(path.join(root, 'mobile.html'), 'utf8');
   assert.ok(mob.includes("location.origin.replace(/^http/,'ws')"));
   assert.ok(!mob.includes('workers.dev'), '手机页不应跳回 workers.dev');
   const dl = fs.readFileSync(path.join(root, 'download.html'), 'utf8');
   assert.ok(!dl.includes('Mac v1.3.16'));
-  assert.ok(dl.includes('Mac v1.3.18'));
+  assert.ok(dl.includes('v1.3.19'));
 });
 
 // shim 的重连定时器会一直排下去（假 WebSocket 永远连不上），测试跑完进程不会自己退出，CI 里会一直挂着。

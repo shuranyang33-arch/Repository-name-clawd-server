@@ -1755,7 +1755,7 @@ async function toggleAuto(){
   }catch(e){say(T('设置失败了：')+errText(e),3200)}}
 /* ---------- 备份 / 搬家：把本机存的所有东西（clawd-*，安装包还有 lite-*）存成一个文件，换电脑时导回去 ----------
    两个版本互通：安装包的身份 lite-uid ↔ Claude 版串门身份 clawd-luid，昵称 lite-nick ↔ clawd-nick */
-const BK_KEY=k=>/^(clawd-|lite-)/.test(k);
+const BK_KEY=k=>/^(clawd-|lite-)/.test(k)&&k!=='lite-server'&&k!=='lite-server-ok'; // 服务器固定，备份不带服务器地址
 function bkData(){const d={};for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(k&&BK_KEY(k))d[k]=localStorage.getItem(k)}return d}
 async function bkSaveFile(name,text){
   if(!LITE&&desktop?.fs?.writeFile){for(const dir of['~/OneDrive/Desktop','~/Desktop','~/OneDrive/桌面','~/桌面']){try{if(await desktop.fs.exists(dir)){await desktop.fs.writeFile(dir+'/'+name,text);return dir.replace('~/','')}}catch(e){}}}
@@ -1774,7 +1774,7 @@ function bkImport(){const inp=document.createElement('input');inp.type='file';in
     else{if(!d['clawd-luid']&&d['lite-uid'])d['clawd-luid']=JSON.stringify(d['lite-uid']);if(!d['clawd-lkey']&&d['lite-ukey'])d['clawd-lkey']=JSON.stringify(d['lite-ukey']);if(!d['clawd-nick']&&d['lite-nick'])d['clawd-nick']=JSON.stringify(d['lite-nick'])}
     const when=new Date(o.at||0).toLocaleString();
     const ok=await choose(T('要用这份备份吗？\n「')+(cleanName(o.pn)||T('小钳'))+T('」，备份于 ')+when+T('\n\n现在这只螃蟹的东西会被换掉。\n原来那台电脑（或另一个版本）别再同时开着，不然朋友会看到两个你。'),[{label:T('算了'),value:false},{label:T('换成备份'),value:true,go:true}]);if(!ok)return;
-    try{const old=Object.keys(bkData());old.forEach(k=>{if(!(k in d)&&k!=='lite-server')localStorage.removeItem(k)});for(const[k,v]of Object.entries(d))localStorage.setItem(k,v);store.set('clawd-tour',1)}catch(e){say(T('恢复失败了：')+errText(e),3000);return}
+    try{const old=Object.keys(bkData());old.forEach(k=>{if(!(k in d))localStorage.removeItem(k)});for(const[k,v]of Object.entries(d))localStorage.setItem(k,v);store.set('clawd-tour',1)}catch(e){say(T('恢复失败了：')+errText(e),3000);return}
     say(T('恢复好啦，我重新起来一下 🦀'),1500);setTimeout(()=>location.reload(),1200)};
   inp.click()}
 /* 自动备份：每天一次，存到「文档/小螃蟹备份」（文档在 OneDrive 里就会同步到云上），只留最近 7 份。
@@ -1899,7 +1899,7 @@ function allMenu(){return [
     {label:T('开机自动启动'),type:'checkbox',checked:!!autoOn,click:()=>toggleAuto()},
     {label:T('总在最上层'),type:'checkbox',checked:!!onTop,click:()=>{onTop=!onTop;store.set('clawd-top',onTop);desktop.window.setOptions(WOPT()).catch(()=>{})}},
     {label:T('我的昵称…'),click:()=>askNick()},
-    ...(LITE?[{label:T('联机服务器…'),click:()=>askServer()}]:[
+    ...(LITE?[]:[
       {label:T('日程提醒（Google 日历）'),type:'checkbox',checked:!!calOn,click:()=>{calOn=!calOn;store.set('clawd-cal',calOn);if(calOn)calFetch(true);else say(T('不提醒日程啦'),1500)}},
       {label:T('今天还有什么安排？'),click:()=>calTell()},
       {label:T('权限…'),click:()=>desktop.permissions.manage().catch(()=>{})}]),
@@ -6788,7 +6788,7 @@ return qrcode})();
 function drawQR(cv,text){const q=qrcode(0,'M');q.addData(text);q.make();const n=q.getModuleCount(),m=2;cv.width=cv.height=n+m*2;const g=cv.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,cv.width,cv.height);g.fillStyle='#000';for(let r=0;r<n;r++)for(let c=0;c<n;c++)if(q.isDark(r,c))g.fillRect(c+m,r+m,1,1)}
 function mobSrv(){const v=LITE?(window.claudeLite?.getServer?.()||''):(BRIDGE?bsrv():'');return String(v).trim().replace(/^ws(s?):\/\//i,'http$1://').replace(/\/+$/,'').replace(/\?.*$/,'')}
 async function openPhone(){const srv=mobSrv(),u=myBy();
-  if(!srv||!/^https?:\/\//.test(srv)){say(LITE?T('先在「联机服务器…」里填好服务器网址'):T('先打开「去朋友家串门 🏠（安装包版）」，手机版在那边的世界里'),4000);return}
+  if(!srv||!/^https?:\/\//.test(srv)){say(LITE?T('还没连上服务器，等一下再试'):T('先打开「去朋友家串门 🏠（安装包版）」，手机版在那边的世界里'),4000);return}
   if(!u||!room){say(T('还没连上服务器，等一下再试'),2600);return}
   const q=new URLSearchParams({u,...(myKey()?{k:myKey()}:{}),n:myName||'',p:PNAME,c:LOOK?.c||'#d97757',g:GRP.id||'',gn:GRP.n||''});const url=srv+'/m?'+q.toString();
   askQR=url;const v=await choose(T('用手机扫一扫，就能在手机上看好友、回群聊、递小纸条 📱\n打开后点「分享 → 添加到主屏幕」，用起来就像 App。\n（这个码就是你的身份，别发到群里哦）'),[{label:T('好了'),value:0},{label:T('复制链接'),value:1,go:true}]);
@@ -7429,7 +7429,6 @@ function checkLine(){const h=new Date().getHours();
   const L=PERS[PKEY].ask;return L[Math.random()*L.length|0]}
 async function askNick(first){const L=window.claudeLite;
   if(!L){const t=await ask(T('改个昵称（朋友们会看到）'),true,[T('算了'),T('改好了')]);if(typeof t!=='string')return;const v=cleanName(t);store.set('clawd-nick',v);myName=v||profName||T('朋友');pushMe();say(T('你好呀，')+myName+T('！'),2200);return}const t=await ask(first?T('先告诉我你叫什么吧（朋友们会看到）'):T('改个昵称（朋友们会看到）'),true,first?[T('以后再说'),T('就叫这个')]:[T('算了'),T('改好了')]);if(!t)return;L.setNick(cleanName(t)||T('朋友'));myName=L.getNick();pushMe();say(T('你好呀，')+myName+T('！'),2200)}
-async function askServer(){const L=window.claudeLite;if(!L)return;const t=await ask(T('联机服务器地址（现在：')+(L.getServer()||T('没设置'))+T('）\n不懂就别改～'),true,[T('算了'),T('保存并重连')]);if(!t)return;L.setServer(t.trim());say(T('好，重新连一下'),1600);setTimeout(()=>location.reload(),900)}
 function invite(){if(!proCanSend())return;inviteLine=checkLine();wake();stopWalk();hop();queueProactive('miss',inviteLine,{preview:true,clickable:true});setTimeout(()=>bub.classList.remove('invite'),15000)}
 bub.addEventListener('click',()=>{if(!bub.classList.contains('invite'))return;bub.classList.remove('invite','on');
   if(bub.dataset.go==='group'){delete bub.dataset.go;setChat(true);if(room)setTab('group');return}

@@ -159,15 +159,10 @@ async function checkUpdate() {
 const APPV = 149; // 安装包版本号：v1.3.19 → 149。发新安装包时调大，再用 release-app.js 签名
 const FIXED_SRV = 'https://xiaoqian.app'; // 自己的域名排第一
 const OLD_SRV = 'https://xiaoqian.shuranyang33.workers.dev'; // 旧固定地址排第二
-const SRV = () => { let s = String(bundledVer().server || '').replace(/\/+$/, '');
-  // 旧安装包把更新地址写死在内置 version.json 里（旧 Render 已停机），设置里改联机地址救不了更新；
-  // 这里把旧地址/空地址统一迁到固定地址，以后搬家只改 Worker 的 TARGET。
-  if (!s || s.includes('repository-name-clawd-server.onrender.com') || s === OLD_SRV) s = FIXED_SRV;
-  return /^https:\/\//.test(s) || /^http:\/\/localhost(:\d+)?$/.test(s) ? s : FIXED_SRV; };
+const SRV = () => FIXED_SRV; // 更新服务器全部固定，忽略内置/自定义地址，以后搬家只改 Worker 的 TARGET
 const BACKUP_SRV = 'https://ywlm6o2iang2-production-51d0o10j.europe-west1.suga.run'; // workers.dev 国内常被拦，备用直达
 const SRV_OK = () => path.join(app.getPath('userData'), 'server-ok.json');
-function srvCandidates(primary, remembered) { // 纯函数方便测试
-  if (primary !== FIXED_SRV) return [primary]; // 自定义更新地址只用它，不覆盖
+function srvCandidates(primary, remembered) { // 纯函数方便测试；primary 已忽略，更新只走固定三地址
   const list = [FIXED_SRV, BACKUP_SRV, OLD_SRV]; // workers.dev 国内常被拦排最后，备用直达排第二
   return remembered && list.includes(remembered) ? [remembered, ...list.filter(x => x !== remembered)] : list;
 }
