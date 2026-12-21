@@ -70,7 +70,7 @@ test('服务器固定：以前填的自定义地址被清掉，只连固定三�
   assert.ok(!('lite-server' in store), 'setServer 不应再写入自定义地址');
 });
 
-test('更新候选：只走固定三地址且记住优先，自定义被忽略', () => {
+test('更新候选：只走固定四地址且记住优先，自定义被忽略', () => {
   const main = fs.readFileSync(path.join(root, 'app/main.js'), 'utf8');
   const m = main.match(/function srvCandidates[\s\S]*?\n}/);
   assert.ok(m);
@@ -78,9 +78,9 @@ test('更新候选：只走固定三地址且记住优先，自定义被忽略',
   const OLD_SRV = 'https://xiaoqian.shuranyang33.workers.dev';
   const BACKUP_SRV = 'https://' + BACKUP;
   const srvCandidates = eval('(' + m[0].replace('function srvCandidates', 'function') + ')');
-  assert.deepEqual(srvCandidates(FIXED_SRV, ''), [FIXED_SRV, BACKUP_SRV, OLD_SRV]);
-  assert.deepEqual(srvCandidates(FIXED_SRV, BACKUP_SRV), [BACKUP_SRV, FIXED_SRV, OLD_SRV]);
-  assert.deepEqual(srvCandidates('https://example.com', BACKUP_SRV), [BACKUP_SRV, FIXED_SRV, OLD_SRV]);
+  assert.deepEqual(srvCandidates(FIXED_SRV, ''), [FIXED_SRV, 'https://dl.xiaoqian.app', BACKUP_SRV, OLD_SRV]);
+  assert.deepEqual(srvCandidates(FIXED_SRV, BACKUP_SRV), [BACKUP_SRV, FIXED_SRV, 'https://dl.xiaoqian.app', OLD_SRV]);
+  assert.deepEqual(srvCandidates('https://example.com', BACKUP_SRV), [BACKUP_SRV, FIXED_SRV, 'https://dl.xiaoqian.app', OLD_SRV]);
   for (const p of ['/lite/manifest.json', '/lite/app.json', '/lite/app-mac.json'])
     assert.ok(main.includes("fetchSrv('" + p + "')"), p + ' 应走备用切换');
   assert.ok(main.includes('verify(man)') && main.includes('verifyApp(m)'), '签名验证保留');

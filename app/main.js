@@ -163,7 +163,7 @@ const SRV = () => FIXED_SRV; // 更新服务器全部固定，忽略内置/自�
 const BACKUP_SRV = 'https://ywlm6o2iang2-production-51d0o10j.europe-west1.suga.run'; // workers.dev 国内常被拦，备用直达
 const SRV_OK = () => path.join(app.getPath('userData'), 'server-ok.json');
 function srvCandidates(primary, remembered) { // 纯函数方便测试；primary 已忽略，更新只走固定三地址
-  const list = [FIXED_SRV, BACKUP_SRV, OLD_SRV]; // workers.dev 国内常被拦排最后，备用直达排第二
+  const list = [FIXED_SRV, 'https://dl.xiaoqian.app', BACKUP_SRV, OLD_SRV]; // dl 同步了 lite/ 页面更新文件，国内竞速多一条快线 // workers.dev 国内常被拦排最后，备用直达排第二
   return remembered && list.includes(remembered) ? [remembered, ...list.filter(x => x !== remembered)] : list;
 }
 async function fetchSrv(pathname, timeoutMs) { // 三个地址并行竞速，谁先回用谁：国内被拦的地址会挂满超时，串行试会让用户干等几十秒看「服务器在睡觉」。成功记住，下次优先。签名验证在调用方照旧
@@ -187,7 +187,7 @@ function appBody(m) { return { appv: m.appv, url: m.url, sha256: m.sha256, size:
 function appMirrorsOK(mirrors) {
   if (!Array.isArray(mirrors) || !mirrors.length || mirrors.length > 4) return false;
   return mirrors.every(mi => mi && Array.isArray(mi.parts) && mi.parts.length && mi.parts.length <= 16 &&
-    mi.parts.every(pt => pt && /^https:\/\//.test(pt.url || '') && Number.isInteger(pt.size) && pt.size > 0 && pt.size <= 100 * 1024 * 1024 && /^[a-f0-9]{64}$/.test(pt.sha256 || '')));
+    mi.parts.every(pt => pt && /^https:\/\//.test(pt.url || '') && Number.isInteger(pt.size) && pt.size > 0 && pt.size <= 400 * 1024 * 1024 && /^[a-f0-9]{64}$/.test(pt.sha256 || '')));
 }
 function verifyApp(m) {
   if (!m || typeof m.sig !== 'string' || !Number.isInteger(m.appv) || typeof m.url !== 'string' || !/^https?:\/\//.test(m.url) || !/^[a-f0-9]{64}$/.test(m.sha256 || '') || !Number.isInteger(m.size)) return false;

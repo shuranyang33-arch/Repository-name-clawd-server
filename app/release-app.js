@@ -24,6 +24,9 @@ const sig = crypto.sign(null, Buffer.from(JSON.stringify(body)), key).toString('
 // Gitee 单附件上限 100MB，更新包按 90MB 分卷（xiaoqian-win.zip.part00…），程序自己下载拼合校验，用户不用手动合并。
 // 老字段 url/sig 不动（老版本只认它们）；mirrors 用第二道签名 sig2 覆盖。
 let extra = {};
+const dlUrl = String(process.env.DL_URL || '').trim(); // dl.xiaoqian.app 整包镜像（单 part=整包），签名进 sig2
+const mirrorsAll = [];
+if (/^https:\/\//.test(dlUrl)) mirrorsAll.push({ name: 'dl', parts: [{ url: dlUrl, size: buf.length, sha256: body.sha256 }] });
 const mirrorBase = String(process.env.MIRROR_BASE || '').replace(/\/+$/, '');
 if (mirrorBase) {
   const PART = 90 * 1024 * 1024, parts = [], zipName = path.basename(zip);
@@ -32,9 +35,9 @@ if (mirrorBase) {
     parts.push({ url: mirrorBase + '/' + zipName + '.part' + String(i).padStart(2, '0'),
       size: chunk.length, sha256: crypto.createHash('sha256').update(chunk).digest('hex') });
   }
-  const mirrors = [{ name: 'gitee', parts }];
-  extra = { mirrors, sig2: crypto.sign(null, Buffer.from(JSON.stringify({ ...body, mirrors })), key).toString('base64') };
+  mirrorsAll.push({ name: 'gitee', parts });
 }
+if (mirrorsAll.length) extra = { mirrors: mirrorsAll, sig2: crypto.sign(null, Buffer.from(JSON.stringify({ ...body, mirrors: mirrorsAll })), key).toString('base64') };
 const out = path.join(repo, 'lite'); fs.mkdirSync(out, { recursive: true });
 const name = MACF ? 'app-mac.json' : 'app.json';
 fs.writeFileSync(path.join(out, name), JSON.stringify({ ...body, ...extra, sig }));
