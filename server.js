@@ -1175,6 +1175,20 @@ const server = http.createServer((req, res) => {
       .catch(() => json(200, { url: '' }));
     return;
   }
+  // 网易云歌词代理：只认数字歌曲 id，只回歌词文本，限频防刷
+  if (p === '/lyric') {
+    let id = ''; try { id = new URL(req.url, 'http://x').searchParams.get('id') || ''; } catch {}
+    const json = (code, obj) => { res.writeHead(code, { 'content-type': 'application/json; charset=utf-8', 'access-control-allow-origin': '*', 'cache-control': 'max-age=3600' }); res.end(JSON.stringify(obj)); };
+    if (!/^\d{1,15}$/.test(id)) return json(400, { lrc: '' });
+    const ip = String(req.socket.remoteAddress || ''); const now = Date.now();
+    const hits = (plRate.get('ly' + ip) || []).filter(x => now - x < 60000);
+    if (hits.length >= 20) return json(429, { lrc: '' });
+    hits.push(now); plRate.set('ly' + ip, hits);
+    fetch('https://music.163.com/api/song/lyric?id=' + id + '&lv=1&kv=1&tv=-1', { signal: AbortSignal.timeout(8000), headers: { 'user-agent': 'Mozilla/5.0', referer: 'https://music.163.com/' } })
+      .then(r => r.json()).then(j => json(200, { lrc: String(j?.lrc?.lyric || '').slice(0, 20000) }))
+      .catch(() => json(200, { lrc: '' }));
+    return;
+  }
   // 安装包版自动更新：最新页面放在 lite/ 里（manifest 带签名，安装包自己验）
   if (p === '/lite/manifest.json' || p === '/lite/app.json' || p === '/lite/app-mac.json' || p === '/lite/index.html' || p === '/lite/shim.js') {
     let body; try { body = fs.readFileSync(path.join(__dirname, 'lite', p.slice(6))); } catch { res.writeHead(404); return res.end(); }
@@ -1601,6 +1615,10 @@ wss.on('connection', (ws, req) => {
       if (Array.isArray(c.presence.dys)) c.presence.dys = c.presence.dys.filter(x => x && typeof x.t === 'string' && x.t).slice(0, 10).map(x => ({ t: x.t.slice(0, 80), at: Number.isFinite(x.at) ? x.at : 0, ...(x.n > 1 ? { n: Math.min(99999, x.n | 0) } : {}) }));
       else if ('dys' in c.presence) delete c.presence.dys;
       if (Array.isArray(c.presence.bp)) c.presence.bp = c.presence.bp.slice(0, 3).map(x => typeof x === 'string' ? x.slice(0, 20) : (x && typeof x.pn === 'string' ? { pn: x.pn.slice(0, 20), ...(x.look && typeof x.look === 'object' && JSON.stringify(x.look).length <= 400000 ? { look: x.look } : {}) } : null)).filter(Boolean); else delete c.presence.bp;
+      if (typeof c.presence.st === 'string') c.presence.st = c.presence.st.replace(/[\u0000-\u001f\u007f]/g, '').slice(0, 40); else delete c.presence.st;
+      // 跳舞状态透传：只认四种舞步+BPM 1-300，别的删掉，免得塞垃圾广播
+      if (c.presence.dn && typeof c.presence.dn === 'object' && ['conduct','glow','disco','swing'].includes(c.presence.dn.s)) c.presence.dn = { s: c.presence.dn.s, b: Math.min(300, Math.max(1, Math.round(c.presence.dn.b) || 0)) };
+      else delete c.presence.dn;
       if (c.presence.vis === false || c.presence.out) matchLeave(c, 'closed'); // 原房间逻辑不动：出门（含赶海）照旧离房，在家标签靠 presence 显示
       toRoom(room, { t: 'peers', updated: [info(c)] });
     } else if (m.t === 'emit') {

@@ -1,5 +1,5 @@
 // 小钳 无 AI 版：Electron 主进程
-const { app, BrowserWindow, ipcMain, screen, Menu, shell, dialog } = require('electron');
+const { app, BrowserWindow, ipcMain, screen, Menu, shell, dialog, session, desktopCapturer } = require('electron');
 const { execFile, spawn } = require('child_process');
 const path = require('path');
 const fs = require('fs');
@@ -451,7 +451,24 @@ function steamInit() {
 
 app.on('second-instance', () => { const w = W(); if (!w) return; if (w.isMinimized()) w.restore(); w.show(); reTop(); });
 app.on('activate', () => { if (win && !win.isDestroyed()) win.show(); }); // Mac：点程序坞图标
+/* 跟着电脑音乐跳：页面开关打开时先走 audioDanceArm 报名（可信页面、15 秒内有效），
+   然后 getDisplayMedia 才会被放行。只给系统声音回环（loopback，Windows 先行），不给麦克风。
+   Electron 的接口要求同时给一个画面源占位，页面拿到后立刻停掉画面轨道、从不显示；
+   声音只在页面本机分析音量和节拍，不录音、不上传。没报名的一律拒绝。 */
+let audioDanceArm = 0;
+function audioDanceSetup() {
+  try {
+    session.defaultSession.setDisplayMediaRequestHandler((_req, callback) => {
+      if (process.platform !== 'win32' || Date.now() - audioDanceArm > 15000) { callback({}); return; }
+      audioDanceArm = 0; // 一次报名只放行一次
+      desktopCapturer.getSources({ types: ['screen'] })
+        .then(sources => { if (sources && sources[0]) callback({ video: sources[0], audio: 'loopback' }); else callback({}); })
+        .catch(() => callback({}));
+    });
+  } catch (e) { logErr('audioDanceSetup', e); }
+}
 app.whenReady().then(() => {
+  audioDanceSetup();
   if (SWAPI > 0 || !GOT_LOCK) return;
   if (STEAM && !steamInit()) return; // Steam 版：没通过 Steam 启动就提示并退出
   if (!STEAM && appPending() && applyApp()) return;
@@ -490,7 +507,10 @@ const SCREEN_PS = [
   "elseif ($name -match '^(photoshop|illustrator|figma|mspaint|blender)$') { $category = 'design' }",
   "elseif ($name -match '^(zoom|teams|webex|meet)$' -or $caption -match '(meeting|正在会议|视频通话)') { $category = 'meeting' }",
   "elseif ($name -match '^(chrome|msedge|firefox|brave|opera)$') { $category = 'browser' }",
-  "elseif ($name -match '^(vlc|spotify|obs64|wmplayer)$') { $category = 'media' }",
+  "elseif ($name -match '^(musescore|musescore4|sibelius|finale)$') { $category = 'practice' }",
+  "elseif ($name -match '^(spotify|cloudmusic|qqmusic|itunes|applemusic)$') { $category = 'music' }",
+  "elseif ($name -match '^(wechat|qq|discord|whatsapp|telegram|signal)$') { $category = 'chat' }",
+  "elseif ($name -match '^(vlc|obs64|wmplayer)$') { $category = 'media' }",
   "elseif ($name -match '^(steam|leagueclient|league of legends|valorant|genshinimpact|yuanshen|minecraft|robloxplayerbeta|cs2|dota2|overwatch|apex|fortniteclient-win64-shipping|javaw)$') { $category = 'game' }",
   "[Console]::Write($category)"
 ].join('\n');
@@ -501,7 +521,7 @@ h('screenContext', () => {
       { windowsHide: true, timeout: 5000, maxBuffer: 1024 }, (error, stdout) => {
         if (error) return reject(new Error('无法读取当前前台软件，请稍后重试'));
         const category = String(stdout).trim();
-        if (!['desktop', 'coding', 'writing', 'design', 'meeting', 'browser', 'media', 'game', 'other'].includes(category)) {
+        if (!['desktop', 'coding', 'writing', 'design', 'meeting', 'browser', 'media', 'music', 'chat', 'practice', 'game', 'other'].includes(category)) {
           return reject(new Error('无法识别当前前台软件'));
         }
         resolve({ category });
@@ -534,6 +554,7 @@ h('cursor', st => { // 页面 poll 顺带报心跳：拖动状态 + 当前可交
 h('isTop', () => { const w = W(); return w ? w.isAlwaysOnTop() : true; });
 h('setTop', v => { const w = W(); wantTop = !!v; if (!w) return; w.setAlwaysOnTop(wantTop, 'screen-saver'); if (wantTop) w.moveTop(); });
 h('platform', () => process.platform);
+h('audioDanceArm', () => { audioDanceArm = Date.now(); return process.platform === 'win32'; }); // 跟着电脑音乐跳：报名后 15 秒内放行一次系统声音
 h('quit', () => app.quit());
 h('pageOK', () => { clearTimeout(okTimer); });
 h('checkUpdate', () => { if (MAC) checkAppMac(true); else checkApp(); return checkUpdate(); });
