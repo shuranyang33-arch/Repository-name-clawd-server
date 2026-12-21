@@ -1,0 +1,105 @@
+# 小钳补国内镜像：当前版本已发布、但 lite/app.json 里没有 mirrors 时用。
+# 从 GitHub Release 下载已发布的 xiaoqian-win.zip（不重新打包），
+# 先核对大小+sha256 和线上 app.json 一致，再：有 R2 Secrets 就传 dl.xiaoqian.app，
+# 同步 Gitee 分卷，最后重新签名 app.json 把 mirrors 写进去并提交回 main。
+# 国内已装用户随后就能自动更新，不用手动装。只手动触发，可重复跑（Gitee 已有同名同大小分卷会跳过）。
+# 前提：仓库 Secrets 已有 CLAWD_UPDATE_KEY、GITEE_TOKEN；R2 三个 Secrets 没有就只走 Gitee。
+name: fix-mirrors
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: fix-mirrors
+  cancel-in-progress: false
+
+jobs:
+  fix:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+
+      - name: 读版本号
+        run: |
+          VER=$(node -p "require('./app/package.json').version")
+          APPV=$(node -p "require('fs').readFileSync('app/main.js','utf8').match(/const APPV = (\\d+);/)[1]")
+          echo "TAG=v$VER" >> "$GITHUB_ENV"
+          echo "APPV=$APPV" >> "$GITHUB_ENV"
+          echo "ZIP_URL=https://github.com/$GITHUB_REPOSITORY/releases/download/v$VER/xiaoqian-win.zip" >> "$GITHUB_ENV"
+          echo "补镜像目标 v$VER（appv $APPV）"
+
+      - name: 从 Release 下载已发布的包并核对
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release download "$TAG" --pattern 'xiaoqian-win.zip' --pattern 'xiaoqian-setup.exe' --dir . --clobber
+          node -e "
+            const fs=require('fs'),crypto=require('crypto');
+            const m=JSON.parse(fs.readFileSync('lite/app.json','utf8'));
+            const buf=fs.readFileSync('xiaoqian-win.zip');
+            const sha=crypto.createHash('sha256').update(buf).digest('hex');
+            if (m.appv !== Number(process.env.APPV)) throw new Error('app.json appv='+m.appv+' 和目标 '+process.env.APPV+' 不一致，停');
+            if (buf.length !== m.size || sha !== m.sha256) throw new Error('下载的 zip 和 app.json 大小/sha256 不一致，停，不重签');
+            if (Array.isArray(m.mirrors) && m.mirrors.length) console.log('提醒：app.json 已有 mirrors，本次会按最新镜像重签');
+            console.log('核对通过：'+buf.length+' 字节，sha256 一致');
+          "
+
+      - name: 上传到 R2 dl.xiaoqian.app（有 Secrets 才传，失败不挡 Gitee）
+        continue-on-error: true
+        env:
+          AWS_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+          AWS_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+          R2_ACCOUNT_ID: ${{ secrets.R2_ACCOUNT_ID }}
+        run: |
+          if [ -z "$R2_ACCOUNT_ID" ]; then echo '::warning::没有 R2 Secrets，跳过 dl，只走 Gitee'; exit 0; fi
+          EP="https://$R2_ACCOUNT_ID.r2.cloudflarestorage.com"
+          aws s3 cp xiaoqian-win.zip s3://xiaoqian-dl/xiaoqian-win.zip --endpoint-url "$EP"
+          aws s3 cp xiaoqian-setup.exe "s3://xiaoqian-dl/xiaoqian-setup-${TAG#v}.exe" --endpoint-url "$EP"
+          echo "DL_URL=https://dl.xiaoqian.app/xiaoqian-win.zip" >> "$GITHUB_ENV"
+          echo 'R2 上传完成，DL_URL 已设'
+
+      - name: 同步 Gitee 国内镜像
+        timeout-minutes: 20
+        env:
+          GITEE_TOKEN: ${{ secrets.GITEE_TOKEN }}
+        run: |
+          if [ -z "$GITEE_TOKEN" ]; then echo '::warning::没有 GITEE_TOKEN，跳过 Gitee'; exit 0; fi
+          OUT=$(node app/gitee-sync.js xiaoqian-win.zip xiaoqian-setup.exe 2>&1) || true
+          echo "$OUT"
+          BASE=$(echo "$OUT" | grep -o 'MIRROR_BASE=[^ ]*' | tail -1 | cut -d= -f2-)
+          if [ -z "$BASE" ]; then echo '::warning::Gitee 没同步成功，本次不写 Gitee 镜像'; exit 0; fi
+          CODE=$(curl -sS -L -r 0-99 -o /dev/null -w '%{http_code}' --max-time 60 "$BASE/xiaoqian-win.zip.part00" || echo 000)
+          if [ "$CODE" != "200" ] && [ "$CODE" != "206" ]; then echo "::warning::Gitee 第一卷匿名下载不通（HTTP $CODE），本次不写 Gitee 镜像"; exit 0; fi
+          echo "MIRROR_BASE=$BASE" >> "$GITHUB_ENV"
+          echo "国内镜像就绪：$BASE"
+
+      - name: 重新签名 lite/app.json 并提交回 main
+        env:
+          CLAWD_UPDATE_KEY: ${{ secrets.CLAWD_UPDATE_KEY }}
+        run: |
+          if [ -z "$DL_URL" ] && [ -z "$MIRROR_BASE" ]; then
+            echo '::error::dl 和 Gitee 都没成，没有镜像可写，停，不动 app.json'; exit 1
+          fi
+          KEYFILE="$RUNNER_TEMP/update-key.pem"
+          printf '%s' "$CLAWD_UPDATE_KEY" > "$KEYFILE"
+          CLAWD_UPDATE_KEY="$KEYFILE" node app/release-app.js . xiaoqian-win.zip "$APPV" "$ZIP_URL"
+          rm -f "$KEYFILE"
+          node -e "
+            const m=JSON.parse(require('fs').readFileSync('lite/app.json','utf8'));
+            if (!Array.isArray(m.mirrors) || !m.mirrors.length || !m.sig2) throw new Error('重签后还是没有 mirrors/sig2，停');
+            console.log('mirrors 已写入：'+m.mirrors.map(x=>x.name).join(', '));
+          "
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add lite/app.json
+          if git diff --cached --quiet; then echo 'app.json 没变化，不提交'; exit 0; fi
+          git commit -m "补国内镜像 mirrors ($TAG appv $APPV)"
+          git pull --rebase origin main
+          git push origin main
+          echo '已提交，服务器部署后国内用户重开小钳就能自动更新'
