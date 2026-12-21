@@ -83,8 +83,7 @@ body.beach-only #panel{visibility:hidden}body.beach-only #beachscene{visibility:
 #beachscene.tod-night .br-head button,#beachscene.tod-night .br-acts button{background:#1b3a52;border-color:#35597a;color:#e8eef4}
 #beachscene.tod-night .br-head button.go{background:var(--c);border-color:var(--c);color:#fff}
 #beachscene.tod-night .br-acts .who{color:#f0c987}
-#beachscene.tod-dusk .br-scene::before{content:"🌇"}
-#beachscene.tod-night .br-scene::before{content:"🌙"}
+#beachscene.tod-night .br-scene::before{background:radial-gradient(circle at 38% 38%,#ffffff,#dbe9ff 55%,#b9cdea);box-shadow:0 0 22px var(--bsun)}
 #beachscene.tod-night .br-cloud{opacity:.25}
 .br-head{display:flex;align-items:center;gap:6px;padding:8px 12px;border-bottom:1px solid var(--line);background:linear-gradient(180deg,var(--paper),var(--soft))}
 .br-head b{font-size:14px;white-space:nowrap}#beachscene #brSub{white-space:nowrap}.br-head .sub{flex:1;min-width:0;font-size:11.5px;opacity:.75;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -92,7 +91,7 @@ body.beach-only #panel{visibility:hidden}body.beach-only #beachscene{visibility:
 .br-head button.go{background:linear-gradient(180deg,color-mix(in srgb,var(--c) 82%,#fff),var(--c));border-color:var(--c);color:#fff;font-weight:700;padding:4px 14px}
 #brClose{flex:none;font-weight:700}
 .br-scene{position:relative;flex:1;min-height:110px;overflow:hidden;cursor:pointer;background:#dff3f7;box-shadow:inset 0 0 42px rgba(60,90,110,.16),inset 0 -18px 28px rgba(140,100,50,.12)}
-.br-scene::before{content:"☀️";position:absolute;left:5%;top:3%;font-size:calc(34px*var(--brs,1));z-index:1;filter:drop-shadow(0 0 18px var(--bsun))}
+.br-scene::before{content:"";position:absolute;left:5%;top:4%;width:calc(34px*var(--brs,1));height:calc(34px*var(--brs,1));border-radius:50%;z-index:1;background:radial-gradient(circle at 42% 42%,#fff7d6,#ffd76e 58%,#ffb84d);box-shadow:0 0 24px var(--bsun),0 0 54px var(--bsun)}
 .br-scene::after{content:"";display:none;position:absolute;left:-8%;right:-8%;top:52%;height:20px;border-radius:50%;
  background:radial-gradient(ellipse at 50% 0,rgba(255,255,255,.95) 0 54%,transparent 72%);animation:beachWave 3s ease-in-out infinite alternate}
 .br-cloud{position:absolute;font-size:calc(24px*var(--brs,1));opacity:.72;filter:blur(.4px) drop-shadow(0 3px 5px rgba(90,120,150,.25));animation:brCloud 16s ease-in-out infinite alternate}
@@ -4801,7 +4800,10 @@ function brLoop(){cancelAnimationFrame(BR.raf);
   const step=()=>{if(!$('beachscene').classList.contains('on'))return;brPlace();BR.raf=requestAnimationFrame(step)};
   BR.raf=requestAnimationFrame(step)}
 const beachTrip=()=>!!OUT&&OUT.job==null; /* 出门只有赶海（打工/串门除外）：认识新朋友、陪居民也都在大海滩里看得见 */
-function brParty(){return Array.isArray(OUT?.party)?OUT.party.slice(0,3):OUT?.with?[OUT.with]:OUT?.meet?[OUT.meet]:OUT?.p?[OUT.p]:[]}
+function brParty(){const base=Array.isArray(OUT?.party)?OUT.party.slice(0,3):OUT?.with?[OUT.with]:OUT?.meet?[OUT.meet]:OUT?.p?[OUT.p]:[];
+  const seen=new Set(base.map(m=>m.by));const extra=(BSRV?.peers||[]).filter(m=>m.by&&m.by!==myBy()&&!seen.has(m.by))
+    .map(m=>{const f=allFriends.find(x=>x.by===m.by);return f?{...palSnap(f),by:m.by}:{by:m.by,pn:m.pn||'小钳'}});
+  return [...base,...extra].slice(0,7)} /* 同在赶海的朋友也显示：服务器同场 peers 合并进同行名单，不只邀请 party */
 function brActor(key,name,look,tag,x,y,off){const box=beachBox(look),w=Math.round(Math.max(44,Math.min(74,box.w*4.0)));
   const pos=BR.pos[key]||(BR.pos[key]={x,y});
   const fresh=BR.sayBy[key]&&BR.sayBy[key].until>Date.now()?BR.sayBy[key].t:'';
