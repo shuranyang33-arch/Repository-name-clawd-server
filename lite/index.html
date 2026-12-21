@@ -73,6 +73,7 @@ body.web .wrap{width:min(380px,94vw);height:min(600px,calc(100vh - 24px));height
 /* 海滩框在菜单栏下方：关系/好友等菜单一直露着能点，不被海滩盖住重合 */
 #beachscene{position:absolute;inset:148px 24px 30px;z-index:40;display:none;flex-direction:column;background:var(--paper);border:1px solid rgba(190,160,105,.45);border-radius:24px;overflow:hidden;box-shadow:0 18px 44px rgba(70,50,20,.30),0 3px 10px rgba(70,50,20,.16),inset 0 1px 0 rgba(255,255,255,.75)}
 #beachscene.on{display:flex}
+body.beach-only #panel{visibility:hidden}
 /* 沙滩按时间自动换：白天A清晨浅海 / 黄昏B柔粉 / 夜里C星空海（本地时间，brTod） */
 #beachscene{--bsky1:#bfe6f2;--bsky2:#fdf0cd;--bsea1:#8fd0dc;--bsea2:#55aec6;--bsea3:#358aa8;--bwet:#ecd3a0;--bsand1:#f9ecca;--bsand2:#eed49e;--bsun:rgba(255,214,120,.95);--bhead:rgba(70,130,140,.35);--bspark:rgba(255,255,255,.75)}
 #beachscene.tod-dusk{--bsky1:#f2a9a0;--bsky2:#f9d9a8;--bsea1:#b7a6d4;--bsea2:#8d8fc0;--bsea3:#6d74a8;--bwet:#f0c493;--bsand1:#f9dfba;--bsand2:#eec48f;--bsun:rgba(255,150,90,.95);--bhead:rgba(90,70,120,.4);--bspark:rgba(255,230,200,.8)}
@@ -133,9 +134,9 @@ body.web .wrap{width:min(380px,94vw);height:min(600px,calc(100vh - 24px));height
 .br-arrow{position:absolute;z-index:4;font-size:13px;white-space:nowrap;font-weight:700;color:#2f7d99;background:rgba(255,252,245,.92);border-radius:999px;padding:0 7px;transform:translate(-50%,-50%);pointer-events:none;box-shadow:0 1px 3px rgba(120,85,45,.3)}
 .bactor.carried{margin-bottom:calc(56px*var(--brs,1));z-index:44!important}
 .br-photo{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);z-index:60}
-.br-photo .card{background:#fffdf7;border-radius:14px;padding:12px;max-width:92vw;text-align:center;box-shadow:0 12px 40px rgba(0,0,0,.35)}
-.br-photo img{max-width:min(88vw,520px);max-height:56vh;border-radius:8px;display:block}
-.br-photo .row{display:flex;gap:8px;justify-content:center;margin-top:10px}
+.br-photo .card{background:#fffdf7;border-radius:14px;padding:12px;max-width:92vw;max-height:94vh;overflow:auto;text-align:center;box-shadow:0 12px 40px rgba(0,0,0,.35)}
+.br-photo img{max-width:min(88vw,520px);max-height:min(72vh,calc(94vh - 84px));width:auto;height:auto;border-radius:8px;display:block;margin:0 auto}
+.br-photo .row{display:flex;gap:8px;justify-content:center;margin-top:10px;position:sticky;bottom:0;background:#fffdf7;padding:6px 0 2px}
 .br-photo button,.br-photo a{font:inherit;border:1px solid #d8c9a8;background:#fff8ea;border-radius:999px;padding:6px 14px;color:#5b4632;text-decoration:none;cursor:pointer}
 .tl img{display:block;max-width:220px;border-radius:8px;margin:4px 0 6px 44px;cursor:pointer}
 .br-fx{position:absolute;bottom:calc(var(--by,0%)*var(--brs,1));z-index:5;font-size:calc(22px*var(--brs,1));font-weight:700;color:#8a5a2b;text-shadow:0 1px 0 #fff;pointer-events:none;animation:brFx 1.4s ease-out forwards}
@@ -1462,7 +1463,7 @@ let petTip='';pet.addEventListener('pointerenter',()=>hoverSay('pet',()=>{if(mod
 /* 拖动被打断（系统取消指针、丢了捕获、窗口失焦）：和松手一样收尾，只是不算点一下 */
 function endDrag(){if(!d)return;const m=d.moved;d=null;cancelAnimationFrame(raf);raf=0;if(m){savePos();lastSize='';fit()}}
 pet.addEventListener('pointercancel',endDrag);pet.addEventListener('lostpointercapture',endDrag);addEventListener('blur',endDrag);
-pet.addEventListener('pointerup',()=>{if(!d)return;const m=d.moved,bt=d.beachTap;d=null;if(m){savePos();lastSize='';fit();return}if(bt){if(OUT&&(beachTrip()||OUT.beachSeen||OUT.party||OUT.with))beachSceneOpen();return}if(OUT)return;
+pet.addEventListener('pointerup',()=>{if(!d)return;const m=d.moved,bt=d.beachTap;d=null;if(m){savePos();lastSize='';fit();return}if(bt){if(OUT&&(beachTrip()||OUT.beachSeen||OUT.party||OUT.with)){taps++;clearTimeout(tapT);if(taps>=2){taps=0;beachSceneClose(false);setChat(true)}else tapT=setTimeout(()=>{taps=0;beachSceneOpen()},250)}return}if(OUT)return;
   taps++;clearTimeout(tapT);if(taps>=2){taps=0;setChat(mode!=='chat');return}
   tapT=setTimeout(()=>{taps=0;sfx('poke');hop();love(1,true)},250)});
 pet.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();setChat(mode!=='chat')}else if(e.key===' '){e.preventDefault();hop();love(1,true)}});
@@ -2251,7 +2252,7 @@ function pomoClean(p){p=p&&typeof p==='object'&&!Array.isArray(p)?p:{};
     id:typeof p.id==='string'?p.id.slice(0,40):'',caught:Math.max(0,p.caught|0),
     rewarded:!!p.rewarded,lastCaughtAt:Number.isFinite(p.lastCaughtAt)?p.lastCaughtAt:0,
     doneN:Math.max(0,p.doneN|0),
-    autoOpen:p.autoOpen!==false,plOpen:p.plOpen!==false,playlist:pomoPlClean(p).cur,playlists:pomoPlClean(p).list}}
+    autoOpen:p.autoOpen!==false,plOpen:p.plOpen===true,playlist:pomoPlClean(p).cur,playlists:pomoPlClean(p).list}}
 function pomoReward(p){p=pomoClean(p);return Math.max(5,p.focusMin-2*p.caught)}
 function pomoLeft(p,now=Date.now()){p=pomoClean(p);return p.phase==='idle'?0:Math.max(0,p.endAt-now)}
 function pomoFmt(ms){const s=Math.ceil(ms/1000);return String(Math.floor(s/60)).padStart(2,'0')+':'+String(s%60).padStart(2,'0')}
@@ -2344,13 +2345,13 @@ function pomoOnCategory(cat,now=Date.now()){let p;try{p=pomoState()}catch(e){ret
     'Switched to '+POMO_CAT_NAME(cat)+' during focus—caught',
     'Im Fokus zu '+POMO_CAT_NAME(cat)+' gewechselt—erwischt'));
   pomoSay('caught',cat);return true}
-function pomoMusicBlk(box,p,rerender){const open=p.plOpen!==false;
+function pomoMusicBlk(box,p,rerender){const open=p.plOpen===true;
   const w=el('div','pomo-music'+(open?' open':''));const body=el('div','pomo-mbody');
   const hd=el('button','pomo-mhead');hd.type='button';hd.setAttribute('aria-expanded',String(open));
   hd.title=open?L3('收起歌单','Collapse playlists','Playlists einklappen'):L3('展开歌单','Expand playlists','Playlists ausklappen');
   hd.append(el('b',null,L3('🎵 我的歌单','🎵 My playlists','🎵 Meine Playlists')),
     el('span','cnt',p.playlists.length+' / '+POMO_PL_MAX),el('span','chev','▾'));
-  hd.onclick=()=>{const q=pomoState();q.plOpen=!(q.plOpen!==false);pomoSave();rerender(true)};
+  hd.onclick=()=>{const q=pomoState();q.plOpen=!(q.plOpen===true);pomoSave();rerender(true)};
   w.appendChild(hd);
   if(!open){const cur=p.playlists.find(x=>x.u===p.playlist);const now=el('div','pomo-mnow');
     now.appendChild(el('span','pomo-dot k-'+(pomoKind(p.playlist)||'spotify')));
@@ -3331,7 +3332,7 @@ function wsRefConvert(fw,fh){if(!wsRefImg)return 0;const cells=[],wsWhite=[];for
 let wsFold={size:null,more:false,help:false};
 function wsFoldify(d){
   const fold=(key,title,nodes,anchor)=>{nodes=nodes.filter(Boolean);if(!nodes.length)return;const ph=document.createComment('');if(anchor&&anchor.parentNode===d)d.insertBefore(ph,anchor);else d.appendChild(ph);
-    const det=document.createElement('details');det.className='ws-fold';det.open=wsFold[key]==null?(key==="size"&&!!wsViewMode):!!wsFold[key];const sum=document.createElement('summary');sum.textContent=title;det.appendChild(sum);const body=el('div','ws-fold-body');nodes.forEach(n=>body.appendChild(n));det.appendChild(body);det.addEventListener('toggle',()=>{wsFold[key]=det.open});d.replaceChild(det,ph)};
+    const det=document.createElement('details');det.className='ws-fold';det.open=!!wsFold[key];const sum=document.createElement('summary');sum.textContent=title;det.appendChild(sum);const body=el('div','ws-fold-body');nodes.forEach(n=>body.appendChild(n));det.appendChild(body);det.addEventListener('toggle',()=>{wsFold[key]=det.open});d.replaceChild(det,ph)};
   const sz=d.querySelector(':scope > .ws-size-row');
   if(sz){const cur=sz.querySelector('button.on');fold('size',L3('画布大小','Canvas size','Leinwandgröße')+(cur?' · '+cur.textContent:''),[sz,d.querySelector(':scope > .ws-custom-size')],sz)}
   fold('help',L3('使用说明','Tips','Hinweise'),[...d.querySelectorAll(':scope > .note, :scope > .ws-tip')],d.querySelector(':scope > .ws-savebox')||d.querySelector(':scope > .ws-output')||d.querySelector(':scope > .ws-save-row'));
@@ -3785,7 +3786,7 @@ function openWS(){const d=$('dress'),panel=$('panel'),PK=!!wsPack;panel.classLis
     const wbL=el('label','ws-wb'),wbC=document.createElement('input');wbC.type='checkbox';wbC.checked=wsWhiteBg;wbC.onchange=()=>{wsWhiteBg=wbC.checked;store.set('clawd-whitebg',wsWhiteBg)};wbL.append(wbC,document.createTextNode(' '+L3('白色当背景（透明）','White = background (transparent)','Weiß = Hintergrund (transparent)')));wbL.title=L3('勾上：只有和画布边缘相连的白色留空（适合白底图）。不勾：所有白色都填成颜色（适合白色的角色）','On: only white touching the canvas edge stays empty (for white backgrounds). Off: all white is filled as a colour (for white characters)','An: nur Weiß am Leinwandrand bleibt leer (für weiße Hintergründe). Aus: alles Weiß wird gefüllt (für weiße Figuren)');
     const act=el('div','ws-ref-act');act.append(stretch,reset,wbL,conv);refRow.append(adj,act);
     refRow.appendChild(el('div','note',L3('拼豆图：先把图裁成只剩豆子，画布大小设成豆子的列数×行数（自定义画布），点「拉满画布」对齐，再点「按底图填色」。','Bead pattern: crop to just the beads, set the canvas to the bead columns × rows (custom canvas), press “Fill canvas” to align, then “Fill from image”.','Perlenvorlage: auf die Perlen zuschneiden, die Leinwand auf Spalten × Reihen stellen (eigene Leinwand), „Leinwand füllen“ drücken, dann „Aus Bild füllen“.')))}
-  const more=document.createElement('details');more.className='ws-fold';more.open=wsFold.more||!!wsRefImg||wsSym;const moreSum=document.createElement('summary');moreSum.textContent=L3('更多工具','More tools','Mehr Werkzeuge');more.appendChild(moreSum);const moreBody=el('div','ws-fold-body');moreBody.appendChild(moreRow);if(wsRefImg)moreBody.appendChild(refRow);more.appendChild(moreBody);more.addEventListener('toggle',()=>{wsFold.more=more.open});tools.append(toolRow,toolHint,selBar,more);
+  const more=document.createElement('details');more.className='ws-fold';more.open=!!wsFold.more;const moreSum=document.createElement('summary');moreSum.textContent=L3('更多工具','More tools','Mehr Werkzeuge');more.appendChild(moreSum);const moreBody=el('div','ws-fold-body');moreBody.appendChild(moreRow);if(wsRefImg)moreBody.appendChild(refRow);more.appendChild(moreBody);more.addEventListener('toggle',()=>{wsFold.more=more.open});tools.append(toolRow,toolHint,selBar,more);
   const pre=[...WSBASE,...Object.keys(PAL).filter(k=>!WSBASE.includes(k)&&[...wsPix.values()].includes(k))],pal=el('div','pal ws-colors');
   const chooseColor=k=>{if(k==='.')wsTool='eraser';else{wsColor=k;wsTool=wsTool==='eraser'?'brush':wsTool}pal.querySelectorAll('button').forEach(b=>b.classList.toggle('on',b.dataset.color===k));updateButtons()};
   const palKeys=[...pre,...CUS.slice(0,wsPal.length),'.'];palKeys.forEach((k,ki)=>{const b=el('button',(k===wsColor?'on ':'')+(k==='.'?'er':'')+(CUS.includes(k)?' cus':'')+(ki>=23&&k!=='.'?' pal-extra':''));b.type='button';b.dataset.color=k;if(k!=='.'){const sc=wsC(k);b.style.background=String(sc).length===9?`linear-gradient(${sc},${sc}),repeating-conic-gradient(#cfcfcf 0 25%,#fff 0 50%) 0 0/8px 8px`:sc}b.title=k==='.'?T('橡皮擦（擦成完全透明）'):T('颜色');b.setAttribute('aria-label',k==='.'?T('橡皮擦'):T('颜色 ')+wsC(k));b.onclick=()=>chooseColor(k);pal.appendChild(b)});
@@ -4057,9 +4058,9 @@ function ddrop(opts,value,onPick,label){const wrap=el('div','ddrop'),btn=el('but
   wrap.append(btn,list);return wrap}
 document.addEventListener('pointerdown',e=>{if(e.target&&e.target.closest&&e.target.closest('.ddrop'))return;document.querySelectorAll('.ddrop.open').forEach(x=>{x.classList.remove('open');const l=x.querySelector('.ddrop-list');if(l)l.hidden=true;const b=x.querySelector('.ddrop-btn');if(b)b.setAttribute('aria-expanded','false')})},true);
 /* ---------- 统一折叠块：标题 + 关键一行 + 展开区，状态存 clawd-fold（内部键） ----------
-   折叠只切 <details> 开关、不重建 DOM，所以块里的输入和按钮绑定都不会丢。默认：常用展开、不常用折叠。 */
+   折叠只切 <details> 开关、不重建 DOM，所以块里的输入和按钮绑定都不会丢。默认全部折叠，用户点开才展开，展开状态记住。 */
 /*FOLD*/
-const FOLD_DEF={status:true,allow:true,castle:true,out:false,bottle:false,day:true,fond:false,pals:true,cardlife:false,other:false,pers:false,market:false,'mkt-stocks':false,'mkt-news':false,'mkt-roulette':false,'mkt-lotto':false,'mkt-scratch':false,pomo:true};
+const FOLD_DEF={status:false,allow:false,castle:false,out:false,bottle:false,day:false,fond:false,pals:false,cardlife:false,other:false,pers:false,market:false,'mkt-stocks':false,'mkt-news':false,'mkt-roulette':false,'mkt-lotto':false,'mkt-scratch':false,pomo:false};
 function foldOpen(saved,key){if(saved&&typeof saved==='object'&&typeof saved[key]==='boolean')return saved[key];return !!FOLD_DEF[key]}
 function foldSaved(saved,key,open){const o=saved&&typeof saved==='object'&&!Array.isArray(saved)?{...saved}:{};o[key]=!!open;return o}
 /*/FOLD*/
@@ -4984,7 +4985,7 @@ function brPhotoMake(m){try{const S=3,cv=document.createElement('canvas');cv.wid
   const tc=document.createElement('canvas');tc.width=640;tc.height=420;const tx=tc.getContext('2d');tx.imageSmoothingEnabled=true;tx.drawImage(cv,0,0,640,420);
   return {hi,thumb:tc.toDataURL('image/jpeg',.82)}}catch(e){return null}} /* 云存档只存640缩略图，体积克制 */
 let brPhotoTimer=0;
-function brPhotoClose(){document.querySelector('.br-photo')?.remove();clearTimeout(brPhotoTimer);document.removeEventListener('keydown',brPhotoEsc,true);document.removeEventListener('pointerdown',brPhotoOut,true);
+function brPhotoClose(){document.querySelector('.br-photo:not(.gift)')?.remove();clearTimeout(brPhotoTimer);document.removeEventListener('keydown',brPhotoEsc,true);document.removeEventListener('pointerdown',brPhotoOut,true);
   dispatchEvent(new Event('focus'))} /* 关后走已有 focus 恢复路立刻重判穿透，不留全屏吞点击 */
 function brPhotoEsc(e){if(e.key==='Escape'){e.preventDefault();brPhotoClose()}}
 function brPhotoOut(e){if(!e.target.closest('.br-photo'))brPhotoClose()}
@@ -5009,7 +5010,7 @@ function postcardLine(){const today=new Date();today.setHours(0,0,0,0);
   const it=(tlCache?.items||[]).find(x=>x.at>=today.getTime()&&!x.img);
   if(it)return it.t.replace(/\s*🔒$/,'');
   return L3('今天也在桌面上陪你 🦀','Keeping you company on your desktop today 🦀','Leistet dir heute auf dem Desktop Gesellschaft 🦀')}
-function postcardMake(){try{const S=3,cv=document.createElement('canvas');cv.width=640*S;cv.height=800*S;const x=cv.getContext('2d');x.scale(S,S);x.imageSmoothingEnabled=false;
+function postcardMake(){try{const S=4,cv=document.createElement('canvas');cv.width=640*S;cv.height=800*S;const x=cv.getContext('2d');x.scale(S,S);x.imageSmoothingEnabled=true;
   const bg=x.createLinearGradient(0,0,0,800);bg.addColorStop(0,'#fdf6ea');bg.addColorStop(.55,'#faf1df');bg.addColorStop(1,'#f3e7cf');x.fillStyle=bg;x.fillRect(0,0,640,800);
   /* 海滩带：天空/海/沙，复用合影的质感语言 */
   const sky=x.createLinearGradient(0,150,0,420);sky.addColorStop(0,'#a8dcf0');sky.addColorStop(1,'#fdf0cd');x.fillStyle=sky;x.fillRect(48,150,544,270);
@@ -5037,9 +5038,9 @@ function postcardMake(){try{const S=3,cv=document.createElement('canvas');cv.wid
   x.strokeStyle='#fffdf7';x.lineWidth=22;x.strokeRect(11,11,618,778);
   x.strokeStyle='rgba(190,155,95,.55)';x.lineWidth=1.6;x.strokeRect(23,23,594,754);
   x.strokeStyle='rgba(120,90,40,.14)';x.lineWidth=1;x.strokeRect(1,1,638,798);
-  return cv.toDataURL('image/jpeg',.92)}catch(e){return null}}
-function postcardShow(){const img=postcardMake();if(!img){say(L3('明信片没生成出来，再试一次','Postcard failed — try again','Postkarte fehlgeschlagen — nochmal versuchen'),2400);return}
-  brPhotoShow(img,{pn:PNAME},{alt:L3(PNAME+' 的明信片','Postcard of '+PNAME,'Postkarte von '+PNAME),file:'xiaoqian-postcard.jpg',save:L3('💾 保存明信片','💾 Save postcard','💾 Postkarte speichern')})}
+  return cv.toDataURL('image/jpeg',.95)}catch(e){return null}}
+function postcardShow(){requestAnimationFrame(()=>setTimeout(()=>{const img=postcardMake();if(!img){say(L3('明信片没生成出来，再试一次','Postcard failed — try again','Postkarte fehlgeschlagen — nochmal versuchen'),2400);return}
+  brPhotoShow(img,{pn:PNAME},{alt:L3(PNAME+' 的明信片','Postcard of '+PNAME,'Postkarte von '+PNAME),file:'xiaoqian-postcard.jpg',save:L3('💾 保存明信片','💾 Save postcard','💾 Postkarte speichern')})},0))}
 async function brAct(act){const m=brSelPal();if(!m)return;
   const btn=document.querySelector('#brActs button[data-act="'+act+'"]'); // 按下立刻有反馈，不等服务器往返
   if(btn){btn.classList.add('pressed');setTimeout(()=>btn.classList.remove('pressed'),450)}
@@ -5189,7 +5190,7 @@ function beachSrvMove(x,y){if(!BSRV||!room?._request)return; // 位置同步节�
 function beachSrvLeave(){BSRV=null;try{room?._request?.({t:'beachSyncStop'},3000).catch(()=>{})}catch(e){}}
 function beachSceneOpen(){if(!beachTrip())return;if(asking&&$('ask').classList.contains('recall')&&typeof chooseDone==='function')chooseDone(0);OUT.beachSeen=true;OUT.beachClosed=false;
   if(mode!=='chat')setChat(true);
-  const roomEl=$('beachscene');roomEl.classList.add('on');
+  const roomEl=$('beachscene');roomEl.classList.add('on');document.body.classList.add('beach-only'); /* 只出赶海弹窗，菜单不叠着；双击螃蟹才出菜单 */
   $('brScene').classList.toggle('br-low',brLowEnd()); // 低端/减少动效：关泡沫云朵闪烁和阴影
   if(BR.trip!==OUT.t){BR.trip=OUT.t;BR.pos={};BR.disp={};BR.vtgt={};BR.knownItems=new Set();BR.cam={x:0,y:0};BR.waveId='';BR.actsSig='';BR.itemsSig='';BR.srvSig='';brItems()}
   brRender();brLoop()}
@@ -5206,7 +5207,7 @@ function brTick(){const on=$('beachscene').classList.contains('on');
         brWalkTo(best.x,best.y,btn?()=>brPick(btn,btn.classList.contains('special')):null);return}}
     if(!on||Math.random()<.55||BSRV)return;const x=14+Math.random()*232,y=9+Math.random()*27;
     if(!brBlocked(x,y))BR.pos[k]={x,y}})}
-function beachSceneClose(collapse){cancelAnimationFrame(BR.raf);$('beachscene').classList.remove('on');if(beachTrip())OUT.beachClosed=true; /* 本趟手动关掉后不再自动重弹（出发延迟打开曾把刚关的海滩又弹回来盖住菜单）；新出发/点螃蟹才再开 */if(collapse&&mode==='chat')setChat(false)}
+function beachSceneClose(collapse){cancelAnimationFrame(BR.raf);$('beachscene').classList.remove('on');document.body.classList.remove('beach-only');if(beachTrip())OUT.beachClosed=true; /* 本趟手动关掉后不再自动重弹（出发延迟打开曾把刚关的海滩又弹回来盖住菜单）；新出发/点螃蟹才再开 */if(collapse&&mode==='chat')setChat(false)}
 function beachSceneSync(){if($('beachscene').classList.contains('on'))brRender()}
 function brSetRender(){const p=$('brSet');p.innerHTML='';
   const b=document.createElement('button');b.type='button';b.className=BAUTO?'on':'';
@@ -5387,6 +5388,37 @@ var POPA=(v=>[100,80,60,40,20].includes(v)?v:100)(+store.get('clawd-popa',100));
 function setPetOpa(v){POPA=v;pet.style.opacity=v/100;store.set('clawd-popa',v);say(v===100?T('恢复正常啦'):L3('我变透明了，可以透过我看到桌面 👻','I\'m see-through now 👻','Ich bin jetzt durchsichtig 👻'),2200)}
 var COMB=store.get('clawd-comb',false)===true,CASTLE=(()=>{const v=store.get('clawd-castle',null);return v===true||(v===null&&!!(HM.slots?.some(Boolean)||HM.deco?.length))})(),homeSel=null,lastTrip=0;
 function saveHome(){store.set('clawd-home',HM);try{srvSaveSoon()}catch(e){}}
+/* 更新礼物：第一次打开新版弹一次，666贝壳+超级圣诞帽（衣柜选戴，不自动戴）。领取/关掉都记标记，只发一次 */
+let giftTimer=0;
+function giftSeen(){return store.get('clawd-gift-xmas2026',0)===1||HM.giftXmas2026===1}
+function giftMark(){store.set('clawd-gift-xmas2026',1);HM.giftXmas2026=1}
+function giftClose(){document.querySelector('.br-photo.gift')?.remove();clearTimeout(giftTimer);
+  document.removeEventListener('keydown',giftEsc,true);document.removeEventListener('pointerdown',giftOut,true);
+  dispatchEvent(new Event('focus'))}
+function giftDismiss(){if(!giftSeen()){giftMark();saveHome()}giftClose()}
+function giftEsc(e){if(e.key==='Escape'){e.preventDefault();giftDismiss()}}
+function giftOut(e){if(!e.target.closest('.br-photo.gift'))giftDismiss()}
+function giftClaim(){if(giftSeen()){giftClose();return}
+  giftMark();HM.coins+=666;saveHome();homeRefresh();hop();heart(3);sfx('pop');
+  moment(L3('🎁 领到圣诞礼物：🐚666 和超级圣诞帽','🎁 Claimed the Christmas gift: 666 shells and the Super Santa hat','🎁 Weihnachtsgeschenk erhalten: 666 Muscheln und Super-Nikolausmütze'));
+  say(L3('🎁 666贝壳到账啦！超级圣诞帽在换装里选戴','🎁 666 shells added! Wear the Super Santa hat from Outfits','🎁 666 Muscheln erhalten! Die Super-Nikolausmütze findest du bei Outfits'),3600);
+  giftClose()}
+function giftShow(){if(giftSeen()||document.querySelector('.br-photo.gift'))return;
+  const d=document.createElement('div');d.className='br-photo gift';
+  d.innerHTML='<div class="card" style="padding:26px 30px;max-width:min(88vw,380px)">'+
+    '<div style="font-size:56px;line-height:1.1">🎁</div>'+
+    '<div style="font-size:21px;font-weight:700;color:#5b4632;margin:8px 0 6px"></div>'+
+    '<div class="gift-body" style="color:#7d6a58;line-height:1.65"></div>'+
+    '<div class="row"><button type="button" class="gift-claim" style="background:#e07856;border-color:#e07856;color:#fff;font-weight:700"></button>'+
+    '<button type="button" class="gift-later"></button></div></div>';
+  d.querySelector('.card div:nth-child(2)').textContent=L3('圣诞礼物到啦！','A Christmas gift for you!','Ein Weihnachtsgeschenk für dich!');
+  d.querySelector('.gift-body').textContent=L3('送你 666 个贝壳 🐚，还有一顶超级圣诞帽，已经放进衣柜啦，去「换装」里选戴吧 🎄','666 shells 🐚 and a Super Santa hat, already in your wardrobe — wear it from Outfits 🎄','666 Muscheln 🐚 und eine Super-Nikolausmütze, schon in deiner Garderobe — bei Outfits anziehen 🎄');
+  const c=d.querySelector('.gift-claim');c.textContent=L3('🎁 领取礼物','🎁 Claim gift','🎁 Geschenk annehmen');c.onclick=giftClaim;
+  const l=d.querySelector('.gift-later');l.textContent=L3('关掉','Close','Schließen');l.onclick=giftDismiss;
+  document.body.appendChild(d);
+  document.addEventListener('keydown',giftEsc,true);document.addEventListener('pointerdown',giftOut,true);
+  clearTimeout(giftTimer);giftTimer=setTimeout(giftDismiss,60000)}
+setTimeout(giftShow,3000);
 /*ALLOWANCE*/
 /* 零花钱：主人从贝壳余额里发给小钳，进它自己的零花钱袋（HM.pocket，随 clawd-home 一起存）。
    小钳不定期自己花（消耗型，花掉就没了），回来讲给主人听；打工/赶海偶尔带回收获给主人。
