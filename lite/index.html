@@ -5214,6 +5214,7 @@ function villOnPlaza(now=Date.now()){const h=Math.floor(now/3600000);return RESI
 function plazaLogAdd(k,t){t=String(t||'').replace(/\s*\n+\s*/g,' · ').trim().slice(0,140);if(!t)return;PLAZALOG.unshift({k,t,at:Date.now()});PLAZALOG=PLAZALOG.slice(0,LOG_MAX);store.set('clawd-plazalog',PLAZALOG)}
 function plazaAgo(at,now=Date.now()){const s=Math.max(0,(now-at)/1000);if(s<60)return L3('刚刚','just now','gerade eben');const m=Math.floor(s/60);if(m<60)return L3(m+' 分钟前',m+' min ago','vor '+m+' Min.');const h=Math.floor(m/60);if(h<24)return L3(h+' 小时前',h+' h ago','vor '+h+' Std.');const d=Math.floor(h/24);return L3(d+' 天前',d+' d ago','vor '+d+' T.')}
 function plazaSlots(n){return Array.from({length:n},(_,i)=>({x:Math.round(12+76*(n===1?.5:i/(n-1))),row:i%2}))}
+function plazaMetText(o,isFriend){const n=Math.max(0,o?(o.n|0):0);if(n>0)return L3('见过 '+n+' 次','met '+n+'×','schon '+n+'× getroffen');return isFriend?'':L3('还没见过','not met yet','noch nicht getroffen')} /* 好友可能不是在沙滩认识的，没沙滩记录不等于没见过 */
 // ===/沙滩现场===
 function savePlaza(){store.set('clawd-pals',PALS);store.set('clawd-block',BLOCK);store.set('clawd-bag',BAG)}
 function plazaCands(){const seen=new Set();return allFriends.filter(p=>{if(!p.by||p.isMe||seen.has(p.by)||!p.presence?.plz||FRIENDS[p.by]||BLOCK[p.by])return false;seen.add(p.by);return true})}
@@ -5908,7 +5909,7 @@ function buildPlazaLive(){const box=el('div','plaza-live');
     const it=items.find(x=>x.id===plazaSelId);if(it){const d=el('div','pl-detail');
       if(it.kind==='me'){d.append(el('b',null,it.name+L3('（我家的）',' (mine)',' (meine)')),el('span','sub',(PERS[PKEY]?.n||'')+(OUT?' · '+L3('正在赶海','beachcombing','sucht am Strand'):' · '+L3('在沙滩晃悠','hanging around','schlendert herum'))))}
       else if(it.kind==='res'){villDetail(d,it,fill)}
-      else{const p=it.p,o=PALS[p.by];d.append(el('b',null,it.name+L3('（','(','(')+nameOf(p)+L3('家的）',')',')')),el('span','sub',(persOf(p)?PERS[persOf(p)].n+' · ':'')+(o?L3('见过 '+(o.n|0)+' 次','met '+(o.n|0)+'×','schon '+(o.n|0)+'× getroffen'):L3('还没见过','not met yet','noch nicht getroffen'))));
+      else{const p=it.p,o=PALS[p.by],sub=[persOf(p)?PERS[persOf(p)].n:'',plazaMetText(o,!!FRIENDS[p.by])].filter(Boolean).join(' · ');d.append(el('b',null,it.name+L3('（','(','(')+nameOf(p)+L3('家的）',')',')')),el('span','sub',sub));
         if(FRIENDS[p.by])d.appendChild(el('span','sub',L3('已经是好友','Already friends','Schon befreundet')));else{const k=el('button','delb',L3('认识一下','Say hello','Kennenlernen'));k.type='button';k.onclick=()=>sendReq(p);d.appendChild(k)}}
       live.appendChild(d)}
     box.appendChild(live);
