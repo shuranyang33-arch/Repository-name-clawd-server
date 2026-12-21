@@ -169,21 +169,25 @@ body.beach-only #panel{visibility:hidden}body.beach-only #beachscene{visibility:
 .br-scene.br-low .bactor svg,.br-scene.br-low .br-item{filter:none}
 .br-foot{padding:5px 10px;font-size:11px;opacity:.62;border-top:1px solid var(--line);text-align:center;letter-spacing:.02em}
 
-/* 状态思考云朵：漫画想象框，头旁一朵小云+两个小圆点连到头，hover 展开文字 */
-.stbub{position:relative;display:inline-flex;align-items:flex-end;justify-content:center;gap:0;width:45px;height:32px;flex:none;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 60 42' preserveAspectRatio='none'%3E%3Cpath d='M12 40 H48 A11 11 0 0 0 59 29 C59 23 56 19 52 17 C53 11 48 7 43 9 C41 3 34 1 28 4 C23 2 17 5 15 10 C8 9 3 14 4 20 C1 23 1 29 4 33 C6 37 8 40 12 40 Z' fill='%23FFF8F1' stroke='%23D9C7BA' stroke-width='1.5'/%3E%3C/svg%3E") center/100% 100% no-repeat;border:0;border-radius:0;box-sizing:border-box;padding:0 6px 4px;font-size:12px;line-height:1;pointer-events:none;white-space:nowrap;--bs:1;animation:stFloat 2.6s ease-in-out infinite}
+/* 状态云朵：照抄 xiaoqian-cloud.html 的 makeCloud/attachCloud，形状颜色尺寸不改 */
+.stbub{position:relative;display:block;width:60px;height:46px;flex:none;pointer-events:none;white-space:nowrap;--bs:1;animation:stFloat 2.6s ease-in-out infinite;transition:opacity .18s ease,width .25s ease}
 @keyframes stFloat{0%,100%{transform:translateY(0) scale(var(--bs))}50%{transform:translateY(-3px) scale(var(--bs))}}
-.stbub>span:first-of-type{display:inline-flex;align-items:center;justify-content:center;width:15px;height:15px;flex:0 0 auto;line-height:1}
-.stbub>span:first-of-type svg{display:block;overflow:visible}
-.stbub i{font-style:normal;font-size:9.5px;font-weight:650;color:#5A4034;letter-spacing:.02em;max-width:0;opacity:0;overflow:hidden;transition:max-width .25s ease,opacity .2s ease,margin .25s ease;align-self:center;margin-bottom:2px}
-.fr:hover .stbub,#pet:hover .stbub,.bactor:hover .stbub{width:64px}
-.fr:hover .stbub i,#pet:hover .stbub i,.bactor:hover .stbub i{max-width:34px;opacity:1;margin-left:3px}
+.stbub>svg{display:block;overflow:visible;width:auto!important;height:46px!important;filter:none!important;animation:none!important}
+.stbub>svg.xq-wide{display:none!important}
+.fr:hover .stbub,#pet:hover .stbub,.bactor:hover .stbub{width:84px}
+.fr:hover .stbub>svg.xq-narrow,#pet:hover .stbub>svg.xq-narrow,.bactor:hover .stbub>svg.xq-narrow{display:none!important}
+.fr:hover .stbub>svg.xq-wide,#pet:hover .stbub>svg.xq-wide,.bactor:hover .stbub>svg.xq-wide{display:block!important}
+.stbub .xq-content{position:absolute;left:0;right:0;bottom:16px;transform:translateY(50%);display:flex;align-items:center;justify-content:center;gap:4px;font:11px/1 system-ui,"Microsoft YaHei",sans-serif;color:#5A4034;white-space:nowrap;pointer-events:none}
+.stbub .xq-emoji{font-size:14px;line-height:1}
+.stbub i{font-style:normal;max-width:0;opacity:0;overflow:hidden;transition:max-width .25s ease,opacity .2s ease}
+.fr:hover .stbub i,#pet:hover .stbub i,.bactor:hover .stbub i{max-width:48px;opacity:1}
 .stbub:hover{z-index:60!important}
 .fr:hover,.bactor:hover{z-index:45!important}
-/* 小尾巴：两个扁平小圆点，半径 3.5px 和 2px，颜色描边同云朵 */
-.stbub::before{content:"";position:absolute;left:-6px;bottom:-5px;width:5px;height:5px;border-radius:50%;background:#FFF8F1;border:1.5px solid #D9C7BA;box-sizing:border-box}
-.stbub::after{content:"";position:absolute;left:-11px;bottom:-9px;width:3px;height:3px;border-radius:50%;background:#FFF8F1;border:1.5px solid #D9C7BA;box-sizing:border-box}
-.fr .frtag{position:absolute;left:calc(100% + 6px);bottom:94%;z-index:4}
-#petst{position:absolute;left:calc(100% + 6px);bottom:96%;z-index:7;pointer-events:auto;cursor:pointer}
+/* 小尾巴：两个扁平小圆点连到头顶，尺寸位置照 attachCloud */
+.stbub::before{content:"";position:absolute;left:3px;bottom:-13.5px;width:7px;height:7px;border-radius:50%;background:#FFF8F1;border:1px solid #D9C7BA;box-sizing:border-box}
+.stbub::after{content:"";position:absolute;left:-2px;bottom:-22px;width:4px;height:4px;border-radius:50%;background:#FFF8F1;border:1px solid #D9C7BA;box-sizing:border-box}
+.fr .frtag{position:absolute;left:calc(75% + 4px);bottom:calc(100% + 26px);z-index:4}
+#petst{position:absolute;left:calc(75% + 4px);bottom:calc(100% + 26px);z-index:7;pointer-events:auto;cursor:pointer}
 #pet[class*="mdance-"] #petst{pointer-events:auto;cursor:pointer} /* 跳舞时点头旁云朵打拍子，换歌不用开菜单 */
 #stmenu{position:absolute;left:50%;bottom:calc(100% + 8px);transform:translateX(-38%);z-index:9;width:222px;background:rgba(255,252,245,.96);backdrop-filter:blur(6px);border:1px solid rgba(120,90,60,.22);border-radius:16px;padding:8px;box-shadow:0 10px 28px rgba(90,60,30,.28);display:flex;flex-wrap:wrap;gap:5px}
 .wrap.vflip #stmenu{bottom:auto;top:calc(100% + 8px)}
@@ -193,21 +197,121 @@ body.beach-only #panel{visibility:hidden}body.beach-only #beachscene{visibility:
 #stmenu input{flex:1;min-width:0;font:inherit;font-size:12px;padding:5px 9px;border-radius:999px;border:1px solid rgba(120,90,60,.3);background:#fff;color:#5b4632}
 #lyric{position:absolute;left:calc(100% + 10px);bottom:34%;max-width:230px;width:max-content;background:rgba(255,252,245,.55);backdrop-filter:blur(3px);border:1px solid rgba(120,90,60,.16);border-radius:14px;padding:4px 10px;font-size:13px;font-weight:650;color:#5b4632;pointer-events:none;z-index:7;display:none;box-shadow:0 2px 8px rgba(0,0,0,.12)}
 #lyric.on{display:block}
-.bactor .stbub{position:absolute;left:calc(50% + 24px);top:-14px;z-index:4}
+.bactor .stbub{position:absolute;left:calc(75% + 4px);top:-72px;z-index:4}
 /* 云朵避让：自动换边、拥挤迷你化、叠叠乐只露顶层；hover 谁就展开谁 */
-.stbub{transition:opacity .18s ease,width .25s ease}
-#petst.stbub-left,.fr .frtag.stbub-left{left:auto;right:calc(100% + 6px)}
-.bactor .stbub.stbub-left{left:auto;right:calc(50% + 24px)}
-.stbub.stbub-left::before{left:auto;right:-6px}
-.stbub.stbub-left::after{left:auto;right:-11px}
+#petst.stbub-left,.fr .frtag.stbub-left{left:auto;right:calc(75% + 4px)}
+.bactor .stbub.stbub-left{left:auto;right:calc(75% + 4px)}
+.stbub.stbub-left::before{left:auto;right:3px}
+.stbub.stbub-left::after{left:auto;right:-2px}
 .stbub.stbub-mini{--bs:.72;transform-origin:0 100%}
 .stbub.stbub-left.stbub-mini{transform-origin:100% 100%}
 #pet:hover #petst.stbub-mini,.fr:hover .frtag.stbub-mini,.bactor:hover .stbub.stbub-mini{--bs:1}
 .stbub.stbub-stack-hidden{opacity:0;visibility:hidden;pointer-events:none!important}
-.fr.tower .frtag{left:calc(100% + 2px);right:auto}.fr.tower .frtag.stbub-left{left:auto;right:calc(100% + 2px)}
+.fr.tower .frtag{left:calc(75% + 4px);right:auto}.fr.tower .frtag.stbub-left{left:auto;right:calc(75% + 4px)}
 #pet:hover #petst.stbub-stack-hidden,.fr:hover .frtag.stbub-stack-hidden,.bactor:hover .stbub.stbub-stack-hidden{opacity:1;visibility:visible;pointer-events:auto!important;z-index:60!important}
 @media (prefers-reduced-motion:reduce){.br-scene::after,.br-foam,.br-cloud,.br-item,.bactor svg,.stbub{animation:none}.bactor{transition:none}.stbub i{transition:none}}
-@media (prefers-color-scheme:dark){.br-scene{filter:brightness(.9) saturate(.92)}}
+@media (prefers-color-scheme:dark){#beach{filter:brightness(.9) saturate(.92)}}
+/* 赶海海滩画面（不是房间）：面板内大海滩背景（v1 清晨浅海定稿），点哪里走哪里、捡地上的东西；不撑窗口，沿用面板原有开关 */
+/* 海滩框在菜单栏下方：关系/好友等菜单一直露着能点，不被海滩盖住重合 */
+#beachscene{position:absolute;inset:148px 24px 30px;z-index:40;display:none;flex-direction:column;background:var(--paper);border:1px solid rgba(190,160,105,.45);border-radius:24px;overflow:hidden;box-shadow:0 18px 44px rgba(70,50,20,.30),0 3px 10px rgba(70,50,20,.16),inset 0 1px 0 rgba(255,255,255,.75)}
+#beachscene.on{display:flex}
+body.beach-only #panel{visibility:hidden}body.beach-only #beachscene{visibility:visible}
+/* 沙滩按时间自动换：白天A清晨浅海 / 黄昏B柔粉 / 夜里C星空海（本地时间，brTod） */
+#beachscene{--bsky1:#bfe6f2;--bsky2:#fdf0cd;--bsea1:#8fd0dc;--bsea2:#55aec6;--bsea3:#358aa8;--bwet:#ecd3a0;--bsand1:#f9ecca;--bsand2:#eed49e;--bsun:rgba(255,214,120,.95);--bhead:rgba(70,130,140,.35);--bspark:rgba(255,255,255,.75)}
+#beachscene.tod-dusk{--bsky1:#f2a9a0;--bsky2:#f9d9a8;--bsea1:#b7a6d4;--bsea2:#8d8fc0;--bsea3:#6d74a8;--bwet:#f0c493;--bsand1:#f9dfba;--bsand2:#eec48f;--bsun:rgba(255,150,90,.95);--bhead:rgba(90,70,120,.4);--bspark:rgba(255,230,200,.8)}
+#beachscene.tod-night{--bsky1:#0d2438;--bsky2:#1d4258;--bsea1:#1e5068;--bsea2:#174257;--bsea3:#12384c;--bwet:#7d705c;--bsand1:#a08c6e;--bsand2:#87755c;--bsun:rgba(220,235,255,.9);--bhead:rgba(8,24,36,.55);--bspark:rgba(210,230,255,.85);background:#12283d;border-color:#2a4a63;color:#e8eef4}
+#beachscene.tod-night .br-head,#beachscene.tod-night .br-acts,#beachscene.tod-night .br-foot{border-color:#2a4a63}
+#beachscene.tod-night .br-acts{background:#12283d}
+#beachscene.tod-night .br-head button,#beachscene.tod-night .br-acts button{background:#1b3a52;border-color:#35597a;color:#e8eef4}
+#beachscene.tod-night .br-head button.go{background:var(--c);border-color:var(--c);color:#fff}
+#beachscene.tod-night .br-acts .who{color:#f0c987}
+#beachscene.tod-night .br-scene::before{background:radial-gradient(circle at 38% 38%,#ffffff,#dbe9ff 55%,#b9cdea);box-shadow:0 0 22px var(--bsun)}
+#beachscene.tod-night .br-cloud{opacity:.25}
+.br-head{display:flex;align-items:center;gap:6px;padding:8px 12px;border-bottom:1px solid var(--line);background:linear-gradient(180deg,var(--paper),var(--soft))}
+.br-head b{font-size:14px;white-space:nowrap}#beachscene #brSub{white-space:nowrap}.br-head .sub{flex:1;min-width:0;font-size:11.5px;opacity:.75;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.br-head button{border:1px solid var(--line);background:var(--paper);color:var(--ink);border-radius:999px;padding:4px 10px;font:inherit;font-size:12px;cursor:pointer;white-space:nowrap;box-shadow:0 1px 3px rgba(90,60,30,.14);transition:transform .12s,background .12s}.br-head button:hover{transform:translateY(-1px)}.br-head button:active{transform:scale(.95)}
+.br-head button.go{background:linear-gradient(180deg,color-mix(in srgb,var(--c) 82%,#fff),var(--c));border-color:var(--c);color:#fff;font-weight:700;padding:4px 14px}
+#brClose{flex:none;font-weight:700}
+.br-scene{position:relative;flex:1;min-height:110px;overflow:hidden;cursor:pointer;background:#dff3f7;box-shadow:inset 0 0 42px rgba(60,90,110,.16),inset 0 -18px 28px rgba(140,100,50,.12)}
+.br-scene::before{content:"";position:absolute;left:5%;top:4%;width:calc(34px*var(--brs,1));height:calc(34px*var(--brs,1));border-radius:50%;z-index:1;background:radial-gradient(circle at 42% 42%,#fff7d6,#ffd76e 58%,#ffb84d);box-shadow:0 0 24px var(--bsun),0 0 54px var(--bsun)}
+.br-scene::after{content:"";display:none;position:absolute;left:-8%;right:-8%;top:52%;height:20px;border-radius:50%;
+ background:radial-gradient(ellipse at 50% 0,rgba(255,255,255,.95) 0 54%,transparent 72%);animation:beachWave 3s ease-in-out infinite alternate}
+.br-cloud{position:absolute;font-size:calc(24px*var(--brs,1));opacity:.72;filter:blur(.4px) drop-shadow(0 3px 5px rgba(90,120,150,.25));animation:brCloud 16s ease-in-out infinite alternate}
+@keyframes brCloud{from{transform:translateX(0)}to{transform:translateX(26px)}}
+.br-foam{display:none;position:absolute;left:-6%;right:-6%;top:47%;height:10px;opacity:.55;pointer-events:none;border-radius:50%;pointer-events:none;
+ background:radial-gradient(ellipse at 50% 0,rgba(255,255,255,.8) 0 50%,transparent 70%);animation:beachWave 2.5s ease-in-out infinite alternate-reverse}
+.br-item{position:absolute;bottom:calc(var(--by,0%)*var(--brs,1));z-index:2;border:0;background:transparent;font-size:calc(24px*var(--brs,1));line-height:1;padding:4px;cursor:pointer;
+ filter:drop-shadow(0 2px 2px rgba(120,85,45,.4));animation:brSpark 1.8s ease-in-out infinite}
+.br-item.special{font-size:calc(30px*var(--brs,1))}
+.br-item.born{animation:brBorn 1.15s ease-out both,brSpark 1.8s ease-in-out 1.15s infinite}
+@keyframes brBorn{0%{opacity:0;transform:translateY(7px) scale(.55);filter:drop-shadow(0 0 7px rgba(255,255,255,.95)) brightness(1.7)}55%{opacity:1;transform:translateY(-2px) scale(1.14)}100%{opacity:1;transform:none}}
+.br-item.gone{transition:opacity .28s ease,transform .28s ease;opacity:0!important;transform:translateY(-9px) scale(1.25);pointer-events:none}
+.bactor.vill b{background:rgba(240,248,240,.94)}
+@keyframes brSpark{50%{transform:translateY(-3px) scale(1.12)}}
+.bactor{position:absolute;z-index:3;display:flex;flex-direction:column;align-items:center;transform:translateX(-50%);cursor:pointer;
+ pointer-events:auto;will-change:transform}
+.bactor[data-k="me"]{pointer-events:none}
+.bactor.sel svg{filter:drop-shadow(0 0 6px rgba(74,157,184,.95)) drop-shadow(0 4px 3px rgba(90,60,30,.3))}
+.br-set{display:flex;flex-wrap:wrap;gap:6px;align-items:center;padding:7px 10px;border-bottom:1px solid var(--line);font-size:12.5px}.br-set button{border:1px solid var(--line);background:var(--soft);color:var(--ink);border-radius:999px;padding:4px 10px;font:inherit;font-size:12px;cursor:pointer}.br-set button.on{background:var(--c);border-color:var(--c);color:#fff}
+.br-acts{display:none;gap:6px;flex-wrap:wrap;justify-content:center;align-items:center;padding:7px 10px;border-top:1px solid var(--line);background:var(--paper)}
+.br-acts button{border:1px solid var(--line);background:var(--paper);color:var(--ink);border-radius:999px;padding:5px 12px;font:inherit;font-size:12.5px;cursor:pointer;box-shadow:0 1px 3px rgba(90,60,30,.13);transition:transform .12s}.br-acts button:hover{transform:translateY(-1px)}.br-acts button:active{transform:scale(.94)}
+.br-acts button:disabled{opacity:.45;cursor:default}
+.br-acts button.pressed{background:#ffd98a;transform:scale(.94);transition:transform .12s,background .12s}
+.br-acts .who{font-size:12.5px;font-weight:700;color:#5b4632}
+#ask .row button.no{background:#d64545;border-color:#d64545;color:#fff;font-weight:800;padding:10px 22px;font-size:15px}
+.fr.tower .frtag{left:calc(50% + var(--twx,0px));z-index:30}
+#pet.tower{overflow:visible}
+.bactor svg{display:block;width:calc(var(--aw,60px)*var(--brs,1));height:auto;overflow:visible;shape-rendering:crispEdges;filter:drop-shadow(0 4px 3px rgba(90,60,30,.3));transform:scaleX(var(--face,1));transform-origin:50% 100%}
+.bactor::after{content:"";position:absolute;left:50%;bottom:-5px;width:82%;height:13px;transform:translateX(-50%);border-radius:50%;background:radial-gradient(ellipse,rgba(90,60,25,.34),rgba(90,60,25,.12) 55%,transparent 72%);filter:blur(1px);z-index:-1}
+.bactor.walking svg{animation:brWalk .58s ease-in-out infinite}
+@keyframes brWalk{0%,100%{transform:scaleX(var(--face,1)) translateY(0) rotate(-1.1deg)}50%{transform:scaleX(var(--face,1)) translateY(-1.6px) rotate(1.1deg)}}
+.bactor.picking svg{animation:brPick .72s ease-in-out}
+@keyframes brPick{0%{transform:scaleX(var(--face,1))}38%{transform:scaleX(var(--face,1)) translateY(5px) rotate(9deg) scale(1.04,.92)}68%{transform:scaleX(var(--face,1)) translateY(-7px) rotate(-3deg)}100%{transform:scaleX(var(--face,1))}}
+.br-mark{position:absolute;bottom:calc(var(--by,0%)*var(--brs,1));z-index:2;width:calc(34px*var(--brs,1));height:calc(14px*var(--brs,1));margin:calc(-7px*var(--brs,1)) 0 0 calc(-17px*var(--brs,1));border:2.5px solid rgba(255,255,255,.95);border-radius:50%;box-shadow:0 0 0 2px rgba(53,138,168,.65),inset 0 0 8px rgba(255,255,255,.7);pointer-events:none;animation:brMark .8s ease-out infinite}
+@keyframes brMark{0%{transform:scale(.55);opacity:1}100%{transform:scale(1.25);opacity:.25}}
+.bactor b{order:-1;transform:translateX(var(--nx,0px));font-size:max(9.5px,calc(11px*var(--brs,1)));font-weight:600;color:#5b4632;background:rgba(255,252,245,.92);border-radius:999px;padding:0 7px;margin-bottom:1px;max-width:96px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;box-shadow:0 1px 3px rgba(120,85,45,.3)}
+.bactor .brsay{order:-3;font-size:max(9.5px,calc(11px*var(--brs,1)));color:#5b4632;background:rgba(255,252,245,.96);border:1px solid rgba(190,150,90,.35);border-radius:12px;padding:2px 8px;margin-bottom:2px;max-width:calc(112px*max(var(--brs,1),.82));text-align:center;box-shadow:0 2px 5px rgba(120,85,45,.22)}
+.bactor .brtag{order:-2;font-size:10px;font-weight:700;color:#fff;background:#4a9db8;border-radius:999px;padding:0 6px;margin-bottom:1px}
+.br-arrow{position:absolute;z-index:4;font-size:13px;white-space:nowrap;font-weight:700;color:#2f7d99;background:rgba(255,252,245,.92);border-radius:999px;padding:0 7px;transform:translate(-50%,-50%);pointer-events:none;box-shadow:0 1px 3px rgba(120,85,45,.3)}
+.bactor.carried{margin-bottom:calc(56px*var(--brs,1));z-index:44!important}
+.br-photo{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);z-index:60}
+.br-photo .card{background:#fffdf7;border-radius:14px;padding:12px;width:min(94vw,560px);box-sizing:border-box;max-height:94vh;overflow:auto;text-align:center;box-shadow:0 12px 40px rgba(0,0,0,.35)}
+.br-photo img{width:100%;max-height:min(72vh,calc(94vh - 110px));object-fit:contain;height:auto;border-radius:8px;display:block;margin:0 auto;image-rendering:auto}
+.br-photo .row{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin-top:10px;position:sticky;bottom:0;background:#fffdf7;padding:6px 0 2px}
+.br-photo button,.br-photo a{font:inherit;font-size:16px;font-weight:700;flex:1 1 120px;min-height:48px;display:flex;align-items:center;justify-content:center;border:2px solid #d8c9a8;background:#fff8ea;border-radius:999px;padding:10px 16px;color:#5b4632;text-decoration:none;cursor:pointer;box-sizing:border-box}.br-photo button.c{background:#e86a4a;border-color:#e86a4a;color:#fff}
+.tl img{display:block;max-width:220px;border-radius:8px;margin:4px 0 6px 44px;cursor:pointer}
+.br-fx{position:absolute;bottom:calc(var(--by,0%)*var(--brs,1));z-index:5;font-size:calc(22px*var(--brs,1));font-weight:700;color:#8a5a2b;text-shadow:0 1px 0 #fff;pointer-events:none;animation:brFx 1.4s ease-out forwards}
+@keyframes brFx{to{transform:translateY(-34px);opacity:0}}
+.br-world{position:absolute;left:0;bottom:0;width:260%;height:125%;will-change:transform;
+ background:
+  radial-gradient(ellipse 43% 12% at 0% 44%,var(--bhead) 0 62%,transparent 72%),
+  radial-gradient(ellipse 43% 12% at 100% 44%,var(--bhead) 0 62%,transparent 72%),
+  radial-gradient(circle at 22% 34%,var(--bspark) 0 1.6px,transparent 2.8px),
+  radial-gradient(circle at 41% 39%,var(--bspark) 0 1.4px,transparent 2.6px),
+  radial-gradient(circle at 63% 33%,var(--bspark) 0 1.6px,transparent 2.8px),
+  radial-gradient(circle at 84% 41%,var(--bspark) 0 1.4px,transparent 2.6px),
+  radial-gradient(circle at 18% 72%,rgba(175,130,70,.32) 0 1.5px,transparent 2.6px),
+  radial-gradient(circle at 52% 84%,rgba(175,130,70,.3) 0 1.5px,transparent 2.6px),
+  radial-gradient(circle at 78% 66%,rgba(175,130,70,.3) 0 1.4px,transparent 2.5px),
+  radial-gradient(circle at 93% 88%,rgba(175,130,70,.28) 0 1.5px,transparent 2.6px),
+  radial-gradient(ellipse 62% 9% at 50% 45.5%,rgba(255,255,255,.34),transparent 70%),
+  radial-gradient(ellipse 90% 12% at 50% 52%,rgba(255,252,238,.4),transparent 72%),
+  linear-gradient(180deg,var(--bsky1) 0,var(--bsky2) 27%,var(--bsea1) 30%,var(--bsea2) 36.5%,var(--bsea3) 43.5%,var(--bwet) 45.2%,var(--bwet) 48.6%,var(--bsand1) 50.6%,var(--bsand2) 100%)}
+.br-bg{position:absolute;top:0;width:100%;height:100%;background:inherit;pointer-events:none} /* 环形地图：背景左右各复制一份，走过边缘不露白 */
+.br-world::before,.br-bg::before{content:"";position:absolute;left:0;right:0;top:43.6%;height:3.4%;pointer-events:none;opacity:.9;
+ background:radial-gradient(ellipse 22px 4px at 14px 50%,rgba(255,255,255,.55) 0 42%,transparent 72%) 0 0/54px 100% repeat-x;filter:blur(.5px);animation:beachWave 3.2s ease-in-out infinite alternate}
+.br-world::after,.br-bg::after{content:"";position:absolute;left:0;right:0;top:47.5%;height:2.6%;pointer-events:none;opacity:.55;
+ background:radial-gradient(ellipse 16px 3px at 10px 50%,rgba(255,255,255,.38) 0 40%,transparent 72%) 0 0/42px 100% repeat-x;filter:blur(.6px);animation:beachWave 2.6s ease-in-out infinite alternate-reverse}
+.br-terr{position:absolute;bottom:calc(var(--by,0%)*var(--brs,1));transform:translate(-50%,50%);pointer-events:none;border-radius:50%}
+.br-terr.rock{background:radial-gradient(ellipse at 36% 26%,#d3ccc0,#a49c8e 55%,#7e776b);box-shadow:inset 0 -8px 10px rgba(70,62,50,.28),inset 0 3px 5px rgba(255,255,255,.35),0 5px 8px rgba(90,70,40,.24)}
+.br-terr.dune{background:radial-gradient(ellipse at 50% 32%,rgba(255,246,214,.95),rgba(238,211,152,.85) 58%,rgba(226,196,132,.55));box-shadow:inset 0 -6px 10px rgba(170,130,70,.18)}
+.br-deco{position:absolute;bottom:calc(var(--by,0%)*var(--brs,1));transform:translate(-50%,50%);pointer-events:none;font-size:calc(13px*var(--brs,1));opacity:.68;filter:saturate(.85) drop-shadow(0 2px 2px rgba(120,90,50,.3))}
+.br-scene.wave .br-foam{animation:brWaveBig 2.2s ease-in-out}
+@keyframes brWaveBig{30%{transform:translateY(46px) scaleY(2.2);opacity:1}}
+.br-scene.br-low .br-cloud,.br-scene.br-low .br-foam,.br-scene.br-low .br-item,.br-scene.br-low .bactor svg{animation:none}
+.br-scene.br-low .bactor svg,.br-scene.br-low .br-item{filter:none}
+.br-foot{padding:5px 10px;font-size:11px;opacity:.62;border-top:1px solid var(--line);text-align:center;letter-spacing:.02em}
+
 
 
 #mailsign{display:none;position:absolute;right:-14%;top:4%;font-size:calc(var(--pw)*.34);line-height:1;cursor:pointer;filter:drop-shadow(0 2px 2px rgba(0,0,0,.25));transform-origin:30% 100%;animation:mailw 1.6s ease-in-out infinite}
@@ -346,11 +450,10 @@ textarea:focus{outline:2px solid var(--c);outline-offset:0}
 .pomo-dance label{flex:1 1 100%;display:flex;align-items:center;gap:2px;line-height:1.5}
 .pomo-dance .hb.on{background:var(--c);color:#fff;border-color:var(--c)}
 .pomo-dance .dance-note{flex:1 1 100%;font-size:11.5px;line-height:1.45;color:#b45a3c}
-#abars{display:none;align-items:flex-end;gap:2px;height:12px;padding:0;pointer-events:none}
+#abars{display:none!important;align-items:flex-end;gap:1.5px;height:9px;padding:0;pointer-events:none}
 #abars.on{display:flex}
-.stbub.abars-on>span:first-of-type,.stbub.abars-on>i{display:none!important}
 #abars i{max-width:none!important;opacity:1!important;margin:0!important;overflow:visible}
-#abars i{display:block;width:3px;height:3px;min-height:2px;border-radius:2px;background:#E0703F;box-shadow:none;transition:height .08s linear}
+#abars i{display:block;width:2.5px;height:3px;min-height:2px;border-radius:2px;background:#E0703F;box-shadow:none;transition:height .08s linear}
 
 @media (prefers-reduced-motion:reduce){#abars i{transition:none}}
 .fx.emo{font-size:18px}
@@ -4303,7 +4406,7 @@ function stIconSVG(t){t=String(t||'');
   const W=(inner,vb)=>'<svg width="'+(vb?25:20)+'" height="20" viewBox="'+(vb||'0 0 20 20')+'" aria-hidden="true">'+inner+'</svg>';
   if(/勿扰|Do not disturb|Nicht stören|⛔/.test(t))return W('<circle cx="10" cy="10" r="8" fill="#E24B4A"/><rect x="5" y="8.8" width="10" height="2.4" rx="1.2" fill="#fff"/>');
   if(/听歌|跳舞|Dancing|Tanzt|🎵/.test(t))return W('<rect x="0" y="10" width="4" height="6" rx="2" fill="#E0703F"/><rect x="7" y="5" width="4" height="11" rx="2" fill="#E0703F"/><rect x="14" y="8" width="4" height="8" rx="2" fill="#E0703F"/><rect x="21" y="3" width="4" height="13" rx="2" fill="#E0703F"/>','0 0 25 20');
-  if(/赶海|Beachcombing|Am Strand|🌊/.test(t))return W('<path d="M1 8 Q4 3 7 8 T13 8 T19 8 M1 14 Q4 9 7 14 T13 14 T19 14" fill="none" stroke="#3B82C4" stroke-width="2.4" stroke-linecap="round"/>');
+  if(/赶海|Beachcombing|Am Strand|🌊/.test(t))return W('<path d="M1 11 Q4 6 7 11 T13 11 T19 11" fill="none" stroke="#3B82C4" stroke-width="2.6" stroke-linecap="round"/>');
   if(/在线|Online|🟢/.test(t))return W('<circle cx="10" cy="10" r="7" fill="#3FA45B"/>');
   if(/忙碌|Busy|Beschäftigt|🔴|💼/.test(t)&&!/打工|At work|Bei der Arbeit/.test(t))return W('<circle cx="10" cy="10" r="7" fill="#E24B4A"/>');
   if(/睡觉|Sleeping|Schläft|💤|离开|Away|Abwesend|休息|Resting|Ruht|🌙/.test(t))return W('<path d="M14 2 A8 8 0 1 0 18 14 A6.5 6.5 0 0 1 14 2 Z" fill="#E8A33D"/>');
@@ -4330,11 +4433,19 @@ function stIconSVG(t){t=String(t||'');
   if(/发呆|Spacing|Starrt|😶|看云|clouds|Wolken/.test(t))return W('<ellipse cx="8" cy="13" rx="6" ry="4" fill="#B9C9D9"/><ellipse cx="13" cy="10" rx="5" ry="4" fill="#D5E2EE"/>');
   if(/零食|snacking|Schale|💔|生闷气|sulking|schmollt|😤|摸鱼.*看|看你|🙄/.test(t))return W('<circle cx="10" cy="10" r="8" fill="#E8C87A"/><circle cx="7" cy="8" r="1.2" fill="#5A4034"/><circle cx="13" cy="8" r="1.2" fill="#5A4034"/><path d="M6 15 Q10 12 14 15" fill="none" stroke="#5A4034" stroke-width="1.8" stroke-linecap="round"/>');
   return W('<path d="M3 4 h14 a2 2 0 0 1 2 2 v7 a2 2 0 0 1-2 2 H9 L4 19 v-4 H3 a2 2 0 0 1-2-2 V6 a2 2 0 0 1 2-2 Z" fill="#3B9BC4" transform="translate(-.5 0)"/>')}
+function xqCloudSVG(w){const b=44,shapes='<rect x="0" y="'+(b-22)+'" width="'+w+'" height="22" rx="11"/>'+
+  '<circle cx="'+(w*0.28)+'" cy="'+(b-18)+'" r="'+Math.min(11,w*0.18)+'"/>'+
+  '<circle cx="'+(w*0.54)+'" cy="'+(b-22)+'" r="'+Math.min(17,w*0.26)+'"/>'+
+  '<circle cx="'+(w*0.78)+'" cy="'+(b-16)+'" r="'+Math.min(10,w*0.16)+'"/>';
+  return '<svg class="'+(w>60?'xq-wide':'xq-narrow')+'" width="'+w+'" height="46" viewBox="0 0 '+w+' 46" aria-hidden="true"><g fill="#D9C7BA" stroke="#D9C7BA" stroke-width="3">'+shapes+'</g><g fill="#FFF8F1">'+shapes+'</g></svg>'}
+function stEmoji(t){const m=String(t||'').match(/^(\p{Extended_Pictographic}(?:️|‍\p{Extended_Pictographic})*)/u);if(m)return m[1];
+  if(/听歌|音乐|Music|Musik/.test(t))return'🎵';if(/赶海|beach|Strand/.test(t))return'🌊';
+  if(/勿扰|disturb|stören/.test(t))return'⛔';if(/在家|home|zuhause/i.test(t))return'🏠';return'💬'}
+function stCloudInner(label){const txt=label.replace(/^(\p{Extended_Pictographic}(?:️|‍\p{Extended_Pictographic})*)\s*/u,'')||label;
+  return xqCloudSVG(60)+xqCloudSVG(84)+'<span class="xq-content"><span class="xq-emoji">'+esc(stEmoji(label))+'</span><i>'+esc(txt)+'</i></span>'}
 function stBubSet(el,t){if(!el)return;const label=String(t||'');
-  if(el._stbub===label)return;el._stbub=label;const _ab=el.querySelector('#abars');el.textContent='';
-  const ic=document.createElement('span');ic.innerHTML=stIconSVG(label);
-  const tx=document.createElement('i');tx.textContent=label.replace(/^(\p{Extended_Pictographic}(?:️|‍\p{Extended_Pictographic})*)\s*/u,'')||label;
-  el.append(ic,tx);if(_ab)el.appendChild(_ab);el.title=label}
+  if(el._stbub===label)return;el._stbub=label;const _ab=el.querySelector('#abars');
+  el.innerHTML=stCloudInner(label);if(_ab)el.appendChild(_ab);el.title=label}
 
 /* 气泡避让：叠叠乐只露顶层；右边有人/近边自动换左边；离太近缩成迷你云，hover 展开 */
 let BUB_AT=0; function bubAvoid(force){const now=Date.now();if(!force&&now-BUB_AT<280)return;BUB_AT=now;
@@ -4347,7 +4458,7 @@ let BUB_AT=0; function bubAvoid(force){const now=Date.now();if(!force&&now-BUB_A
     const r=e.getBoundingClientRect(),o=owner.getBoundingClientRect();
     const cur=(e.style.translate||'').match(/(-?[\d.]+)px (-?[\d.]+)px/);
     const dx=cur?+cur[1]:0,dy=cur?+cur[2]:0;
-    return{e,owner,x:r.left-dx,y:r.top-dy,w:Math.max(r.width,60),h:Math.max(r.height,42),
+    return{e,owner,x:r.left-dx,y:r.top-dy,w:Math.max(r.width,60),h:Math.max(r.height,46),
       ox:o.left,oy:o.top,ow:o.width,oh:o.height,ocx:o.left+o.width/2,ocy:o.top+o.height/2,
       tower:owner.classList.contains('tower'),beach:owner.classList.contains('bactor'),hover:owner.matches(':hover'),dx:0,dy:0,hidden:false}});
   const overlapX=(a,b)=>Math.min(a.ox+a.ow,b.ox+b.ow)-Math.max(a.ox,b.ox);
@@ -4367,7 +4478,7 @@ let BUB_AT=0; function bubAvoid(force){const now=Date.now();if(!force&&now-BUB_A
   const hitsOwner=(x,y,w,h,self)=>items.some(it=>it!==self&&!it.hidden&&
     Math.min(x+w,it.ox+it.ow)-Math.max(x,it.ox)>4&&Math.min(y+h,it.oy+it.oh)-Math.max(y,it.oy)>4);
   items.forEach(it=>{if(it.hidden&&!it.hover)return;
-    const rightX=it.beach?it.ocx+20:it.ox+it.ow+2,leftX=it.beach?it.ocx-20-it.w:it.ox-it.w-2,cloudY=it.y;
+    const rightX=it.ox+it.ow*.75+4,leftX=it.ox+it.ow*.25-4-it.w,cloudY=it.y;
     const rightBad=rightX+it.w>innerWidth-4||hitsOwner(rightX,cloudY,it.w,it.h,it);
     const leftBad=leftX<4||hitsOwner(leftX,cloudY,it.w,it.h,it);
     if(rightBad&&!leftBad){it.e.classList.add('stbub-left');it.x=leftX}
@@ -4388,7 +4499,7 @@ let BUB_AT=0; function bubAvoid(force){const now=Date.now();if(!force&&now-BUB_A
       b.dx=Math.max(-16,Math.min(16,b.dx));b.dy=Math.max(-18,Math.min(0,b.dy))}}
   items.forEach(it=>{it.e.style.translate=(it.dx||it.dy)?it.dx.toFixed(0)+'px '+it.dy.toFixed(0)+'px':''})}
  function stBubHTML(t){const label=String(t||'');if(!label)return'';
-  return '<span class="stbub" title="'+esc(label)+'"><span>'+stIconSVG(label)+'</span><i>'+esc(label.replace(/^(\p{Extended_Pictographic}(?:️|‍\p{Extended_Pictographic})*)\s*/u,'')||label)+'</i></span>'}
+  return '<span class="stbub" title="'+esc(label)+'">'+stCloudInner(label)+'</span>'}
 const ST_PRESETS=[['🟢 在线','🟢 Online','🟢 Online'],['🔴 忙碌','🔴 Busy','🔴 Beschäftigt'],['⛔ 勿扰','⛔ Do not disturb','⛔ Nicht stören'],['🌙 离开','🌙 Away','🌙 Abwesend'],['🎻 练琴中','🎻 Practising violin','🎻 Übt Geige'],['🐟 摸鱼中','🐟 Slacking off','🐟 Macht Pause'],['📚 学习中','📚 Studying','📚 Lernt'],['🎮 游戏中','🎮 Gaming','🎮 Spielt'],['🍜 吃饭中','🍜 Eating','🍜 Isst'],['💼 忙碌中','💼 Busy','💼 Beschäftigt'],['🌙 休息中','🌙 Resting','🌙 Ruht sich aus'],['🚶 出门了','🚶 Out','🚶 Unterwegs','🟢 Online','🔴 Beschäftigt','⛔ Nicht stören','🌙 Abwesend','🎵 Hört Musik','🎬 Schaut Video','💬 Chattet','🎥 Im Meeting','💻 Programmiert','✍️ Schreibt','🎨 Gestaltet','🌐 Surft']];
 let MYST=store.get('clawd-myst',null);if(!MYST||typeof MYST!=='object')MYST={mode:'auto',txt:''};
 function stClean(t){return String(t||'').replace(/[\u0000-\u001f\u007f]/g,'').trim().slice(0,20)}
