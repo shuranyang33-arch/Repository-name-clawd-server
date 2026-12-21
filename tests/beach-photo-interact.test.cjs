@@ -7,7 +7,7 @@ const srv=fs.readFileSync(path.join(__dirname,'..','server.js'),'utf8');
 test('photo is real: canvas scene+both looks+names/date, modal save, day timeline',()=>{
   assert.match(desk,/function brPhotoMake\(m\)/);
   assert.match(desk,/brDrawLook\(x,\{\.\.\.LOOK\},235,364,8\);brDrawLook\(x,beachPalLook\(m\),415,364,8\)/);
-  assert.match(desk,/canvasBlob\(cv,\.92\)/);assert.doesNotMatch(desk,/cv\.toDataURL/);
+  assert.match(desk,/canvasBlob\(cv,\.95\)/);assert.doesNotMatch(desk,/cv\.toDataURL/);
   assert.match(desk,/保存照片/);assert.match(desk,/Save photo/);assert.match(desk,/Foto speichern/);
   assert.match(desk,/MOM\.unshift\(\{t,at:Date\.now\(\),k:'photo',img:ph.thumb}\)/);
   assert.match(desk,/只留最近6张/);
