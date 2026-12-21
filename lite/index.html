@@ -23,7 +23,7 @@ body.web{background:light-dark(#f3ead9,#1d1a24);display:flex;justify-content:cen
 .wrap{position:relative;width:100%;height:100%}
 body.web .wrap{width:min(380px,94vw);height:min(600px,calc(100vh - 24px));height:min(600px,calc(100dvh - 24px));min-height:360px;margin:max(12px,calc((100vh - 600px)/2)) auto}
 .cute{font-family:"ZCOOL KuaiLe","PingFang SC",sans-serif}
-#pet.out svg{opacity:.3;filter:grayscale(.35)}#outsign{display:none;position:absolute;left:50%;bottom:calc(100% + 1px);transform:translateX(-50%);opacity:.82;background:var(--paper);border:1px solid var(--line);border-radius:999px;padding:0 5px;font-size:9px;line-height:1.5;pointer-events:none;white-space:nowrap;color:var(--ink);box-shadow:0 2px 6px rgba(0,0,0,.18)}#pet.out #outsign{display:block}
+#pet.out svg{opacity:.3;filter:grayscale(.35)}
 /* 赶海小场景：脚下一小片海滩，海滩宽高由 beachShow 按角色实际像素算（大自绘小人海滩变宽、脚踩沙线），不撑窗口、不改穿透判定（整条在 #pet 内，点它走原有叫回来）
    视觉三案（#beach.v1/v2/v3，默认 v1）：v1 清晨浅海 / v2 午后暖沙 / v3 黄昏柔粉。共同点：柔和岛形、海水渐变+碎光、湿沙带、浪花白边两层、沙面纹理点、统一柔光影 */
 #beach{display:none;position:absolute;left:50%;bottom:-3px;width:calc(var(--pw)*1.42);height:calc(var(--pw)*.62);transform:translateX(-50%);pointer-events:none;z-index:0;
@@ -32,7 +32,6 @@ body.web .wrap{width:min(380px,94vw);height:min(600px,calc(100vh - 24px));height
 #beach.v3{--sea1:#cfdcf2;--sea2:#9db4d9;--sea3:#7189b8;--sand1:#f8e3c6;--sand2:#eecfa5;--wet:#dfb183;--foam:rgba(255,246,238,.92);--speck:rgba(185,135,95,.35)}
 #pet.beach #beach{display:block}
 #pet.out.beach>svg,#pet.beach.bob>svg,#pet.beach>svg{opacity:1;filter:drop-shadow(0 3px 2px rgba(90,60,30,.25));position:relative;z-index:2;animation:beachDig 3.4s ease-in-out infinite;transform-origin:50% 100%}
-#pet.beach #outsign{top:-15px;left:0;transform:translateX(-18%);font-size:10px;padding:1px 6px;z-index:3}
 .bsea{position:absolute;left:0;right:0;top:0;height:46%;border-radius:50% 50% 46% 54%/100% 100% 0 0;
   background:
    radial-gradient(circle at 18% 38%,rgba(255,255,255,.75) 0 1.5px,transparent 2.5px),
@@ -188,7 +187,6 @@ body.beach-only #panel{visibility:hidden}body.beach-only #beachscene{visibility:
 #lyric{position:absolute;left:calc(100% + 10px);bottom:34%;max-width:230px;width:max-content;background:rgba(255,252,245,.55);backdrop-filter:blur(3px);border:1px solid rgba(120,90,60,.16);border-radius:14px;padding:4px 10px;font-size:13px;font-weight:650;color:#5b4632;pointer-events:none;z-index:7;display:none;box-shadow:0 2px 8px rgba(0,0,0,.12)}
 #lyric.on{display:block}
 .bactor .stbub{font-size:10px;padding:0 4px;position:absolute;left:calc(50% + 16px);top:14px;z-index:4}
-.fr .frsign{display:none!important}
 @media (prefers-reduced-motion:reduce){.br-scene::after,.br-foam,.br-cloud,.br-item,.bactor svg{animation:none}.bactor{transition:none}.stbub i{transition:none}}
 @media (prefers-color-scheme:dark){.br-scene{filter:brightness(.9) saturate(.92)}}
 
@@ -284,7 +282,7 @@ textarea:focus{outline:2px solid var(--c);outline-offset:0}
 #friends{position:absolute;left:calc(var(--pw) + 18px + 2*var(--pex,0px));bottom:8px;display:flex;gap:calc(var(--pw)*.25);align-items:flex-end}
 #ground{position:absolute;bottom:2px;height:calc(var(--pw)*.22);border-radius:50%;cursor:pointer}#ground:hover{background:radial-gradient(closest-side,rgba(120,90,60,.16),transparent)}.vflip #ground{bottom:auto;top:calc(var(--top,0px) + 14px + var(--ph) - var(--pw)*.22)}.chat #ground{display:none}
 .more{align-self:center;font-size:13px;font-weight:600;background:var(--paper);color:var(--ink);border-radius:999px;padding:2px 8px;box-shadow:0 1px 4px rgba(0,0,0,.2)}
-.fr.out svg{opacity:.12;animation:none}.fr .frsign{display:none;position:absolute;left:50%;bottom:2px;transform:translateX(-50%);font-size:calc(var(--pw)*.22)}.fr.out .frsign{display:block}
+.fr.out svg{opacity:.12;animation:none}
 .fr{width:calc(var(--pw)*.8);height:calc(var(--pw)*.55);cursor:pointer;position:relative}
 .fr .fbub{position:absolute;left:50%;bottom:calc(100% + 6px);transform:translateX(-50%);background:var(--paper);color:var(--ink);padding:3px 9px;border-radius:14px;width:max-content;max-width:150px;font-size:13px;line-height:1.35;box-shadow:0 2px 8px rgba(0,0,0,.2);white-space:pre-line;pointer-events:none;z-index:5;opacity:0;transition:opacity .2s}.fr .fbub.on{opacity:1}.vflip .fr .fbub{bottom:auto;top:calc(100% + 6px)}
 .fr svg{width:100%;height:100%;display:block;shape-rendering:crispEdges;overflow:visible;filter:drop-shadow(0 2px 2px rgba(0,0,0,.22));animation:bob 3s steps(2,end) infinite}
@@ -319,13 +317,14 @@ textarea:focus{outline:2px solid var(--c);outline-offset:0}
 #pet.mdance-disco svg,.fr.mdance-disco svg,.bactor.mdance-disco svg{animation:none!important;will-change:transform}
 #pet.mdance-swing svg,.fr.mdance-swing svg,.bactor.mdance-swing svg{animation:none!important;will-change:transform}
 /* 音符从头旁状态气泡里弹出来：每拍一个，快歌密慢歌疏，弹跳上升淡出，像宝物跑出来 */
-.tapbadge{position:absolute;z-index:9;pointer-events:none;background:rgba(255,252,245,.94);border:1.5px solid var(--c);color:#5b4632;border-radius:999px;padding:2px 9px;font-size:13px;font-weight:800;white-space:nowrap;transform:translate(-50%,-130%);box-shadow:0 3px 10px rgba(90,60,30,.25);animation:tapBadge .9s ease-out forwards}
+.tapbadge{position:absolute;z-index:9;pointer-events:none;background:none;border:0;color:#c96f4a;font-size:14px;font-weight:800;white-space:nowrap;transform:translate(-50%,-130%);text-shadow:0 1px 3px rgba(90,60,30,.35),0 0 8px rgba(255,246,230,.55);animation:tapBadge .9s ease-out forwards}
 @keyframes tapBadge{0%{transform:translate(-50%,-110%) scale(.6);opacity:0}22%{transform:translate(-50%,-150%) scale(1.18);opacity:1}45%{transform:translate(-50%,-165%) scale(1)}100%{transform:translate(-50%,-210%) scale(1);opacity:0}}
 #petst.tap-pop{animation:tapPop .38s cubic-bezier(.2,1.6,.4,1)}
 @keyframes tapPop{0%{transform:scale(1)}35%{transform:scale(1.55) rotate(-6deg)}65%{transform:scale(.92) rotate(3deg)}100%{transform:scale(1)}}
-.mdnote{position:absolute;pointer-events:none;z-index:8;font-size:15px;font-weight:800;color:#d97757;text-shadow:0 1px 0 #fff8;line-height:1;transform:translate(-50%,-50%);animation:mdFloat var(--ndur,.9s) cubic-bezier(.2,.9,.3,1) forwards;filter:drop-shadow(0 2px 2px rgba(90,60,30,.25))}
+.mdnote{position:absolute;pointer-events:none;z-index:8;background:none;border:0;font-size:15px;font-weight:800;color:#d97757;text-shadow:0 1px 3px rgba(90,60,30,.3);line-height:1;transform:translate(-50%,-50%);animation:mdFloat var(--ndur,.9s) cubic-bezier(.2,.9,.3,1) forwards;filter:drop-shadow(0 2px 2px rgba(90,60,30,.25))}
 @keyframes mdFloat{0%{transform:translate(-50%,-50%) scale(.3) rotate(-14deg);opacity:0}18%{transform:translate(calc(-50% + var(--nx,6px)*.3),calc(-50% - 14px)) scale(1.25) rotate(8deg);opacity:1}38%{transform:translate(calc(-50% + var(--nx,6px)*.55),calc(-50% - 20px)) scale(1) rotate(-5deg);opacity:1}62%{transform:translate(calc(-50% + var(--nx,6px)*.8),calc(-50% - 34px)) scale(1.08) rotate(7deg);opacity:.95}100%{transform:translate(calc(-50% + var(--nx,6px)),calc(-50% - 52px)) scale(.92) rotate(var(--nr,14deg));opacity:0}}
-.pomo-dance{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:8px;font-size:12px}
+.pomo-dance{display:flex;flex-wrap:wrap;gap:7px 6px;align-items:center;margin-top:10px;font-size:12px}
+.pomo-dance label{flex:1 1 100%;display:flex;align-items:center;gap:2px;line-height:1.5}
 .pomo-dance .hb.on{background:var(--c);color:#fff;border-color:var(--c)}
 .fx.emo{font-size:18px}
 .dress{flex:1;min-height:0;overflow-y:auto;padding:10px 14px 14px;display:none}
@@ -677,7 +676,7 @@ body.web .wrap.ws-full{width:100vw;height:100dvh}
 .m.ai{background:light-dark(#fff1e6,#3a2e2a);border:1px dashed color-mix(in srgb,var(--c) 50%,transparent)}
 .nm{width:100%;font:inherit;font-size:16px;min-height:40px;padding:6px 12px;border-radius:14px;border:1px solid var(--line);background:light-dark(#fff,#1f1b25);color:var(--ink);user-select:text}
 .m .who{display:block;font-size:12px;opacity:.75;margin-bottom:1px}
-@media(prefers-reduced-motion:reduce){#pet.bob svg,#pet.hop svg,.fx,.crumb,.emo-dance svg,.emo-spin svg,.emo-bow svg,.lunge svg,.squish svg,#pet[class*="mdance-"] svg,#panel.dm-on #gbar,#panel.dm-on #chips,#panel.dm-on #atb,#panel.dm-on #mic{display:none!important}
+@media(prefers-reduced-motion:reduce){#pet.bob svg,#pet.hop svg,.fx,.crumb,.emo-dance svg,.emo-spin svg,.emo-bow svg,.lunge svg,.squish svg,#pet[class*="mdance-"] svg{animation:none!important}#panel.dm-on #gbar,#panel.dm-on #chips,#panel.dm-on #atb,#panel.dm-on #mic{display:none!important}}
 .dmrow{display:flex;gap:10px;align-items:center;padding:8px 10px;border-radius:14px;cursor:pointer}.dmrow:hover{background:var(--soft)}.dmrow .t{flex:1;min-width:0}.dmrow .rn{font-weight:600}.dmrow .sub{font-size:12px;opacity:.7;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.dmrow.off{opacity:.6}
 .dmhd{display:flex;gap:8px;align-items:center;padding:2px 2px 8px;border-bottom:1px solid var(--line);margin-bottom:6px;font-size:13px}.dmhd button{font:inherit;font-size:12px;border:1px solid var(--line);background:transparent;color:var(--ink);border-radius:999px;padding:2px 10px;cursor:pointer}
 .fbta{width:100%;box-sizing:border-box;font:inherit;font-size:13px;padding:8px 10px;border:1px solid var(--line);border-radius:14px;background:var(--paper);color:var(--ink);resize:vertical}
@@ -876,7 +875,7 @@ div.blk>.blk-b{padding:0}
   <div id="baby2" class="baby st0" hidden aria-hidden="true"></div>
   <div id="bub" class="cute"></div>
   <div id="ask" role="dialog" aria-label="确认"><p id="askt"></p><canvas id="askqr" hidden></canvas><input id="askin" type="text" placeholder="" spellcheck="false" hidden><div class="row"></div></div>
-  <div id="pet" class="bob" role="button" tabindex="0" aria-label="小钳：单击戳，双击聊天"><svg viewBox="0 0 14 10"><g id="g"></g></svg><div id="beach" aria-hidden="true"><div class="bsea"></div><div class="bsand"></div><span class="bshell" style="left:6%;bottom:10%">🐚</span><span class="bshell" style="left:20%;bottom:30%">⭐</span><span class="bshell" style="right:16%;bottom:6%">🐚</span><span id="bpals"></span></div><div id="btrove" aria-hidden="true">🐚✨</div><div id="outsign">🏖️</div><span id="petst" class="stbub"></span><div id="lyric"></div><div id="mailsign" title="大厅有新消息"><span>✉️</span><b></b></div></div>
+  <div id="pet" class="bob" role="button" tabindex="0" aria-label="小钳：单击戳，双击聊天"><svg viewBox="0 0 14 10"><g id="g"></g></svg><div id="beach" aria-hidden="true"><div class="bsea"></div><div class="bsand"></div><span class="bshell" style="left:6%;bottom:10%">🐚</span><span class="bshell" style="left:20%;bottom:30%">⭐</span><span class="bshell" style="right:16%;bottom:6%">🐚</span><span id="bpals"></span></div><div id="btrove" aria-hidden="true">🐚✨</div><span id="petst" class="stbub"></span><div id="lyric"></div><div id="mailsign" title="大厅有新消息"><span>✉️</span><b></b></div></div>
   <div id="install"><span id="itext">把我装到桌面上吧</span><button id="ibtn" hidden>装到桌面</button></div>
 </div>
 <script src="shim.js"></script>
@@ -1868,7 +1867,7 @@ function drawFr(el){stBubSet(el.querySelector('.frtag'),frStatusText(frNow(el)))
   if(dn&&dn.b){el.style.setProperty('--mdur',(DANCE_BEATS[dn.s]*60/dn.b).toFixed(3)+'s');el.style.setProperty('--mnote',(60/dn.b).toFixed(3)+'s')}
   else{el.style.removeProperty('--mdur');el.style.removeProperty('--mnote')}
   danceAnimSet(el,dn,'fr:'+(el.dataset.peer||''));
-  const out=OUT?(partyBys().has(frNow(el)?.by)?'comb':frNow(el)?.presence?.out):null; /* 回家后赶海牌一并清 */if(el.classList.contains('out')!==!!out){el.classList.toggle('out',!!out);let sg=el.querySelector('.frsign');if(!sg){sg=document.createElement('div');sg.className='frsign';el.appendChild(sg)}sg.textContent=out==='work'?'💼':'🌊'}
+  const out=OUT?(partyBys().has(frNow(el)?.by)?'comb':frNow(el)?.presence?.out):null; /* 回家后赶海牌一并清 */el.classList.toggle('out',!!out)
   const st=el._st,zz=frZz(el),moving=!zz&&(st.walk>Date.now()||Date.now()<yardMoveUntil);if(moving)st.f+=frK;
   /* 朋友的小人带动画：以前每 60ms 就整张重建一次（innerHTML 重新解析几千个格子，几位朋友一来就把电脑拖死）。
      现在只看「各个动画元素此刻播到第几帧」：帧没换就不重建，和 pixels() 里选帧的算法（animIx）一致 */
@@ -4284,7 +4283,7 @@ function bubAvoid(force){const now=Date.now();if(!force&&now-BUB_AT<280)return;B
       if(j%2){b.dy-=oy+3;b.dx+=Math.min(14,ox*.4)}else{b.dx+=ox+3;b.dy-=Math.min(12,oy*.5)}
       b.dx=Math.max(-46,Math.min(46,b.dx));b.dy=Math.max(-44,Math.min(6,b.dy))}}
   items.forEach(it=>{it.e.style.translate=(it.dx||it.dy)?it.dx.toFixed(0)+'px '+it.dy.toFixed(0)+'px':''})}
-function stBubHTML(t){const label=String(t||'');
+function stBubHTML(t){const label=String(t||'');if(!label)return'';
   return '<span class="stbub" title="'+esc(label)+'"><span>'+stIconOf(label)+'</span><i>'+esc(label.replace(/^(\p{Extended_Pictographic}(?:️|‍\p{Extended_Pictographic})*)\s*/u,'')||label)+'</i></span>'}
 const ST_PRESETS=[['🟢 在线','🟢 Online','🟢 Online'],['🔴 忙碌','🔴 Busy','🔴 Beschäftigt'],['⛔ 勿扰','⛔ Do not disturb','⛔ Nicht stören'],['🌙 离开','🌙 Away','🌙 Abwesend'],['🎻 练琴中','🎻 Practising violin','🎻 Übt Geige'],['🐟 摸鱼中','🐟 Slacking off','🐟 Macht Pause'],['📚 学习中','📚 Studying','📚 Lernt'],['🎮 游戏中','🎮 Gaming','🎮 Spielt'],['🍜 吃饭中','🍜 Eating','🍜 Isst'],['💼 忙碌中','💼 Busy','💼 Beschäftigt'],['🌙 休息中','🌙 Resting','🌙 Ruht sich aus'],['🚶 出门了','🚶 Out','🚶 Unterwegs','🟢 Online','🔴 Beschäftigt','⛔ Nicht stören','🌙 Abwesend','🎵 Hört Musik','🎬 Schaut Video','💬 Chattet','🎥 Im Meeting','💻 Programmiert','✍️ Schreibt','🎨 Gestaltet','🌐 Surft']];
 let MYST=store.get('clawd-myst',null);if(!MYST||typeof MYST!=='object')MYST={mode:'auto',txt:''};
@@ -4322,7 +4321,7 @@ function stMenuToggle(){if(ST_MENU){stMenuClose();return}
   row.append(inp,save);m.appendChild(row);pet.appendChild(m)}
 function curStatus(){const fs=friends.filter(p=>!p.isMe);
   if(MYST.mode==='manual'&&MYST.txt)return MYST.txt; /* 手动优先 */
-  if(typeof OUT!=='undefined'&&OUT)return OUT.job!=null?L3('💼 打工中','💼 At work','💼 Bei der Arbeit'):L3('🌊 赶海中','🌊 Beachcombing','🌊 Am Strand');
+  if(typeof OUT!=='undefined'&&OUT)return OUT.sign||(OUT.job!=null?L3('💼 打工中','💼 At work','💼 Bei der Arbeit'):L3('🌊 赶海中','🌊 Beachcombing','🌊 Am Strand'));
   try{if(pomoState().phase==='focus')return L3('🍅 专注中','🍅 Focusing','🍅 Fokussiert')}catch(e){}
   if(typeof DANCE!=='undefined'&&DANCE.style)return L3('🎵 听歌跳舞中','🎵 Dancing to music','🎵 Tanzt zur Musik');
   if(typeof SCREEN!=='undefined'&&SCREEN&&SCREEN_CAT&&Date.now()-SCREEN_CAT_AT<150000){
@@ -5022,7 +5021,6 @@ function beachShow(){const b=$('beach');if(!b||!OUT||OUT.job!=null){pet.classLis
   const need=ownW+palTotal,bsc=need>bw*.98?Math.max(.62,bw*.98/need):1;
   pet.style.setProperty('--bsc',bsc.toFixed(3));
   pet.querySelector('svg').style.translate=pals.length?(Math.min(palTotal*.5*bsc,bw*.3))+'px 0':'';
-  $('outsign').style.left=pals.length?'52%':'';
   const feetY=own.y1/10*ph,sandH=Math.min(PW*.72,Math.max(19,(ph-feetY)+14)),seaH=Math.max(26,PW*.46),bh=sandH+seaH;
   b.style.width=Math.round(bw)+'px';b.style.height=Math.round(bh)+'px';
   b.querySelector('.bsea').style.height=Math.round(seaH)+'px';
@@ -5037,7 +5035,7 @@ let beachPending=false;
 function beachTrove(icon){beachPending=false;if(mode!=='pet')return;const tr=$('btrove');tr.textContent=icon||'🐚✨';
   pet.classList.remove('trove');void pet.offsetWidth;pet.classList.add('trove');setTimeout(()=>pet.classList.remove('trove'),2600)}
 function beachHide(trove){beachSceneClose(false);beachSrvLeave();const was=pet.classList.contains('beach');pet.classList.remove('beach');pet.removeAttribute('title');
-  pet.style.removeProperty('--bsc');const sv=pet.querySelector('svg');if(sv)sv.style.translate='';$('outsign').style.left='';
+  pet.style.removeProperty('--bsc');const sv=pet.querySelector('svg');if(sv)sv.style.translate='';
   /* 先等 homeHaul 定收获：有特别战利品举专属图标，没有就举贝壳（900ms 没消息按普通收获） */
   if(was&&trove&&mode==='pet'){beachPending=true;setTimeout(()=>{if(beachPending)beachTrove('🐚✨')},900)}}
 
@@ -5157,7 +5155,7 @@ function brActor(key,name,look,tag,x,y,off){const box=beachBox(look),w=Math.roun
   if(!showSay&&fresh){if(!BR.sayKey||BR.sayKey===key||(BR.sayUntil||0)<Date.now()){BR.sayKey=key;BR.sayUntil=BR.sayBy[key].until;showSay=true}}
   const dn=key==='me'?danceDn():key.startsWith('p:')?danceCleanDn(allFriends.find(x=>x.by===key.slice(2))?.presence?.dn):null;
   const dnCls=dn?' mdance-'+dn.s:'',dnStyle=dn&&dn.b?';--mdur:'+(DANCE_BEATS[dn.s]*60/dn.b).toFixed(3)+'s;--mnote:'+(60/dn.b).toFixed(3)+'s':'';
-  return '<div class="bactor'+(BR.sel===key?' sel':'')+(key.startsWith('v:')?' vill':'')+dnCls+'" data-k="'+esc(key)+'" data-off="'+(off||0)+'" style="left:0;bottom:0'+dnStyle+'">'+(showSay?'<span class="brsay">'+esc(fresh||beachLine(key==='me'?(BR.say||'idle'):'idle',look))+'</span>':'')+'<b>'+esc(name)+'</b>'+stBubHTML(key==='me'?curStatus():key.startsWith('p:')?frStatusText(allFriends.find(x=>x.by===key.slice(2))||{}):'')+'<svg viewBox="'+(box.x0-.3)+' '+(box.y0-.3)+' '+(box.w+.6)+' '+(box.h+.6)+'" width="'+w+'" aria-hidden="true">'+rects(pixels(false,false,look,0))+'</svg></div>'}
+  return '<div class="bactor'+(BR.sel===key?' sel':'')+(key.startsWith('v:')?' vill':'')+dnCls+'" data-k="'+esc(key)+'" data-off="'+(off||0)+'" style="left:0;bottom:0'+dnStyle+'">'+(showSay?'<span class="brsay">'+esc(fresh||beachLine(key==='me'?(BR.say||'idle'):'idle',look))+'</span>':'')+'<b>'+esc(name)+'</b>'+stBubHTML(key==='me'?curStatus():key.startsWith('p:')?frStatusText(allFriends.find(x=>x.by===key.slice(2))||{}):tag)+'<svg viewBox="'+(box.x0-.3)+' '+(box.y0-.3)+' '+(box.w+.6)+' '+(box.h+.6)+'" width="'+w+'" aria-hidden="true">'+rects(pixels(false,false,look,0))+'</svg></div>'}
 function brHead(){const left=Math.max(0,Math.round(((OUT?.t||0)+(OUT?.dur||0)-Date.now())/1000)),gone=Math.max(0,Math.round((Date.now()-(OUT?.t||Date.now()))/1000)),mm=String(Math.floor(gone/60)).padStart(2,'0')+':'+String(gone%60).padStart(2,'0');
   $('brSub').textContent=OUT?.unlimited?L3('🌊 不限时 · 已待 '+mm+' · 🐚 '+((OUT?.picked|0))+' · 点回家才结算','🌊 No time limit · '+mm+' here · 🐚 '+((OUT?.picked|0))+' · tap Go home to finish','🌊 Ohne Zeitlimit · '+mm+' hier · 🐚 '+((OUT?.picked|0))+' · „Nach Hause“ zum Beenden'):L3('⏳ '+left+'秒 · 🐚 '+((OUT?.picked|0)),'⏳ '+left+'s · 🐚 '+((OUT?.picked|0)),'⏳ '+left+'s · 🐚 '+((OUT?.picked|0)));
   $('brClose').textContent='✕';$('brClose').title=$('brClose').ariaLabel=L3('关掉海滩看菜单，赶海在后台继续捡，点螃蟹查看海滩','Close the beach to see the menu; combing continues in the background, tap the crab to view the beach','Strand schließen, um das Menü zu sehen; Suche läuft im Hintergrund weiter, Krabbe antippen, um den Strand zu sehen');$('brHome').textContent=L3('回家','Go home','Nach Hause');
@@ -5296,7 +5294,9 @@ function brDrawLook(ctx,look,cx,baseY,scale){const box=beachBox(look);
   ctx.save();ctx.imageSmoothingEnabled=true;ctx.imageSmoothingQuality='high';
   ctx.shadowColor='rgba(90,60,30,.28)';ctx.shadowBlur=6;ctx.shadowOffsetY=3;
   ctx.drawImage(oc,cx-box.w*scale/2-2,baseY-box.h*scale-2,box.w*scale+4,box.h*scale+4);ctx.restore()}
-function brPhotoMake(m){try{const S=3,cv=document.createElement('canvas');cv.width=640*S;cv.height=420*S;const x=cv.getContext('2d');x.scale(S,S);x.imageSmoothingEnabled=false;const tod=brTod();
+const canvasBlob=(cv,q)=>new Promise(r=>cv.toBlob(r,'image/jpeg',q));
+const blobDataURL=b=>new Promise(r=>{const fr=new FileReader();fr.onload=()=>r(fr.result);fr.onerror=()=>r('');fr.readAsDataURL(b)});
+async function brPhotoMake(m){try{const S=3,cv=document.createElement('canvas');cv.width=640*S;cv.height=420*S;const x=cv.getContext('2d');x.scale(S,S);x.imageSmoothingEnabled=false;const tod=brTod();
   /* 背景与海滩场景同套三时段质感：渐变天空/光晕/柔云/岬角/海面碎光/双层柔浪/湿沙光泽/沙面斑点/暗角 */
   const P=tod==='night'?{sky:['#0d2438','#1d4258','#2a5a74'],sea:['#2c4a73','#3d6496','#5b87b3'],sand:['#a08c6e','#8f7a5c'],wet:'rgba(190,215,235,.35)',sun:'#e8f0ff',glow:'rgba(220,235,255,.5)',cloud:'rgba(200,220,245,.16)',head:'rgba(10,26,44,.55)',ink:'#eef4fb',pill:'rgba(16,34,54,.55)'}
     :tod==='dusk'?{sky:['#f2a9a0','#f9d9a8','#fdf0cd'],sea:['#7d86c4','#a9aede','#c9c3e8'],sand:['#f9dfba','#eecfa5'],wet:'rgba(255,235,210,.5)',sun:'#ffd9a0',glow:'rgba(255,190,140,.65)',cloud:'rgba(255,240,230,.55)',head:'rgba(150,110,140,.35)',ink:'#5b4632',pill:'rgba(255,250,240,.72)'}
@@ -5331,16 +5331,16 @@ function brPhotoMake(m){try{const S=3,cv=document.createElement('canvas');cv.wid
   x.strokeStyle='#fffdf7';x.lineWidth=22;x.strokeRect(11,11,618,398);
   x.strokeStyle='rgba(190,155,95,.55)';x.lineWidth=1.6;x.strokeRect(23,23,594,374);
   x.strokeStyle='rgba(120,90,40,.14)';x.lineWidth=1;x.strokeRect(1,1,638,418);
-  const hi=cv.toDataURL('image/jpeg',.92); /* 保存/弹窗用3倍高清 */
   const tc=document.createElement('canvas');tc.width=640;tc.height=420;const tx=tc.getContext('2d');tx.imageSmoothingEnabled=true;tx.drawImage(cv,0,0,640,420);
-  return {hi,thumb:tc.toDataURL('image/jpeg',.82)}}catch(e){return null}} /* 云存档只存640缩略图，体积克制 */
+  const [hiB,thB]=await Promise.all([canvasBlob(cv,.92),canvasBlob(tc,.82)]); /* toBlob 异步编码，不占主线程；保存走 Blob 地址 */
+  if(!hiB)return null;return {hi:URL.createObjectURL(hiB),thumb:thB?await blobDataURL(thB):''}}catch(e){return null}} /* 云存档只存640缩略图，体积克制 */
 let brPhotoTimer=0;
-function brPhotoClose(){document.querySelector('.br-photo:not(.gift)')?.remove();clearTimeout(brPhotoTimer);document.removeEventListener('keydown',brPhotoEsc,true);document.removeEventListener('pointerdown',brPhotoOut,true);
+function brPhotoClose(){const old=document.querySelector('.br-photo:not(.gift)');if(old?.dataset.url?.startsWith('blob:'))URL.revokeObjectURL(old.dataset.url);old?.remove();clearTimeout(brPhotoTimer);document.removeEventListener('keydown',brPhotoEsc,true);document.removeEventListener('pointerdown',brPhotoOut,true);
   dispatchEvent(new Event('focus'))} /* 关后走已有 focus 恢复路立刻重判穿透，不留全屏吞点击 */
 function brPhotoEsc(e){if(e.key==='Escape'){e.preventDefault();brPhotoClose()}}
 function brPhotoOut(e){if(!e.target.closest('.br-photo'))brPhotoClose()}
 function brPhotoShow(img,m,opt){brPhotoClose();opt=opt||{};
-  const d=document.createElement('div');d.className='br-photo';
+  const d=document.createElement('div');d.className='br-photo';if(String(img).startsWith('blob:'))d.dataset.url=img;
   d.innerHTML='<div class="card"><img alt=""><div class="row"><a></a><button type="button" class="c"></button></div></div>';
   d.querySelector('img').src=img;d.querySelector('img').alt=opt.alt||L3('和 '+m.pn+' 的赶海合影','Beach photo with '+m.pn,'Strandfoto mit '+m.pn);
   const a=d.querySelector('a');a.href=img;a.download=opt.file||'xiaoqian-beach.jpg';a.textContent=opt.save||L3('💾 保存照片','💾 Save photo','💾 Foto speichern');
@@ -5348,19 +5348,19 @@ function brPhotoShow(img,m,opt){brPhotoClose();opt=opt||{};
   document.body.appendChild(d);
   document.addEventListener('keydown',brPhotoEsc,true);document.addEventListener('pointerdown',brPhotoOut,true);
   clearTimeout(brPhotoTimer);brPhotoTimer=setTimeout(brPhotoClose,60000)} /* 兜底：最长60秒自动关，绝不卡住电脑；打开时鼠标在海滩面板上本就不穿透 */
-function brPhotoTake(m){const ph=brPhotoMake(m);if(!ph)return;const img=ph.thumb;
-  const t='📸 '+L3('和 '+m.pn+' 在海滩合影啦','Beach photo with '+m.pn,'Strandfoto mit '+m.pn);
-  MOM.unshift({t,at:Date.now(),k:'photo',img});let kept=0;
-  MOM.forEach(x=>{if(x.img&&++kept>6)delete x.img}); /* 只留最近6张，云存档不膨胀；旧的只剩文字 */
+function brPhotoTake(m){requestAnimationFrame(()=>setTimeout(async()=>{const ph=await brPhotoMake(m);if(!ph)return;
+  brPhotoShow(ph.hi,m); /* 先弹窗，存档/云同步挪到下一帧，不跟保存抢主线程 */
+  setTimeout(()=>{const t='📸 '+L3('和 '+m.pn+' 在海滩合影啦','Beach photo with '+m.pn,'Strandfoto mit '+m.pn);
+  MOM.unshift({t,at:Date.now(),k:'photo',img:ph.thumb});let kept=0;
+  MOM.forEach(x=>{if(x.img&&++kept>6)delete x.img});
   MOM=MOM.slice(0,LOG_MAX);store.set('clawd-mom',MOM);pushMe();cloudSave();
-  if(tab==='rel'&&mode==='chat')buildRel();
-  brPhotoShow(ph.hi,m)}
+  if(tab==='rel'&&mode==='chat')buildRel()},0)},0))}
 /* 螃蟹明信片：一键把今天的样子生成分享图（造型+名字+日期+今天干了什么，角落印 xiaoqian.app），只生成图片不外发 */
 function postcardLine(){const today=new Date();today.setHours(0,0,0,0);
   const it=(tlCache?.items||[]).find(x=>x.at>=today.getTime()&&!x.img);
   if(it)return it.t.replace(/\s*🔒$/,'');
   return L3('今天也在桌面上陪你 🦀','Keeping you company on your desktop today 🦀','Leistet dir heute auf dem Desktop Gesellschaft 🦀')}
-function postcardMake(){try{const S=4,cv=document.createElement('canvas');cv.width=640*S;cv.height=800*S;const x=cv.getContext('2d');x.scale(S,S);x.imageSmoothingEnabled=true;
+async function postcardMake(){try{const S=4,cv=document.createElement('canvas');cv.width=640*S;cv.height=800*S;const x=cv.getContext('2d');x.scale(S,S);x.imageSmoothingEnabled=true;
   const bg=x.createLinearGradient(0,0,0,800);bg.addColorStop(0,'#fdf6ea');bg.addColorStop(.55,'#faf1df');bg.addColorStop(1,'#f3e7cf');x.fillStyle=bg;x.fillRect(0,0,640,800);
   /* 海滩带：天空/海/沙，复用合影的质感语言 */
   const sky=x.createLinearGradient(0,150,0,420);sky.addColorStop(0,'#a8dcf0');sky.addColorStop(1,'#fdf0cd');x.fillStyle=sky;x.fillRect(48,150,544,270);
@@ -5388,8 +5388,8 @@ function postcardMake(){try{const S=4,cv=document.createElement('canvas');cv.wid
   x.strokeStyle='#fffdf7';x.lineWidth=22;x.strokeRect(11,11,618,778);
   x.strokeStyle='rgba(190,155,95,.55)';x.lineWidth=1.6;x.strokeRect(23,23,594,754);
   x.strokeStyle='rgba(120,90,40,.14)';x.lineWidth=1;x.strokeRect(1,1,638,798);
-  return cv.toDataURL('image/jpeg',.95)}catch(e){return null}}
-function postcardShow(){requestAnimationFrame(()=>setTimeout(()=>{const img=postcardMake();if(!img){say(L3('明信片没生成出来，再试一次','Postcard failed — try again','Postkarte fehlgeschlagen — nochmal versuchen'),2400);return}
+  const b=await canvasBlob(cv,.95);return b?URL.createObjectURL(b):null}catch(e){return null}}
+function postcardShow(){requestAnimationFrame(()=>setTimeout(async()=>{const img=await postcardMake();if(!img){say(L3('明信片没生成出来，再试一次','Postcard failed — try again','Postkarte fehlgeschlagen — nochmal versuchen'),2400);return}
   brPhotoShow(img,{pn:PNAME},{alt:L3(PNAME+' 的明信片','Postcard of '+PNAME,'Postkarte von '+PNAME),file:'xiaoqian-postcard.jpg',save:L3('💾 保存明信片','💾 Save postcard','💾 Postkarte speichern')})},0))}
 async function brAct(act){const m=brSelPal();if(!m)return;
   const btn=document.querySelector('#brActs button[data-act="'+act+'"]'); // 按下立刻有反馈，不等服务器往返
@@ -5570,7 +5570,7 @@ $('brClose').onclick=()=>beachSceneClose(false); /* ✕ 只收海滩框、面板
 $('brHome').onclick=()=>{const un=!!OUT?.unlimited;beachSceneClose(false);plazaBack(!un)}; /* 不限时点回家是正常结算，不是提前叫回 */
 $('brScene').addEventListener('pointerdown',e=>{if(e.target.closest('.br-item,.bactor'))return;if(BR.sel){BR.sel='';brActs();document.querySelectorAll('#brScene .bactor.sel').forEach(a=>a.classList.remove('sel'))}const r=$('brScene').getBoundingClientRect();
   brWalkTo((e.clientX-r.left-BR.cam.x)/r.width*100,((r.bottom-e.clientY)+BR.cam.y)/(BR_YK*(BR.scale||1)*r.height))});
-function outVisual(sayText,sign){try{renderFriends()}catch(e){}stopWalk();sleeping=false;const trip=OUT;if(idle<60000&&sayText)say(sayText,1800);setTimeout(()=>{if(!OUT||OUT!==trip)return;pet.classList.add('out');$('outsign').textContent=OUT.sign||sign;beachShow();if(beachTrip()&&BAUTO&&!trip.beachClosed&&!trip.beachSeen)beachSceneOpen() /* 开关开着新出发都弹、不看 idle；但本趟已打开过/已手动关掉就不再重弹盖菜单 */},idle<60000&&sayText?1600:0);pushMe();homeRefresh()}
+function outVisual(sayText,sign){try{renderFriends()}catch(e){}stopWalk();sleeping=false;const trip=OUT;if(idle<60000&&sayText)say(sayText,1800);setTimeout(()=>{if(!OUT||OUT!==trip)return;pet.classList.add('out');stNow=OUT.sign||sign;stBubSet(document.getElementById('petst'),stNow);beachShow();if(beachTrip()&&BAUTO&&!trip.beachClosed&&!trip.beachSeen)beachSceneOpen() /* 开关开着新出发都弹、不看 idle；但本趟已打开过/已手动关掉就不再重弹盖菜单 */},idle<60000&&sayText?1600:0);pushMe();homeRefresh()}
 function combMates(){const seen=new Set(),inYard=new Set(friends.map(f=>f.by));return allFriends.filter(p=>{if(!p.by||p.isMe||seen.has(p.by)||!isFriend(p)||BLOCK[p.by]||p.presence?.out||p.presence?.mob||!p.presence?.cb)return false;seen.add(p.by);return true}).sort((x,y)=>(inYard.has(y.by)?1:0)-(inYard.has(x.by)?1:0))}
 function plazaGo(manual,forceBeach,inviteP){if(OUT||!manual&&!(PLAZA||COMB||LIFE.on))return;if(!manual&&LIFE.on&&lifeJobOK()&&(!(PLAZA||COMB)||Math.random()<persJobP())){lifeJobGo();return}if(!manual&&!(PLAZA||COMB))return;/* 手动赶海不限次数（Shuran 2026-12-20 取消体力限制）；HM.en/enT 老存档字段保留不动，兼容回退 */const c=PLAZA&&!forceBeach&&!inviteP?plazaPref(plazaCands()):[];const z=pz();lastTrip=Date.now();
   const dur=(manual?20+Math.random()*15:35+Math.random()*40)*1000;
@@ -5610,7 +5610,7 @@ async function combJoin(m,p){if(isDnd()){room?.emit('poke',{to:m.peer,fr:'combno
 function partyBys(){return new Set((Array.isArray(OUT?.party)?OUT.party:[]).map(m=>m.by).filter(Boolean))}
 function outSignSync(){if(!OUT||OUT.job!=null)return;const names=(OUT.party||[]).map(m=>m.pn).filter(Boolean);
   OUT.sign=names.length?'🌊 '+L3('和 '+names.join('、')+' 赶海中','Beachcombing with '+names.join(', '),'Strandsuchen mit '+names.join(', ')):'🌊 '+T('赶海中');
-  const el=$('outsign');if(el&&pet.classList.contains('out'))el.textContent=OUT.sign}
+  if(pet.classList.contains('out')){stNow=OUT.sign;stBubSet(document.getElementById('petst'),stNow)}}
 let partyGoneAt={};
 function partyTruthSync(){ /* 对方离线超 15 秒：从同行名单摘掉，牌子/标签/海滩一起更新，不留幽灵同行 */
   if(!OUT||OUT.job!=null||!Array.isArray(OUT.party)||!OUT.party.length){partyGoneAt={};return}
