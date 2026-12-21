@@ -6,7 +6,7 @@
   const OLD_SERVER = 'https://xiaoqian.shuranyang33.workers.dev'; // 旧固定地址排第二（国内常被拦）
   const BACKUP_SERVER = 'https://ywlm6o2iang2-production-51d0o10j.europe-west1.suga.run'; // 备用直达服务器本体
   const AUTO_SERVERS = [DEFAULT_SERVER, BACKUP_SERVER, OLD_SERVER]; // workers.dev 国内常被拦排最后，备用直达排第二，少等一轮 8 秒超时
-  const ls = { get: (k, d) => { try { const v = localStorage.getItem(k); return v == null ? d : v; } catch { return d; } }, set: (k, v) => { try { localStorage.setItem(k, v); } catch {} } };
+  const ls = { get: (k, d) => { try { const v = localStorage.getItem(k); return v == null ? d : v; } catch { return d; } }, set: (k, v) => { try { localStorage.setItem(k, v); } catch {} }, del: k => { try { localStorage.removeItem(k); } catch {} } };
   let uid = ls.get('lite-uid', '');
   if (!/^[a-z0-9]{16,}$/.test(uid)) { uid = Array.from(crypto.getRandomValues(new Uint8Array(10)), b => b.toString(36).padStart(2, '0')).join('').slice(0, 20); ls.set('lite-uid', uid); }
   // 身份钥匙：只有自己知道，连服务器时带上，别人光知道 uid 冒充不了
@@ -16,14 +16,13 @@
   let iid = ''; try { iid = sessionStorage.getItem('lite-iid') || ''; } catch {}
   if (!/^[a-z0-9]{8,32}$/.test(iid)) { iid = Array.from(crypto.getRandomValues(new Uint8Array(8)), b => b.toString(36).padStart(2, '0')).join('').slice(0, 16); try { sessionStorage.setItem('lite-iid', iid); } catch {} }
   const normSrv = v => String(v || '').trim().replace(/^ws(s?):\/\//i, 'http$1://').replace(/\/+$/, '');
-  // 候选地址：手动填的自定义地址只用它一个（尊重手动）；没填/填的是固定地址时，主地址+备用地址自动切换，
-  // 上次连上的排前面（国内记住备用后下次直接走备用，不再先等主地址超时）
+  // 服务器全部固定：只用固定三地址自动切换，不再接受手动自定义地址。
+  // 以前填过的自定义地址直接清掉，免得填错/旧地址一直连不上；上次连上的固定地址排前面。
+  ls.del('lite-server');
   const candidates = () => {
-    const manual = normSrv(ls.get('lite-server', ''));
-    if (manual && !AUTO_SERVERS.includes(manual)) return [manual];
     const ok = normSrv(ls.get('lite-server-ok', ''));
-    const list = AUTO_SERVERS;
-    return ok && list.includes(ok) ? [ok, ...list.filter(x => x !== ok)] : list;
+    if (ok && !AUTO_SERVERS.includes(ok)) ls.del('lite-server-ok');
+    return ok && AUTO_SERVERS.includes(ok) ? [ok, ...AUTO_SERVERS.filter(x => x !== ok)] : AUTO_SERVERS;
   };
   let curServer = candidates()[0] || DEFAULT_SERVER;
   const server = () => curServer;
@@ -31,7 +30,7 @@
     getNick: () => ls.get('lite-nick', ''),
     setNick: v => ls.set('lite-nick', String(v).slice(0, 20)),
     getServer: server,
-    setServer: v => { ls.set('lite-server', String(v).trim()); ls.set('lite-server-ok', ''); },
+    setServer: () => { ls.del('lite-server'); }, // 服务器固定，不接受手动改地址
     uid,
     ukey
   };
