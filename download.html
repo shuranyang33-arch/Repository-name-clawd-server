@@ -141,8 +141,8 @@ footer{max-width:1080px;margin:56px auto 0;padding:28px 24px 48px;border-top:1px
   <a class="dl" id="dl" data-t="dl" href="https://github.com/shuranyang33-arch/Repository-name-clawd-server/releases/download/v1.3.19/xiaoqian-setup.exe">下载 Windows 版 ↓</a>
   <a class="dl ghost" id="dlmac" data-t="dlmac" href="https://github.com/shuranyang33-arch/Repository-name-clawd-server/releases/download/v1.3.18/xiaoqian-mac.zip">下载 Mac 版 ↓</a>
   </div>
-  <!-- 国内镜像同步到位前隐藏，避免下到旧包；放出时把下方 CN_MIRROR_READY 改为 true -->
-  <a class="cn" id="cn" data-t="cn" hidden href="https://gitee.com/XIAOQIANhome/xiaoqian-download/releases">国内下载 v1.3.19（Gitee 国内线路）↓</a>
+  <!-- 国内下载：R2 直链，2026-12-21 江月在国内实测手机能下载、速度正常 -->
+  <a class="cn" id="cn" data-t="cn" hidden href="https://pub-bdd888fc4efe4e9893187be1242f47fc.r2.dev/xiaoqian-setup-1.3.19.exe">国内下载 v1.3.19（国内线路）↓</a>
   <button class="dl" id="send" type="button" data-t="send" hidden>把链接发到电脑上</button>
   <div class="meta" id="meta" data-t="metaBoth">免费 · Windows 10 / 11 · macOS 11 及以上 · Windows v1.3.19 / Mac v1.3.18，装好后自己更新</div>
   <div class="portable" id="portable" hidden></div>
@@ -253,7 +253,7 @@ footer{max-width:1080px;margin:56px auto 0;padding:28px 24px 48px;border-top:1px
 // 多语言：中文写在页面里；英文 / 德文从这里换。顺序：网址 ?lang= → 上次选的 → 浏览器语言（不是中文 / 德文就用英文）
 const L10N={
 en:{title:'Xiaoqian · a little desktop crab that visits friends',crab:'Xiaoqian: a pixel crab with a little curl on its head',name:'Xiaoqian',
- eyebrow:'Windows · macOS · Free',dress:'Tap one to dress it up',dressAria:'Dress up Xiaoqian',dressNote:'Try these on me first. Once I move onto your computer, my wardrobe has plenty more — you can draw one for me yourself, or let me wear what everyone else has drawn. 🦀',wTop:'🎩 Top hat',wBow:'🎀 Bow',wBeanie:'🧶 Beanie',wFrog:'🐸 Frog hat',wSun:'🕶️ Sunglasses',wScarf:'🧣 Red scarf',tag:'Keep a little crab on your desktop.<br>It has a life of its own, and comes back to tell you about it.',dl:'Download for Windows ↓',cn:'China mirror v1.3.19 (Gitee) ↓',send:'Send the link to my computer',
+ eyebrow:'Windows · macOS · Free',dress:'Tap one to dress it up',dressAria:'Dress up Xiaoqian',dressNote:'Try these on me first. Once I move onto your computer, my wardrobe has plenty more — you can draw one for me yourself, or let me wear what everyone else has drawn. 🦀',wTop:'🎩 Top hat',wBow:'🎀 Bow',wBeanie:'🧶 Beanie',wFrog:'🐸 Frog hat',wSun:'🕶️ Sunglasses',wScarf:'🧣 Red scarf',tag:'Keep a little crab on your desktop.<br>It has a life of its own, and comes back to tell you about it.',dl:'Download for Windows ↓',cn:'China mirror v1.3.19 ↓',send:'Send the link to my computer',
  meta:'Free · Windows 10 / 11 · about 130 MB · installer v1.3.19, updates itself',metaBoth:'Free · Windows 10 / 11 · macOS 11 or newer · Windows v1.3.19 / Mac v1.3.18, updates itself',lnote:'Xiaoqian uses your computer\'s language (中文 / English / Deutsch). You can switch any time: right-click it → 🌐 Language.',
  see:'See it in action',deskalt:'Bottom corner of the desktop: Xiaoqian talking, with a sandcastle and a friend\'s crab visiting',deskcap:'Lives in a corner of your desktop, and friends\' crabs come over',
  carrd:'carousel',carlbl:'Screenshots',prev:'Previous',next:'Next',what:'What it does',
@@ -290,7 +290,7 @@ en:{title:'Xiaoqian · a little desktop crab that visits friends',crab:'Xiaoqian
  mac3:'If it says <b>"Xiaoqian is damaged"</b>, open Terminal, paste <kbd>xattr -cr /Applications/Xiaoqian.app</kbd>, press Enter and open it again.',
  lin1:'🐧 Xiaoqian runs on <b>Windows</b> and <b>Mac</b>. Sorry, there\'s no Linux version yet.',lin2:'You can send this page to a friend, or open it on a Windows or Mac computer.'},
 de:{title:'Xiaoqian · eine kleine Desktop-Krabbe, die Freunde besucht',crab:'Xiaoqian: eine Pixelkrabbe mit einer kleinen Locke auf dem Kopf',name:'Xiaoqian',
- eyebrow:'Windows · macOS · Kostenlos',dress:'Tippe eins an, zieh es ihm an',dressAria:'Xiaoqian verkleiden',dressNote:'Probier mir erst mal diese an. Wenn ich bei dir auf dem Computer wohne, ist mein Kleiderschrank noch viel voller — du kannst mir selbst etwas malen oder mich anziehen lassen, was andere gemalt haben. 🦀',wTop:'🎩 Zylinder',wBow:'🎀 Schleife',wBeanie:'🧶 Strickmütze',wFrog:'🐸 Froschmütze',wSun:'🕶️ Sonnenbrille',wScarf:'🧣 Roter Schal',tag:'Eine kleine Krabbe auf deinem Desktop.<br>Sie hat ihr eigenes Leben und erzählt dir davon.',dl:'Für Windows herunterladen ↓',cn:'China-Mirror v1.3.19 (Gitee) ↓',send:'Link an meinen Computer schicken',
+ eyebrow:'Windows · macOS · Kostenlos',dress:'Tippe eins an, zieh es ihm an',dressAria:'Xiaoqian verkleiden',dressNote:'Probier mir erst mal diese an. Wenn ich bei dir auf dem Computer wohne, ist mein Kleiderschrank noch viel voller — du kannst mir selbst etwas malen oder mich anziehen lassen, was andere gemalt haben. 🦀',wTop:'🎩 Zylinder',wBow:'🎀 Schleife',wBeanie:'🧶 Strickmütze',wFrog:'🐸 Froschmütze',wSun:'🕶️ Sonnenbrille',wScarf:'🧣 Roter Schal',tag:'Eine kleine Krabbe auf deinem Desktop.<br>Sie hat ihr eigenes Leben und erzählt dir davon.',dl:'Für Windows herunterladen ↓',cn:'China-Mirror v1.3.19 ↓',send:'Link an meinen Computer schicken',
  meta:'Kostenlos · Windows 10 / 11 · ca. 130 MB · Installer v1.3.19, aktualisiert sich selbst',metaBoth:'Kostenlos · Windows 10 / 11 · macOS 11 oder neuer · Windows v1.3.19 / Mac v1.3.18, aktualisiert sich selbst',lnote:'Xiaoqian nutzt die Sprache deines Computers (中文 / English / Deutsch). Umstellen geht jederzeit: Rechtsklick → 🌐 Sprache.',
  see:'So sieht es aus',deskalt:'Untere Ecke des Desktops: Xiaoqian redet, daneben eine Sandburg und die Krabbe eines Freundes zu Besuch',deskcap:'Wohnt in einer Ecke deines Desktops, und die Krabben deiner Freunde kommen vorbei',
  carrd:'Karussell',carlbl:'Screenshots',prev:'Zurück',next:'Weiter',what:'Was es kann',
@@ -351,8 +351,8 @@ document.querySelectorAll('.langs a').forEach(a=>{if(a.dataset.l===LANG)a.setAtt
 // 反馈邮箱：拆开拼，少被爬虫抓去发垃圾邮件
 (()=>{const a=['shuranyang33','gmail.com'].join('@'),m=document.getElementById('mail'),h='mailto:'+a+'?subject='+encodeURIComponent(D.mailsub);m.href=h;const t=document.getElementById('mailtxt');t.textContent=D.mailtxt;const l=document.createElement('a');l.href=h;l.textContent=a;t.appendChild(l)})();
 // 根据设备显示对应的下载和安装说明（Windows / Mac 两个按钮都摆出来，当前系统实心、另一个描边）
-// 国内镜像开关：Gitee 同步到位、文件确认能下后再改 true，一键放出国内按钮
-const CN_MIRROR_READY=false;
+// 国内下载开关：R2 直链已在国内实测能下载、速度正常，放出按钮
+const CN_MIRROR_READY=true;
 (()=>{document.getElementById('cn').hidden=!CN_MIRROR_READY;const ua=navigator.userAgent,phone=/iPhone|iPod|Android|iPad/i.test(ua)||(/Macintosh/.test(ua)&&navigator.maxTouchPoints>1),win=/Windows/.test(ua),mac=!phone&&/Macintosh|Mac OS X/.test(ua);
 const oth=document.getElementById('other'),dl=document.getElementById('dl'),dlmac=document.getElementById('dlmac'),send=document.getElementById('send'),note=document.getElementById('note'),meta=document.getElementById('meta');
 const url=location.origin+'/download'+(LANG==='zh'?'':'?lang='+LANG),p=(h,c)=>{const e=document.createElement('p');if(c)e.className=c;e.innerHTML=h;note.appendChild(e);return e};
