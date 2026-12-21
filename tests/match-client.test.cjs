@@ -21,6 +21,7 @@ function createClient() {
     ${source.slice(hereStart,hereEnd)}
     globalThis.setPeers=x=>{allFriends=x};
     globalThis.setMatch=x=>{MATCH=x};
+    globalThis.apply=matchApply;
     globalThis.enableHome=()=>{homeReady=true};
     globalThis.pick=()=>{pickFriends();return friends.map(p=>p.peer)};
     globalThis.visibleCount=()=>eligible.length;
@@ -153,4 +154,30 @@ test('the visitors list sent to other people uses each friend\u2019s public name
   const entry = c.here()[0];
   assert.equal(entry[1], 'public-' + friend.by);
   assert.notEqual(entry[1], friend.by, 'nameOf (which returns my remark) must not be what is broadcast');
+});
+
+
+test('a room member stays visible while presence is briefly gone or reconnects with a new peer', () => {
+  const c = createClient(), friend = peer(1, true);
+  c.setPeers([friend]);
+  c.setMatch({ host: 'host', members: [{ peer: 'host', by: 'host00000001' }, friend] });
+  assert.deepEqual(Array.from(c.pick()), ['p1']);
+  c.setPeers([]); // presence left arrives first; the server room still has the member during its grace period
+  assert.deepEqual(Array.from(c.pick()), ['p1']);
+  const reconnected = { ...friend, peer: 'p1-new' };
+  c.setPeers([reconnected]); // new connection, matchRoom broadcast with the new peer has not arrived yet
+  assert.deepEqual(Array.from(c.pick()), ['p1-new']);
+  c.setMatch({ host: 'host', members: [{ peer: 'host', by: 'host00000001' }] }); // really left: server removes the member
+  assert.deepEqual(Array.from(c.pick()), []);
+});
+
+test('own brief disconnect does not clear the room from the yard during the grace period', () => {
+  const c = createClient(), friend = peer(1, true);
+  c.enableHome();
+  c.setPeers([friend]);
+  c.apply({ active: true, host: 'host', members: [{ peer: 'host', by: 'host00000001' }, friend] });
+  assert.deepEqual(Array.from(c.pick()), ['p1']);
+  c.setPeers([]);
+  c.apply({ active: false, reason: 'disconnected' });
+  assert.deepEqual(Array.from(c.pick()), ['p1']);
 });
