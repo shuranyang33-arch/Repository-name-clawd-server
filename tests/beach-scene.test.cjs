@@ -286,7 +286,9 @@ test('沙滩背景按时间自动换：白天A黄昏B夜里C，手机同步', ()
   assert.equal(tod(20), 'night'); assert.equal(tod(23), 'night'); assert.equal(tod(0), 'night'); assert.equal(tod(5), 'night');
   assert.match(desk, /#beachscene\.tod-dusk\{--bsky1:#f2a9a0/); // B 黄昏柔粉
   assert.match(desk, /#beachscene\.tod-night\{--bsky1:#0d2438/); // C 夜晚星空海
-  assert.match(desk, /tod-night \.br-scene::before\{content:"🌙"\}/);
+  assert.match(desk, /\.br-scene::before\{content:"";[^}]*border-radius:50%[^}]*radial-gradient\(circle at 42% 42%,#fff7d6,#ffd76e/); // 太阳 CSS 圆盘不用 emoji（Windows 会渲染成黑字形）
+  assert.match(desk, /tod-night \.br-scene::before\{background:radial-gradient/);
+  assert.match(desk, /BSRV\?\.peers/); assert.match(server, /同一个海滩：已有没满的趟就加入它/);
   assert.match(desk, /classList\.toggle\('tod-night',tod==='night'\)/);
   assert.match(mob, /\.mbeach\.tod-dusk\{/); assert.match(mob, /\.mbeach\.tod-night\{/);
   assert.match(mob, /_bh>=17&&_bh<20\?'dusk':_bh>=6&&_bh<17\?'day':'night'/); // 手机同一套时段

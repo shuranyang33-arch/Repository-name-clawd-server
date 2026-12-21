@@ -1290,6 +1290,14 @@ function beachSyncWave(r, first) { if (BEACH_SYNC.get(r.tripBy) !== r) return;
 function beachSyncBegin(c, m) {
   beachSyncStop(c);
   const now = Date.now();
+  // 同一个海滩：已有没满的趟就加入它，独立赶海的朋友也能互相看见（不再各开一趟看不见人）
+  for (const r of BEACH_SYNC.values()) {
+    if (now > r.ends || r.peers.size >= 8) continue;
+    r.peers.add(c); beachSyncTouch(r);
+    if (Array.isArray(m.allowed)) m.allowed.filter(x => typeof x === 'string').slice(0, 3).forEach(x => r.allowed.add(x));
+    if (!r.pos.has(c.by)) r.pos.set(c.by, { x: 70 + r.peers.size * 28, y: 22, carry: '', at: now });
+    beachSyncBroadcast(r); return { ok: true, ...beachSyncState(r) };
+  }
   for (const [k, r] of BEACH_SYNC) if (now > r.ends) { clearTimeout(r.timer); clearTimeout(r.waveTimer); BEACH_SYNC.delete(k); } // 过期的临时状态清掉，不留房间
   const dur = Math.max(15000, Math.min(180000, m.dur | 0 || 60000)), unlimited = !!m.unlimited; // 主动赶海不限时
   const icons = ['🐚', '⭐', '🐚', '🦪', '🐚', '🌿', '🐚', '🐚', '⭐', '🐚', '🦪', '🐚', '⭐', '🐚', '🦪', '🐚', '🌿', '🐚'];
@@ -1309,7 +1317,7 @@ function beachSyncBegin(c, m) {
 function beachSyncAttach(c, m) { // 同行人挂到这一趟的同步上（不是进房间）
   const r = BEACH_SYNC.get(typeof m.trip === 'string' ? m.trip : '');
   if (!r || Date.now() > r.ends) return { ok: false, err: 'gone' };
-  if (r.peers.size >= 4 && !r.peers.has(c)) return { ok: false, err: 'full' };
+  if (r.peers.size >= 8 && !r.peers.has(c)) return { ok: false, err: 'full' };
   if (c.by !== r.tripBy && !r.allowed.has(c.by)) return { ok: false, err: 'no' };
   beachSyncStop(c); r.peers.add(c); beachSyncTouch(r);
   if (!r.pos.has(c.by)) r.pos.set(c.by, { x: 70 + r.peers.size * 42, y: 22, carry: '', at: Date.now() });
