@@ -10,7 +10,7 @@ test('photo popup closes three ways + auto-close + restores through',()=>{
   assert.doesNotMatch(desk,/class="x"/); // 叉已去掉，只留关掉按钮
   assert.match(desk,/function brPhotoEsc\(e\)\{if\(e\.key==='Escape'\)/);
   assert.match(desk,/function brPhotoOut\(e\)\{if\(!e\.target\.closest\('\.br-photo'\)\)brPhotoClose\(\)\}/);
-  assert.match(desk,/brPhotoTimer=setTimeout\(brPhotoClose,60000\)/);
+  assert.match(desk,/brPhotoTimer=setTimeout\(brPhotoClose,30000\)/);
   assert.match(desk,/function brPhotoClose\(\)\{[^}]*dispatchEvent\(new Event\('focus'\)\)/);
 });
 test('poke finger points toward target incl ring wrap',()=>{
