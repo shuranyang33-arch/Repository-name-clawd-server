@@ -74,7 +74,7 @@ test('Windows keeps its installer and Linux does not offer a Windows download', 
   assert.equal(windows.dlmac.hidden, false);
   assert.equal(windows['mac-install'].hidden, false);
   assert.equal(windows.cn.hidden, false); // 国内直链已实测，放出按钮
-  assert.match(windows.portable.innerHTML, /Portable version · just unzip and run/); assert.match(windows.portable.innerHTML, /v1.3.19\/xiaoqian-win\.zip/);
+  assert.match(windows.portable.innerHTML, /Portable version · just unzip and run/); assert.match(windows.portable.innerHTML, /v1.3.20\/xiaoqian-win\.zip/);
   const linux = render('Mozilla/5.0 (X11; Linux x86_64)');
   assert.equal(linux.dlrow.hidden, true);
   assert.equal(linux.meta.hidden, true);
@@ -82,14 +82,14 @@ test('Windows keeps its installer and Linux does not offer a Windows download', 
 });
 
 test('China mirror button shown with R2 direct link, GitHub stays the default', () => {
-  assert.match(html, /<a class="cn" id="cn"[^>]*href="https:\/\/dl\.xiaoqian\.app\/xiaoqian-setup-1\.3\.19\.exe">/);
+  assert.match(html, /<a class="cn" id="cn"[^>]*href="https:\/\/dl\.xiaoqian\.app\/xiaoqian-setup-1\.3\.20\.exe">/);
   assert.match(html, /const CN_MIRROR_READY=true;/);
   assert.match(html, /document\.getElementById\('cn'\)\.hidden=!CN_MIRROR_READY;/);
   assert.doesNotMatch(html, /v1\.3\.5/);
-  assert.match(html, /<a class="dl" id="dl"[^>]*href="https:\/\/github\.com\/[^"]*\/v1\.3\.19\/xiaoqian-setup\.exe"/);
+  assert.match(html, /<a class="dl" id="dl"[^>]*href="https:\/\/github\.com\/[^"]*\/v1\.3\.20\/xiaoqian-setup\.exe"/);
   for (const ua of ['Mozilla/5.0 (Windows NT 10.0; Win64; x64)', 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7)', 'Mozilla/5.0 (X11; Linux x86_64)', 'Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X)']) assert.equal(render(ua).cn.hidden, false);
-  assert.match(translations, /cn:'China mirror v1\.3\.19/);
-  assert.match(translations, /cn:'China-Mirror v1\.3\.19/);
+  assert.match(translations, /cn:'China mirror v1\.3\.20/);
+  assert.match(translations, /cn:'China-Mirror v1\.3\.20/);
 });
 
 test('feedback email address is written out and clickable', () => {

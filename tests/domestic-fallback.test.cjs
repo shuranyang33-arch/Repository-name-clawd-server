@@ -86,13 +86,13 @@ test('更新候选：只走固定四地址且记住优先，自定义被忽略',
   assert.ok(main.includes('verify(man)') && main.includes('verifyApp(m)'), '签名验证保留');
 });
 
-test('手机页同源、下载页版本 1.3.19', () => {
+test('手机页同源、下载页版本 1.3.20', () => {
   const mob = fs.readFileSync(path.join(root, 'mobile.html'), 'utf8');
   assert.ok(mob.includes("location.origin.replace(/^http/,'ws')"));
   assert.ok(!mob.includes('workers.dev'), '手机页不应跳回 workers.dev');
   const dl = fs.readFileSync(path.join(root, 'download.html'), 'utf8');
   assert.ok(!dl.includes('Mac v1.3.16'));
-  assert.ok(dl.includes('v1.3.19'));
+  assert.ok(dl.includes('v1.3.20'));
 });
 
 // shim 的重连定时器会一直排下去（假 WebSocket 永远连不上），测试跑完进程不会自己退出，CI 里会一直挂着。

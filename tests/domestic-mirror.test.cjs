@@ -56,7 +56,7 @@ test('商店版关自带外壳更新，页面更新不受影响',()=>{
 });
 test('下载页主按钮默认 dl 直链，GitHub 备用小字，无 v1.3.5 旧链接',()=>{
   assert.doesNotMatch(dl,/v1\.3\.5/);
-  assert.match(dl,/<a class="dl" id="dl"[^>]*href="https:\/\/dl\.xiaoqian\.app\/xiaoqian-setup-1\.3\.19\.exe">/);
+  assert.match(dl,/<a class="dl" id="dl"[^>]*href="https:\/\/dl\.xiaoqian\.app\/xiaoqian-setup-1\.3\.20\.exe">/);
   assert.match(dl,/备用下载（GitHub）/);assert.match(dl,/Backup download \(GitHub\)/);assert.match(dl,/Backup-Download \(GitHub\)/);
   assert.match(dl,/已切换到国内高速线路/);
 });

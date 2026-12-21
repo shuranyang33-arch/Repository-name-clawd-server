@@ -156,7 +156,7 @@ async function checkUpdate() {
    服务器 /lite/app.json：{ appv, url, sha256, size, sig }，签名和页面更新用同一把钥匙。
    发现比自己新的：后台下载压缩包 → 核对大小和 sha256 → 解压到 userData/app-update/<appv> → 告诉页面「重启更新吗？」。
    用户点了就退出，由新版 Xiaoqian.exe（带 --clawd-swap）等我们退出后把自己盖到安装文件夹、再打开；没点的话，下次打开时先自动换好再启动。 */
-const APPV = 149; // 安装包版本号：v1.3.19 → 149。发新安装包时调大，再用 release-app.js 签名
+const APPV = 150; // 安装包版本号：v1.3.20 → 150。发新安装包时调大，再用 release-app.js 签名
 const FIXED_SRV = 'https://xiaoqian.app'; // 自己的域名排第一
 const OLD_SRV = 'https://xiaoqian.shuranyang33.workers.dev'; // 旧固定地址排第二
 const SRV = () => FIXED_SRV; // 更新服务器全部固定，忽略内置/自定义地址，以后搬家只改 Worker 的 TARGET
