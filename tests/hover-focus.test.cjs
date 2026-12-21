@@ -11,7 +11,7 @@ function make(mode = 'chat') {
   const doc = { addEventListener: (t, f) => { (handlers[t] ||= []).push(f); }, activeElement: null };
   const ctx = vm.createContext({
     document: doc, window: { addEventListener() {} }, calls, mode, asking: null, console,
-    desktop: { window: { setFocusable: v => { calls.push(v); return Promise.resolve(); } } },
+    desktop: { window: { setFocusable: v => { calls.push(v); return Promise.resolve(); } } }, ST_MENU: false,
     setTimeout: (f, ms) => { timers.push({ f, ms }); return timers.length; }, clearTimeout: () => {},
   });
   vm.runInContext(src.slice(a, b), ctx);

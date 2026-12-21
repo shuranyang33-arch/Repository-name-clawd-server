@@ -21,13 +21,13 @@ function render(userAgent, language = 'en', maxTouchPoints = 0) {
       insertAdjacentHTML(_, text) { this.innerHTML = (this.innerHTML || '') + text; }
     };
   }
-  for (const id of ['other', 'portable', 'dl', 'dlmac', 'dlrow', 'send', 'note', 'meta', 'mac-install', 'mac-instructions', 'mac-install-title', 'windows-install', 'windows-install-title', 'cn']) {
+  for (const id of ['other', 'portable', 'dl', 'dlmac', 'dllinux', 'dlrow', 'send', 'note', 'meta', 'mac-install', 'mac-instructions', 'mac-install-title', 'windows-install', 'windows-install-title', 'cn', 'cnline']) {
     elements[id] = element();
   }
   elements['mac-install'].hidden = true;
   const context = {
     document: { getElementById: id => elements[id], createElement: element },
-    navigator: { userAgent, maxTouchPoints }, location: { origin: 'https://example.test' },
+    navigator: { userAgent, maxTouchPoints }, location: { origin: 'https://example.test', search: '' }, URLSearchParams,
     LANG: language
   };
   vm.createContext(context);
@@ -47,14 +47,14 @@ test('Mac visitors see both download buttons and both install guides, Mac emphas
   assert.equal(el.dl.classList.contains('ghost'), true);
   assert.equal(el.dlmac.classList.contains('ghost'), false);
   assert.equal(el['mac-instructions'].children.length, 3);
-  assert.match(html, /id="dlmac"[^>]*href="https:\/\/github\.com\/[^"]*\/v1\.3\.18\/xiaoqian-mac\.zip"/);
+  assert.match(html, /id="dlmac"[^>]*href="https:\/\/dl\.xiaoqian\.app\/xiaoqian-mac\.zip"/);
 });
 
 test('Mac download and displayed version match in all three languages', () => {
   for (const language of ['zh', 'en', 'de']) {
     const el = render('Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7)', language);
-    assert.match(html, /id="dlmac"[^>]*v1\.3\.18\/xiaoqian-mac\.zip/);
-    assert.match(translations, /metaBoth:'[^']*v1\.3\.18/);
+    assert.match(html, /id="dlmac"[^>]*dl\.xiaoqian\.app\/xiaoqian-mac\.zip/);
+    assert.match(translations, /metaBoth:'[^']*v1\.3\.20/);
   }
 });
 
@@ -68,28 +68,27 @@ test('phone visitors can find instructions for both computers', () => {
   assert.equal(el['mac-install-title'].textContent, 'Mac 怎么装');
 });
 
-test('Windows keeps its installer and Linux does not offer a Windows download', () => {
+test('Windows keeps its installer and Linux gets AppImage emphasized', () => {
   const windows = render('Mozilla/5.0 (Windows NT 10.0; Win64; x64)');
   assert.equal(windows.dl.hidden, false);
   assert.equal(windows.dlmac.hidden, false);
   assert.equal(windows['mac-install'].hidden, false);
   assert.equal(windows.cn.hidden, false); // 国内直链已实测，放出按钮
-  assert.match(windows.portable.innerHTML, /Portable version · just unzip and run/); assert.match(windows.portable.innerHTML, /v1.3.20\/xiaoqian-win\.zip/);
+  assert.match(windows.portable.innerHTML, /Portable version · just unzip and run/); assert.match(windows.portable.innerHTML, /dl\.xiaoqian\.app\/xiaoqian-win\.zip/); assert.match(windows.portable.innerHTML, /v1\.3\.20/);
   const linux = render('Mozilla/5.0 (X11; Linux x86_64)');
-  assert.equal(linux.dlrow.hidden, true);
-  assert.equal(linux.meta.hidden, true);
+  assert.equal(linux.dlrow.hidden, false);
+  assert.equal(linux.dl.classList.contains('ghost'), true);
+  assert.equal(linux.dllinux.classList.contains('ghost'), false);
   assert.equal(linux.note.hidden, false);
 });
 
-test('China mirror button shown with R2 direct link, GitHub stays the default', () => {
-  assert.match(html, /<a class="cn" id="cn"[^>]*href="https:\/\/dl\.xiaoqian\.app\/xiaoqian-setup-1\.3\.20\.exe">/);
-  assert.match(html, /const CN_MIRROR_READY=true;/);
-  assert.match(html, /document\.getElementById\('cn'\)\.hidden=!CN_MIRROR_READY;/);
+test('Main button is R2 direct link, GitHub is backup small link', () => {
+  assert.match(html, /<a class="dl" id="dl"[^>]*href="https:\/\/dl\.xiaoqian\.app\/xiaoqian-setup-1\.3\.20\.exe">/);
   assert.doesNotMatch(html, /v1\.3\.5/);
-  assert.match(html, /<a class="dl" id="dl"[^>]*href="https:\/\/github\.com\/[^"]*\/v1\.3\.20\/xiaoqian-setup\.exe"/);
+  assert.match(html, /<a class="cn" id="cn"[^>]*href="https:\/\/github\.com\/[^"]*\/v1\.3\.20\/xiaoqian-setup\.exe"/);
   for (const ua of ['Mozilla/5.0 (Windows NT 10.0; Win64; x64)', 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7)', 'Mozilla/5.0 (X11; Linux x86_64)', 'Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X)']) assert.equal(render(ua).cn.hidden, false);
-  assert.match(translations, /cn:'China mirror v1\.3\.20/);
-  assert.match(translations, /cn:'China-Mirror v1\.3\.20/);
+  assert.match(translations, /cn:'Backup download \(GitHub\)'/);
+  assert.match(translations, /cn:'Backup-Download \(GitHub\)'/);
 });
 
 test('feedback email address is written out and clickable', () => {

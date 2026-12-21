@@ -34,7 +34,7 @@ test('danger zone counts unchanged',()=>{
 const mob=fs.readFileSync(path.join(__dirname,'..','mobile.html'),'utf8');
 const dl=fs.readFileSync(path.join(__dirname,'..','download.html'),'utf8');
 test('party is single truth: friend tag and sign derive from party, not stale presence',()=>{
-  assert.match(desk,/const o=partyBys\(\)\.has\(p\.by\)\?'comb':p\.presence\?\.out/);
+  assert.match(desk,/const o=partyBys\(\)\.has\(p\?\.by\)\?'comb':p\?\.presence\?\.out/);
   assert.match(desk,/partyBys\(\)\.has\(frNow\(el\)\?\.by\)\?'comb'/);
   assert.match(desk,/function outSignSync\(\)\{if\(!OUT\|\|OUT\.job!=null\)return;const names=\(OUT\.party\|\|\[\]\)/);
   assert.match(mob,/deskPeer\(\)\?\.presence\?\.bp\|\|\[\]\)\.some\(m=>m\.by&&m\.by===p\.by\)\?L3\('🌊 赶海中'/);
@@ -42,7 +42,7 @@ test('party is single truth: friend tag and sign derive from party, not stale pr
 test('three states: invited-not-accepted no together sign, accepted tag comb, offline pruned',()=>{
   const src=desk.slice(desk.indexOf('function partyBys'),desk.indexOf('function combNo'));
   let OUT={job:null,party:[],inv:[{by:'f1'}],sign:'🌊 赶海中'},allFriends=[{by:'f1'}];
-  const pet={classList:{contains:()=>true}},$=()=>({textContent:''}),L3=(a)=>a,T=(a)=>a;
+  const pet={classList:{contains:()=>true}},$=()=>({textContent:''}),L3=(a)=>a,T=(a)=>a,stBubSet=()=>{},document={getElementById:()=>null};let stNow='';
   let renders=0;const beachShow=()=>{},beachSceneSync=()=>{},combPartySync=()=>{},pushMe=()=>{},renderFriends=()=>renders++;
   eval(src+';globalThis.__gone=partyGoneAt');const partyGoneAt=globalThis.__gone;
   outSignSync();assert.equal(OUT.sign,'🌊 赶海中');assert.equal(partyBys().has('f1'),false); // 未接受：在家标签、不写一起
@@ -54,6 +54,6 @@ test('three states: invited-not-accepted no together sign, accepted tag comb, of
 });
 test('download page windows links all v1.3.20',()=>{
   assert.equal((dl.match(/releases\/download\/v1\.3\.20\/xiaoqian-setup\.exe/g)||[]).length,1);
-  assert.equal((dl.match(/releases\/download\/v1\.3\.20\/xiaoqian-win\.zip/g)||[]).length,6);
+  assert.equal((dl.match(/dl\.xiaoqian\.app\/xiaoqian-win\.zip/g)||[]).length,6);
   assert.doesNotMatch(dl,/1\.3\.17/);
 });
