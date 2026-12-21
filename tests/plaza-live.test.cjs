@@ -9,11 +9,11 @@ const a = html.indexOf('// ===沙滩现场===');
 const b = html.indexOf('// ===/沙滩现场===');
 assert.ok(a > 0 && b > a, 'plaza live helpers must exist');
 
-function setup(stored) {
+function setup(stored, lang = 0) {
   const saved = {};
   const ctx = vm.createContext({
     LOG_MAX: 5000,
-    L3: (zh) => zh,
+    L3: (...a) => a[lang],
     store: { get: (k, d) => (k in (stored || {}) ? stored[k] : d), set: (k, v) => { saved[k] = v; return true; } },
   });
   vm.runInContext(html.slice(a, b), ctx);
@@ -68,4 +68,25 @@ test('there are ten residents with a personality that exists in the page', () =>
   const ids = JSON.parse(JSON.stringify(get(ctx, 'RESIDENTS.map(r=>[r.id,r.ps])')));
   assert.equal(ids.length, 10);
   for (const [, ps] of ids) assert.ok(new RegExp(`\\b${ps}:\\{n:T\\(`).test(html), 'personality ' + ps + ' exists');
+});
+
+test('a friend without a beach record is never shown as not met yet', () => {
+  const { ctx } = setup();
+  assert.equal(get(ctx, 'plazaMetText(undefined,true)'), '', 'friend added outside the beach: no contradictory label');
+  assert.equal(get(ctx, 'plazaMetText({n:0},true)'), '');
+  assert.equal(get(ctx, 'plazaMetText(undefined,false)'), '还没见过', 'stranger still reads not met yet');
+  assert.equal(get(ctx, 'plazaMetText({n:3},true)'), '见过 3 次', 'beach count still shows for friends met there');
+  assert.equal(get(ctx, 'plazaMetText({n:3},false)'), '见过 3 次');
+  assert.ok(html.includes('plazaMetText(o,!!FRIENDS[p.by])'), 'beach-live detail card uses the friend-aware label');
+});
+
+test('met label is consistent in English and German', () => {
+  const en = setup(null, 1).ctx;
+  assert.equal(get(en, 'plazaMetText(undefined,true)'), '');
+  assert.equal(get(en, 'plazaMetText(undefined,false)'), 'not met yet');
+  assert.equal(get(en, 'plazaMetText({n:2},true)'), 'met 2×');
+  const de = setup(null, 2).ctx;
+  assert.equal(get(de, 'plazaMetText(undefined,true)'), '');
+  assert.equal(get(de, 'plazaMetText(undefined,false)'), 'noch nicht getroffen');
+  assert.equal(get(de, 'plazaMetText({n:2},true)'), 'schon 2× getroffen');
 });
