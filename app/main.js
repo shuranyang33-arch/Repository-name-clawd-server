@@ -156,7 +156,7 @@ async function checkUpdate() {
    服务器 /lite/app.json：{ appv, url, sha256, size, sig }，签名和页面更新用同一把钥匙。
    发现比自己新的：后台下载压缩包 → 核对大小和 sha256 → 解压到 userData/app-update/<appv> → 告诉页面「重启更新吗？」。
    用户点了就退出，由新版 Xiaoqian.exe（带 --clawd-swap）等我们退出后把自己盖到安装文件夹、再打开；没点的话，下次打开时先自动换好再启动。 */
-const APPV = 148; // 安装包版本号：v1.3.18 → 148。发新安装包时调大，再用 release-app.js 签名
+const APPV = 149; // 安装包版本号：v1.3.19 → 149。发新安装包时调大，再用 release-app.js 签名
 const FIXED_SRV = 'https://xiaoqian.shuranyang33.workers.dev';
 const SRV = () => { let s = String(bundledVer().server || '').replace(/\/+$/, '');
   // 旧安装包把更新地址写死在内置 version.json 里（旧 Render 已停机），设置里改联机地址救不了更新；
