@@ -2,8 +2,10 @@
 // AI 聊天：通过联机服务器转发（服务器上设了 AI_KEY 才有），key 不放在用户电脑上。
 (function () {
   const L = window.lite;
-  const DEFAULT_SERVER = 'https://xiaoqian.shuranyang33.workers.dev';
-  const BACKUP_SERVER = 'https://ywlm6o2iang2-production-51d0o10j.europe-west1.suga.run'; // workers.dev 国内常被拦，备用直达服务器本体
+  const DEFAULT_SERVER = 'https://xiaoqian.app'; // 自己的域名排第一，国内一般能直达
+  const OLD_SERVER = 'https://xiaoqian.shuranyang33.workers.dev'; // 旧固定地址排第二（国内常被拦）
+  const BACKUP_SERVER = 'https://ywlm6o2iang2-production-51d0o10j.europe-west1.suga.run'; // 备用直达服务器本体
+  const AUTO_SERVERS = [DEFAULT_SERVER, OLD_SERVER, BACKUP_SERVER];
   const ls = { get: (k, d) => { try { const v = localStorage.getItem(k); return v == null ? d : v; } catch { return d; } }, set: (k, v) => { try { localStorage.setItem(k, v); } catch {} } };
   let uid = ls.get('lite-uid', '');
   if (!/^[a-z0-9]{16,}$/.test(uid)) { uid = Array.from(crypto.getRandomValues(new Uint8Array(10)), b => b.toString(36).padStart(2, '0')).join('').slice(0, 20); ls.set('lite-uid', uid); }
@@ -18,9 +20,9 @@
   // 上次连上的排前面（国内记住备用后下次直接走备用，不再先等主地址超时）
   const candidates = () => {
     const manual = normSrv(ls.get('lite-server', ''));
-    if (manual && manual !== DEFAULT_SERVER && manual !== BACKUP_SERVER) return [manual];
+    if (manual && !AUTO_SERVERS.includes(manual)) return [manual];
     const ok = normSrv(ls.get('lite-server-ok', ''));
-    const list = [DEFAULT_SERVER, BACKUP_SERVER];
+    const list = AUTO_SERVERS;
     return ok && list.includes(ok) ? [ok, ...list.filter(x => x !== ok)] : list;
   };
   let curServer = candidates()[0] || DEFAULT_SERVER;
@@ -61,7 +63,7 @@
         let m; try { m = JSON.parse(ev.data); } catch { return; }
         if (m.t === 'welcome') {
           myPeer = m.peer; welcomed = true; persist = !!m.persist; setAI(!!m.ai); backoff = 1000; peers.clear();
-          if (curServer === DEFAULT_SERVER || curServer === BACKUP_SERVER) ls.set('lite-server-ok', curServer); // 记住能用的，下次优先
+          if (AUTO_SERVERS.includes(curServer)) ls.set('lite-server-ok', curServer); // 记住能用的，下次优先
           // 名单快照里的「另一个自己」可能是还没被心跳清掉的幽灵连接（重启/网卡重连）：先标记，等它真的更新过 presence（活窗口每分钟都会推）才算数，页面不拿它当客人渲染
           (m.peers || []).forEach(p => { if (p.by === uid && p.peer !== myPeer) p._snap = 1; peers.set(p.peer, p); });
           if (Object.keys(myPres).length) send({ t: 'presence', data: myPres });
