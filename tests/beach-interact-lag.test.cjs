@@ -52,8 +52,8 @@ test('three states: invited-not-accepted no together sign, accepted tag comb, of
   partyGoneAt.f1=Date.now()-16000;partyTruthSync();
   assert.equal(OUT.party.length,0);assert.equal(OUT.sign,'🌊 赶海中');assert.ok(renders>0); // 离线摘除，牌子同步
 });
-test('download page windows links all v1.3.18',()=>{
-  assert.equal((dl.match(/releases\/download\/v1\.3\.18\/xiaoqian-setup\.exe/g)||[]).length,1);
-  assert.equal((dl.match(/releases\/download\/v1\.3\.18\/xiaoqian-win\.zip/g)||[]).length,6);
+test('download page windows links all v1.3.19',()=>{
+  assert.equal((dl.match(/releases\/download\/v1\.3\.19\/xiaoqian-setup\.exe/g)||[]).length,1);
+  assert.equal((dl.match(/releases\/download\/v1\.3\.19\/xiaoqian-win\.zip/g)||[]).length,6);
   assert.doesNotMatch(dl,/1\.3\.17/);
 });

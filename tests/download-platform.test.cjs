@@ -74,7 +74,7 @@ test('Windows keeps its installer and Linux does not offer a Windows download', 
   assert.equal(windows.dlmac.hidden, false);
   assert.equal(windows['mac-install'].hidden, false);
   assert.equal(windows.cn.hidden, true); // 国内镜像同步到位前隐藏，避免下到旧包
-  assert.match(windows.portable.innerHTML, /Portable version · just unzip and run/); assert.match(windows.portable.innerHTML, /v1.3.18\/xiaoqian-win\.zip/);
+  assert.match(windows.portable.innerHTML, /Portable version · just unzip and run/); assert.match(windows.portable.innerHTML, /v1.3.19\/xiaoqian-win\.zip/);
   const linux = render('Mozilla/5.0 (X11; Linux x86_64)');
   assert.equal(linux.dlrow.hidden, true);
   assert.equal(linux.meta.hidden, true);
@@ -86,10 +86,10 @@ test('China mirror button hidden until sync ready, switch kept, GitHub stays the
   assert.match(html, /const CN_MIRROR_READY=false;/);
   assert.match(html, /document\.getElementById\('cn'\)\.hidden=!CN_MIRROR_READY;/);
   assert.doesNotMatch(html, /v1\.3\.5/);
-  assert.match(html, /<a class="dl" id="dl"[^>]*href="https:\/\/github\.com\/[^"]*\/v1\.3\.18\/xiaoqian-setup\.exe"/);
+  assert.match(html, /<a class="dl" id="dl"[^>]*href="https:\/\/github\.com\/[^"]*\/v1\.3\.19\/xiaoqian-setup\.exe"/);
   for (const ua of ['Mozilla/5.0 (Windows NT 10.0; Win64; x64)', 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7)', 'Mozilla/5.0 (X11; Linux x86_64)', 'Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X)']) assert.equal(render(ua).cn.hidden, true);
-  assert.match(translations, /cn:'China mirror v1\.3\.18/);
-  assert.match(translations, /cn:'China-Mirror v1\.3\.18/);
+  assert.match(translations, /cn:'China mirror v1\.3\.19/);
+  assert.match(translations, /cn:'China-Mirror v1\.3\.19/);
 });
 
 test('feedback email address is written out and clickable', () => {
