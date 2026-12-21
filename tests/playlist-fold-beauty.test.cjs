@@ -8,9 +8,9 @@ const fn=new Function('L3','store','sample','noAI','sysText','PKEY','HM','say','
 seg+';return{pomoClean}');
 return fn((a,b,c)=>a,store,null,()=>true,()=>'SYS','tsun',{coins:100},()=>{},()=>{},()=>{},'home','pet',()=>{});
 }
-test('fold: plOpen remembered in pomo state, default expanded',()=>{
+test('fold: plOpen remembered in pomo state, default collapsed',()=>{
 const api=load();
-assert.equal(api.pomoClean({}).plOpen,true);
+assert.equal(api.pomoClean({}).plOpen,false);
 assert.equal(api.pomoClean({plOpen:false}).plOpen,false);
 assert.equal(api.pomoClean({plOpen:true}).plOpen,true);
 });
@@ -21,8 +21,8 @@ assert.match(s,/收起歌单/);assert.match(s,/展开歌单/);
 assert.match(s,/pomo-mnow/);assert.match(s,/▶ 播放/);assert.match(s,/还没选歌单/);
 assert.match(s,/pomo-dot k-/);assert.match(s,/\.pomo-dot\.k-spotify/);assert.match(s,/\.pomo-dot\.k-bilibili/);
 assert.match(s,/pomo-mbody/);assert.match(s,/pomo-mgroup/);assert.match(s,/pomo-openbtn/);
-assert.match(s,/plOpen:p\.plOpen!==false/);
-assert.match(s,/q\.plOpen=!\s*\(q\.plOpen!==false\)/);
+
 }
+assert.match(html,/plOpen:p\.plOpen===true/);assert.match(html,/q\.plOpen=!\s*\(q\.plOpen===true\)/);
 assert.match(mob,/p\.autoOpen,p\.plOpen\]\)/); // 手机渲染签名含折叠状态，切换会刷新
 });

@@ -52,3 +52,18 @@ test('danger zone counts unchanged',()=>{
   assert.equal(count(/resize/g),9);
   assert.equal(count(/setInterval/g),50);
 });
+test('update gift popup: once only, 666 shells on claim, safe popup',()=>{
+  assert.match(desk,/clawd-gift-xmas2026/);
+  assert.match(desk,/HM\.giftXmas2026=1/);
+  assert.match(desk,/HM\.coins\+=666;saveHome\(\)/);
+  assert.match(desk,/function giftClaim\(\)\{if\(giftSeen\(\)\)/);
+  assert.match(desk,/className='br-photo gift'/);
+  assert.match(desk,/giftTimer=setTimeout\(giftDismiss,60000\)/);
+  assert.match(desk,/addEventListener\('keydown',giftEsc,true\)/);
+  assert.match(desk,/addEventListener\('pointerdown',giftOut,true\)/);
+  assert.match(desk,/setTimeout\(giftShow,3000\)/);
+  assert.match(desk,/圣诞礼物到啦/);
+  assert.match(desk,/A Christmas gift for you/);
+  assert.match(desk,/Ein Weihnachtsgeschenk für dich/);
+  assert.match(desk,/超级圣诞帽.*换装.*选戴/);
+});

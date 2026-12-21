@@ -12,8 +12,8 @@ vm.runInContext(html.slice(html.indexOf('/*TIMELINE*/'), html.indexOf('/*/TIMELI
 const { foldOpen, foldSaved, timelineItems } = ctx;
 const T0 = 1700000000000;
 
-test('fold defaults: common blocks open, uncommon closed; saved state wins', () => {
-  for (const k of ['status', 'allow', 'castle', 'day', 'pals']) assert.equal(foldOpen({}, k), true, k);
+test('fold defaults: all blocks closed by default; saved state wins', () => {
+  for (const k of ['status', 'allow', 'castle', 'day', 'pals', 'pomo', 'market', 'pers']) assert.equal(foldOpen({}, k), false, k);
   for (const k of ['out', 'bottle', 'fond', 'cardlife', 'other']) assert.equal(foldOpen({}, k), false, k);
   // 贝壳街五块默认全部折叠，只露标题+关键一行
   for (const k of ['mkt-stocks', 'mkt-news', 'mkt-roulette', 'mkt-lotto', 'mkt-scratch'])
@@ -21,7 +21,7 @@ test('fold defaults: common blocks open, uncommon closed; saved state wins', () 
   assert.equal(foldOpen({ 'mkt-stocks': true }, 'mkt-stocks'), true); // 记住展开
   assert.equal(foldOpen({ out: true }, 'out'), true);
   assert.equal(foldOpen({ status: false }, 'status'), false);
-  assert.equal(foldOpen(null, 'day'), true);
+  assert.equal(foldOpen(null, 'day'), false);
   assert.equal(foldOpen('junk', 'other'), false);
   assert.deepEqual({ ...foldSaved({ out: true }, 'day', false) }, { out: true, day: false });
   assert.deepEqual({ ...foldSaved(null, 'out', true) }, { out: true });
