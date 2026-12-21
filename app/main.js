@@ -168,20 +168,22 @@ const BACKUP_SRV = 'https://ywlm6o2iang2-production-51d0o10j.europe-west1.suga.r
 const SRV_OK = () => path.join(app.getPath('userData'), 'server-ok.json');
 function srvCandidates(primary, remembered) { // 纯函数方便测试
   if (primary !== FIXED_SRV) return [primary]; // 自定义更新地址只用它，不覆盖
-  const list = [FIXED_SRV, OLD_SRV, BACKUP_SRV];
+  const list = [FIXED_SRV, BACKUP_SRV, OLD_SRV]; // workers.dev 国内常被拦排最后，备用直达排第二
   return remembered && list.includes(remembered) ? [remembered, ...list.filter(x => x !== remembered)] : list;
 }
-async function fetchSrv(pathname, timeoutMs) { // 主地址失败/超时自动试备用；成功记住，下次优先。签名验证在调用方照旧
+async function fetchSrv(pathname, timeoutMs) { // 三个地址并行竞速，谁先回用谁：国内被拦的地址会挂满超时，串行试会让用户干等几十秒看「服务器在睡觉」。成功记住，下次优先。签名验证在调用方照旧
   const remembered = (readJSON(SRV_OK()) || {}).srv;
-  let lastErr = null;
-  for (const srv of srvCandidates(SRV(), remembered)) {
-    try {
-      const r = await fetch(srv + pathname, { signal: AbortSignal.timeout(timeoutMs || 12000), cache: 'no-store' });
-      if (r.ok) { try { fs.writeFileSync(SRV_OK(), JSON.stringify({ srv })); } catch {} return { r, srv }; }
-      lastErr = new Error('http ' + r.status);
-    } catch (e) { lastErr = e; }
-  }
-  throw lastErr || new Error('no server');
+  const cands = srvCandidates(SRV(), remembered);
+  const one = async srv => {
+    const r = await fetch(srv + pathname, { signal: AbortSignal.timeout(timeoutMs || 12000), cache: 'no-store' });
+    if (!r.ok) throw new Error('http ' + r.status);
+    return { r, srv };
+  };
+  try {
+    const got = await Promise.any(cands.map(one));
+    try { fs.writeFileSync(SRV_OK(), JSON.stringify({ srv: got.srv })); } catch {}
+    return got;
+  } catch (e) { throw (e && e.errors && e.errors[0]) || e || new Error('no server'); }
 }
 const APPUPD = () => path.join(app.getPath('userData'), 'app-update');
 const q = s => String(s).replace(/'/g, "''"); // PowerShell 单引号字符串转义
