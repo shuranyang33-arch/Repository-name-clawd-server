@@ -82,7 +82,7 @@ test('Windows keeps its installer and Linux does not offer a Windows download', 
 });
 
 test('China mirror button shown with R2 direct link, GitHub stays the default', () => {
-  assert.match(html, /<a class="cn" id="cn"[^>]*href="https:\/\/pub-bdd888fc4efe4e9893187be1242f47fc\.r2\.dev\/xiaoqian-setup-1\.3\.19\.exe">/);
+  assert.match(html, /<a class="cn" id="cn"[^>]*href="https:\/\/dl\.xiaoqian\.app\/xiaoqian-setup-1\.3\.19\.exe">/);
   assert.match(html, /const CN_MIRROR_READY=true;/);
   assert.match(html, /document\.getElementById\('cn'\)\.hidden=!CN_MIRROR_READY;/);
   assert.doesNotMatch(html, /v1\.3\.5/);
