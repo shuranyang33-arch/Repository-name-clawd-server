@@ -392,7 +392,8 @@ const BODY=["..XXXXXXXXXX..","..XXXXXXXXXX..","..XXEXXXXEXX..","XXXXEXXXXEXXXX",
 const LA=["..X.X....X.X..","..X.X....X.X.."],LB=["...X.X..X.X...","...X.X..X.X..."],EYE='#2a1d17';
 const PAL={W:'#ffffff',R:'#d63a3a',r:'#a92a2a',K:'#26232b',G:'#f2c14e',g:'#c99a24',P:'#f28ab2',p:'#d9668f',B:'#4f7fd9',b:'#3a5fa8',N:'#8a5a3b',n:'#6b432a',S:'#9fd6ef',Y:'#ffe58a',L:'#7cc47c',l:'#4f9a55'};
 function grid(rows,y0,x0=0){const o=[];rows.forEach((r,j)=>[...r].forEach((ch,i)=>{if(PAL[ch])o.push([i+x0,j+y0,PAL[ch]])}));return o}
-const HATS={santa:()=>grid(["..........WW..","........RRWW..",".......RRR....",".....RRRRR....","...RRRRRRRR...","..WWWWWWWWWW.."],-6),
+const HATS={santa:()=>grid([".......WW.....","......RRWW....",".....RRRR.....","....RRRRRR....","...RRRRRRRR...","..WWWWWWWWWW.."],-6),
+  supersanta:()=>grid(["......WWWW....",".....RRRWW....","....RRRRRR....","...RYRPRBR....","..RRRRRRRRR...",".WWWWWWWWWWW..",".GGGGGGGGGGG.."],-7),
   top:()=>grid(["....KKKKKK....","....KKKKKK....","....KKKKKK....","....RRRRRR....","..KKKKKKKKKK.."],-5),
   crown:()=>grid(["...G..G..G....","...GG.GG.GG...","...GGGRGBGG...","...ggggggggg.."],-4,0.5),
   bow:()=>grid(["PP.PP","PPpPP","P...P"],-2,8),

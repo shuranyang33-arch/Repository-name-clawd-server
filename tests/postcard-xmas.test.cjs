@@ -14,9 +14,16 @@ test('xmas window is Dec 20-26 and toggle defaults on',()=>{
   XMAS=false;assert.equal(xmasOn(new Date(2026,11,25)),false);
   assert.match(desk,/let XMAS=store\.get\('clawd-xmas',true\)!==false/);
 });
-test('santa hat only overrides own empty hat slot, saved look untouched',()=>{
-  assert.match(desk,/k==='h'&&look===LOOK&&look\.h==='none'&&!look\.cx\?\.h&&xmasOn\(\)\?HATS\.santa/);
+test('super santa hat is a free wardrobe gift, never auto-worn',()=>{
+  assert.match(desk,/supersanta:\[T\('超级圣诞帽'\)/);
+  assert.match(desk,/"超级圣诞帽":"Super Santa hat"/);
+  assert.match(desk,/"超级圣诞帽":"Super-Nikolausmütze"/);
+  assert.doesNotMatch(desk,/xmasOn\(\)\?HATS\.santa/);
+  assert.doesNotMatch(desk,/\{h:'santa'\}/);
+  assert.match(desk,/brDrawLook\(x,LOOK,320,532,11\)/);
   assert.doesNotMatch(desk,/LOOK\.h='santa'/);
+  const mob=fs.readFileSync(path.join(__dirname,'..','mobile.html'),'utf8');
+  assert.match(mob,/supersanta:\(\)=>grid/);
   assert.match(desk,/🎄 圣诞活动/);
   assert.match(desk,/Christmas event/);
   assert.match(desk,/Weihnachtsaktion/);
