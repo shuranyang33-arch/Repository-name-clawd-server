@@ -170,25 +170,25 @@ body.beach-only #panel{visibility:hidden}body.beach-only #beachscene{visibility:
 .br-scene.br-low .bactor svg,.br-scene.br-low .br-item{filter:none}
 .br-foot{padding:5px 10px;font-size:11px;opacity:.62;border-top:1px solid var(--line);text-align:center;letter-spacing:.02em}
 
-/* 状态云朵：照抄 xiaoqian-cloud.html 的 makeCloud/attachCloud，形状颜色尺寸不改 */
-.stbub{position:relative;display:block;width:60px;height:46px;flex:none;pointer-events:none;white-space:nowrap;--bs:1;animation:stFloat 2.6s ease-in-out infinite;transition:opacity .18s ease,width .25s ease}
+/* 状态云朵：makeCloud/attachCloud 形状颜色照参考，整体缩到约60%（真机太大） */
+.stbub{position:relative;display:block;width:36px;height:28px;flex:none;pointer-events:none;white-space:nowrap;--bs:1;animation:stFloat 2.6s ease-in-out infinite;transition:opacity .18s ease,width .25s ease}
 @keyframes stFloat{0%,100%{transform:translateY(0) scale(var(--bs))}50%{transform:translateY(-3px) scale(var(--bs))}}
-.stbub>svg{display:block;overflow:visible;width:auto!important;height:46px!important;filter:none!important;animation:none!important}
+.stbub>svg{display:block;overflow:visible;width:auto!important;height:28px!important;filter:none!important;animation:none!important}
 .stbub>svg.xq-wide{display:none!important}
-.fr:hover .stbub,#pet:hover .stbub,.bactor:hover .stbub{width:84px}
+.fr:hover .stbub,#pet:hover .stbub,.bactor:hover .stbub{width:52px}
 .fr:hover .stbub>svg.xq-narrow,#pet:hover .stbub>svg.xq-narrow,.bactor:hover .stbub>svg.xq-narrow{display:none!important}
 .fr:hover .stbub>svg.xq-wide,#pet:hover .stbub>svg.xq-wide,.bactor:hover .stbub>svg.xq-wide{display:block!important}
-.stbub .xq-content{position:absolute;left:0;right:0;bottom:16px;transform:translateY(50%);display:flex;align-items:center;justify-content:center;gap:4px;font:11px/1 system-ui,"Microsoft YaHei",sans-serif;color:#5A4034;white-space:nowrap;pointer-events:none}
-.stbub .xq-emoji{font-size:14px;line-height:1}
+.stbub .xq-content{position:absolute;left:0;right:0;bottom:10px;transform:translateY(50%);display:flex;align-items:center;justify-content:center;gap:3px;font:9px/1 system-ui,"Microsoft YaHei",sans-serif;color:#5A4034;white-space:nowrap;pointer-events:none}
+.stbub .xq-emoji{font-size:11px;line-height:1}
 .stbub i{font-style:normal;max-width:0;opacity:0;overflow:hidden;transition:max-width .25s ease,opacity .2s ease}
-.fr:hover .stbub i,#pet:hover .stbub i,.bactor:hover .stbub i{max-width:48px;opacity:1}
+.fr:hover .stbub i,#pet:hover .stbub i,.bactor:hover .stbub i{max-width:32px;opacity:1}
 .stbub:hover{z-index:60!important}
 .fr:hover,.bactor:hover{z-index:45!important}
 /* 小尾巴：两个扁平小圆点连到头顶，尺寸位置照 attachCloud */
-.stbub::before{content:"";position:absolute;left:3px;bottom:-13.5px;width:7px;height:7px;border-radius:50%;background:#FFF8F1;border:1px solid #D9C7BA;box-sizing:border-box}
-.stbub::after{content:"";position:absolute;left:-2px;bottom:-22px;width:4px;height:4px;border-radius:50%;background:#FFF8F1;border:1px solid #D9C7BA;box-sizing:border-box}
-.fr .frtag{position:absolute;left:calc(75% + 4px);bottom:calc(100% + 26px);z-index:4}
-#petst{position:absolute;left:calc(75% + 4px);bottom:calc(100% + 26px);z-index:7;pointer-events:auto;cursor:pointer}
+.stbub::before{content:"";position:absolute;left:2px;bottom:-8px;width:5px;height:5px;border-radius:50%;background:#FFF8F1;border:1px solid #D9C7BA;box-sizing:border-box}
+.stbub::after{content:"";position:absolute;left:-1px;bottom:-13px;width:3px;height:3px;border-radius:50%;background:#FFF8F1;border:1px solid #D9C7BA;box-sizing:border-box}
+.fr .frtag{position:absolute;left:calc(75% + 3px);bottom:calc(100% + 16px);z-index:4}
+#petst{position:absolute;left:calc(75% + 3px);bottom:calc(100% + 16px);z-index:7;pointer-events:auto;cursor:pointer}
 #pet[class*="mdance-"] #petst{pointer-events:auto;cursor:pointer} /* 跳舞时点头旁云朵打拍子，换歌不用开菜单 */
 #stmenu{position:absolute;left:50%;bottom:calc(100% + 8px);transform:translateX(-38%);z-index:9;width:222px;background:rgba(255,252,245,.96);backdrop-filter:blur(6px);border:1px solid rgba(120,90,60,.22);border-radius:16px;padding:8px;box-shadow:0 10px 28px rgba(90,60,30,.28);display:flex;flex-wrap:wrap;gap:5px}
 .wrap.vflip #stmenu{bottom:auto;top:calc(100% + 8px)}
@@ -198,17 +198,17 @@ body.beach-only #panel{visibility:hidden}body.beach-only #beachscene{visibility:
 #stmenu input{flex:1;min-width:0;font:inherit;font-size:12px;padding:5px 9px;border-radius:999px;border:1px solid rgba(120,90,60,.3);background:#fff;color:#5b4632}
 #lyric{position:absolute;left:calc(100% + 10px);bottom:34%;max-width:230px;width:max-content;background:rgba(255,252,245,.55);backdrop-filter:blur(3px);border:1px solid rgba(120,90,60,.16);border-radius:14px;padding:4px 10px;font-size:13px;font-weight:650;color:#5b4632;pointer-events:none;z-index:7;display:none;box-shadow:0 2px 8px rgba(0,0,0,.12)}
 #lyric.on{display:block}
-.bactor .stbub{position:absolute;left:calc(75% + 4px);top:-72px;z-index:4}
+.bactor .stbub{position:absolute;left:calc(75% + 3px);top:-44px;z-index:4}
 /* 云朵避让：自动换边、拥挤迷你化、叠叠乐只露顶层；hover 谁就展开谁 */
-#petst.stbub-left,.fr .frtag.stbub-left{left:auto;right:calc(75% + 4px)}
-.bactor .stbub.stbub-left{left:auto;right:calc(75% + 4px)}
-.stbub.stbub-left::before{left:auto;right:3px}
-.stbub.stbub-left::after{left:auto;right:-2px}
+#petst.stbub-left,.fr .frtag.stbub-left{left:auto;right:calc(75% + 3px)}
+.bactor .stbub.stbub-left{left:auto;right:calc(75% + 3px)}
+.stbub.stbub-left::before{left:auto;right:2px}
+.stbub.stbub-left::after{left:auto;right:-1px}
 .stbub.stbub-mini{--bs:.72;transform-origin:0 100%}
 .stbub.stbub-left.stbub-mini{transform-origin:100% 100%}
 #pet:hover #petst.stbub-mini,.fr:hover .frtag.stbub-mini,.bactor:hover .stbub.stbub-mini{--bs:1}
 .stbub.stbub-stack-hidden{opacity:0;visibility:hidden;pointer-events:none!important}
-.fr.tower .frtag{left:calc(75% + 4px);right:auto}.fr.tower .frtag.stbub-left{left:auto;right:calc(75% + 4px)}
+.fr.tower .frtag{left:calc(75% + 3px);right:auto}.fr.tower .frtag.stbub-left{left:auto;right:calc(75% + 3px)}
 #pet:hover #petst.stbub-stack-hidden,.fr:hover .frtag.stbub-stack-hidden,.bactor:hover .stbub.stbub-stack-hidden{opacity:1;visibility:visible;pointer-events:auto!important;z-index:60!important}
 @media (prefers-reduced-motion:reduce){.br-scene::after,.br-foam,.br-cloud,.br-item,.bactor svg,.stbub{animation:none}.bactor{transition:none}.stbub i{transition:none}}
 @media (prefers-color-scheme:dark){#beach{filter:brightness(.9) saturate(.92)}}
@@ -4459,7 +4459,7 @@ let BUB_AT=0; function bubAvoid(force){const now=Date.now();if(!force&&now-BUB_A
     const r=e.getBoundingClientRect(),o=owner.getBoundingClientRect();
     const cur=(e.style.translate||'').match(/(-?[\d.]+)px (-?[\d.]+)px/);
     const dx=cur?+cur[1]:0,dy=cur?+cur[2]:0;
-    return{e,owner,x:r.left-dx,y:r.top-dy,w:Math.max(r.width,60),h:Math.max(r.height,46),
+    return{e,owner,x:r.left-dx,y:r.top-dy,w:Math.max(r.width,36),h:Math.max(r.height,28),
       ox:o.left,oy:o.top,ow:o.width,oh:o.height,ocx:o.left+o.width/2,ocy:o.top+o.height/2,
       tower:owner.classList.contains('tower'),beach:owner.classList.contains('bactor'),hover:owner.matches(':hover'),dx:0,dy:0,hidden:false}});
   const overlapX=(a,b)=>Math.min(a.ox+a.ow,b.ox+b.ow)-Math.max(a.ox,b.ox);
@@ -4479,7 +4479,7 @@ let BUB_AT=0; function bubAvoid(force){const now=Date.now();if(!force&&now-BUB_A
   const hitsOwner=(x,y,w,h,self)=>items.some(it=>it!==self&&!it.hidden&&
     Math.min(x+w,it.ox+it.ow)-Math.max(x,it.ox)>4&&Math.min(y+h,it.oy+it.oh)-Math.max(y,it.oy)>4);
   items.forEach(it=>{if(it.hidden&&!it.hover)return;
-    const rightX=it.ox+it.ow*.75+4,leftX=it.ox+it.ow*.25-4-it.w,cloudY=it.y;
+    const rightX=it.ox+it.ow*.75+3,leftX=it.ox+it.ow*.25-3-it.w,cloudY=it.y;
     const rightBad=rightX+it.w>innerWidth-4||hitsOwner(rightX,cloudY,it.w,it.h,it);
     const leftBad=leftX<4||hitsOwner(leftX,cloudY,it.w,it.h,it);
     if(rightBad&&!leftBad){it.e.classList.add('stbub-left');it.x=leftX}
