@@ -2141,11 +2141,13 @@ function twMove(el,to,dur,arc,tok,done){const from=twCur(el),t0=performance.now(
     if(p>=1){fin=true;if(fr){fr.dir=0;fr.key=''}cls(el,'land',270);done&&done();return}requestAnimationFrame(step)};
   requestAnimationFrame(step);setTimeout(()=>step(performance.now()),dur+250)} // 窗口看不见时逐帧会停，到点也要落地
 function runTower(base,ups,opt={}){if(TOWER||!base||!ups.length)return false;const tok=Date.now();TOWER=tok;stopWalk();tall(14000);
-  const br=base.getBoundingClientRect(),bc=br.left+br.width/2;let h=base.offsetHeight-3,offAcc=0;
-  /* 叠层错开：每往上一层相对下面那只左右交替挪身体宽 17%，下面脸露出来；脚底对齐下面头顶最高点，只压 3px 不挡眼睛；越往上越小 */
-  const plan=ups.slice(0,3).map((el,i)=>{const r=el.getBoundingClientRect(),c=twCur(el),cx=r.left-c[0]+r.width/2,bot=r.bottom-c[1];
-    offAcc+=(i%2?1:-1)*Math.round(r.width*.17);const off=offAcc,sc=[.94,.87,.8][i]||.8;
-    const o={el,x:Math.round(bc+off-cx),y:Math.round(br.bottom-h-bot),lvl:i+1,sc,off};h+=el.offsetHeight*sc-3;return o});
+  /* 按真正画出来的轮廓算（paintRect）：自己画的小人会画到方块外面，只看方块会显得很大、踩错头顶 */
+  const br=paintRect(base),bc=(br.left+br.right)/2;let h=br.height-3,offAcc=0;
+  /* 叠层错开：每往上一层相对下面那只左右交替挪身体宽 17%，下面脸露出来；脚底对齐下面头顶最高点，只压 3px 不挡眼睛；越往上越小，画得比底座还宽的再缩到不宽过底座，绝不变大 */
+  const plan=ups.slice(0,3).map((el,i)=>{const r=paintRect(el),c=twCur(el),cx=(r.left+r.right)/2-c[0],bot=r.bottom-c[1];
+    offAcc+=(i%2?1:-1)*Math.round(br.width*.17);const off=offAcc;
+    const sc=Math.min([.94,.87,.8][i]||.8,r.width>0?br.width/r.width:1);
+    const o={el,x:Math.round(bc+off-cx),y:Math.round(br.bottom-h-bot),lvl:i+1,sc,off};h+=r.height*sc-3;return o});
   const all=[base,...ups];let wob=0;
   const end=()=>{if(TOWER!==tok)return;TOWER=0;clearInterval(wob);all.forEach(el=>{el.style.translate='';el.style.rotate='';el.style.scale='';el.style.transformOrigin='';el.style.zIndex='';el.classList.remove('tower');el.style.removeProperty('--twx')})};
   const down=i=>{if(TOWER!==tok)return;if(i<0){end();opt.after&&opt.after(plan.length+1);return}const o=plan[i];o.el.style.rotate='';twMove(o.el,[0,0],560,Math.max(14,o.el.offsetHeight*.55),tok,()=>setTimeout(()=>down(i-1),140))};

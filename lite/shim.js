@@ -5,7 +5,7 @@
   const DEFAULT_SERVER = 'https://xiaoqian.app'; // 自己的域名排第一，国内一般能直达
   const OLD_SERVER = 'https://xiaoqian.shuranyang33.workers.dev'; // 旧固定地址排第二（国内常被拦）
   const BACKUP_SERVER = 'https://ywlm6o2iang2-production-51d0o10j.europe-west1.suga.run'; // 备用直达服务器本体
-  const AUTO_SERVERS = [DEFAULT_SERVER, OLD_SERVER, BACKUP_SERVER];
+  const AUTO_SERVERS = [DEFAULT_SERVER, BACKUP_SERVER, OLD_SERVER]; // workers.dev 国内常被拦排最后，备用直达排第二，少等一轮 8 秒超时
   const ls = { get: (k, d) => { try { const v = localStorage.getItem(k); return v == null ? d : v; } catch { return d; } }, set: (k, v) => { try { localStorage.setItem(k, v); } catch {} } };
   let uid = ls.get('lite-uid', '');
   if (!/^[a-z0-9]{16,}$/.test(uid)) { uid = Array.from(crypto.getRandomValues(new Uint8Array(10)), b => b.toString(36).padStart(2, '0')).join('').slice(0, 20); ls.set('lite-uid', uid); }
