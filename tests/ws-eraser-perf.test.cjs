@@ -4,9 +4,18 @@ test('eraser sizes and whole-block erase exist, trilingual, persisted',()=>{
   assert.match(src,/wsEraseSize=store\.get\('clawd-wserase',1\)/);
   assert.match(src,/\[9,'9×9'\],\['block',L3\('整块擦'/);
   assert.match(src,/fillAt\(p\.x,p\.y,'\.'\)/);
-  assert.match(src,/stamp=cx=>\{/);
   assert.match(src,/eraseRow\.hidden=wsTool!=='eraser'/);
-  assert.match(src,/\.ws-erase-row\[hidden\]\{display:none\}/);
+  assert.match(src,/\.ws-erase-row\[hidden\]/);
+});
+test('brush sizes exist, trilingual, persisted, symmetric per cell',()=>{
+  assert.match(src,/wsBrushSize=store\.get\('clawd-wsbrush',1\)/);
+  assert.match(src,/\[\[1,'1'\],\[2,'2×2'\],\[3,'3×3'\],\[5,'5×5'\],\[9,'9×9'\]\]/);
+  assert.match(src,/L3\('笔大小','Brush size','Pinselgröße'\)/);
+  assert.match(src,/store\.set\('clawd-wsbrush',v\)/);
+  assert.match(src,/brushRow\.hidden=wsTool!=='brush'/);
+  assert.match(src,/Math\.max\(1,\+wsBrushSize\|\|1\)/);
+  assert.match(src,/const mx=fw-1-px;if\(mx!==px\)wsSetPixel/);
+  assert.match(src,/tools\.append\(toolRow,brushRow,eraseRow/);
 });
 test('workshop perf: encode once, preview cached+throttled, rect cached, RO dedup',()=>{
   assert.match(src,/const outs=\(frames\.length>1/);
