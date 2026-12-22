@@ -150,9 +150,14 @@
   /* ---------- 桌面 ---------- */
   const inv = L.invoke;
   let vb = { x: (screen.availLeft || 0) + (screen.availWidth || 1280) - 160, y: (screen.availTop || 0) + (screen.availHeight || 800) - 140, width: 120, height: 110 };
+  /* 多屏幕：真窗口铺满所有屏工作区的并集，wrap 的页面坐标要按并集左上角算；
+     旧外壳没有 displays 接口就退回 availLeft/Top（单屏和以前一样） */
+  let org = null;
+  const fetchOrg = () => { try { const r = L.invoke('displays'); r && r.then && r.then(ds => { if (Array.isArray(ds) && ds.length) { org = { x: Math.min(...ds.map(d => d.x)), y: Math.min(...ds.map(d => d.y)) }; applyVB(); } }).catch(() => {}); } catch {} };
+  fetchOrg(); setInterval(fetchOrg, 30000);
   function applyVB() {
     const w = document.getElementById('wrap'); if (!w) return;
-    const ax = screen.availLeft || 0, ay = screen.availTop || 0;
+    const ax = org ? org.x : (screen.availLeft || 0), ay = org ? org.y : (screen.availTop || 0);
     Object.assign(w.style, { position: 'absolute', left: Math.round(vb.x - ax) + 'px', top: Math.round(vb.y - ay) + 'px', width: Math.round(vb.width) + 'px', height: Math.round(vb.height) + 'px' });
   }
   document.addEventListener('DOMContentLoaded', () => {

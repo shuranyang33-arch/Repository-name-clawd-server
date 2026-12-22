@@ -1,5 +1,5 @@
 // 小钳 无 AI 版：Electron 主进程
-const { app, BrowserWindow, ipcMain, screen, Menu, shell, dialog, session, desktopCapturer } = require('electron');
+const { app, BrowserWindow, ipcMain, screen, Menu, shell, dialog, session, desktopCapturer, globalShortcut, powerMonitor } = require('electron');
 const { execFile, spawn } = require('child_process');
 const path = require('path');
 const fs = require('fs');
@@ -348,6 +348,31 @@ function nearTaskbarEdge() {
   return false;
 }
 function reTop() { if (!win || win.isDestroyed() || !wantTop || nearTaskbarEdge()) return; try { win.setAlwaysOnTop(true, 'screen-saver'); win.moveTop(); } catch {} }
+/* 多屏幕：真窗口铺满所有显示器工作区的并集，螃蟹能跑到别的屏；单屏时和以前一模一样。
+   可点区域仍只有螃蟹一小块（页面 poll/hitAt），窗口变大不改变穿透逻辑。 */
+/*DESK5-MAIN-START*/
+function unionRect(rects) { // 纯函数方便测试：矩形并集的外接框
+  const rs = (rects || []).filter(r => r && [r.x, r.y, r.width, r.height].every(Number.isFinite) && r.width > 0 && r.height > 0);
+  if (!rs.length) return null;
+  const x = Math.min(...rs.map(r => r.x)), y = Math.min(...rs.map(r => r.y));
+  return { x, y, width: Math.max(...rs.map(r => r.x + r.width)) - x, height: Math.max(...rs.map(r => r.y + r.height)) - y };
+}
+function feedCheck(p, st, installDir) { // 纯函数方便测试：喂文件只吃普通文件，不吃文件夹/根目录/自己
+  if (typeof p !== 'string' || !p || p.length > 4096) return 'bad';
+  if (!st || !st.isFile) return 'notfile';
+  const r = path.parse(p).root;
+  if (path.resolve(p) === path.resolve(r)) return 'root';
+  if (installDir && path.resolve(p).toLowerCase().startsWith(path.resolve(installDir).toLowerCase() + path.sep)) return 'self';
+  return '';
+}
+/*DESK5-MAIN-END*/
+const unionWork = () => unionRect(screen.getAllDisplays().map(d => d.workArea)) || screen.getPrimaryDisplay().workArea;
+let hiddenByKey = false, hideKeyOK = false;
+function toggleHide() { // 快捷键 / 菜单共用：藏起来开会上课，再按一次回来
+  const w = W(); if (!w) return;
+  if (w.isVisible() && !hiddenByKey) { hiddenByKey = true; thruForce(); w.hide(); }
+  else { hiddenByKey = false; w.show(); reTop(); try { w.webContents.send('lite-update', { shown: 1 }); } catch {} }
+}
 /* Windows：setFocusable(false) 会让窗口带上 NOACTIVATE / TOOLWINDOW 样式，于是 alt+tab 和任务管理器「应用」里都看不到小钳。
    这里把 TOOLWINDOW 去掉、加上 APPWINDOW（保留 NOACTIVATE，所以仍然不抢焦点），再通知系统刷新样式。
    不引入原生模块：起一个隐藏的 PowerShell 调 user32。只在窗口创建后做一次：Electron 之后切换「可聚焦」只会翻转 NOACTIVATE 这一位，
@@ -368,7 +393,7 @@ function fixAltTab() {
   }, 300);
 }
 function create() {
-  const wa0 = screen.getPrimaryDisplay().workArea;
+  const wa0 = unionWork(); // 多屏：铺满所有屏的工作区并集，螃蟹能跑过去
   const wa = DIAG.has('small') ? { x: wa0.x + wa0.width - 560, y: wa0.y + wa0.height - 380, width: 560, height: 380 } : wa0;
   win = new BrowserWindow({
     x: wa.x, y: wa.y, width: wa.width, height: wa.height, frame: false, transparent: true, alwaysOnTop: true,
@@ -404,7 +429,8 @@ function create() {
   if (!FOCUSABLE) { try { win.setFocusable(false); win.setSkipTaskbar(false); } catch {} }
   // Mac：每个桌面（空间）都显示，别的程序全屏时也浮在上面
   if (MAC) { try { win.setVisibleOnAllWorkspaces(true, { visibleOnFullScreen: true }); } catch {} }
-  if (!DIAG.has('small')) screen.on('display-metrics-changed', () => { const w = W(); if (!w) return; try { const a = screen.getPrimaryDisplay().workArea; w.setResizable(true); w.setBounds(a); w.setResizable(false); } catch (e) { logErr('display-metrics-changed', e); } });
+  if (!DIAG.has('small')) { const onDisp = () => { const w = W(); if (!w) return; try { const a = unionWork(); w.setResizable(true); w.setBounds(a); w.setResizable(false); w.webContents.send('lite-update', { displays: 1 }); } catch (e) { logErr('display-change', e); } };
+    screen.on('display-metrics-changed', onDisp); screen.on('display-added', onDisp); screen.on('display-removed', onDisp); }
   let crashes = [], hangT = null;
   win.webContents.on('render-process-gone', (_e, d) => {
     logErr('render-process-gone', d && d.reason, d && d.exitCode);
@@ -446,7 +472,7 @@ function steamInit() {
   }
 }
 
-app.on('second-instance', () => { const w = W(); if (!w) return; if (w.isMinimized()) w.restore(); w.show(); reTop(); });
+app.on('second-instance', () => { const w = W(); if (!w) return; hiddenByKey = false; if (w.isMinimized()) w.restore(); w.show(); reTop(); });
 app.on('activate', () => { if (win && !win.isDestroyed()) win.show(); }); // Mac：点程序坞图标
 /* 跟着电脑音乐跳：页面开关打开时先走 audioDanceArm 报名（可信页面、15 秒内有效），
    然后 getDisplayMedia 才会被放行。只给系统声音回环（loopback，Windows 先行），不给麦克风。
@@ -466,6 +492,7 @@ function audioDanceSetup() {
 }
 app.whenReady().then(() => {
   audioDanceSetup();
+  try { hideKeyOK = globalShortcut.register('CommandOrControl+Shift+H', toggleHide); if (!hideKeyOK) logErr('hide shortcut taken by another app'); } catch (e) { logErr('globalShortcut', e); }
   if (SWAPI > 0 || !GOT_LOCK) return;
   if (STEAM && !steamInit()) return; // Steam 版：没通过 Steam 启动就提示并退出
   if (!STEAM && appPending() && applyApp()) return;
@@ -473,6 +500,7 @@ app.whenReady().then(() => {
   if (done && done.appv <= APPV) setTimeout(() => { try { ofs.rmSync(APPUPD(), { recursive: true, force: true }); } catch {} }, 15000);
   create(); if (!STEAM) { setTimeout(checkApp, 20000); setInterval(checkApp, 6 * 3600e3); } });
 app.on('window-all-closed', () => app.quit());
+app.on('will-quit', () => { try { globalShortcut.unregisterAll(); } catch {} });
 
 /* 只认来自我们自己页面（安装包自带的或签名更新下来的）的调用，别的网页即使进了窗口也调不了 trash / readdir 这些 */
 const trusted = e => { try { const p = require('url').fileURLToPath(e.senderFrame.url).toLowerCase(); return [BUNDLED, UPD()].some(d => p.startsWith(path.resolve(d).toLowerCase() + path.sep)); } catch { return false; } };
@@ -552,6 +580,31 @@ h('isTop', () => { const w = W(); return w ? w.isAlwaysOnTop() : true; });
 h('setTop', v => { const w = W(); wantTop = !!v; if (!w) return; w.setAlwaysOnTop(wantTop, 'screen-saver'); if (wantTop) w.moveTop(); });
 h('platform', () => process.platform);
 h('audioDanceArm', () => { audioDanceArm = Date.now(); return process.platform === 'win32'; }); // 跟着电脑音乐跳：报名后 15 秒内放行一次系统声音
+h('idleSec', () => { try { return powerMonitor.getSystemIdleTime(); } catch { return -1; } }); // 陪干活：只看「多久没操作」的秒数，不记录按键、不看内容
+h('displays', () => screen.getAllDisplays().map(d => ({ x: d.workArea.x, y: d.workArea.y, width: d.workArea.width, height: d.workArea.height, primary: d.id === screen.getPrimaryDisplay().id })));
+h('hideWin', () => { toggleHide(); return hiddenByKey; });
+h('hideKey', () => hideKeyOK);
+/* 喂文件：拖给小钳的文件进回收站。只进回收站、绝不真删；吃之前原生弹窗问一句（默认取消），
+   页面被攻破也绕不过这个确认。只吃普通文件，不吃文件夹、不吃小钳自己的安装目录。 */
+h('feedTrash', async paths => {
+  const list = (Array.isArray(paths) ? paths : []).slice(0, 20);
+  const ok = [], bad = [];
+  for (const p of list) {
+    let st = null; try { const s2 = await fs.promises.stat(String(p)); st = { isFile: s2.isFile() }; } catch {}
+    if (feedCheck(p, st, path.dirname(process.execPath))) bad.push(path.basename(String(p || '?'))); else ok.push(path.resolve(p));
+  }
+  if (!ok.length) return { done: [], failed: bad, cancelled: false };
+  const zh = /^zh/i.test(app.getLocale()), de = /^de/i.test(app.getLocale());
+  const names = ok.map(p => path.basename(p)).join('\n');
+  const t = zh ? ['把这 ' + ok.length + ' 个文件喂给小钳吗？吃掉就进回收站，还能捡回来。', names, ['喂给它 🗑️', '算了']]
+    : de ? [ok.length + ' Datei(en) an Xiaoqian verfüttern? Sie landen im Papierkorb und lassen sich zurückholen.', names, ['Verfüttern 🗑️', 'Abbrechen']]
+    : ['Feed these ' + ok.length + ' file(s) to Xiaoqian? They go to the trash and can be restored.', names, ['Feed it 🗑️', 'Cancel']];
+  const { response } = await dialog.showMessageBox(win && !win.isDestroyed() ? win : undefined, { type: 'question', message: t[0], detail: t[1], buttons: t[2], defaultId: 1, cancelId: 1 });
+  if (response !== 0) return { done: [], failed: bad, cancelled: true };
+  const done = [];
+  for (const p of ok) { try { await shell.trashItem(p); done.push(path.basename(p)); } catch { bad.push(path.basename(p)); } }
+  return { done, failed: bad, cancelled: false };
+});
 h('quit', () => app.quit());
 h('pageOK', () => { clearTimeout(okTimer); });
 h('checkUpdate', () => { if (MAC) checkAppMac(true); else checkApp(); return checkUpdate(); });
