@@ -85,6 +85,8 @@ test('Windows keeps its installer and Linux gets AppImage emphasized', () => {
 test('Main button dl direct link v1.3.20, backup GitHub v1.3.20', () => {
   assert.match(html, /<a class="dl" id="dl"[^>]*href="https:\/\/dl\.xiaoqian\.app\/xiaoqian-setup-1\.3\.20\.exe">/); // dl 1.3.20 包已传齐，主按钮指直链
   assert.doesNotMatch(html, /v1\.3\.5/);
+  assert.match(html, /id="dllinux"[^>]*href="https:\/\/dl\.xiaoqian\.app\/xiaoqian-linux-1\.3\.20\.AppImage"/); // Linux dl 1.3.20 包已传齐
+  assert.doesNotMatch(html, /1\.3\.19/);
   assert.match(html, /<a class="cn" id="cn"[^>]*href="https:\/\/github\.com\/shuranyang33-arch\/Repository-name-clawd-server\/releases\/download\/v1\.3\.20\/xiaoqian-setup\.exe">备用下载 v1\.3\.20（GitHub）<\/a>/);
   for (const ua of ['Mozilla/5.0 (Windows NT 10.0; Win64; x64)', 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7)', 'Mozilla/5.0 (X11; Linux x86_64)', 'Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X)']) assert.equal(render(ua).cn.hidden, false);
   assert.match(translations, /cn:'Backup download v1\.3\.20 \(GitHub\)'/);
