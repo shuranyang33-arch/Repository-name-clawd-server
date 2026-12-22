@@ -1202,7 +1202,8 @@ const server = http.createServer((req, res) => {
   if (p === '/privacy' || p === '/privacy/') { const b = fileOr('privacy.html'); if (b) return out('text/html; charset=utf-8', b, 'max-age=300'); }
   if (p === '/admin') { const b = fileOr('admin.html'); if (b) return out('text/html; charset=utf-8', b); }
   if (p === '/admin/api' && req.method === 'POST') return adminApi(req, res);
-  if (p !== '/') { res.writeHead(404, { 'content-type': 'text/plain; charset=utf-8' }); return res.end('没有这个页面'); }
+  if (p === '/') { res.writeHead(302, { location: '/download', 'cache-control': 'no-store' }); return res.end(); }
+  if (p !== '/status') { res.writeHead(404, { 'content-type': 'text/plain; charset=utf-8' }); return res.end('没有这个页面'); }
   res.writeHead(200, { 'content-type': 'text/plain; charset=utf-8', 'access-control-allow-origin': '*' });
   res.end('小钳 服务器在线 🦀  在线人数：' + wss.clients.size + (AI_KEY ? '  ·  AI 已打开' : '') + (fileOr('mobile.html') ? '  ·  手机版：/m' : ''));
 });
