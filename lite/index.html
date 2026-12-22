@@ -334,13 +334,25 @@ html.lite .head{app-region:no-drag;cursor:grab}html.lite .head:active{cursor:gra
 .dragging #glow{display:block}
 #bub{position:absolute;left:6px;bottom:calc(var(--ph) + 14px + var(--hat,0px));background:var(--paper);padding:4px 10px;border-radius:14px;width:max-content;max-width:160px;font-size:14px;line-height:1.35;box-shadow:0 2px 8px rgba(0,0,0,.2);opacity:0;transition:opacity .2s;pointer-events:none}
 #bub.on{opacity:1}#bub{white-space:pre-line}#bub.invite{pointer-events:auto;cursor:pointer;box-shadow:0 0 0 2px var(--c),0 2px 8px rgba(0,0,0,.2)}
-/* 提醒纸条：平时不显示，到点才在头旁冒出来（左中，避开右上状态云朵和上方气泡）；只一小块可点 */
-#remnote{position:absolute;left:2px;bottom:calc(var(--ph)*.52);z-index:8;max-width:118px;background:#fff3b0;color:#5b4632;border:2px solid #e0a43a;border-radius:4px 12px 4px 12px;padding:5px 8px;font-size:13px;font-weight:600;line-height:1.3;box-shadow:0 3px 10px rgba(0,0,0,.28);transform:rotate(-4deg);cursor:pointer;pointer-events:auto;animation:remPulse 1s ease-in-out infinite;overflow-wrap:anywhere}
+/* 提醒纸条：平时不显示；到点举在钳子边、身体下沿，黄纸条样子保留，不挡脸，两只眼睛完整露出来。
+   事项再长也只占两行（全文放 title，鼠标放上去看），不会撑开盖住脸。提醒时藏起状态小云朵，不压气泡 */
+#remnote{position:absolute;left:calc(10px + var(--pex,0px) + var(--pl,0px) + min(var(--pw)*.79,62px));bottom:10px;z-index:8;pointer-events:none}
+.rempaper{position:relative;max-width:104px;max-height:46px;background:#fff3b0;color:#5b4632;border:2px solid #e0a43a;border-radius:4px 12px 4px 12px;padding:5px 8px;font-size:13px;font-weight:600;line-height:1.3;box-shadow:0 3px 10px rgba(0,0,0,.28);transform:rotate(-4deg);animation:remPulse 1s ease-in-out infinite;overflow:hidden}
+.remtxt{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;overflow-wrap:anywhere}
+.remmore{position:absolute;left:-6px;top:-6px;background:#e07b39;color:#fff;border-radius:999px;font-size:10px;font-weight:800;line-height:1.4;padding:0 5px}
+.remok,.remsnooze{pointer-events:auto;cursor:pointer;border:1.5px solid #e0a43a;background:#fffaf0;color:#7a5518;box-shadow:0 2px 6px rgba(0,0,0,.22);font:inherit}
+.remok{position:absolute;right:-11px;top:-11px;width:22px;height:22px;border-radius:50%;font-size:13px;font-weight:800;line-height:1;padding:0}
+.remsnooze{position:absolute;right:-13px;bottom:-9px;border-radius:999px;font-size:11px;font-weight:650;line-height:1.2;padding:2px 6px;white-space:nowrap}
+.remok:hover,.remsnooze:hover{background:#fff3b0}
 @keyframes remPulse{0%,100%{transform:rotate(-4deg) scale(1)}50%{transform:rotate(-2deg) scale(1.07)}}
-.hflip #remnote{left:auto;right:2px;transform:rotate(4deg)}
-.vflip #remnote{bottom:auto;top:calc(var(--top,0px) + var(--ph)*.52)}
+@keyframes remPulseR{0%,100%{transform:rotate(4deg) scale(1)}50%{transform:rotate(2deg) scale(1.07)}}
+.hflip #remnote{left:auto;right:calc(10px + var(--pex,0px) + var(--pl,0px) + min(var(--pw)*.79,62px))}
+.hflip .remok{right:auto;left:-11px}.hflip .remsnooze{right:auto;left:-13px}.hflip .remmore{left:auto;right:-6px}
+.hflip .rempaper{transform:rotate(4deg);animation-name:remPulseR}
+.vflip #remnote{bottom:auto;top:calc(var(--top,0px) + var(--ph)*.58)}
 .chat #remnote{display:none}
-@media(prefers-reduced-motion:reduce){#remnote{animation:none}}
+.wrap.reminding #petst{opacity:0!important;visibility:hidden;pointer-events:none!important}
+@media(prefers-reduced-motion:reduce){.rempaper{animation:none}}
 #updprog{position:absolute;left:6px;bottom:calc(var(--ph) + 14px + var(--hat,0px));z-index:3;background:var(--paper);color:var(--ink);border:1px solid var(--line);padding:6px 10px;border-radius:14px;width:170px;font-size:12.5px;line-height:1.35;box-shadow:0 2px 8px rgba(0,0,0,.2);pointer-events:none}
 #updprog .bar{height:6px;border-radius:999px;background:var(--soft);overflow:hidden;margin-top:4px}#updprog .bar i{display:block;height:100%;background:var(--c);border-radius:999px;transition:width .3s}
 .hflip #updprog{left:auto;right:6px}.chat #updprog{left:50%;right:auto;bottom:auto;top:8px;transform:translateX(-50%)}
@@ -1333,10 +1345,12 @@ let bt;function say(t,ms=1800){t=String(t??'').replaceAll('[object Object]','').
   clearTimeout(bt);bub.classList.remove('invite');delete bub.dataset.go; // 新的一句盖掉旧的：旧的「点我」状态也一起清掉，不会卡在可点击状态
   bub.textContent=t;tall(ms+250);bub.classList.add('on');bt=setTimeout(()=>{bub.classList.remove('on')},ms)}
 
-/* ---------- 叼小纸条提醒：本地记、本地到点，不用 Google 日历 ----------
-   平时不显示纸条（不杂乱、不和状态云朵/气泡叠）；到点才在头旁冒一张纸条，
-   不叼嘴里——自己画的小人没有嘴也能适配。纸条只是一小块，点它或 Esc 关掉，
-   不全屏、不吞点击；声音走现有音效开关，关了就不响。 */
+/* ---------- 小纸条提醒：本地记、本地到点，不用 Google 日历 ----------
+   平时不显示纸条（不杂乱）；到点举在钳子边、身体下沿，不挡脸，自己画的小人也能适配。
+   事项只写在纸条上，气泡只说它自己的话；旁边一个小 ✓（说明放 title）和「等会儿」，
+   不写系统弹窗式说明。提醒时藏起状态云朵。两个同时到点排队一个一个来；
+   睡眠/关机错过的醒来补；勿扰或（开了屏幕感知时）游戏类别中先不叮咚、不冒泡，结束后再来。
+   只一小块可点，不全屏、不吞点击；声音走现有音效开关，关了就不响。 */
 let REMS=store.get('clawd-reminders',[]);if(!Array.isArray(REMS))REMS=[];
 REMS=REMS.filter(r=>r&&Number.isFinite(r.at)&&typeof r.text==='string').slice(0,50);
 let remDue=null,remNoteEl=null;
@@ -1395,27 +1409,80 @@ function parseReminder(raw,now){
 /*REMIND-PARSE-END*/
 function remNoteShow(r){
   remNoteHide();remDue=r;
-  const e=document.createElement('div');e.id='remnote';e.setAttribute('role','button');e.tabIndex=0;
-  e.setAttribute('aria-label',L3('提醒：','Reminder: ','Erinnerung: ')+(r.text||'')+L3('，点一下知道了',', tap to dismiss',', tippen zum Schließen'));
-  e.textContent='📝 '+(r.text||L3('提醒一下','Reminder','Erinnerung'));
-  e.title=L3('点一下知道了','Tap to dismiss','Tippen zum Schließen');
-  e.onclick=()=>remDismiss();e.onkeydown=ev=>{if(ev.key==='Enter'||ev.key==='Escape'){ev.preventDefault();remDismiss()}};
-  wrap.appendChild(e);remNoteEl=e;
+  const e=document.createElement('div');e.id='remnote';
+  const paper=document.createElement('div');paper.className='rempaper';
+  paper.title=r.text||L3('提醒一下','Reminder','Erinnerung'); /* 事项长时纸条只露两行，全文在这里 */
+  const txt=document.createElement('span');txt.className='remtxt';
+  txt.textContent='📝 '+(r.text||L3('提醒一下','Reminder','Erinnerung'));paper.appendChild(txt);
+  const waiting=REMS.filter(x=>x.at<=Date.now()).length; /* 同时到点的排在后面，纸条角上标 +n */
+  if(waiting){const more=document.createElement('span');more.className='remmore';more.textContent='+'+waiting;
+    more.title=L3('还有提醒排在后面','More reminders waiting','Weitere Erinnerungen warten');paper.appendChild(more)}
+  const ok=document.createElement('button');ok.type='button';ok.className='remok';ok.textContent='✓';
+  ok.title=L3('知道了','Got it','Verstanden');
+  ok.setAttribute('aria-label',L3('知道了，关掉提醒','Got it, dismiss reminder','Verstanden, Erinnerung schließen'));
+  ok.onclick=ev=>{ev.stopPropagation();remDismiss()};
+  const later=document.createElement('button');later.type='button';later.className='remsnooze';
+  later.textContent=L3('等会儿','Later','Später');
+  later.title=L3('等会儿再叫我（10分钟后）','Remind me again in 10 minutes','In 10 Minuten noch mal erinnern');
+  later.setAttribute('aria-label',later.title);
+  later.onclick=ev=>{ev.stopPropagation();remSnooze()};
+  e.append(paper,ok,later);
+  wrap.appendChild(e);remNoteEl=e;wrap.classList.add('reminding'); /* 藏起状态小云朵，别压气泡 */
 }
-function remNoteHide(){if(remNoteEl){remNoteEl.remove();remNoteEl=null}remDue=null}
-function remDismiss(){if(!remDue)return;remNoteHide();say(L3('好，记下了 ✅','Got it ✅','Alles klar ✅'),1600)}
+function remNoteHide(){if(remNoteEl){remNoteEl.remove();remNoteEl=null}remDue=null;wrap.classList.remove('reminding')}
+function remDismiss(){if(!remDue)return;remNoteHide();say(L3('好，记下了 ✅','Got it ✅','Alles klar ✅'),1600);
+  setTimeout(remTick,700)} /* 排队的下一个接着来 */
+function remSnooze(){if(!remDue)return;const text=remDue.text;remNoteHide();
+  REMS.push({id:Date.now().toString(36)+Math.random().toString(36).slice(2,6),at:Date.now()+10*60e3,text});remSave();
+  say(L3('好，10分钟后再叫你 🕐','OK, I will remind you again in 10 minutes 🕐','Gut, ich erinnere dich in 10 Minuten noch mal 🕐'),2200);
+  setTimeout(remTick,700)}
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&remDue){e.preventDefault();remDismiss()}});
+function remQuiet(){ /* 勿扰 / 游戏中：先不叮咚也不冒泡，结束后再说。游戏类别只在主人开了屏幕感知时才知道 */
+  try{if(typeof isDnd==='function'&&isDnd())return true}catch(e){}
+  try{if(typeof SCREEN!=='undefined'&&SCREEN&&SCREEN_CAT==='game'&&Date.now()-SCREEN_CAT_AT<150000)return true}catch(e){}
+  return false}
+/* 气泡台词：先按性格模板立刻说，AI 现编回来再换。事项只在纸条上，不发给 AI、不在气泡里重复 */
+const REM_LINES={
+  friendly:[L3('到点啦，我来叫你啦','It is time — here I am to remind you','Es ist so weit — da bin ich'),
+    L3('纸条上的事，别忘了哦','Do not forget the note I am holding','Vergiss den Zettel nicht, den ich halte')],
+  tsun:[L3('哼，到点了。我才不是特意跑来的','Hmph, it is time. I did not come running on purpose','Hmph, es ist so weit. Ich bin nicht extra hergerannt'),
+    L3('喂，时间到了，纸条自己看','Hey, time is up — read the note yourself','Hey, die Zeit ist um — lies den Zettel selbst')],
+  sharp:[L3('到点。纸条举半天了，手酸','Time. I have held this note forever, my claw aches','Zeit. Ich halte den Zettel schon ewig, meine Schere tut weh'),
+    L3('时间到了，别装没看见','Time is up, do not pretend you did not see','Die Zeit ist um, tu nicht so, als hättest du nichts gesehen')],
+  genki:[L3('到点啦到点啦！！冲冲冲！','Time time time!! Let us gooo!','Zeit Zeit Zeit!! Los geht es!'),
+    L3('叮咚！我来叫你啦！！','Ding dong! I am here to remind you!!','Ding dong! Ich erinnere dich!!')],
+  cool:[L3('到点了。','It is time.','Es ist so weit.'),
+    L3('时间到了，看纸条。','Time. Read the note.','Zeit. Lies den Zettel.')],
+  dumb:[L3('诶？到点了吗…我来叫你啦','Eh? Is it time… here I am to remind you','Äh? Ist es schon so weit… da bin ich'),
+    L3('我举着纸条跑过来啦，别忘了哦','I ran over holding my note, do not forget','Ich bin mit dem Zettel hergerannt, nicht vergessen')],
+  poet:[L3('时间到了，像潮水准时漫上来','The time has come, like the tide arriving on cue','Die Zeit ist da, wie die Flut, die pünktlich steigt'),
+    L3('纸条上的事，该去做了','What is on the note is waiting for you','Was auf dem Zettel steht, wartet auf dich')]};
+function remTemplate(){const pool=REM_LINES[typeof PKEY!=='undefined'?PKEY:'']||REM_LINES.friendly;
+  return pool[Math.random()*pool.length|0]}
+function remAiSay(r){ /* AI 按性格现编一句；没连上/超额/失败/说出事项就留着模板那句 */
+  if(typeof sample!=='function'||noAI()||busy)return;
+  const day=new Date().toDateString(),b=store.get('clawd-rem-ai',{});
+  const st=b&&b.d===day?b:{d:day,n:0};if(st.n>=12)return;st.n++;store.set('clawd-rem-ai',st);
+  const late=Math.max(0,Math.round((Date.now()-r.at)/60000)),h=new Date().getHours();
+  const p=sysText()+'\n'+L3('主人让我到点提醒他，我举着写了事项的纸条跑过来了。事项只在纸条上，不要猜也不要说事项内容。现在 '+h+' 点'+(late>=2?'，已经迟到约 '+late+' 分钟':'')+'。用你的性格跟主人说一句话叫他，40 字以内，不要引号、不要解释、不要换行，用中文。',
+    'Your owner asked you to remind them when the time came, and you ran over holding a note with the task on it. The task stays on the note — do not guess or mention what it is. It is '+h+':00 now'+(late>=2?', about '+late+' minutes late':'')+'. Say one sentence to call your owner, in character, under 25 words, no quotes, no explanation, no line breaks, in English.',
+    'Dein Mensch wollte erinnert werden, und du bist mit einem Zettel hergerannt, auf dem die Sache steht. Die Sache bleibt auf dem Zettel — rate nicht und erwähne sie nicht. Es ist jetzt '+h+' Uhr'+(late>=2?', etwa '+late+' Minuten zu spät':'')+'. Sag einen Satz, um deinen Menschen zu rufen, in deiner Art, höchstens 25 Wörter, keine Anführungszeichen, keine Erklärung, keine Zeilenumbrüche, auf Deutsch.');
+  Promise.race([sample(p,{cache:false}),new Promise((_,j)=>setTimeout(j,20000))]).then(x=>{
+    const t=String(x?.text||'').trim().split('\n')[0].replace(/^["“「『'‘]+|["”」』'’]+$/g,'').trim().slice(0,80);
+    if(t&&remDue===r&&!(r.text&&t.includes(r.text)))say(t,7000)}).catch(()=>{})}
 function remFire(r){
   REMS=REMS.filter(x=>x!==r);remSave();
   wake();try{sfx('remind')}catch(e){}
   try{hop()}catch(e){}
   if(mode==='pet'&&typeof startWalk==='function')try{startWalk(4000)}catch(e){} /* 跑过来提醒 */
   remNoteShow(r);
-  say('📝 '+L3('提醒你：','Reminder: ','Erinnerung: ')+(r.text||L3('到时间啦',"it's time",'es ist so weit'))+L3('\n（点纸条或按 Esc 知道了）','\n(tap the note or press Esc)','\n(Note tippen oder Esc)'),12000);
+  say(remTemplate(),9000); /* 先模板立刻说，AI 现编回来再换气泡 */
+  remAiSay(r);
 }
-function remTick(){const now=Date.now(),due=REMS.filter(r=>r.at<=now).sort((a,b)=>a.at-b.at);
-  if(due.length&&!remDue)remFire(due[0])}
+function remTick(){if(remDue)return;const now=Date.now(),due=REMS.filter(r=>r.at<=now).sort((a,b)=>a.at-b.at);
+  if(due.length&&!remQuiet())remFire(due[0])} /* 安静时段里到点的留在列表里，结束后下一次检查就补上 */
 setTimeout(remTick,2500); /* 关机错过的，开机补提醒一次 */
+for(const ev of ['visibilitychange','focus','pageshow'])addEventListener(ev,()=>{try{remTick()}catch(e){}}); /* 睡眠醒来补提醒 */
 function remHandle(text){
   const p=parseReminder(text);if(!p)return null;
   if(p.list){
