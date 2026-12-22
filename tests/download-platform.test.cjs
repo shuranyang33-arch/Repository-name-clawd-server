@@ -74,7 +74,7 @@ test('Windows keeps its installer and Linux gets AppImage emphasized', () => {
   assert.equal(windows.dlmac.hidden, false);
   assert.equal(windows['mac-install'].hidden, false);
   assert.equal(windows.cn.hidden, false); // 国内直链已实测，放出按钮
-  assert.match(windows.portable.innerHTML, /Portable version · just unzip and run/); assert.match(windows.portable.innerHTML, /dl\.xiaoqian\.app\/xiaoqian-win\.zip/); assert.match(windows.portable.innerHTML, /v1\.3\.20/);
+  assert.match(windows.portable.innerHTML, /Portable version · just unzip and run/); assert.match(windows.portable.innerHTML, /dl\.xiaoqian\.app\/xiaoqian-win\.zip/); assert.match(windows.portable.innerHTML, /v1\.3\.19/); // 免安装 dl 包还是 1.3.19
   const linux = render('Mozilla/5.0 (X11; Linux x86_64)');
   assert.equal(linux.dlrow.hidden, false);
   assert.equal(linux.dl.classList.contains('ghost'), true);
@@ -82,13 +82,13 @@ test('Windows keeps its installer and Linux gets AppImage emphasized', () => {
   assert.equal(linux.note.hidden, false);
 });
 
-test('Main button temporarily GitHub v1.3.20 (dl package not uploaded yet), GitHub backup small link', () => {
+test('Main button temporarily GitHub v1.3.20 (dl package not uploaded yet), backup dl v1.3.19 direct link', () => {
   assert.match(html, /<a class="dl" id="dl"[^>]*href="https:\/\/github\.com\/shuranyang33-arch\/Repository-name-clawd-server\/releases\/download\/v1\.3\.20\/xiaoqian-setup\.exe">/); // 临时：dl 1.3.20 包未传，主按钮指 GitHub
   assert.doesNotMatch(html, /v1\.3\.5/);
-  assert.match(html, /<a class="cn" id="cn"[^>]*href="https:\/\/github\.com\/[^"]*\/v1\.3\.20\/xiaoqian-setup\.exe"/);
+  assert.match(html, /<a class="cn" id="cn"[^>]*href="https:\/\/dl\.xiaoqian\.app\/xiaoqian-setup-1\.3\.19\.exe">备用下载 v1\.3\.19（国内直链）<\/a>/);
   for (const ua of ['Mozilla/5.0 (Windows NT 10.0; Win64; x64)', 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7)', 'Mozilla/5.0 (X11; Linux x86_64)', 'Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X)']) assert.equal(render(ua).cn.hidden, false);
-  assert.match(translations, /cn:'Backup download \(GitHub\)'/);
-  assert.match(translations, /cn:'Backup-Download \(GitHub\)'/);
+  assert.match(translations, /cn:'Backup download v1\.3\.19 \(direct link\)'/);
+  assert.match(translations, /cn:'Backup-Download v1\.3\.19 \(Direktlink\)'/);
 });
 
 test('feedback email address is written out and clickable', () => {
