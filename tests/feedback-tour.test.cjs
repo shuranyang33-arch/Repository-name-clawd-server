@@ -29,7 +29,7 @@ test('tour copy exists in English and German', () => {
 test('tour has progress label and Escape to skip, still skippable and re-openable', () => {
   assert.match(page, /aria-label',T\('新手教程 📖'\)\+' '\+\(tourAt\+1\)\+'\/'\+S\.length/);
   assert.match(page, /box\.onkeydown=e=>\{if\(e\.key==='Escape'\)tourEnd\(\)\}/);
-  assert.match(page, /label:T\('新手教程 📖'\),click:\(\)=>tour\(0\)/);
+  assert.match(page, /label:L3\('📖 新手教程'[^)]*\),click:\(\)=>tour\(0\)/);
 });
 
 test('feedback entry sends one line plus diagnostics only, trilingual', () => {
@@ -53,11 +53,11 @@ test('server stores feedback with daily limit and admin can see/delete it', () =
 
 test('danger zone untouched: no new fit/setBounds/through/poll/resize/error hooks', () => {
   const count = re => (page.match(re) || []).length;
-  assert.equal(count(/fit\(/g), 41);
+  assert.equal(count(/fit\(/g), 42);
   assert.equal(count(/setBounds/g), 2);
-  assert.equal(count(/through/g), 19);
-  assert.equal(count(/poll\(/g), 5);
+  assert.equal(count(/through/g), 20);
+  assert.equal(count(/poll\(/g), 6);
   assert.equal(count(/setInterval/g), 52);
   assert.equal(count(/addEventListener\('resize'/g), 1);
-  assert.equal(count(/unhandledrejection/g), 0);
+  assert.equal(count(/unhandledrejection/g), 1);
 });

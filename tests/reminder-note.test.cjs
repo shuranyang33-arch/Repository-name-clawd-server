@@ -87,7 +87,7 @@ test('quickbar only reminder, note form picks time, right menu first layer',()=>
   assert.match(src,/remPickMin\*60000/);
   const menu=src.slice(src.indexOf('function petMenu'));
   assert.ok(menu.indexOf('📝 提醒我')<menu.indexOf('做个动作')); // 右键第一层，不在设置里
-  assert.ok(menu.indexOf('🫥 藏起来')<menu.indexOf('做个动作')); // 藏起来也只在右键第一层
+  assert.ok(menu.indexOf('🫥 藏起来')>menu.indexOf('⚙️ 设置')&&menu.indexOf('🫥 藏起来')<menu.indexOf('🚪 退出')); // 藏起来在分隔线下、退出上面，防手滑
   assert.match(src,/function remOpen\(\)\{setChat\(true\);setTab\('solo'\);remFormShow\(true\)\}/);
   // 提醒按钮和便利贴与面板统一样式，不用浅蓝
   assert.doesNotMatch(src,/#8ec9ee|#eaf7ff|#f4fbff|#d9f0ff|#17618f|#174a6b/);
@@ -96,4 +96,12 @@ test('quickbar only reminder, note form picks time, right menu first layer',()=>
   assert.match(src,/#remform\{[^}]*background:var\(--paper\);color:var\(--ink\)/);
   // 小钳身上不用 Chromium 黑色抓手光标（看起来像身体黑了一块）
   assert.match(src,/#pet\{[^}]*cursor:pointer/);
+});
+
+test('reminder list: each item can be edited and deleted', () => {
+  assert.match(src, /id="remlist"/);
+  assert.match(src, /function remListRender\(\)/);
+  assert.match(src, /REMS=REMS\.filter\(x=>x\.id!==r\.id\)/); // delete single
+  assert.match(src, /remEditId=r\.id/); // edit fills form
+  assert.match(src, /r\.at=at;r\.text=text;remSave\(\)/); // save edit in place
 });

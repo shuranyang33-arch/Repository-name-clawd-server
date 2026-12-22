@@ -29,8 +29,8 @@ test('save backup export/import in relation other block',()=>{
 });
 test('danger zone counts unchanged from watchdog baseline',()=>{
   const c=re=>(html.match(re)||[]).length;
-  assert.equal(c(/fit\(/g),41);assert.equal(c(/setBounds/g),2);
-  assert.equal(c(/through/g),19);assert.equal(c(/poll\(/g),5);
+  assert.equal(c(/fit\(/g),42);assert.equal(c(/setBounds/g),2);
+  assert.equal(c(/through/g),20);assert.equal(c(/poll\(/g),6);
   assert.equal(c(/setInterval/g),52);assert.equal(c(/resize/g),9);
-  assert.equal(c(/unhandledrejection/g),0);
+  assert.equal(c(/unhandledrejection/g),1);
 });

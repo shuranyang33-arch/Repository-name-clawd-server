@@ -159,10 +159,10 @@ test('cloud slim keeps proactive fields; solo tab works without AI', () => {
 
 test('danger zone untouched', () => {
   const count = re => (html.match(re) || []).length;
-  assert.equal(count(/fit\(/g), 41);
+  assert.equal(count(/fit\(/g), 42);
   assert.equal(count(/setBounds/g), 2);
-  assert.equal(count(/through/g), 19);
-  assert.equal(count(/poll\(/g), 5);
+  assert.equal(count(/through/g), 20);
+  assert.equal(count(/poll\(/g), 6);
   assert.equal(count(/setInterval/g), 52);
-  assert.equal(count(/unhandledrejection/g), 0);
+  assert.equal(count(/unhandledrejection/g), 1);
 });

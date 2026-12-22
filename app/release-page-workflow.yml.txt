@@ -1,0 +1,112 @@
+# 粘贴版：整段覆盖 GitHub 网页编辑器里的 .github/workflows/release-page.yml 并提交 main。
+# 以仓库里的 workflow 为准；改 workflow 时同步这份 txt 防漂移。
+# 注意：粘贴提交本身会触发一次 release-page，先跑全部测试，绿了才签名发布。
+# 小钳页面自动发布：push 到 main 且改了页面源码/连接层/构建脚本时，
+# 自动生成页面、用 Secret 里的私钥签名、把 lite/ 提交回 main。
+# Render 部署后，已安装的用户就会收到自动更新。不用再在本地双击一键文件。
+# 前提：仓库 Settings → Secrets and variables → Actions 里有 CLAWD_UPDATE_KEY，
+# 内容是私钥文件 ~/.clawd/update-key.pem 的全文（-----BEGIN ...----- 到 -----END ...-----）。
+name: release-page
+
+on:
+  push:
+    branches: [main]
+    # 只监听源头文件。lite/ 是本流程的产物，不在触发路径里，
+    # 所以它提交回 main 不会再次触发自己，不会无限循环。
+    paths:
+      - 'clawd2/index.html'
+      - 'app/shim.js'
+      - 'app/build-page.js'
+      - 'app/release-page.js'
+      - '.github/workflows/release-page.yml'
+  workflow_dispatch: {}
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release-page
+  cancel-in-progress: false
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - name: 跑全部测试（没全过就不发布页面）
+        timeout-minutes: 15
+        run: |
+          npm install --no-audit --no-fund
+          node --test tests/*.test.cjs
+
+      - name: 检查签名私钥 Secret
+        env:
+          CLAWD_UPDATE_KEY: ${{ secrets.CLAWD_UPDATE_KEY }}
+        run: |
+          if [ -z "$CLAWD_UPDATE_KEY" ]; then
+            echo "::error::缺少 Secret CLAWD_UPDATE_KEY。请到仓库 Settings → Secrets and variables → Actions → New repository secret，Name 填 CLAWD_UPDATE_KEY，Secret 粘贴私钥文件 ~/.clawd/update-key.pem 的全文。"
+            exit 1
+          fi
+          case "$CLAWD_UPDATE_KEY" in
+            *"-----BEGIN"*"PRIVATE KEY-----"*) echo "Secret 格式看起来是私钥全文。" ;;
+            *) echo "::error::Secret CLAWD_UPDATE_KEY 不是私钥全文（应包含 -----BEGIN ... PRIVATE KEY-----）。请粘贴 ~/.clawd/update-key.pem 文件的全部内容，不要只粘中间一段。"; exit 1 ;;
+          esac
+
+      - name: 生成页面
+        working-directory: app
+        env:
+          CLAWD_SRC: ../clawd2/index.html
+        run: node build-page.js https://repository-name-clawd-server.onrender.com
+
+      - name: 签名并写入 lite/
+        working-directory: app
+        env:
+          CLAWD_UPDATE_KEY: ${{ secrets.CLAWD_UPDATE_KEY }}
+        run: node release-page.js ..
+
+      - name: 核对 manifest 哈希
+        run: |
+          node -e "
+          const fs=require('fs'),c=require('crypto');
+          const m=JSON.parse(fs.readFileSync('lite/manifest.json','utf8'));
+          let ok=true;
+          for(const f of ['index.html','shim.js']){
+            const h=c.createHash('sha256').update(fs.readFileSync('lite/'+f)).digest('hex');
+            console.log(f, h===m.files[f]?'一致':'不一致!');
+            if(h!==m.files[f]) ok=false;
+          }
+          if(!m.sig){ console.log('manifest 缺签名!'); ok=false; }
+          process.exit(ok?0:1);
+          "
+
+      - name: 提交 lite/ 回 main
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add lite/
+          if git diff --cached --quiet; then
+            echo "lite/ 没有变化，不用提交。"
+          else
+            git commit -m "Page update: auto-sign lite (GitHub Actions)"
+            git push
+          fi
+
+      - name: 同步 lite/ 到 R2 dl.xiaoqian.app（失败只报警）
+        continue-on-error: true
+        env:
+          AWS_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+          AWS_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+          R2_ACCOUNT_ID: ${{ secrets.R2_ACCOUNT_ID }}
+          AWS_DEFAULT_REGION: auto
+          AWS_REQUEST_CHECKSUM_CALCULATION: when_required
+          AWS_RESPONSE_CHECKSUM_VALIDATION: when_required
+        run: |
+          if [ -z "$R2_ACCOUNT_ID" ]; then echo "::warning::没有 R2 Secrets，跳过"; exit 0; fi
+          EP="https://$R2_ACCOUNT_ID.r2.cloudflarestorage.com"
+          aws s3 sync lite/ s3://xiaoqian-dl/lite/ --endpoint-url "$EP" --cache-control no-cache

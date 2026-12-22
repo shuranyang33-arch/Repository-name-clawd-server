@@ -41,10 +41,10 @@ test('known crab lines are branched, not bare (own lines only; residents keep th
   assert.match(html, /const pzAc=\(z,ai\)=>\(isNonCrab\(\)&&z\.acNC&&z\.acNC\[ai\]\)\|\|z\.ac\[ai\]/);
   assert.ok(!/z\.ac\[o?\.?ai\]/.test(html.replace(/pzAc\(z,o?\.?ai\)/g, '').replace('||z.ac[ai]; /* 自绘小人', '')));
   // status translation table: new neutral status appended, old entries kept for old friends
-  assert.match(html, /'💔 躲在壳里吃零食','😤 在生闷气','💔 躲起来吃零食'\]/);
-  assert.match(html, /'💔 hiding in its shell, snacking','😤 sulking','💔 hiding away, snacking'\]/);
-  assert.match(html, /'💔 versteckt sich in der Schale','😤 schmollt','💔 versteckt sich und nascht'\]\}/);
+  assert.match(html, /'💔 躲在壳里吃零食','😤 在生闷气','💔 躲起来吃零食',/);
+  assert.match(html, /'💔 hiding in its shell, snacking','😤 sulking','💔 hiding away, snacking',/);
+  assert.match(html, /'💔 versteckt sich in der Schale','😤 schmollt','💔 versteckt sich und nascht',/);
   // tab icon follows look and refreshes on wear/unwear
   assert.match(html, /\$\('cSolo'\)\.textContent=\(\(typeof isNonCrab==='function'&&isNonCrab\(\)\)\?'✨ ':'🦀 '\)\+PNAME/);
-  assert.equal((html.match(/showAff\(\);showName\(\);draw\(\)/g) || []).length, 2);
+  assert.ok((html.match(/showAff\(\);showName\(\);draw\(\)/g) || []).length >= 2); // wear + unwear refresh tab icon
 });

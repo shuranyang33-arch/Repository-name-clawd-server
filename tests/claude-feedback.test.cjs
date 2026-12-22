@@ -3,7 +3,7 @@ const html=fs.readFileSync(path.join(__dirname,'..','clawd2','index.html'),'utf8
 test('check update: immediate visible toast and result toast, reentry guard',()=>{
   assert.match(html,/liteChecking/);
   assert.match(html,/toast\(T\('正在看看有没有新版本…'\),4000,true\)/);
-  assert.match(html,/toast\(T\('已经是最新版啦 🦀'\),3500,true\)/);
+  assert.match(html,/toast\(SL\(T\('已经是最新版啦 🦀'\)/);
   assert.match(html,/toast\(T\('现在连不上更新服务器/);
 });
 test('status: job 0 is work, not beach; popup matches sign',()=>{

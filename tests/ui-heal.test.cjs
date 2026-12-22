@@ -38,14 +38,14 @@ test('heal is wired: interval, global error fallback, timestamps, clickable over
   assert.match(html, /addEventListener\('unhandledrejection',healOnErr\)/);
   assert.match(html, /if\(n-healErrT<5000\)return/); // error fallback rate-limited
   assert.equal((html.match(/hdragT=Date\.now\(\)/g) || []).length, 4); // 2 drag starts + 2 move handlers
-  assert.match(html, /function dragOn\(\)\{dragOS=true;dragOST=Date\.now\(\);/);
-  assert.match(html, /el\.closest\('#ask,\.fr,\.more,\.castle,#bub\.invite,#ground,\.pgrip,#tour,#install'\)/);
+  assert.match(html, /function dragOn\(e\)\{dragOS=true;dragOST=Date\.now\(\);/);
+  assert.match(html, /el\.closest\('#ask,\.fr,\.more,\.castle,#bub\.invite,#ground,\.pgrip,#rangeDraw,\.br-photo,#petst,#stmenu,#remnote'\)/);
   assert.match(html, /if\(!row\.children\.length\)\{done\(null\);return\}/); // empty ask box never sticks
 });
 
 test('startup never dies on bad local data; presence rebuilds are coalesced', () => {
   assert.doesNotMatch(html, /读取作品失败/); // store.get no longer rethrows
-  assert.match(html, /key\+'-bad'/); // bad raw quarantined once, defaults used
+  assert.match(html, /k\+'-bad'/); // bad raw quarantined once, defaults used
   for (const k of ['clawd-wsrec', 'clawd-shop', 'clawd-own'])
     assert.match(html, new RegExp("arrStore\\('" + k + "'\\)"), k);
   assert.match(html, /const schedulePeersUI=\(\)=>\{if\(peersUIT\)return;peersUIT=setTimeout/);

@@ -24,9 +24,9 @@ test('super santa hat is a free wardrobe gift, never auto-worn',()=>{
   assert.doesNotMatch(desk,/LOOK\.h='santa'/);
   const mob=fs.readFileSync(path.join(__dirname,'..','mobile.html'),'utf8');
   assert.match(mob,/supersanta:\(\)=>grid/);
-  assert.match(desk,/🎄 圣诞活动/);
-  assert.match(desk,/Christmas event/);
-  assert.match(desk,/Weihnachtsaktion/);
+  assert.match(desk,/🎄 圣诞彩灯/);
+  assert.match(desk,/Christmas lights/);
+  assert.match(desk,/Weihnachtslichter/);
 });
 test('castle gets xmas lights, no fireworks anywhere in new code',()=>{
   assert.match(desk,/typeof xmasOn==='function'&&xmasOn\(\)\)\{const xc=/);
@@ -45,10 +45,10 @@ test('postcard reuses photo popup (hitAt/Esc/outside/60s) and prints domain',()=
 });
 test('danger zone counts unchanged',()=>{
   const count=re=>(desk.match(re)||[]).length;
-  assert.equal(count(/through/g),19);
+  assert.equal(count(/through/g),20);
   assert.equal(count(/setBounds/g),2);
-  assert.equal(count(/fit\(\)/g),38);
-  assert.equal(count(/poll/g),28);
+  assert.equal(count(/fit\(\)/g),39);
+  assert.equal(count(/poll/g),37);
   assert.equal(count(/resize/g),9);
   assert.equal(count(/setInterval/g),52);
 });

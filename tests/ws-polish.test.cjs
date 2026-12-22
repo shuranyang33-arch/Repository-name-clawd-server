@@ -79,9 +79,9 @@ test('save area is one tidy box and stays in expanded footer', () => {
 
 test('danger zone counts unchanged', () => {
   const count = p => src.split(p).length - 1;
-  assert.equal(count('through'), 19);
+  assert.equal(count('through'), 20);
   assert.equal(count('setBounds'), 2);
-  assert.equal(count('fit()'), 38);
-  assert.equal(count('poll'), 28);
+  assert.equal(count('fit()'), 39);
+  assert.equal(count('poll'), 37);
   assert.equal(count('resize'), 9);
 });

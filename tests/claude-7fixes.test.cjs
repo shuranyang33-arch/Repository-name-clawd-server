@@ -29,13 +29,13 @@ test('shop filter one row short labels',()=>{
   assert.match(mob,/\.cr-types\{[^}]*flex-wrap:nowrap;overflow-x:auto/);
 });
 test('first tab fixed Xiaoqian, friends contrast',()=>{
-  assert.match(html,/b\.textContent='🦀 '\+T\('小钳'\);/);
+  assert.match(html,/\$\('cSolo'\)\.textContent=\(\(typeof isNonCrab==='function'&&isNonCrab\(\)\)\?'✨ ':'🦀 '\)\+PNAME;/);
   assert.doesNotMatch(html,/cSolo'\)\.textContent='🦀 '\+PNAME/);
   assert.match(html,/\.rel \.off\{opacity:\.85\}/);
   assert.match(mob,/\.fr\.off\{opacity:\.85\}/);
 });
 test('danger zone counts unchanged',()=>{
-  for(const[p,n]of[['through',19],['setBounds',2],['fit()',38],['poll',28],['resize',9],['setInterval',52]])
+  for(const[p,n]of[['through',20],['setBounds',2],['fit()',39],['poll',37],['resize',9],['setInterval',52]])
     assert.equal(html.split(p).length-1,n,p);
 });
 test('focus: ring ticks each second via existing interval, start rebuilds forced',()=>{

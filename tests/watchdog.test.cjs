@@ -86,11 +86,11 @@ test('页面减负：去掉每 4 秒 reTop（外壳已有 1.5 秒 moveTop）', (
   assert.match(main, /setInterval\(reTop, 1500\)/);
 });
 
-test('版本号同步到 1.3.21 / APPV 151，SHELL 不动（心跳参数向后兼容）', () => {
-  assert.match(main, /const APPV = 151; \/\/ 安装包版本号：v1\.3\.21 → 151。/);
+test('版本号同步到 1.3.22 / APPV 152，SHELL 不动（心跳参数向后兼容）', () => {
+  assert.match(main, /const APPV = 152; \/\/ 安装包版本号：v1\.3\.22 → 152。/);
   assert.match(main, /const SHELL = 3;/);
   for (const f of ['app/package.json', 'app/installer/package.json']) {
-    assert.equal(JSON.parse(fs.readFileSync(path.join(__dirname, '..', f), 'utf8')).version, '1.3.21', f);
+    assert.equal(JSON.parse(fs.readFileSync(path.join(__dirname, '..', f), 'utf8')).version, '1.3.22', f);
   }
   const preload=fs.readFileSync(path.join(__dirname, '..', 'app', 'preload.js'), 'utf8');
   assert.match(preload, /--xiaoqian-version=/); assert.doesNotMatch(preload, /version: '\d+\.\d+\.\d+'/);

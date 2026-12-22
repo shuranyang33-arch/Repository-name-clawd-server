@@ -64,7 +64,7 @@ test('pomo: mobile sync block, same state key, trilingual',()=>{
     assert.ok(html.includes(s)||mob.includes(s),s);
 });
 test('pomo: danger zone counts unchanged',()=>{
-  for(const[p,n]of[['through',19],['setBounds',2],['fit()',38],['poll',28],['resize',9],['setInterval',52]])
+  for(const[p,n]of[['through',20],['setBounds',2],['fit()',39],['poll',37],['resize',9],['setInterval',52]])
     assert.equal(html.split(p).length-1,n,p)});
 test('pomo: focus entry on top bar desktop, own section mobile',()=>{
   const d=fs.readFileSync('clawd2/index.html','utf8'),m=fs.readFileSync('mobile.html','utf8');

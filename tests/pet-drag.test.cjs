@@ -94,7 +94,7 @@ test('旧请求失败不会覆盖新的鼠标穿透状态', async () => {
 
 test('鼠标位置请求超时后，迟到的结果不会干扰新的查询', async () => {
   const start = src.indexOf('async function poll(');
-  const end = src.indexOf('\n/* 输入自救', start);
+  const end = src.indexOf('\n/*HEAL*/', start);
   assert.ok(start >= 0 && end > start);
   const pending = [], calls = [];
   const ctx = vm.createContext({
@@ -134,7 +134,7 @@ test('小人 pointerdown 的 setPointerCapture 必须有 try/catch 保护', () =
 // 普通轮询在 hidden 时跳过，但「强制」轮询（2 秒自救 / 切回来时）必须照样查鼠标并更新穿透。
 test('页面 hidden 时强制轮询仍会按鼠标位置更新穿透', async () => {
   const start = src.indexOf('async function poll(');
-  const end = src.indexOf('\n/* 输入自救', start);
+  const end = src.indexOf('\n/*HEAL*/', start);
   const calls = [];
   const ctx = vm.createContext({
     d: null, dragOS: false, hdrag: false, overlayOK: true, polling: false, pollT: 0, pollSeq: 0,

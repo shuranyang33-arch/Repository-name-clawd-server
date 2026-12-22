@@ -1,0 +1,21 @@
+const test=require('node:test');const assert=require('node:assert/strict');const fs=require('node:fs');const path=require('node:path');
+const html=fs.readFileSync(path.join(__dirname,'..','clawd2','index.html'),'utf8');
+test('right menu: 8 first-layer items, hide above exit, phone in settings',()=>{
+  const pet=html.slice(html.indexOf('function petMenu'),html.indexOf("pet.addEventListener('contextmenu'"));
+  const order=['📋 打开面板','📝 提醒我','🎭 做个动作','👒 换装','🧭 去逛逛','👥 朋友','⚙️ 设置','🫥 藏起来','🚪 退出 小钳'];
+  let last=-1;for(const k of order){const i=pet.indexOf(k);assert.ok(i>last,k+' order');last=i}
+  assert.ok(!pet.includes("label:T('手机 📱')")); // 手机不在第一层
+  assert.ok(!pet.includes('玩法设置'));assert.ok(!pet.includes('全部设置'));
+  assert.ok(!pet.includes("label:'♥ '+AFF")); // ♥等级只在面板
+  assert.match(html,/id="aff"/);
+  const set=html.slice(html.indexOf('function settingsMenu'),html.indexOf('function allMenu'));
+  for(const k of ['🎮 玩法','🏠 谁能来串门','🎨 外观和大小','🔔 音效','📱 手机','⚙️ 通用'])assert.ok(set.includes(k),k);
+  assert.ok(!set.includes('音效 🔔'));assert.ok(!set.includes('手机 📱')); // 图标在文字前
+  const visit=html.slice(html.indexOf('function visitMenu'),html.indexOf('function looksMenu'));
+  for(const k of ['开门迎客','串门方式','朋友的朋友','AI 居民'])assert.ok(visit.includes(k),k);
+  const gen=html.slice(html.indexOf('function generalMenu'),html.indexOf('function settingsMenu'));
+  for(const k of ['📖 新手教程','🔄 检查更新','💾 备份 / 搬家','🌐 ','🏷️ 我的昵称','🚀 开机自动启动','📌 总在最上层','🗑️ 清空和我的聊天','☕ 打赏作者'])assert.ok(gen.includes(k),k);
+  assert.ok(pet.includes('🌊 现在去赶海')); // 赶海在去逛逛里
+  assert.match(html,/🎄 圣诞彩灯/);assert.match(html,/xmasSeason\(\)/);
+  assert.match(html,/getMonth\(\)===11&&d\.getDate\(\)<=26/);
+});

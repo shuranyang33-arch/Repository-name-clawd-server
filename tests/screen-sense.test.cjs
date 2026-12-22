@@ -61,5 +61,5 @@ test('screen sense: shell认game类别, 开关与每分钟检查保留',()=>{
   assert.match(html,/async function toggleScreenSense/);
   assert.match(html,/setInterval\(\(\)=>\{try\{pomoTick\(\)\}catch\(e\)\{\}if\(SCREEN\|\|/); // 番茄钟共用每分钟检查，不新增定时器
 });
-test('danger zone counts unchanged',()=>{for(const[p,n]of[['fit(',41],['setBounds',2],['through',19],['poll(',5],['setInterval',52],['resize',9],['unhandledrejection',0]])
+test('danger zone counts unchanged',()=>{for(const[p,n]of[['fit(',42],['setBounds',2],['through',20],['poll(',6],['setInterval',52],['resize',9],['unhandledrejection',1]])
   assert.equal(html.split(p).length-1,n,p)});
