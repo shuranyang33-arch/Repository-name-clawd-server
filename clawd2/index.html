@@ -337,17 +337,17 @@ html.lite .head{app-region:no-drag;cursor:grab}html.lite .head:active{cursor:gra
 #bub.on{opacity:1}#bub{white-space:pre-line}#bub.invite{pointer-events:auto;cursor:pointer;box-shadow:0 0 0 2px var(--c),0 2px 8px rgba(0,0,0,.2)}
 /* 提醒纸条：平时不显示；到点举在钳子边、身体下沿，黄纸条样子保留，不挡脸，两只眼睛完整露出来。
    事项再长也只占两行（全文放 title，鼠标放上去看），不会撑开盖住脸。提醒时藏起状态小云朵，不压气泡 */
-#remnote{position:absolute;left:calc(10px + var(--pex,0px) + var(--pl,0px) + min(var(--pw)*.79,62px));bottom:10px;z-index:8;pointer-events:none}
+#remnote{position:absolute;left:calc(10px + var(--pex,0px) + var(--pl,0px) + min(var(--pw)*.92,74px));bottom:10px;z-index:8;pointer-events:none}
 .rempaper{position:relative;max-width:104px;max-height:46px;background:#fff3b0;color:#5b4632;border:2px solid #e0a43a;border-radius:4px 12px 4px 12px;padding:5px 8px;font-size:13px;font-weight:600;line-height:1.3;box-shadow:0 3px 10px rgba(0,0,0,.28);transform:rotate(-4deg);animation:remPulse 1s ease-in-out infinite;overflow:hidden}
 .remtxt{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;overflow-wrap:anywhere}
 .remmore{position:absolute;left:-6px;top:-6px;background:#e07b39;color:#fff;border-radius:999px;font-size:10px;font-weight:800;line-height:1.4;padding:0 5px}
 .remok,.remsnooze{pointer-events:auto;cursor:pointer;border:1.5px solid #e0a43a;background:#fffaf0;color:#7a5518;box-shadow:0 2px 6px rgba(0,0,0,.22);font:inherit}
 .remok{position:absolute;right:-11px;top:-11px;width:22px;height:22px;border-radius:50%;font-size:13px;font-weight:800;line-height:1;padding:0}
-.remsnooze{position:absolute;right:-13px;bottom:-9px;border-radius:999px;font-size:11px;font-weight:650;line-height:1.2;padding:2px 6px;white-space:nowrap}
+.remsnooze{position:absolute;right:-13px;bottom:-17px;border-radius:999px;font-size:11px;font-weight:650;line-height:1.2;padding:2px 6px;white-space:nowrap}
 .remok:hover,.remsnooze:hover{background:#fff3b0}
 @keyframes remPulse{0%,100%{transform:rotate(-4deg) scale(1)}50%{transform:rotate(-2deg) scale(1.07)}}
 @keyframes remPulseR{0%,100%{transform:rotate(4deg) scale(1)}50%{transform:rotate(2deg) scale(1.07)}}
-.hflip #remnote{left:auto;right:calc(10px + var(--pex,0px) + var(--pl,0px) + min(var(--pw)*.79,62px))}
+.hflip #remnote{left:auto;right:calc(10px + var(--pex,0px) + var(--pl,0px) + min(var(--pw)*.92,74px))}
 .hflip .remok{right:auto;left:-11px}.hflip .remsnooze{right:auto;left:-13px}.hflip .remmore{left:auto;right:-6px}
 .hflip .rempaper{transform:rotate(4deg);animation-name:remPulseR}
 .vflip #remnote{bottom:auto;top:calc(var(--top,0px) + var(--ph)*.58)}

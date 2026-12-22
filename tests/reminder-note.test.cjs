@@ -39,8 +39,9 @@ test('local only, note only when due, safe popup, sound via sfx switch',()=>{
   assert.doesNotMatch(src,/clawd-reminders[^\n]*fetch|fetch[^\n]*clawd-reminders/);
 });
 test('note held low at the claw, eyes clear, long text capped at two lines',()=>{
-  assert.match(src,/#remnote\{position:absolute;left:calc\(10px \+ var\(--pex,0px\) \+ var\(--pl,0px\) \+ min\(var\(--pw\)\*\.79,62px\)\);bottom:10px/);
+  assert.match(src,/#remnote\{position:absolute;left:calc\(10px \+ var\(--pex,0px\) \+ var\(--pl,0px\) \+ min\(var\(--pw\)\*\.92,74px\)\);bottom:10px/);
   assert.doesNotMatch(src,/#remnote\{[^}]*bottom:calc\(var\(--ph\)\*\.52\)/);
+  assert.match(src,/\.remsnooze\{position:absolute;right:-13px;bottom:-17px/); // 等会儿往下挪，不压纸条文字
   assert.match(src,/\.rempaper\{[^}]*max-width:104px;max-height:46px/);
   assert.match(src,/\.remtxt\{[^}]*-webkit-line-clamp:2/);
   assert.match(src,/paper\.title=r\.text/); // 全文放 title，纸条不撑开
