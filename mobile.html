@@ -123,7 +123,7 @@ button.mupd{position:fixed;left:50%;top:calc(10px + env(safe-area-inset-top));tr
 .cr-toolrow button{display:inline-flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;min-width:56px;min-height:52px;padding:6px 8px;font:inherit;font-size:12px;border:1px solid var(--line);border-radius:14px;background:var(--field);color:var(--ink);cursor:pointer}
 .cr-toolrow button.on{background:var(--acc2);border-color:var(--acc);color:var(--acc);font-weight:600}
 .cr-toolrow svg{width:22px;height:22px}
-.cr-selbar{display:flex;gap:6px;justify-content:center;flex-wrap:wrap;margin:4px 0}.cr-selbar[hidden]{display:none}
+.cr-selbar,.cr-sizerow{display:flex;gap:6px;justify-content:center;align-items:center;flex-wrap:wrap;margin:4px 0}.cr-selbar[hidden],.cr-sizerow[hidden]{display:none}.cr-sizerow .btn{min-width:44px;min-height:40px}.cr-sizerow .btn.on{background:var(--acc2);border-color:var(--acc);color:var(--acc);font-weight:600}.cr-sizerow span{font-size:13px;color:var(--mute)}
 .cr-selbar .btn{min-width:40px;min-height:40px}.cr-selbar .btn:disabled{opacity:.4}
 .cr-swatches{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;margin:8px 0}
 .cr-swatches button{width:34px;height:34px;border-radius:50%;border:2px solid var(--paper);box-shadow:0 0 0 1px var(--line);padding:0;cursor:pointer}
@@ -290,6 +290,8 @@ button.mupd{position:fixed;left:50%;top:calc(10px + env(safe-area-inset-top));tr
     <div class="cr-types" id="crSizes" role="group" aria-label="模板大小"></div>
     <div class="cr-canvas-wrap"><canvas id="crCanvas" width="384" height="320" aria-label="24×20 像素画布"></canvas></div>
     <div class="cr-toolrow" id="crToolRow" role="group" aria-label="工具"></div>
+    <div class="cr-sizerow" id="crBrushRow" hidden></div>
+    <div class="cr-sizerow" id="crEraseRow" hidden></div>
     <div class="cr-selbar" id="crSelBar" hidden></div>
     <div class="cr-hint" id="crToolHint"></div>
     <div class="cr-tools">
@@ -1720,7 +1722,9 @@ function renderHome(){const c=$('homeCard');$('homeSum').textContent=homeStatus(
   const h=hereOf(d);c.append(h.length?T('家里来玩的：')+h.map(x=>clean(x[0])+T('（')+clean(x[1])+T('）')).join(T('、')):T('家里现在没人来玩'));
   const away=[];for(const p of peers.values()){if(p.by===ME.u||p.presence?.mob)continue;if(hereOf(p).some(x=>x[2]===ME.u))away.push(nm(p))}
   if(away.length)c.append(el('br'),T('你的螃蟹正在 {0} 家玩',away.join(T('、'))))}
-let crW=24,crH=20,crSize='m',crDrafts={},crType='b',crPart='h',crTool='brush',crPainting=false,crGrid=Array(crW*crH).fill(null),crUndoStack=[],crRedoStack=[],crRef=null,crRefOp=.45,crSel=null,crLasso=null,crDrag=null,crLast=-1;
+let crW=24,crH=20,crSize='m',crDrafts={},crType='b',crPart='h',crTool='brush',crPainting=false,crGrid=Array(crW*crH).fill(null),crUndoStack=[],crRedoStack=[],crRef=null,crRefOp=.45,crSel=null,crLasso=null,crDrag=null,crLast=-1,crRect=null,crDrawReq=0;
+let crBrushSize=ls.get('wsbrush',1);if(![1,2,3,5,9].includes(crBrushSize))crBrushSize=1;
+let crEraseSize=ls.get('wserase',1);if(![1,3,5,9,'block'].includes(crEraseSize))crEraseSize=1;
 let CRS=16;const CR_SIZES={s:[16,16,24],m:[24,20,16],l:[48,40,10]},CR_BASE=['#ffffff','#222233','#d63a3a','#f28c28','#f2c230','#6cbf5a','#2f8f5b','#4aa3e0','#3d5fb8','#8b5cc6','#e88bb0','#8a5a3b','#b9b9c4','#f5d9b8'];
 let MOBILE_ARTS=ls.get('arts',[]);if(!Array.isArray(MOBILE_ARTS))MOBILE_ARTS=[];
 let mbState='unknown',mbT=null,mbSent='',mbOffer=null,mbPersist=null,mbSt={},mbFail=false;
@@ -1746,15 +1750,17 @@ function crDraw(){const cv=$('crCanvas'),g=cv.getContext('2d');g.setTransform(1,
   if(crSel)g.strokeRect(crSel.ox,crSel.oy,crSel.w,crSel.h);
   if(crLasso&&crLasso.length>1){g.beginPath();crLasso.forEach((q,i)=>i?g.lineTo(q.x,q.y):g.moveTo(q.x,q.y));g.fillStyle='rgba(43,127,255,.12)';g.fill();g.stroke()}
   g.setLineDash([])}
-const crCell=e=>{const r=$('crCanvas').getBoundingClientRect();return{x:(e.clientX-r.left)*crW/r.width,y:(e.clientY-r.top)*crH/r.height}};
+function crDrawSoon(){if(crDrawReq)return;crDrawReq=requestAnimationFrame(()=>{crDrawReq=0;crDraw()})}
+const crCell=(e,refresh)=>{if(refresh||!crRect)crRect=$('crCanvas').getBoundingClientRect();const r=crRect;return{x:(e.clientX-r.left)*crW/r.width,y:(e.clientY-r.top)*crH/r.height}};
+addEventListener('resize',()=>{crRect=null},{passive:true});addEventListener('scroll',()=>{if(!crPainting&&!crDrag)crRect=null},{passive:true});
 let crA=100;const crCur=()=>$('crColor').value.toLowerCase()+(crA<100?ALPHA_HEX[crA]:'');
 function crPaint(e){const f=crCell(e),x=Math.floor(f.x),y=Math.floor(f.y);if(x<0||x>=crW||y<0||y>=crH)return;
-  const color=crTool==='eraser'?null:crCur(),i=y*crW+x;
-  // 快速滑动时补线，避免断点
+  const color=crTool==='eraser'?null:crCur(),i=y*crW+x,n=crTool==='eraser'?(crEraseSize==='block'?1:Math.max(1,+crEraseSize||1)):Math.max(1,+crBrushSize||1),o=(n-1)>>1;
+  // 快速滑动时补线，避免断点；每步按笔/橡皮大小盖章，边缘裁掉
   const fromI=crLast,px=fromI>=0?fromI%crW:x,py=fromI>=0?((fromI/crW|0)):y;let cx=px,cy=py,dx=Math.abs(x-cx),sx=cx<x?1:-1,dy=-Math.abs(y-cy),sy=cy<y?1:-1,err=dx+dy,changed=false;
-  for(;;){const k=cy*crW+cx;if(crGrid[k]!==color){crGrid[k]=color;changed=true}if(cx===x&&cy===y)break;const e2=2*err;if(e2>=dy){err+=dy;cx+=sx}if(e2<=dx){err+=dx;cy+=sy}}
-  crLast=i;if(changed)crDraw()}
-function crFill(x,y){const old=crGrid[y*crW+x],next=crCur();if(old===next)return;crSnapshot();const q=[[x,y]],seen=new Set();for(let i=0;i<q.length;i++){const[a,b]=q[i],k=b*crW+a;if(a<0||a>=crW||b<0||b>=crH||seen.has(k)||crGrid[k]!==old)continue;seen.add(k);crGrid[k]=next;q.push([a+1,b],[a-1,b],[a,b+1],[a,b-1])}crDraw()}
+  for(;;){for(let yy=cy-o;yy<cy-o+n;yy++)for(let xx=cx-o;xx<cx-o+n;xx++){if(xx<0||xx>=crW||yy<0||yy>=crH)continue;const k=yy*crW+xx;if(crGrid[k]!==color){crGrid[k]=color;changed=true}}if(cx===x&&cy===y)break;const e2=2*err;if(e2>=dy){err+=dy;cx+=sx}if(e2<=dx){err+=dx;cy+=sy}}
+  crLast=i;if(changed)crDrawSoon()}
+function crFill(x,y,next=crCur()){const old=crGrid[y*crW+x];if(old===next)return;crSnapshot();const q=[[x,y]],seen=new Set();for(let i=0;i<q.length;i++){const[a,b]=q[i],k=b*crW+a;if(a<0||a>=crW||b<0||b>=crH||seen.has(k)||crGrid[k]!==old)continue;seen.add(k);crGrid[k]=next;q.push([a+1,b],[a-1,b],[a,b+1],[a,b-1])}crDraw()}
 function crRefColorAt(x,y,inset=1){if(!crRef)return null;const f=crRefFit(),m=(1-inset)/2,x0=(x+m-f.dx)/f.s,x1=(x+1-m-f.dx)/f.s,y0=(y+m-f.dy)/f.s,y1=(y+1-m-f.dy)/f.s;const l=Math.max(0,Math.floor(x0)),t=Math.max(0,Math.floor(y0)),r=Math.min(crRef.w,Math.ceil(x1)),b=Math.min(crRef.h,Math.ceil(y1));if(r<=l||b<=t)return null;
   const d=crRef.cv.getContext('2d').getImageData(l,t,r-l,b-t).data;let R=0,G=0,B=0,n=0;for(let i=0;i<d.length;i+=4){if(d[i+3]<16)continue;R+=d[i];G+=d[i+1];B+=d[i+2];n++}if(!n)return null;const h=v=>Math.round(v/n).toString(16).padStart(2,'0');return '#'+h(R)+h(G)+h(B)}
 /* 一键上色：按画布的格子，一格一格取参考图的颜色填进去（近白当空格，相近的颜色合并，最多 40 色）。和电脑上的「按底图填色」同一套规则，可以撤销 */
@@ -1774,7 +1780,7 @@ function crCommitSel(){const s=crSel;if(!s)return;crSel=null;s.px.forEach((c,k)=
 function crSnapshot(){crUndoStack.push({g:crGrid.slice(),w:crW,h:crH,z:crSize});if(crUndoStack.length>30)crUndoStack.shift();crRedoStack=[]}
 function crRestoreSnap(snap){if(!snap)return;const s=Array.isArray(snap)?{g:snap,z:crSize}:snap;crApplyDims(s.z);crGrid=s.g;crSel=null;crLasso=null;crDraw()}
 function crArtwork(u){const colors=[...new Set(crGrid.filter(Boolean))];if(!colors.length)return null;
-  const chars=crGrid.map(c=>c?CUS[colors.indexOf(c)]:'.').join(''),rgb=colors.map(c=>c.slice(1,7)),al=colors.map(c=>c.length===9?c.slice(7):'ff');if(al.every(a=>a==='ff'))return chars+'~'+rgb.join('');for(let i=0;i+1<rgb.length;i++)if(rgb[i]+rgb[i+1]===ASENT)rgb[i]=rgb[i].slice(0,5)+(rgb[i][5]==='0'?'1':'0');let a=al.join('');while(a.length%6)a+='ff';return chars+'~'+rgb.join('')+ASENT+a}
+  const cmap=new Map(colors.map((c,i)=>[c,CUS[i]])),chars=crGrid.map(c=>c?cmap.get(c):'.').join(''),rgb=colors.map(c=>c.slice(1,7)),al=colors.map(c=>c.length===9?c.slice(7):'ff');if(al.every(a=>a==='ff'))return chars+'~'+rgb.join('');for(let i=0;i+1<rgb.length;i++)if(rgb[i]+rgb[i+1]===ASENT)rgb[i]=rgb[i].slice(0,5)+(rgb[i][5]==='0'?'1':'0');let a=al.join('');while(a.length%6)a+='ff';return chars+'~'+rgb.join('')+ASENT+a}
 function crThumb(art){const[w,h]=(CR_SIZES[validSize(art.z)]||CR_SIZES.m),C=cxCol(art.u),P=[...cxFr(art.u)[0]],k=Math.max(1,Math.floor(92/Math.max(w,h))),cv=document.createElement('canvas');cv.width=w*k;cv.height=h*k;const g=cv.getContext('2d');P.forEach((ch,i)=>{const c=C(ch);if(c){g.fillStyle=c;g.fillRect(i%w*k,(i/w|0)*k,k,k)}});cv.setAttribute('role','img');cv.setAttribute('aria-label',art.n);return cv}
 const crB64=o=>btoa(unescape(encodeURIComponent(JSON.stringify(o)))).replace(/=+$/,'');
 function crRle(u){let o='',i=0;while(i<u.length){let j=i;while(j<u.length&&u[j]===u[i]&&j-i<99)j++;o+=u[i]+(j-i>1?(j-i):'');i=j}return o}
@@ -1827,6 +1833,9 @@ const CRI={brush:'<path d="M18 3l3 3-9.5 9.5-3-3z"/><path d="M8.5 12.5C6 12.5 4.
 const CR_TOOLS=[['brush','画笔'],['eraser','橡皮'],['fill','填充'],['select','选取'],['picker','吸色']];
 const CR_HINTS={brush:'画笔：按住并拖动，在格子上画',eraser:'橡皮：按住并拖动，擦掉格子',fill:'填充：点一下填满相连的同色区域',select:'选取：按住在画上圈一圈，圈住的部分就能挪动',picker:'吸色：点已画的格子取色；导入参考图后也能点参考图取色'};
 (()=>{const row=$('crToolRow');CR_TOOLS.forEach(([k,n])=>{const b=el('button',null);b.type='button';b.dataset.tool=k;b.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+CRI[k]+'</svg>';b.appendChild(el('span',null,T(n)));b.onclick=()=>{if(crTool==='select'&&k!=='select')crCommitSel();crTool=k;crUi()};row.appendChild(b)});
+  const mkSizeRow=(rowId,label,vals,get,set)=>{const row=$(rowId);row.appendChild(el('span',null,label));vals.forEach(([v,txt,title])=>{const b=el('button','btn',txt);b.type='button';b.dataset.v=String(v);b.title=title;b.setAttribute('aria-label',title);b.onclick=()=>{set(v);crUi()};row.appendChild(b)})};
+  mkSizeRow('crBrushRow',L3('笔大小','Brush size','Pinselgröße'),[[1,'1'],[2,'2×2'],[3,'3×3'],[5,'5×5'],[9,'9×9']].map(([v,t])=>[v,t,L3('画笔一次画 '+v+'×'+v+' 格','Brush covers '+v+'×'+v+' cells','Pinsel malt '+v+'×'+v+' Zellen')]),()=>crBrushSize,v=>{crBrushSize=v;ls.set('wsbrush',v)});
+  mkSizeRow('crEraseRow',L3('橡皮大小','Eraser size','Radierergröße'),[[1,'1'],[3,'3×3'],[5,'5×5'],[9,'9×9']].map(([v,t])=>[v,t,L3('橡皮擦一次擦 '+v+'×'+v+' 格','Eraser covers '+v+'×'+v+' cells','Radierer löscht '+v+'×'+v+' Zellen')]).concat([['block',L3('整块擦','Whole block','Ganzen Block'),L3('点一下擦掉相连的整块同色','Tap to erase the whole connected block of one colour','Tippen, um den ganzen verbundenen Farbblock zu löschen')]]),()=>crEraseSize,v=>{crEraseSize=v;ls.set('wserase',v)});
   const sw=$('crSwatches');CR_BASE.forEach(c=>{const b=el('button');b.type='button';b.style.background=c;b.dataset.c=c;b.setAttribute('aria-label',T('颜色')+' '+c);b.onclick=()=>{$('crColor').value=c;if(crTool==='eraser')crTool='brush';crUi()};sw.appendChild(b)});
   const sb=$('crSelBar'),nudge=(dx,dy)=>{if(crSel){crSel.ox+=dx;crSel.oy+=dy;crDraw()}},add=(label,title,fn,cls)=>{const b=el('button','btn'+(cls?' '+cls:''),label);b.type='button';b.title=title;b.setAttribute('aria-label',title);b.onclick=()=>{if(crSel){fn();crDraw()}};sb.appendChild(b)};
   add('←',T('左移一格'),()=>nudge(-1,0));add('↑',T('上移一格'),()=>nudge(0,-1));add('↓',T('下移一格'),()=>nudge(0,1));add('→',T('右移一格'),()=>nudge(1,0));
@@ -1834,6 +1843,7 @@ const CR_HINTS={brush:'画笔：按住并拖动，在格子上画',eraser:'橡�
   add('↻',T('旋转 90°'),()=>{const s=crSel,n=new Map();s.px.forEach((c,k)=>{const[dx,dy]=k.split(',').map(Number);n.set((s.h-1-dy)+','+dx,c)});const cx=s.ox+s.w/2,cy=s.oy+s.h/2;s.px=n;[s.w,s.h]=[s.h,s.w];s.ox=Math.round(cx-s.w/2);s.oy=Math.round(cy-s.h/2)});
   add(T('完成'),T('放下选区'),()=>crCommitSel(),'pri')})();
 function crUi(){$('crAlpha').textContent=T('◐ 透明度')+' '+crA+'%';document.querySelectorAll('#crToolRow button').forEach(b=>b.classList.toggle('on',b.dataset.tool===crTool));const col=$('crColor').value.toLowerCase();document.querySelectorAll('#crSwatches button').forEach(b=>b.classList.toggle('on',crTool!=='eraser'&&b.dataset.c===col));
+  $('crBrushRow').hidden=crTool!=='brush';document.querySelectorAll('#crBrushRow button').forEach(b=>b.classList.toggle('on',String(crBrushSize)===b.dataset.v));$('crEraseRow').hidden=crTool!=='eraser';document.querySelectorAll('#crEraseRow button').forEach(b=>b.classList.toggle('on',String(crEraseSize)===b.dataset.v));
   const sb=$('crSelBar');sb.hidden=crTool!=='select';sb.querySelectorAll('button').forEach(b=>b.disabled=!crSel);
   $('crToolHint').textContent=crTool==='select'&&crSel?T('拖动选区移动；用箭头微调；点选区外面就放下'):T(CR_HINTS[crTool]);
   $('crRefBtn').textContent=crRef?T('换一张参考图'):T('导入参考图');$('crRefCtl').hidden=!crRef;$('crRedo').disabled=!crRedoStack.length;$('crUndo').disabled=!crUndoStack.length&&!crSel}
@@ -1846,15 +1856,16 @@ const crLiftLasso=()=>{const pts=crLasso;crLasso=null;if(!pts||pts.length<3){crD
   crSnapshot();hit.forEach(([x,y])=>{px.set((x-mx)+','+(y-my),crGrid[y*crW+x]);crGrid[y*crW+x]=null});
   crSel={px,ox:mx,oy:my,w:Mx-mx+1,h:My-my+1};crDraw();crUi()};
 const crCv=$('crCanvas');
-crCv.addEventListener('pointerdown',e=>{e.preventDefault();try{crCv.setPointerCapture(e.pointerId)}catch(x){}const f=crCell(e);
+crCv.addEventListener('pointerdown',e=>{e.preventDefault();try{crCv.setPointerCapture(e.pointerId)}catch(x){}const f=crCell(e,true);
   if(crTool==='select'){if(crSel&&f.x>=crSel.ox&&f.x<crSel.ox+crSel.w&&f.y>=crSel.oy&&f.y<crSel.oy+crSel.h){crDrag={sx:f.x,sy:f.y,ox:crSel.ox,oy:crSel.oy,id:e.pointerId,mode:'move'};return}
     if(crSel)crCommitSel();crDrag={id:e.pointerId,mode:'lasso'};crLasso=[f];crDraw();return}
   if(crSel)crCommitSel();const x=Math.floor(f.x),y=Math.floor(f.y);if(x<0||x>=crW||y<0||y>=crH)return;
   if(crTool==='fill'){crFill(x,y);crUi();return}
+  if(crTool==='eraser'&&crEraseSize==='block'){crFill(x,y,null);crUi();return}
   if(crTool==='picker'){const c=crGrid[y*crW+x]||(crRef&&crRef.show?crRefColorAt(x,y):null);if(c){$('crColor').value=String(c).slice(0,7);crA=colAlpha(c);crTool='brush'}crUi();return}
   crSnapshot();crPainting=true;crLast=-1;crPaint(e);crUi()});
-crCv.addEventListener('pointermove',e=>{if(crDrag&&crDrag.id===e.pointerId){const f=crCell(e);if(crDrag.mode==='lasso'){crLasso.push(f);crDraw()}else if(crSel){crSel.ox=crDrag.ox+Math.round(f.x-crDrag.sx);crSel.oy=crDrag.oy+Math.round(f.y-crDrag.sy);crDraw()}return}if(crPainting){const evs=e.getCoalescedEvents?e.getCoalescedEvents():[e];evs.forEach(ev=>crPaint(ev))}});
-const crStop=e=>{if(crDrag&&(!e||crDrag.id===e.pointerId)){const m=crDrag.mode;crDrag=null;if(m==='lasso')crLiftLasso()}crPainting=false;crLast=-1;crUi()};crCv.addEventListener('pointerup',crStop);crCv.addEventListener('pointercancel',crStop);
+crCv.addEventListener('pointermove',e=>{if(crDrag&&crDrag.id===e.pointerId){const f=crCell(e);if(crDrag.mode==='lasso'){crLasso.push(f);crDrawSoon()}else if(crSel){crSel.ox=crDrag.ox+Math.round(f.x-crDrag.sx);crSel.oy=crDrag.oy+Math.round(f.y-crDrag.sy);crDrawSoon()}return}if(crPainting){const evs=e.getCoalescedEvents?e.getCoalescedEvents():[e];evs.forEach(ev=>crPaint(ev))}});
+const crStop=e=>{if(crDrag&&(!e||crDrag.id===e.pointerId)){const m=crDrag.mode;crDrag=null;if(m==='lasso')crLiftLasso()}crPainting=false;crLast=-1;if(crDrawReq){cancelAnimationFrame(crDrawReq);crDrawReq=0;crDraw()}crUi()};crCv.addEventListener('pointerup',crStop);crCv.addEventListener('pointercancel',crStop);
 $('crAlpha').onclick=()=>{crA=crA===100?70:crA===70?40:crA===40?20:100;if(crTool==='eraser')crTool='brush';crUi()};
 $('crColor').addEventListener('input',()=>{if(crTool==='eraser')crTool='brush';crUi()});
 $('crUndo').onclick=()=>{if(crSel)crCommitSel();const last=crUndoStack.pop();if(last){crRedoStack.push({g:crGrid.slice(),w:crW,h:crH,z:crSize});crRestoreSnap(last)}crUi()};
@@ -1862,7 +1873,7 @@ $('crRedo').onclick=()=>{if(crSel)crCommitSel();const nx=crRedoStack.pop();if(nx
 $('crClear').onclick=()=>{if(crSel)crCommitSel();crSnapshot();crGrid=Array(crW*crH).fill(null);crDraw();crUi()};
 $('crRefBtn').onclick=()=>$('crRefIn').click();
 $('crRefIn').onchange=async()=>{const f=$('crRefIn').files&&$('crRefIn').files[0];$('crRefIn').value='';if(!f)return;if(await crSetRef(f)){crDraw();crUi()}else toast(T('这个文件打不开，请换一张图片'))};
-$('crRefOp').oninput=()=>{crRefOp=Number($('crRefOp').value)/100;crDraw()};
+$('crRefOp').oninput=()=>{crRefOp=Number($('crRefOp').value)/100;crDrawSoon()};
 $('crRefDel').onclick=()=>{crRef=null;crDraw();crUi()};
 $('crWhiteBg').checked=crWhiteBg;$('crWhiteBg').onchange=e=>{crWhiteBg=e.target.checked;try{localStorage.setItem('clawd-whitebg',crWhiteBg?'1':'0')}catch(_){}};
 $('crRefFill').onclick=()=>{const n=crRefConvert();toast(n?T('已按参考图填好 {0} 格，不满意可以撤销',n):T('参考图下面没有可填的颜色，先导入一张图片'),3200)};
