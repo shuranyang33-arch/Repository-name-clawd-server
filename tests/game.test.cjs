@@ -224,7 +224,7 @@ test('client: Shell Street folds (stocks/news/roulette/lotto), trilingual, not o
   assert.ok(page.includes("o['mkt-'+key]=d.open;store.set('clawd-fold',o)"));
   assert.ok(page.includes("GAMEUI.open[key]??(active||"));
   for (const [p, n] of [['fit(', 41], ['setBounds', 2], ['through', 19], ['poll(', 5],
-    ['setInterval', 53], ['resize', 9], ['unhandledrejection', 0]])
+    ['setInterval', 52], ['resize', 9], ['unhandledrejection', 0]])
     assert.equal(page.split(p).length - 1, n, p);
 });
 

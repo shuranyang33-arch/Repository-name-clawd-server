@@ -101,7 +101,7 @@ assert.equal(count(/setBounds/g),2);
 assert.equal(count(/fit\(\)/g),38);
 assert.equal(count(/poll/g),28);
 assert.equal(count(/resize/g),9);
-assert.equal(count(/setInterval/g),53);
+assert.equal(count(/setInterval/g),52);
 });
 
 test('audio dance: default off, rms/bpm helpers, old shell says update',async()=>{

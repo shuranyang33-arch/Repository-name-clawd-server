@@ -1,5 +1,5 @@
 // 小钳 无 AI 版：Electron 主进程
-const { app, BrowserWindow, ipcMain, screen, Menu, shell, dialog, session, desktopCapturer, globalShortcut, powerMonitor, Tray, nativeImage } = require('electron');
+const { app, BrowserWindow, ipcMain, screen, Menu, shell, dialog, session, desktopCapturer, globalShortcut, Tray, nativeImage } = require('electron');
 const { execFile, spawn } = require('child_process');
 const path = require('path');
 const fs = require('fs');
@@ -602,7 +602,6 @@ h('isTop', () => { const w = W(); return w ? w.isAlwaysOnTop() : true; });
 h('setTop', v => { const w = W(); wantTop = !!v; if (!w) return; w.setAlwaysOnTop(wantTop, 'screen-saver'); if (wantTop) w.moveTop(); });
 h('platform', () => process.platform);
 h('audioDanceArm', () => { audioDanceArm = Date.now(); return process.platform === 'win32'; }); // 跟着电脑音乐跳：报名后 15 秒内放行一次系统声音
-h('idleSec', () => { try { return powerMonitor.getSystemIdleTime(); } catch { return -1; } }); // 陪干活：只看「多久没操作」的秒数，不记录按键、不看内容
 h('displays', () => screen.getAllDisplays().map(d => ({ x: d.workArea.x, y: d.workArea.y, width: d.workArea.width, height: d.workArea.height, primary: d.id === screen.getPrimaryDisplay().id })));
 h('hideWin', mode => { if (mode === 'hide') hideWinOnly(); else if (mode === 'show') showWin(); else toggleHide(); return hiddenByKey; });
 h('hideKey', () => ({ key: hideKeyOK, tray: !!tray })); // 快捷键被占用时页面要告诉用户，别让人藏了回不来

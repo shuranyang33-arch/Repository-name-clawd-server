@@ -21,6 +21,6 @@ test('castle content moved to my home sub tab, nothing dropped',()=>{
   assert.doesNotMatch(html,/\[\['castle',T\('🏰 沙堡'\)\],\['market'/);
 });
 test('danger zone counts unchanged',()=>{
-  for(const[p,n]of[['through',19],['setBounds',2],['fit()',38],['poll',28],['resize',9],['setInterval',53]])
+  for(const[p,n]of[['through',19],['setBounds',2],['fit()',38],['poll',28],['resize',9],['setInterval',52]])
     assert.equal(html.split(p).length-1,n,p);
 });

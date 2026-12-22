@@ -1616,8 +1616,8 @@ function quickInit(){
 }
 quickInit();hideKeyWarn();
 
-/* ---------- 桌面五件：喂文件 / 陪干活 / 快捷键藏 / 多屏 / 电量状态 ----------
-   喂文件只进回收站、吃前外壳原生弹窗确认；陪干活只看空闲秒数不记按键；
+/* ---------- 桌面四件：喂文件 / 快捷键藏 / 多屏 / 电量状态 ----------
+   喂文件只进回收站、吃前外壳原生弹窗确认；
    快捷键和多屏在外壳，旧外壳自动降级提示，不挡页面更新。 */
 /*DESK5-START*/
 function feedComment(name){const e=String(name||'').toLowerCase().split('.').pop();
@@ -1629,13 +1629,11 @@ function feedComment(name){const e=String(name||'').toLowerCase().split('.').pop
   if(['doc','docx','txt','md','xls','xlsx','ppt','pptx'].includes(e))return['纸味的，干干的 🫧','Papery and dry 🫧','Papierig und trocken 🫧'];
   if(['exe','msi','dmg','appimage'].includes(e))return['这个有点硌牙 🫧','That one hurt my teeth a bit 🫧','Das war hart für die Zähne 🫧'];
   return['嚼嚼嚼……吃完啦 🫧','Nom nom nom… all gone 🫧','Mampf mampf… weg ist es 🫧']}
-function workState(idleSec){return idleSec<0?'unknown':idleSec<120?'working':idleSec>=600?'away':'idle'}
 function battState(level,charging){if(typeof level!=='number'||!isFinite(level))return 'unknown';if(!charging&&level<=0.2)return 'low';if(charging&&level>=0.99)return 'full';return 'ok'}
 function unionWA(ds){const rs=(ds||[]).filter(d=>d&&[d.x,d.y,d.width,d.height].every(Number.isFinite)&&d.width>0&&d.height>0);if(!rs.length)return null;
   const x=Math.min(...rs.map(d=>d.x)),y=Math.min(...rs.map(d=>d.y));
   return{x,y,w:Math.max(...rs.map(d=>d.x+d.width))-x,h:Math.max(...rs.map(d=>d.y+d.height))-y}}
 /*DESK5-END*/
-let WORKON=store.get('clawd-work-on',true)!==false,WORKING=false,workShellOK=true,workWas='idle';
 let BATT='',battSaid='',SWEATUntil=0,sweatSaidAt=0;
 async function feedFiles(paths){ /* 拖文件给它：问一句（外壳原生弹窗）→ 进回收站 → 评价 + 吐泡泡 */
   say(L3('这个…我能吃吗？吃掉就进回收站啦 🗑️','Can I eat this? It goes to the trash 🗑️','Darf ich das fressen? Es landet im Papierkorb 🗑️'),2600);
@@ -1648,20 +1646,6 @@ async function feedFiles(paths){ /* 拖文件给它：问一句（外壳原生�
     const day=new Date().toDateString(),fd=store.get('clawd-feed',{day,n:0});if(fd.day!==day){fd.day=day;fd.n=0}
     const gain=Math.max(0,Math.min(r.done.length,10-fd.n));if(gain>0){fd.n+=gain;store.set('clawd-feed',fd);HM.coins+=gain;saveHome();setTimeout(()=>say(L3('吃饱啦 🐚+'+gain,'Full now 🐚+'+gain,'Satt 🐚+'+gain),2200),2600)}}
   if(r.failed&&r.failed.length)say(L3('有 '+r.failed.length+' 个我吃不了（文件夹或者打不开）','I could not eat '+r.failed.length+' of them (folder or unreadable)','Ich konnte '+r.failed.length+' nicht fressen (Ordner oder unlesbar)'),3400)}
-async function workTick(){ /* 陪干活：只问外壳「多久没操作」，不记录按键、不看内容 */
-  if(!LITE||!WORKON||!workShellOK)return;
-  let idleSec=-1;try{idleSec=await window.lite.invoke('idleSec')}catch(e){workShellOK=false;return}
-  const st=workState(idleSec);WORKING=st==='working';
-  if(st==='working'){const day=new Date().toDateString(),wk=store.get('clawd-work',{day,min:0,paid:0});
-    if(wk.day!==day){wk.day=day;wk.min=0;wk.paid=0}
-    wk.min++;const due=Math.min(20,Math.floor(wk.min/30)*5);
-    if(due>wk.paid){const gain=due-wk.paid;wk.paid=due;HM.coins+=gain;saveHome();
-      say(L3('陪你干活，搬砖赚到 🐚+'+gain,'Bricklaying beside you earned 🐚+'+gain,'Neben dir arbeiten brachte 🐚+'+gain),3000)}
-    store.set('clawd-work',wk);
-    if(workWas==='away')say(L3('你回来啦，继续搬砖！🧱','You are back, back to bricklaying! 🧱','Du bist zurück, weiter geht es! 🧱'),2600)}
-  else if(st==='away'&&workWas==='working')say(L3('你不在，我偷个懒～','You are away, I will slack off～','Du bist weg, ich mache Pause～'),2600);
-  workWas=st}
-if(LITE)setInterval(workTick,60000);
 async function dispFetch(){if(!LITE)return;try{const ds=await window.lite.invoke('displays');const u=unionWA(ds);
   if(u){DISPL=ds;DISPU=u;
     if(P&&!ds.some(d=>P.x>=d.x-40&&P.x<=d.x+d.width&&P.y>=d.y-40&&P.y<=d.y+d.height)){ /* 屏拔了/位置在虚空：回到主屏右下 */
@@ -2238,7 +2222,6 @@ function playMenu(){return [
     {label:L3('朋友的朋友来我家','Friends of friends visiting','Freunde von Freunden'),submenu:[[1,L3('要我同意','Ask me first','Erst fragen')],[2,L3('直接进','Come right in','Direkt rein')],[0,L3('不让进','Not allowed','Nicht erlaubt')]].map(([v,n])=>({label:n,type:'radio',checked:FOF===v,click:()=>setFof(v)}))},
     {label:T('让螃蟹去沙滩交朋友 🏖️'),type:'checkbox',checked:!!PLAZA,click:()=>togglePlaza()},
     {label:L3('允许 AI 居民来串门 🦀','Allow AI residents to visit 🦀','KI-Bewohner dürfen zu Besuch kommen 🦀'),type:'checkbox',checked:!!AIV,click:()=>toggleAIV()},
-    ...(LITE?[{label:L3('🧱 陪你干活（只看有没有在操作）','🧱 Work beside you (only checks if you are active)','🧱 Neben dir arbeiten (prüft nur Aktivität)'),type:'checkbox',checked:!!WORKON,click:()=>{WORKON=!WORKON;store.set('clawd-work-on',WORKON);if(!WORKON)WORKING=false;say(WORKON?L3('好，你干活我搬砖 🧱','OK, you work, I lay bricks 🧱','Gut, du arbeitest, ich lege Ziegel 🧱'):L3('好，我不盯着啦','OK, I will not watch','Gut, ich schaue nicht mehr hin'),2200)}}]:[]),
     {label:T('好友上线提醒'),type:'checkbox',checked:!!onlAlert,click:()=>{onlAlert=!onlAlert;store.set('clawd-onl',onlAlert)}}]}
 function looksMenu(){return [
     {label:T('白天 / 夜晚'),submenu:[['',T('跟随系统')],['light',T('白天 ☀️')],['dark',T('夜晚 🌙')]].map(([k,n])=>({label:n,type:'radio',checked:THEME===k,click:()=>setTheme(k)}))},
@@ -4917,7 +4900,6 @@ function curStatus(){const fs=friends.filter(p=>!p.isMe);
     if(SC[SCREEN_CAT])return SC[SCREEN_CAT]}
   if(typeof SWEATUntil!=='undefined'&&Date.now()<SWEATUntil)return L3('💦 电脑卡，冒汗中','💦 PC lagging, sweating','💦 PC ruckelt, schwitze');
   if(typeof BATT!=='undefined'&&BATT==='low')return L3('🪫 电量低，犯困','🪫 Low battery, sleepy','🪫 Akku leer, müde');
-  if(typeof WORKING!=='undefined'&&WORKING)return L3('🧱 陪你干活中','🧱 Working beside you','🧱 Arbeitet neben dir');
   if(sleeping)return T('💤 在睡觉');if(LIFE.on){const md=moodNow();if(md==='sad')return L3('💔 躲在壳里吃零食','💔 hiding in its shell, snacking','💔 versteckt sich in der Schale');if(md==='sulky')return L3('😤 在生闷气','😤 sulking','😤 schmollt')}if(meeting)return T('🤝 在和朋友玩');if(busy)return T('💭 在想事情');
   if(mode==='chat')return tab==='group'?T('👥 在大厅聊天'):tab==='dm'?L3('💬 在和朋友聊天','💬 Chatting with a friend','💬 Chattet mit einem Freund'):tab==='solo'?T('💬 在和主人聊天'):tab==='dress'?T('👒 在换衣服'):tab==='rel'?T('📖 在翻小本本'):tab==='home'?L3('🏖️ 在沙滩边','🏖️ By the beach','🏖️ Am Strand'):tab==='pomo'?L3('🍅 在专注页','🍅 On the focus page','🍅 Auf der Fokusseite'):L3('🏠 在家','🏠 At home','🏠 Zu Hause'); /* 面板开着不等于在聊天：只有大厅/私聊/和我聊才报聊天 */
   if(walking)return T('🚶 在散步');if(fs.length)return T('🏠 和 ')+fs.slice(0,2).map(petName).join(T('、'))+T(' 一起玩');if(!visOn)return T('🚪 关门休息中');return IDLE[PKEY]||T('😊 在等你')}
