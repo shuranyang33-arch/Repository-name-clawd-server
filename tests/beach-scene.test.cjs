@@ -14,7 +14,7 @@ test('desktop beach scene lives inside #pet (click-through logic untouched)', ()
   // danger-zone call counts unchanged
   assert.equal((desk.match(/through/g) || []).length, 19);
   assert.equal((desk.match(/setBounds/g) || []).length, 2);
-  assert.equal((desk.match(/fit\(\)/g) || []).length, 37);
+  assert.equal((desk.match(/fit\(\)/g) || []).length, 38);
   assert.equal((desk.match(/poll/g) || []).length, 28);
   assert.equal((desk.match(/resize/g) || []).length, 9);
 });

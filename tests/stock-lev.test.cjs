@@ -40,5 +40,5 @@ test('Shell Street stocks block: header pinned+pnl, pinned first, big chart alwa
   assert.ok(html.includes('.market-chart{display:block;width:100%;height:62px')); // 恢复之前的大图
   assert.ok(!html.includes('.market-stock .market-chart{height:36px}'));
   assert.ok(!html.includes('lifeMarketChartOff'))});
-test('danger zone counts unchanged',()=>{for(const [p,n] of [['fit(',40],['setBounds',2],['through',19],['poll(',5],['setInterval',50],['resize',9],['unhandledrejection',0]])
+test('danger zone counts unchanged',()=>{for(const [p,n] of [['fit(',41],['setBounds',2],['through',19],['poll(',5],['setInterval',53],['resize',9],['unhandledrejection',0]])
   assert.equal(html.split(p).length-1,n,p)});

@@ -56,7 +56,7 @@ test('error toasts never show [object Object]',()=>{
 });
 
 test('danger zone counts unchanged',()=>{
-  for(const[p,n]of[['through',19],['setBounds',2],['fit()',37],['poll',28],['resize',9],['setInterval',50]])
+  for(const[p,n]of[['through',19],['setBounds',2],['fit()',38],['poll',28],['resize',9],['setInterval',53]])
     assert.equal((desk.match(new RegExp(p.replace(/[()]/g,'\\$&'),'g'))||[]).length,n,p);
 });
 

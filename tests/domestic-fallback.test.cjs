@@ -16,7 +16,7 @@ function loadShim(store) {
   }
   const ls = { getItem: k => (k in store ? store[k] : null), setItem: (k, v) => { store[k] = String(v); }, removeItem: k => { delete store[k]; } };
   const sandbox = {
-    console, setTimeout, clearTimeout, crypto: require('crypto').webcrypto,
+    console, setTimeout, clearTimeout, setInterval: () => 0, clearInterval: () => {}, crypto: require('crypto').webcrypto,
     localStorage: ls, sessionStorage: { getItem: () => null, setItem: () => {} },
     WebSocket: FakeWS, Event: class {},
     screen: {}, document: { addEventListener: () => {}, documentElement: { classList: { toggle: () => {} } }, createElement: () => ({ style: {} }), head: { appendChild: () => {} }, getElementById: () => null },

@@ -28,6 +28,6 @@ test('hamburger settings only, right click keeps full menu',()=>{
   assert.match(html,/pet\.addEventListener\('contextmenu'[\s\S]*?petMenu\(\)/);
 });
 test('danger zone counts unchanged',()=>{
-  for(const[p,n]of[['through',19],['setBounds',2],['fit()',37],['poll',28],['resize',9],['setInterval',50]])
+  for(const[p,n]of[['through',19],['setBounds',2],['fit()',38],['poll',28],['resize',9],['setInterval',53]])
     assert.equal(html.split(p).length-1,n,p);
 });

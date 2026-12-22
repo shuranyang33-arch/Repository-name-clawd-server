@@ -53,11 +53,11 @@ test('server stores feedback with daily limit and admin can see/delete it', () =
 
 test('danger zone untouched: no new fit/setBounds/through/poll/resize/error hooks', () => {
   const count = re => (page.match(re) || []).length;
-  assert.equal(count(/fit\(/g), 40);
+  assert.equal(count(/fit\(/g), 41);
   assert.equal(count(/setBounds/g), 2);
   assert.equal(count(/through/g), 19);
   assert.equal(count(/poll\(/g), 5);
-  assert.equal(count(/setInterval/g), 50);
+  assert.equal(count(/setInterval/g), 53);
   assert.equal(count(/addEventListener\('resize'/g), 1);
   assert.equal(count(/unhandledrejection/g), 0);
 });

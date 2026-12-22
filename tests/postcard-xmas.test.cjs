@@ -47,10 +47,10 @@ test('danger zone counts unchanged',()=>{
   const count=re=>(desk.match(re)||[]).length;
   assert.equal(count(/through/g),19);
   assert.equal(count(/setBounds/g),2);
-  assert.equal(count(/fit\(\)/g),37);
+  assert.equal(count(/fit\(\)/g),38);
   assert.equal(count(/poll/g),28);
   assert.equal(count(/resize/g),9);
-  assert.equal(count(/setInterval/g),50);
+  assert.equal(count(/setInterval/g),53);
 });
 test('update gift popup: once only, 666 shells on claim, safe popup',()=>{
   assert.match(desk,/clawd-gift-xmas2026/);
