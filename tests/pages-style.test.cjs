@@ -72,7 +72,7 @@ test('链接与版本号文字与 git HEAD 一致（下载/打赏链接没被顺
     const head = headVersion(f);
     if (head == null) return t.skip('无 git HEAD 可对比');
     // '/shots/' 旧轮播残片与功能卡真实截图不是下载链接，排除后比对
-    const noShots = a => a.filter(u => u !== '/shots/' && !/^\/shots\/[a-z]+\.jpg$/.test(u));
+    const noShots = a => a.filter(u => u !== '/shots/' && !/(^|\/)shots\/[a-z0-9-]+\.jpg$/.test(u));
     assert.deepEqual(noShots(links(html[f])), noShots(links(head)), f + ' 链接集合变了');
     const versions = s => [...s.matchAll(/v\d+\.\d+\.\d+/g)].map(m => m[0]).sort();
     assert.deepEqual(versions(html[f]), versions(head), f + ' 版本号文字变了');
