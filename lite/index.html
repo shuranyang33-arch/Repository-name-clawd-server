@@ -1263,7 +1263,8 @@ async function sizePick(){if(mode==='chat')setChat(false);const old=PWW,full=max
 /* 位置模型：P 是 小钳 本体左上角在屏幕上的位置；窗口围着它算 */
 let P=store.get('clawd-pos',null),vflip=false,hflip=false,want=null;
 let ySide=1,yGap=8,yardMoveUntil=0,meeting=false;const frState={};let yardOrder=[];
-function WA(){const sc=window.screen;return {x:sc.availLeft??0,y:sc.availTop??0,w:sc.availWidth||1280,h:sc.availHeight||800}}
+let DISPU=null,DISPL=null; /* 多屏幕：所有屏工作区的并集（外壳 displays 接口）；旧外壳拿不到就退回单屏 avail，和以前一样 */
+function WA(){if(DISPU)return DISPU;const sc=window.screen;return {x:sc.availLeft??0,y:sc.availTop??0,w:sc.availWidth||1280,h:sc.availHeight||800}}
 const topped=l=>l.h!=='none'||(!!l.cx&&Object.values(l.cx).some(u=>/[^.]/.test(cxTop(u))));
 function hatPx(){return Math.round(PW/14*(topped(LOOK)?Math.max(6,cxHigh(LOOK)):3))}
 function clampP(){const a=WA(),ph=Math.round(PW*.6875),hp=hatPx();P.x=Math.min(Math.max(P.x,a.x+4),a.x+a.w-PW-4);P.y=Math.min(Math.max(P.y,a.y+hp+8),a.y+a.h-ph-8)}
@@ -1496,6 +1497,68 @@ function remHandle(text){
   REMS.push(r);remSave();
   return L3('好，我记在纸条上了 📝 ','Noted on my paper 📝 ','Auf meinem Zettel notiert 📝 ')+remFmt(r.at)+(r.text?' '+r.text:'')+L3('，到点我跑来提醒你',' — I will come remind you',' — ich komme dann zu dir');
 }
+
+/* ---------- 桌面五件：喂文件 / 陪干活 / 快捷键藏 / 多屏 / 电量状态 ----------
+   喂文件只进回收站、吃前外壳原生弹窗确认；陪干活只看空闲秒数不记按键；
+   快捷键和多屏在外壳，旧外壳自动降级提示，不挡页面更新。 */
+/*DESK5-START*/
+function feedComment(name){const e=String(name||'').toLowerCase().split('.').pop();
+  if(e==='pdf')return['这个 PDF 有点硬，嚼了好久 🫧','That PDF was a bit chewy 🫧','Das PDF war etwas zäh 🫧'];
+  if(['png','jpg','jpeg','gif','webp','bmp'].includes(e))return['图片味的，脆脆的 🫧','Tastes like a picture, crunchy 🫧','Schmeckt nach Bild, knusprig 🫧'];
+  if(['mp3','wav','flac','ogg'].includes(e))return['吃下去还有回声呢 🎵🫧','It echoes on the way down 🎵🫧','Das hallt noch nach 🎵🫧'];
+  if(['mp4','mov','mkv','webm'].includes(e))return['好大一口，差点噎住 🫧','Big bite, nearly choked 🫧','Großer Happen, fast verschluckt 🫧'];
+  if(['zip','rar','7z','tar','gz'].includes(e))return['打包的，里面好像还有东西 🫧','A packed one, something rattles inside 🫧','Verpackt, da klappert was drin 🫧'];
+  if(['doc','docx','txt','md','xls','xlsx','ppt','pptx'].includes(e))return['纸味的，干干的 🫧','Papery and dry 🫧','Papierig und trocken 🫧'];
+  if(['exe','msi','dmg','appimage'].includes(e))return['这个有点硌牙 🫧','That one hurt my teeth a bit 🫧','Das war hart für die Zähne 🫧'];
+  return['嚼嚼嚼……吃完啦 🫧','Nom nom nom… all gone 🫧','Mampf mampf… weg ist es 🫧']}
+function workState(idleSec){return idleSec<0?'unknown':idleSec<120?'working':idleSec>=600?'away':'idle'}
+function battState(level,charging){if(typeof level!=='number'||!isFinite(level))return 'unknown';if(!charging&&level<=0.2)return 'low';if(charging&&level>=0.99)return 'full';return 'ok'}
+function unionWA(ds){const rs=(ds||[]).filter(d=>d&&[d.x,d.y,d.width,d.height].every(Number.isFinite)&&d.width>0&&d.height>0);if(!rs.length)return null;
+  const x=Math.min(...rs.map(d=>d.x)),y=Math.min(...rs.map(d=>d.y));
+  return{x,y,w:Math.max(...rs.map(d=>d.x+d.width))-x,h:Math.max(...rs.map(d=>d.y+d.height))-y}}
+/*DESK5-END*/
+let WORKON=store.get('clawd-work-on',true)!==false,WORKING=false,workShellOK=true,workWas='idle';
+let BATT='',battSaid='',SWEATUntil=0,sweatSaidAt=0;
+async function feedFiles(paths){ /* 拖文件给它：问一句（外壳原生弹窗）→ 进回收站 → 评价 + 吐泡泡 */
+  say(L3('这个…我能吃吗？吃掉就进回收站啦 🗑️','Can I eat this? It goes to the trash 🗑️','Darf ich das fressen? Es landet im Papierkorb 🗑️'),2600);
+  let r=null;try{r=await window.lite.invoke('feedTrash',paths)}catch(e){}
+  if(!r){say(L3('喂文件要新版外壳才行，更新一下就能吃啦','Feeding files needs the new shell — update me first','Dateien füttern braucht die neue App-Version'),3600);return}
+  if(r.cancelled){say(L3('好，不吃啦','OK, not eating it','Gut, ich fresse es nicht'),1800);return}
+  if(r.done&&r.done.length){mouth=true;draw();hop();sfx('pop');
+    const c=feedComment(r.done[0]);setTimeout(()=>{mouth=false;draw();fx('bub','🫧',pet.offsetLeft+pet.offsetWidth*.7,pet.offsetTop-6);
+      say(L3(c[0],c[1],c[2])+(r.done.length>1?L3('（一共吃了 '+r.done.length+' 个）',' ('+r.done.length+' in total)',' ('+r.done.length+' insgesamt)'):''),3200)},700);
+    const day=new Date().toDateString(),fd=store.get('clawd-feed',{day,n:0});if(fd.day!==day){fd.day=day;fd.n=0}
+    const gain=Math.max(0,Math.min(r.done.length,10-fd.n));if(gain>0){fd.n+=gain;store.set('clawd-feed',fd);HM.coins+=gain;saveHome();setTimeout(()=>say(L3('吃饱啦 🐚+'+gain,'Full now 🐚+'+gain,'Satt 🐚+'+gain),2200),2600)}}
+  if(r.failed&&r.failed.length)say(L3('有 '+r.failed.length+' 个我吃不了（文件夹或者打不开）','I could not eat '+r.failed.length+' of them (folder or unreadable)','Ich konnte '+r.failed.length+' nicht fressen (Ordner oder unlesbar)'),3400)}
+async function workTick(){ /* 陪干活：只问外壳「多久没操作」，不记录按键、不看内容 */
+  if(!LITE||!WORKON||!workShellOK)return;
+  let idleSec=-1;try{idleSec=await window.lite.invoke('idleSec')}catch(e){workShellOK=false;return}
+  const st=workState(idleSec);WORKING=st==='working';
+  if(st==='working'){const day=new Date().toDateString(),wk=store.get('clawd-work',{day,min:0,paid:0});
+    if(wk.day!==day){wk.day=day;wk.min=0;wk.paid=0}
+    wk.min++;const due=Math.min(20,Math.floor(wk.min/30)*5);
+    if(due>wk.paid){const gain=due-wk.paid;wk.paid=due;HM.coins+=gain;saveHome();
+      say(L3('陪你干活，搬砖赚到 🐚+'+gain,'Bricklaying beside you earned 🐚+'+gain,'Neben dir arbeiten brachte 🐚+'+gain),3000)}
+    store.set('clawd-work',wk);
+    if(workWas==='away')say(L3('你回来啦，继续搬砖！🧱','You are back, back to bricklaying! 🧱','Du bist zurück, weiter geht es! 🧱'),2600)}
+  else if(st==='away'&&workWas==='working')say(L3('你不在，我偷个懒～','You are away, I will slack off～','Du bist weg, ich mache Pause～'),2600);
+  workWas=st}
+if(LITE)setInterval(workTick,60000);
+async function dispFetch(){if(!LITE)return;try{const ds=await window.lite.invoke('displays');const u=unionWA(ds);
+  if(u){DISPL=ds;DISPU=u;
+    if(P&&!ds.some(d=>P.x>=d.x-40&&P.x<=d.x+d.width&&P.y>=d.y-40&&P.y<=d.y+d.height)){ /* 屏拔了/位置在虚空：回到主屏右下 */
+      const pr=ds.find(d=>d.primary)||ds[0];P.x=pr.x+pr.width-PW-30;P.y=pr.y+pr.height-Math.round(PW*.6875)-30;savePos()}
+    lastSize='';fit()}}catch(e){}}
+if(LITE){dispFetch();setInterval(dispFetch,60000)}
+if(navigator.getBattery)navigator.getBattery().then(b=>{const upd=()=>{const st=battState(b.level,b.charging);BATT=st;
+    if(st==='low'&&battSaid!=='low'){battSaid='low';say(L3('电量低啦，我有点犯困 🪫','Battery is low, I feel sleepy 🪫','Akku fast leer, ich werde müde 🪫'),3400)}
+    if(st==='full'&&battSaid!=='full'){battSaid='full';say(L3('充满啦，精神满满！🔋','Fully charged, full of energy! 🔋','Voll geladen, voller Energie! 🔋'),3000)}
+    if(st==='ok')battSaid=''};
+  b.addEventListener('levelchange',upd);b.addEventListener('chargingchange',upd);upd()}).catch(()=>{});
+{let lagLast=Date.now(),lagN=0;setInterval(()=>{const now=Date.now(),drift=now-lagLast-1000;lagLast=now; /* 电脑卡：定时器都迟到，它冒汗 */
+  if(drift>350){if(++lagN>=3){SWEATUntil=now+30000;lagN=0;
+    if(now-sweatSaidAt>600000&&!isDnd()){sweatSaidAt=now;say(L3('电脑有点卡，我都冒汗了 💦','The computer is lagging, I am sweating 💦','Der Computer ruckelt, ich schwitze 💦'),3000)}}}
+  else lagN=0},1000)}
 function fx(cls,txt,x,y){const e=document.createElement('div');e.className='fx '+cls;e.textContent=txt;e.style.left=x+'px';e.style.top=y+'px';wrap.appendChild(e);setTimeout(()=>e.remove(),2500)}
 /* ---------- 音效：用 WebAudio 现合成，轻、短，设置里可以关（clawd-sfx） ---------- */
 let SFX=store.get('clawd-sfx',true),actx=null;const sfxLast={};
@@ -1897,7 +1960,8 @@ addEventListener('drop',e=>{
   if($('panel').classList.contains('ws-open')){const img=all.find(f=>/^image\//.test(f.type));if(img){wsSetRefImage(img).then(ok=>{if(ok){openWS();say(L3('已放到画布底下当参考图','Placed under the canvas as reference','Als Referenz unter die Leinwand gelegt'),1800)}else say(L3('这个文件打不开，请换一张图片','Could not open this file. Please try another image.','Datei lässt sich nicht öffnen. Bitte ein anderes Bild wählen.'),2600)});return}}
   all.forEach((f,i)=>{let en=null;try{en=items[i]?.webkitGetAsEntry?.()}catch(x){}if(en?.isDirectory)dirs.push({file:f,entry:en});else l.push(f)});
   if(dirs.length&&!l.length){say(T('文件夹我就不吃啦～\n拖文件给我')+(LITE?T('也没用，这个版本看不了文件 😅'):T('，我帮你看看')),2600);return}
-  if(l.length){if(LITE){say(T('这个版本还看不了文件 😅'),2200);return}if(mode!=='chat')setChat(true);addFiles(l)}
+  if(l.length){if(LITE){const paths=l.map(f=>{try{return window.lite.pathFor?window.lite.pathFor(f):''}catch(e){return ''}}).filter(Boolean);
+      if(paths.length){feedFiles(paths);return}say(T('这个版本还看不了文件 😅'),2200);return}if(mode!=='chat')setChat(true);addFiles(l)}
 });
 
 /* ---------- 开机自启动 ---------- */
@@ -2056,6 +2120,8 @@ function playMenu(){return [
     {label:L3('朋友的朋友来我家','Friends of friends visiting','Freunde von Freunden'),submenu:[[1,L3('要我同意','Ask me first','Erst fragen')],[2,L3('直接进','Come right in','Direkt rein')],[0,L3('不让进','Not allowed','Nicht erlaubt')]].map(([v,n])=>({label:n,type:'radio',checked:FOF===v,click:()=>setFof(v)}))},
     {label:T('让螃蟹去沙滩交朋友 🏖️'),type:'checkbox',checked:!!PLAZA,click:()=>togglePlaza()},
     {label:L3('允许 AI 居民来串门 🦀','Allow AI residents to visit 🦀','KI-Bewohner dürfen zu Besuch kommen 🦀'),type:'checkbox',checked:!!AIV,click:()=>toggleAIV()},
+    ...(LITE?[{label:L3('🧱 陪你干活（只看有没有在操作）','🧱 Work beside you (only checks if you are active)','🧱 Neben dir arbeiten (prüft nur Aktivität)'),type:'checkbox',checked:!!WORKON,click:()=>{WORKON=!WORKON;store.set('clawd-work-on',WORKON);if(!WORKON)WORKING=false;say(WORKON?L3('好，你干活我搬砖 🧱','OK, you work, I lay bricks 🧱','Gut, du arbeitest, ich lege Ziegel 🧱'):L3('好，我不盯着啦','OK, I will not watch','Gut, ich schaue nicht mehr hin'),2200)}},
+    {label:L3('🫥 藏起来（Ctrl+Shift+H）','🫥 Hide (Ctrl+Shift+H)','🫥 Verstecken (Ctrl+Shift+H)'),click:async()=>{try{await window.lite.invoke('hideWin')}catch(e){say(L3('藏起来要新版外壳才行','Hiding needs the new shell','Verstecken braucht die neue App-Version'),3000)}}}]:[]),
     {label:T('好友上线提醒'),type:'checkbox',checked:!!onlAlert,click:()=>{onlAlert=!onlAlert;store.set('clawd-onl',onlAlert)}}]}
 function looksMenu(){return [
     {label:T('白天 / 夜晚'),submenu:[['',T('跟随系统')],['light',T('白天 ☀️')],['dark',T('夜晚 🌙')]].map(([k,n])=>({label:n,type:'radio',checked:THEME===k,click:()=>setTheme(k)}))},
@@ -4731,6 +4797,9 @@ function curStatus(){const fs=friends.filter(p=>!p.isMe);
   if(typeof SCREEN!=='undefined'&&SCREEN&&SCREEN_CAT&&Date.now()-SCREEN_CAT_AT<150000){
     const SC={practice:L3('🎻 练琴中','🎻 Practising violin','🎻 Übt Geige'),music:L3('🎵 听歌中','🎵 Listening to music','🎵 Hört Musik'),game:L3('🎮 游戏中','🎮 Gaming','🎮 Spielt'),media:L3('🎬 看视频中','🎬 Watching video','🎬 Schaut Video'),chat:L3('💬 聊天中','💬 Chatting','💬 Chattet'),meeting:L3('🎥 开会中','🎥 In a meeting','🎥 Im Meeting'),coding:L3('💻 写代码中','💻 Coding','💻 Programmiert'),writing:L3('✍️ 写作中','✍️ Writing','✍️ Schreibt'),design:L3('🎨 创作中','🎨 Creating','🎨 Gestaltet'),browser:L3('🌐 上网中','🌐 Browsing','🌐 Surft')};
     if(SC[SCREEN_CAT])return SC[SCREEN_CAT]}
+  if(typeof SWEATUntil!=='undefined'&&Date.now()<SWEATUntil)return L3('💦 电脑卡，冒汗中','💦 PC lagging, sweating','💦 PC ruckelt, schwitze');
+  if(typeof BATT!=='undefined'&&BATT==='low')return L3('🪫 电量低，犯困','🪫 Low battery, sleepy','🪫 Akku leer, müde');
+  if(typeof WORKING!=='undefined'&&WORKING)return L3('🧱 陪你干活中','🧱 Working beside you','🧱 Arbeitet neben dir');
   if(sleeping)return T('💤 在睡觉');if(LIFE.on){const md=moodNow();if(md==='sad')return L3('💔 躲在壳里吃零食','💔 hiding in its shell, snacking','💔 versteckt sich in der Schale');if(md==='sulky')return L3('😤 在生闷气','😤 sulking','😤 schmollt')}if(meeting)return T('🤝 在和朋友玩');if(busy)return T('💭 在想事情');
   if(mode==='chat')return tab==='group'?T('👥 在大厅聊天'):tab==='dm'?L3('💬 在和朋友聊天','💬 Chatting with a friend','💬 Chattet mit einem Freund'):tab==='solo'?T('💬 在和主人聊天'):tab==='dress'?T('👒 在换衣服'):tab==='rel'?T('📖 在翻小本本'):tab==='home'?L3('🏖️ 在沙滩边','🏖️ By the beach','🏖️ Am Strand'):tab==='pomo'?L3('🍅 在专注页','🍅 On the focus page','🍅 Auf der Fokusseite'):L3('🏠 在家','🏠 At home','🏠 Zu Hause'); /* 面板开着不等于在聊天：只有大厅/私聊/和我聊才报聊天 */
   if(walking)return T('🚶 在散步');if(fs.length)return T('🏠 和 ')+fs.slice(0,2).map(petName).join(T('、'))+T(' 一起玩');if(!visOn)return T('🚪 关门休息中');return IDLE[PKEY]||T('😊 在等你')}
@@ -7750,7 +7819,7 @@ if(LITE){const trip=store.get('clawd-update-trip',null);if(trip&&Number.isFinite
     if(needRestart)say(T('第一次要把我退出再打开一次，才会变透明哦'),6000);
     else say(AFF?T('回来啦～'):(LITE?T('戳我、蹭我～双击打开面板'):T('戳我、蹭我～双击聊天')),3200);
     if(!needRestart&&!store.get('clawd-tour',0))tourSoon();
-    if(LITE&&window.lite?.onUpdate){window.lite.invoke('pageOK').catch(()=>{});window.lite.onUpdate(d=>{if(d?.prog){updProg(d.prog);return}if(d?.progErr!==undefined){updProgHide();say(L3('更新下载失败，等会儿会自动再试','Update download failed, will retry later','Update-Download fehlgeschlagen, neuer Versuch später'),4000);return}if(d?.app){updProgHide();liteAskApp();return}if(d?.shell){say(T('有新的安装包啦，找给你安装包的朋友要一个新的吧 📦'),6000);return}liteAskUpdate()})}
+    if(LITE&&window.lite?.onUpdate){window.lite.invoke('pageOK').catch(()=>{});window.lite.onUpdate(d=>{if(d?.shown){say(L3('我回来啦 🦀','I am back 🦀','Ich bin zurück 🦀'),2000);return}if(d?.displays){dispFetch();return}if(d?.prog){updProg(d.prog);return}if(d?.progErr!==undefined){updProgHide();say(L3('更新下载失败，等会儿会自动再试','Update download failed, will retry later','Update-Download fehlgeschlagen, neuer Versuch später'),4000);return}if(d?.app){updProgHide();liteAskApp();return}if(d?.shell){say(T('有新的安装包啦，找给你安装包的朋友要一个新的吧 📦'),6000);return}liteAskUpdate()})}
   }else{
     document.body.classList.add('web');
     const b=$('ibtn'),t=$('itext');
