@@ -52,9 +52,9 @@ test('three states: invited-not-accepted no together sign, accepted tag comb, of
   partyGoneAt.f1=Date.now()-16000;partyTruthSync();
   assert.equal(OUT.party.length,0);assert.equal(OUT.sign,'🌊 赶海中');assert.ok(renders>0); // 离线摘除，牌子同步
 });
-test('download page windows links all v1.3.20',()=>{
-  assert.equal((dl.match(/releases\/download\/v1\.3\.20\/xiaoqian-setup\.exe/g)||[]).length,1); // 备用指 GitHub v1.3.20
-  assert.equal((dl.match(/dl\.xiaoqian\.app\/xiaoqian-setup-1\.3\.20\.exe/g)||[]).length,1); // 主按钮指 dl 直链 v1.3.20
+test('download page windows links all v1.3.21',()=>{
+  assert.equal((dl.match(/releases\/download\/v1\.3\.21\/xiaoqian-setup\.exe/g)||[]).length,1); // 备用指 GitHub v1.3.21
+  assert.equal((dl.match(/dl\.xiaoqian\.app\/xiaoqian-setup-1\.3\.21\.exe/g)||[]).length,1); // 主按钮指 dl 直链 v1.3.21
   assert.equal((dl.match(/xiaoqian-setup-1\.3\.19\.exe/g)||[]).length,0);
   assert.equal((dl.match(/dl\.xiaoqian\.app\/xiaoqian-win\.zip/g)||[]).length,6);
   assert.doesNotMatch(dl,/1\.3\.17/);

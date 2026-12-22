@@ -54,10 +54,10 @@ test('商店版关自带外壳更新，页面更新不受影响',()=>{
   assert.match(main,/if \(STORE\) return \{ st: 'store' \}/);
   assert.match(main,/MAC \|\| STEAM \|\| STORE/);
 });
-test('下载页主按钮指 dl v1.3.20 直链，备用指 GitHub v1.3.20，Mac/Linux 标 v1.3.20、免安装标 v1.3.20，无 v1.3.5 旧链接',()=>{
+test('下载页主按钮指 dl v1.3.21 直链，备用指 GitHub v1.3.21，Mac/Linux 标 v1.3.21、免安装标 v1.3.21，无 v1.3.5 旧链接',()=>{
   assert.doesNotMatch(dl,/v1\.3\.5/);
-  assert.match(dl,/<a class="dl" id="dl"[^>]*href="https:\/\/dl\.xiaoqian\.app\/xiaoqian-setup-1\.3\.20\.exe">/); // dl 1.3.20 包已传齐，主按钮指直链
-  assert.match(dl,/备用下载 v1\.3\.20（GitHub）/);assert.match(dl,/Backup download v1\.3\.20 \(GitHub\)/);assert.match(dl,/Backup-Download v1\.3\.20 \(GitHub\)/);assert.match(dl,/id="cn"[^>]*href="https:\/\/github\.com\/shuranyang33-arch\/Repository-name-clawd-server\/releases\/download\/v1\.3\.20\/xiaoqian-setup\.exe"/);assert.match(dl,/Windows \/ Mac \/ Linux v1\.3\.20/);assert.match(dl,/id=\"dllinux\"[^>]*href=\"https:\/\/dl\.xiaoqian\.app\/xiaoqian-linux-1\.3\.20\.AppImage\"/);assert.doesNotMatch(dl,/1\.3\.19/);assert.match(dl,/免安装版 v1\.3\.20/);assert.doesNotMatch(dl,/xiaoqian-setup-1\.3\.19\.exe/);
+  assert.match(dl,/<a class="dl" id="dl"[^>]*href="https:\/\/dl\.xiaoqian\.app\/xiaoqian-setup-1\.3\.21\.exe">/); // dl 1.3.21 包已传齐，主按钮指直链
+  assert.match(dl,/备用下载 v1\.3\.21（GitHub）/);assert.match(dl,/Backup download v1\.3\.21 \(GitHub\)/);assert.match(dl,/Backup-Download v1\.3\.21 \(GitHub\)/);assert.match(dl,/id="cn"[^>]*href="https:\/\/github\.com\/shuranyang33-arch\/Repository-name-clawd-server\/releases\/download\/v1\.3\.21\/xiaoqian-setup\.exe"/);assert.match(dl,/Windows \/ Mac \/ Linux v1\.3\.21/);assert.match(dl,/id=\"dllinux\"[^>]*href=\"https:\/\/dl\.xiaoqian\.app\/xiaoqian-linux-1\.3\.21\.AppImage\"/);assert.doesNotMatch(dl,/1\.3\.19/);assert.doesNotMatch(dl,/1\.3\.20/);assert.match(dl,/免安装版 v1\.3\.21/);assert.doesNotMatch(dl,/xiaoqian-setup-1\.3\.19\.exe/);
   assert.match(dl,/已切换到国内高速线路/);
 });
 test('release-app 支持 MIRROR_BASE 分卷+sig2，老字段不动',()=>{
