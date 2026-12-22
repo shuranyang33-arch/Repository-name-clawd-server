@@ -78,3 +78,15 @@ test('bubble line: batch pool/template, matter verbatim on paper only',()=>{
   assert.match(fire,/say\(remTemplate\(\),9000,\{cat:'remind'\}\)/);
   assert.match(src,/txt\.textContent='📝 '\+\(r\.text/); // 事项原样
 });
+test('quickbar only reminder, note form picks time, right menu first layer',()=>{
+  const qb=src.indexOf('id="quickbar"'),form=src.indexOf('<form id="form">');
+  assert.ok(qb>0&&qb<form);
+  for(const id of ['qbRem','remform','remtext','remwhen','remok'])assert.ok(src.includes('id="'+id+'"'),id);
+  for(const id of ['qbFeed','qbHide','feedpick'])assert.ok(!src.includes('id="'+id+'"'),id+' 不放按钮');
+  assert.match(src,/data-min="10"/);assert.match(src,/data-min="60"/);assert.match(src,/data-min="0"/);
+  assert.match(src,/remPickMin\*60000/);
+  const menu=src.slice(src.indexOf('function petMenu'));
+  assert.ok(menu.indexOf('📝 提醒我')<menu.indexOf('做个动作')); // 右键第一层，不在设置里
+  assert.ok(menu.indexOf('🫥 藏起来')<menu.indexOf('做个动作')); // 藏起来也只在右键第一层
+  assert.match(src,/function remOpen\(\)\{setChat\(true\);setTab\('solo'\);remFormShow\(true\)\}/);
+});

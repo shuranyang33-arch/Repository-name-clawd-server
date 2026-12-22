@@ -56,3 +56,26 @@ test('page wiring: drop feeds, status slots, menu toggles, graceful old shell',(
   assert.match(page,/d\?\.shown/);assert.match(page,/d\?\.displays/);
   assert.match(page,/喂文件要新版外壳/);
 });
+
+test('discoverability: drag near opens mouth, hide warns first, tray, shortcut taken',()=>{
+  // 喂文件平时不显示：拖近才张嘴说给我吃的吗，远处收嘴
+  assert.match(page,/function dragNear\(e\)/);
+  assert.match(page,/给我吃的吗？/);
+  assert.doesNotMatch(page,/id="qbFeed"|id="qbHide"/);
+  // 藏起来先说怎么找回来，2 秒后再消失；只藏不切换（连点/快捷键插队不会弹回来）
+  assert.match(page,/要找我就按 Ctrl\+Shift\+H，或者双击桌面图标/);
+  assert.match(page,/hideTimer=setTimeout\([\s\S]{0,220}invoke\('hideWin','hide'\)[\s\S]{0,120}\},2000\)/);
+  assert.match(main,/mode === 'hide'\) hideWinOnly\(\)/);
+  // 快捷键被占用要告诉用户（启动时一天一次 + 藏之前），并给托盘/桌面图标退路
+  assert.match(page,/Ctrl\+Shift\+H 被别的软件占了/);
+  assert.match(page,/clawd-hidekey-warned/);
+  assert.match(page,/右下角小钳图标/);
+  assert.match(main,/h\('hideKey', \(\) => \(\{ key: hideKeyOK, tray: !!tray \}\)\)/);
+  // 系统托盘：藏起来时也在，点一下出来，右键能退出；双击桌面图标也能回来
+  assert.match(main,/new Tray\(img\)/);
+  assert.match(main,/tray\.on\('click', showWin\)/);
+  assert.match(main,/tray\.setContextMenu/);
+  assert.match(main,/退出小钳/);assert.match(main,/\{ label: t\[2\], click: \(\) => app\.quit\(\) \}/);
+  assert.match(main,/create\(\); createTray\(\);/);
+  assert.match(main,/app\.on\('second-instance', \(\) => showWin\(\)\)/);
+});

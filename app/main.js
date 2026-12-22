@@ -1,5 +1,5 @@
 // 小钳 无 AI 版：Electron 主进程
-const { app, BrowserWindow, ipcMain, screen, Menu, shell, dialog, session, desktopCapturer, globalShortcut, powerMonitor } = require('electron');
+const { app, BrowserWindow, ipcMain, screen, Menu, shell, dialog, session, desktopCapturer, globalShortcut, powerMonitor, Tray, nativeImage } = require('electron');
 const { execFile, spawn } = require('child_process');
 const path = require('path');
 const fs = require('fs');
@@ -367,11 +367,33 @@ function feedCheck(p, st, installDir) { // 纯函数方便测试：喂文件只�
 }
 /*DESK5-MAIN-END*/
 const unionWork = () => unionRect(screen.getAllDisplays().map(d => d.workArea)) || screen.getPrimaryDisplay().workArea;
-let hiddenByKey = false, hideKeyOK = false;
-function toggleHide() { // 快捷键 / 菜单共用：藏起来开会上课，再按一次回来
+let hiddenByKey = false, hideKeyOK = false, tray = null;
+function showWin() { const w = W(); if (!w) return; hiddenByKey = false; if (w.isMinimized()) w.restore(); w.show(); reTop(); try { w.webContents.send('lite-update', { shown: 1 }); } catch {} }
+function hideWinOnly() { const w = W(); if (!w) return; hiddenByKey = true; thruForce(); w.hide(); }
+function toggleHide() { // 快捷键共用：藏起来开会上课，再按一次回来
   const w = W(); if (!w) return;
-  if (w.isVisible() && !hiddenByKey) { hiddenByKey = true; thruForce(); w.hide(); }
-  else { hiddenByKey = false; w.show(); reTop(); try { w.webContents.send('lite-update', { shown: 1 }); } catch {} }
+  if (w.isVisible() && !hiddenByKey) hideWinOnly(); else showWin();
+}
+/* 系统托盘（右下角时钟旁边）：藏起来时也在，找不到软件的人第一反应就是去右下角看。
+   点一下就出来，右键能显示 / 藏起来 / 退出。托盘建不出来（个别 Linux 桌面）只记日志，不挡启动。 */
+function createTray() {
+  if (tray || SWAPI > 0 || !GOT_LOCK) return;
+  try {
+    let img = nativeImage.createFromPath(path.join(__dirname, 'icon.png'));
+    if (!img.isEmpty()) img = img.resize({ width: 16, height: 16 });
+    tray = new Tray(img);
+    tray.setToolTip('小钳 Xiaoqian');
+    const zh = /^zh/i.test(app.getLocale()), de = /^de/i.test(app.getLocale());
+    const t = zh ? ['显示小钳', '🫥 藏起来', '退出小钳'] : de ? ['Xiaoqian zeigen', '🫥 Verstecken', 'Xiaoqian beenden'] : ['Show Xiaoqian', '🫥 Hide', 'Quit Xiaoqian'];
+    tray.setContextMenu(Menu.buildFromTemplate([
+      { label: t[0], click: showWin },
+      { label: t[1], click: hideWinOnly },
+      { type: 'separator' },
+      { label: t[2], click: () => app.quit() }
+    ]));
+    tray.on('click', showWin);
+    tray.on('double-click', showWin);
+  } catch (e) { tray = null; logErr('tray', e); }
 }
 /* Windows：setFocusable(false) 会让窗口带上 NOACTIVATE / TOOLWINDOW 样式，于是 alt+tab 和任务管理器「应用」里都看不到小钳。
    这里把 TOOLWINDOW 去掉、加上 APPWINDOW（保留 NOACTIVATE，所以仍然不抢焦点），再通知系统刷新样式。
@@ -472,8 +494,8 @@ function steamInit() {
   }
 }
 
-app.on('second-instance', () => { const w = W(); if (!w) return; hiddenByKey = false; if (w.isMinimized()) w.restore(); w.show(); reTop(); });
-app.on('activate', () => { if (win && !win.isDestroyed()) win.show(); }); // Mac：点程序坞图标
+app.on('second-instance', () => showWin()); // 双击桌面图标：已经在跑就直接出来（藏起来时也靠这个找回来）
+app.on('activate', () => showWin()); // Mac：点程序坞图标
 /* 跟着电脑音乐跳：页面开关打开时先走 audioDanceArm 报名（可信页面、15 秒内有效），
    然后 getDisplayMedia 才会被放行。只给系统声音回环（loopback，Windows 先行），不给麦克风。
    Electron 的接口要求同时给一个画面源占位，页面拿到后立刻停掉画面轨道、从不显示；
@@ -498,7 +520,7 @@ app.whenReady().then(() => {
   if (!STEAM && appPending() && applyApp()) return;
   const done = readJSON(path.join(APPUPD(), 'ready.json')); // 已经换好的：过一会儿把下载的旧文件清掉
   if (done && done.appv <= APPV) setTimeout(() => { try { ofs.rmSync(APPUPD(), { recursive: true, force: true }); } catch {} }, 15000);
-  create(); if (!STEAM) { setTimeout(checkApp, 20000); setInterval(checkApp, 6 * 3600e3); } });
+  create(); createTray(); if (!STEAM) { setTimeout(checkApp, 20000); setInterval(checkApp, 6 * 3600e3); } });
 app.on('window-all-closed', () => app.quit());
 app.on('will-quit', () => { try { globalShortcut.unregisterAll(); } catch {} });
 
@@ -582,8 +604,8 @@ h('platform', () => process.platform);
 h('audioDanceArm', () => { audioDanceArm = Date.now(); return process.platform === 'win32'; }); // 跟着电脑音乐跳：报名后 15 秒内放行一次系统声音
 h('idleSec', () => { try { return powerMonitor.getSystemIdleTime(); } catch { return -1; } }); // 陪干活：只看「多久没操作」的秒数，不记录按键、不看内容
 h('displays', () => screen.getAllDisplays().map(d => ({ x: d.workArea.x, y: d.workArea.y, width: d.workArea.width, height: d.workArea.height, primary: d.id === screen.getPrimaryDisplay().id })));
-h('hideWin', () => { toggleHide(); return hiddenByKey; });
-h('hideKey', () => hideKeyOK);
+h('hideWin', mode => { if (mode === 'hide') hideWinOnly(); else if (mode === 'show') showWin(); else toggleHide(); return hiddenByKey; });
+h('hideKey', () => ({ key: hideKeyOK, tray: !!tray })); // 快捷键被占用时页面要告诉用户，别让人藏了回不来
 /* 喂文件：拖给小钳的文件进回收站。只进回收站、绝不真删；吃之前原生弹窗问一句（默认取消），
    页面被攻破也绕不过这个确认。只吃普通文件，不吃文件夹、不吃小钳自己的安装目录。 */
 h('feedTrash', async paths => {

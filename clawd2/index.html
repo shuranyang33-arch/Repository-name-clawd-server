@@ -335,16 +335,16 @@ html.lite .head{app-region:no-drag;cursor:grab}html.lite .head:active{cursor:gra
 .dragging #glow{display:block}
 #bub{position:absolute;left:6px;bottom:calc(var(--ph) + 14px + var(--hat,0px));background:var(--paper);padding:4px 10px;border-radius:14px;width:max-content;max-width:160px;font-size:14px;line-height:1.35;box-shadow:0 2px 8px rgba(0,0,0,.2);opacity:0;transition:opacity .2s;pointer-events:none}
 #bub.on{opacity:1}#bub{white-space:pre-line}#bub.invite{pointer-events:auto;cursor:pointer;box-shadow:0 0 0 2px var(--c),0 2px 8px rgba(0,0,0,.2)}
-/* 提醒纸条：平时不显示；到点举在钳子边、身体下沿，黄纸条样子保留，不挡脸，两只眼睛完整露出来。
+/* 提醒纸条：平时不显示；到点举在钳子边、身体下沿，浅蓝便利贴样子保留，不挡脸，两只眼睛完整露出来。
    事项再长也只占两行（全文放 title，鼠标放上去看），不会撑开盖住脸。提醒时藏起状态小云朵，不压气泡 */
 #remnote{position:absolute;left:calc(10px + var(--pex,0px) + var(--pl,0px) + min(var(--pw)*.92,74px));bottom:10px;z-index:8;pointer-events:none}
-.rempaper{position:relative;max-width:104px;max-height:46px;background:#fff3b0;color:#5b4632;border:2px solid #e0a43a;border-radius:4px 12px 4px 12px;padding:5px 8px;font-size:13px;font-weight:600;line-height:1.3;box-shadow:0 3px 10px rgba(0,0,0,.28);transform:rotate(-4deg);animation:remPulse 1s ease-in-out infinite;overflow:hidden}
+.rempaper{position:relative;max-width:104px;max-height:46px;background:linear-gradient(160deg,#f4fbff,#d9f0ff);color:#174a6b;border:1.5px solid #8ec9ee;border-radius:4px 12px 4px 12px;padding:5px 8px;font-size:13px;font-weight:600;line-height:1.3;box-shadow:0 3px 10px rgba(64,145,200,.28),inset 0 1px 0 rgba(255,255,255,.8);transform:rotate(-4deg);animation:remPulse 1s ease-in-out infinite;overflow:hidden}
 .remtxt{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;overflow-wrap:anywhere}
-.remmore{position:absolute;left:-6px;top:-6px;background:#e07b39;color:#fff;border-radius:999px;font-size:10px;font-weight:800;line-height:1.4;padding:0 5px}
-.remok,.remsnooze{pointer-events:auto;cursor:pointer;border:1.5px solid #e0a43a;background:#fffaf0;color:#7a5518;box-shadow:0 2px 6px rgba(0,0,0,.22);font:inherit}
+.remmore{position:absolute;left:-6px;top:-6px;background:#3d8fc2;color:#fff;border-radius:999px;font-size:10px;font-weight:800;line-height:1.4;padding:0 5px}
+.remok,.remsnooze{pointer-events:auto;cursor:pointer;border:1.5px solid #8ec9ee;background:#f4fbff;color:#17618f;box-shadow:0 2px 6px rgba(64,145,200,.25);font:inherit}
 .remok{position:absolute;right:-11px;top:-11px;width:22px;height:22px;border-radius:50%;font-size:13px;font-weight:800;line-height:1;padding:0}
 .remsnooze{position:absolute;right:-13px;bottom:-17px;border-radius:999px;font-size:11px;font-weight:650;line-height:1.2;padding:2px 6px;white-space:nowrap}
-.remok:hover,.remsnooze:hover{background:#fff3b0}
+.remok:hover,.remsnooze:hover{background:#d9f0ff}
 @keyframes remPulse{0%,100%{transform:rotate(-4deg) scale(1)}50%{transform:rotate(-2deg) scale(1.07)}}
 @keyframes remPulseR{0%,100%{transform:rotate(4deg) scale(1)}50%{transform:rotate(2deg) scale(1.07)}}
 .hflip #remnote{left:auto;right:calc(10px + var(--pex,0px) + var(--pl,0px) + min(var(--pw)*.92,74px))}
@@ -398,6 +398,24 @@ html.lite .head{app-region:no-drag;cursor:grab}html.lite .head:active{cursor:gra
 .empty{margin:auto;text-align:center;opacity:.65;font-size:14px;padding:0 20px}
 #tip{font-size:12.5px;opacity:.8;padding:0 14px 4px;display:none}#tip.on{display:block}
 #chips{display:flex;flex-wrap:wrap;gap:6px;padding:0 12px}#chips:empty{display:none}
+#quickbar{display:flex;gap:6px;padding:6px 10px 0}
+#quickbar button{flex:0 0 auto;padding:0 18px;min-height:34px;border:1px solid light-dark(#8ec9ee,#4a7ca5);border-radius:999px;background:linear-gradient(180deg,light-dark(#eaf7ff,#2b4d6b),light-dark(#cdeaff,#203e59));color:light-dark(#17618f,#d8f1ff);font:inherit;font-size:13px;font-weight:600;cursor:pointer;white-space:nowrap;box-shadow:0 2px 8px rgba(64,145,200,.25),inset 0 1px 0 rgba(255,255,255,.65);transition:transform .12s,border-color .12s,box-shadow .12s}
+#quickbar button:hover{border-color:light-dark(#5fb2e8,#79b6dd);transform:translateY(-1px);box-shadow:0 4px 12px rgba(64,145,200,.32),inset 0 1px 0 rgba(255,255,255,.7)}
+#quickbar button:active{transform:scale(.97)}
+#quickbar button:focus-visible{outline:2px solid light-dark(#5fb2e8,#79b6dd);outline-offset:2px}
+.myhome-on #quickbar,.dress-on #quickbar,.rel-on #quickbar,.pomo-on #quickbar,.home-on #quickbar{display:none}
+#remform{margin:6px 10px 0;padding:10px 12px 12px;background:linear-gradient(165deg,#f4fbff,#d9f0ff);color:#174a6b;border:1px solid #b7def6;border-radius:4px 4px 14px 4px;box-shadow:0 4px 14px rgba(64,145,200,.22),inset 0 1px 0 rgba(255,255,255,.85);transform:rotate(-.6deg)}
+#remform[hidden]{display:none}
+#remform b{font-size:14px}
+#remtext{width:100%;margin:7px 0;padding:8px 10px;border:0;border-bottom:2px dashed #8ec9ee;background:transparent;font:inherit;font-size:15px;color:#174a6b;outline:none}
+#remtext::placeholder{color:#7aa8c4}
+.remtimes{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+.remtimes button{border:1.5px solid #a9d6f2;background:rgba(255,255,255,.72);color:#17618f;border-radius:999px;padding:5px 11px;font:inherit;font-size:13px;cursor:pointer}
+.remtimes button.on{background:#2f7fb8;color:#fff;border-color:#2f7fb8;font-weight:700}
+#remwhen{font:inherit;font-size:13px;padding:4px 6px;border:1.5px solid #a9d6f2;border-radius:8px;background:rgba(255,255,255,.8);color:#174a6b}
+.remrow{display:flex;gap:6px;justify-content:flex-end;margin-top:9px}
+.remrow button{border:0;border-radius:999px;padding:7px 16px;font:inherit;font-size:14px;cursor:pointer;background:rgba(255,255,255,.72);color:#17618f}
+.remrow #remok{background:var(--c);color:#fff;font-weight:700}
 .chip{display:flex;align-items:center;gap:4px;background:var(--soft);border-radius:999px;padding:3px 4px 3px 10px;font-size:13px;max-width:100%}
 .chip span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .chip button{border:0;background:none;color:inherit;cursor:pointer;width:24px;height:24px;border-radius:50%}
@@ -1016,6 +1034,8 @@ div.blk>.blk-b{padding:0}
     <div class="rel" id="rel"></div><div class="rel home" id="home"></div><div class="rel home" id="pomoPage"></div>
     <div id="log"></div>
     <div id="atpick" role="listbox" aria-label="选择要 @ 的对象"></div><div id="stkpick" aria-label="小钳贴纸"></div><div id="tip"></div><div id="chips"></div>
+    <div id="quickbar"><button type="button" id="qbRem">📝 提醒我</button></div>
+    <div id="remform" hidden><b id="remtitle">📝 提醒我</b><input id="remtext" type="text" maxlength="80" placeholder="要提醒你什么？比如：练琴"><div class="remtimes"><button type="button" data-min="10">10 分钟后</button><button type="button" data-min="60">1 小时后</button><button type="button" data-min="0">自己选</button><input id="remwhen" type="datetime-local" hidden></div><div class="remrow"><button type="button" id="remcancel">算了</button><button type="button" id="remok">好，记下了</button></div></div>
     <form id="form"><button type="button" class="mic" id="mic" title="语音输入" aria-label="语音输入">🎤</button><button type="button" class="mic atb" id="atb" title="@ 好友或小螃蟹" aria-label="@ 好友或小螃蟹">@</button><button type="button" class="mic stb" id="stb" title="小钳贴纸" aria-label="小钳贴纸">🦀</button><textarea id="q" rows="1" placeholder="说点什么…"></textarea><button class="send" id="send">发送</button></form>
     <section id="beachscene" aria-label="赶海海滩"><div class="br-head"><span class="sub" id="brSub"></span><button type="button" id="brGear" aria-label="⚙">⚙</button><button type="button" class="go" id="brHome"></button><button type="button" id="brClose">✕</button></div><div class="br-set" id="brSet" hidden></div><div class="br-scene" id="brScene"><div class="br-world" id="brWorld"><div class="br-bg" style="left:-100%"></div><div class="br-bg" style="left:100%"></div><span class="br-cloud" style="left:18%;top:12%">☁️</span><span class="br-cloud" style="left:52%;top:15%;animation-delay:-6s">☁️</span><span class="br-cloud" style="left:84%;top:11%;animation-delay:-11s">☁️</span><div class="br-foam"></div></div></div><div class="br-acts" id="brActs"></div><div class="br-foot" id="brFoot"></div></section>
     <div id="tour" role="dialog" aria-label="新手教程"></div>
@@ -1552,6 +1572,50 @@ function remHandle(text){
   return L3('好，我记在纸条上了 📝 ','Noted on my paper 📝 ','Auf meinem Zettel notiert 📝 ')+remFmt(r.at)+(r.text?' '+r.text:'')+L3('，到点我跑来提醒你',' — I will come remind you',' — ich komme dann zu dir');
 }
 
+
+/* 快捷按钮 + 纸条选时间：第一次用不用看说明，聊天框上方就能点 */
+let remPickMin=10;
+function remFormShow(v){const f=$('remform');if(!f)return;f.hidden=!v;if(v){remPickMin=10;document.querySelectorAll('.remtimes button').forEach(b=>b.classList.toggle('on',+b.dataset.min===10));$('remwhen').hidden=true;setTimeout(()=>$('remtext').focus(),80)}}
+function remOpen(){setChat(true);setTab('solo');remFormShow(true)}
+function remAddAt(at,text){if(REMS.length>=50){toast(L3('纸条记满啦，先取消几个吧','My note is full, cancel a few first','Mein Zettel ist voll, lösche erst ein paar'));return false}
+  const r={id:Date.now().toString(36)+Math.random().toString(36).slice(2,6),at,text};REMS.push(r);remSave();
+  toast(L3('好，我记在纸条上了 📝 ','Noted on my paper 📝 ','Auf meinem Zettel notiert 📝 ')+remFmt(r.at)+(text?' '+text:'')+L3('，到点我跑来提醒你',' — I will come remind you',' — ich komme dann zu dir'),3400);return true}
+/* 藏起来只放右键菜单：先说清怎么找回来，2 秒后再消失；快捷键被占用也要明说，
+   不能让人藏了回不来。托盘在新版外壳里，旧外壳只说桌面图标，不假装有托盘。 */
+let hideTimer=0;
+async function hideState(){try{const r=await window.lite.invoke('hideKey');return typeof r==='boolean'?{key:r,tray:false}:{key:!!r?.key,tray:!!r?.tray}}catch(e){return null}}
+function hideHow(st){return st.key
+  ?L3('要找我就按 Ctrl+Shift+H，或者双击桌面图标'+(st.tray?'，右下角小钳图标也能叫我':''),'To find me, press Ctrl+Shift+H or double-click the desktop icon'+(st.tray?', or click my tray icon by the clock':''),'Um mich zu finden: Ctrl+Shift+H drücken oder Desktop-Symbol doppelt klicken'+(st.tray?' — oder mein Symbol unten rechts neben der Uhr anklicken':''))
+  :L3('Ctrl+Shift+H 被别的软件占了，要找我就'+(st.tray?'点右下角小钳图标，或者':'')+'双击桌面图标','Ctrl+Shift+H is taken by another app — to find me, '+(st.tray?'click my tray icon by the clock, or ':'')+'double-click the desktop icon','Ctrl+Shift+H ist von einer anderen App belegt — um mich zu finden, '+(st.tray?'mein Symbol unten rechts neben der Uhr anklicken oder ':'')+'Desktop-Symbol doppelt klicken')}
+async function hideCrab(){if(hideTimer)return;const st=await hideState();
+  if(!st){say(L3('藏起来要新版外壳才行','Hiding needs the new shell','Verstecken braucht die neue App-Version'),3000,{raw:true});return}
+  hideTimer=setTimeout(async()=>{hideTimer=0;try{await window.lite.invoke('hideWin','hide')}catch(e){say(L3('藏起来要新版外壳才行','Hiding needs the new shell','Verstecken braucht die neue App-Version'),3000,{raw:true})}},2000);
+  say(hideHow(st),2600,{raw:true})} /* 定时器先设：气泡万一出错也不能挡住藏起来 */
+
+function hideKeyWarn(){if(!window.lite?.invoke)return;hideState().then(st=>{if(!st||st.key)return;
+  const day=new Date().toDateString();if(store.get('clawd-hidekey-warned','')===day)return;store.set('clawd-hidekey-warned',day);
+  setTimeout(()=>say(hideHow(st),5200,{raw:true}),3500)}).catch(()=>{})}
+function quickInit(){
+  $('qbRem').textContent=L3('📝 提醒我','📝 Remind me','📝 Erinnere mich');
+  $('remtitle').textContent=L3('📝 提醒我','📝 Remind me','📝 Erinnere mich');
+  $('remtext').placeholder=L3('要提醒你什么？比如：练琴','Remind you of what? e.g. practice','Woran erinnern? z. B. Üben');
+  document.querySelector('.remtimes [data-min="10"]').textContent=L3('10 分钟后','In 10 min','In 10 Min.');
+  document.querySelector('.remtimes [data-min="60"]').textContent=L3('1 小时后','In 1 hour','In 1 Stunde');
+  document.querySelector('.remtimes [data-min="0"]').textContent=L3('自己选','Pick a time','Zeit wählen');
+  $('remcancel').textContent=L3('算了','Never mind','Abbrechen');
+  $('remok').textContent=L3('好，记下了','OK, noted','OK, notiert');
+  $('qbRem').onclick=()=>remFormShow($('remform').hidden);
+  document.querySelectorAll('.remtimes button').forEach(b=>b.onclick=()=>{remPickMin=+b.dataset.min;document.querySelectorAll('.remtimes button').forEach(x=>x.classList.toggle('on',x===b));
+    const w=$('remwhen');w.hidden=remPickMin!==0;if(!w.hidden){const d=new Date(Date.now()+3600000);d.setMinutes(d.getMinutes()-d.getTimezoneOffset());w.value=d.toISOString().slice(0,16);w.focus()}});
+  $('remcancel').onclick=()=>remFormShow(false);
+  $('remok').onclick=()=>{const text=$('remtext').value.trim();let at=0;
+    if(remPickMin>0)at=Date.now()+remPickMin*60000;else{at=new Date($('remwhen').value).getTime();
+      if(!Number.isFinite(at)||at<=Date.now()){toast(L3('选一个还没到的时间哦','Pick a time that has not passed yet','Wähl eine Zeit, die noch kommt'));return}}
+    if(remAddAt(at,text)){$('remtext').value='';remFormShow(false)}};
+  $('remtext').onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();$('remok').click()}if(e.key==='Escape')remFormShow(false)};
+}
+quickInit();hideKeyWarn();
+
 /* ---------- 桌面五件：喂文件 / 陪干活 / 快捷键藏 / 多屏 / 电量状态 ----------
    喂文件只进回收站、吃前外壳原生弹窗确认；陪干活只看空闲秒数不记按键；
    快捷键和多屏在外壳，旧外壳自动降级提示，不挡页面更新。 */
@@ -1924,7 +1988,7 @@ function save(){hist=hist.slice(-100);store.set('clawd-hist',hist);cloudSave();t
 async function confirmReport(del){const v=await choose(del?L3('删掉这个瓶子吗？','Delete this bottle?','Diese Flasche löschen?'):L3('确定要举报吗？举报后这个会被删掉，不能撤销。','Report this? It will be removed and this cannot be undone.','Wirklich melden? Der Inhalt wird entfernt, das lässt sich nicht rückgängig machen.'),[{label:T('算了'),value:false,go:true},{label:del?L3('删掉','Delete','Löschen'):L3('确定举报','Report','Melden'),value:true}]);return v===true}
 function aiRepBtn(box,text){const L=window.claudeLite;if(!L?.reportAI||!text)return;const b=document.createElement('button');b.type='button';b.className='airep';b.textContent='⚑';b.title=L3('举报这句话','Report this reply','Diese Antwort melden');b.onclick=async e=>{e.stopPropagation();if(!await confirmReport())return;b.disabled=true;b.textContent='✓';try{await L.reportAI(String(text).slice(0,500))}catch(_){}say(L3('已举报，谢谢你 🦀','Reported, thank you 🦀','Gemeldet, danke 🦀'),2200)};box.appendChild(b)}
 function bubble(role,text,names){const m=document.createElement('div');m.className='m '+role;if(names?.length){const f=document.createElement('span');f.className='f';f.textContent='📎 '+names.join(T('、'));m.appendChild(f)}m.appendChild(document.createTextNode(text));log.appendChild(m);log.scrollTop=log.scrollHeight;return m}
-function render(){if(tab==='group')return renderGroup();if(tab==='dm')return renderDM();if(mode==='chat')proClearUnread();log.innerHTML='';if(!hist.length){log.innerHTML=T('<div class="empty">想问什么就打字～<br>文件可以拖到我身上，我帮你看 📄</div>');return}hist.forEach(h=>{const m=bubble(h.role==='user'?'u':'a',h.show??h.content,h.files);if(h.pro&&Array.isArray(h.quick)&&h.quick.length){const row=el('div','opts');h.quick.forEach(code=>{if(!PRO_QUICK[code])return;const b=el('button',null,L3(...PRO_QUICK[code]));b.type='button';b.disabled=!!h.done;b.onclick=()=>proQuickClick(h,code);row.appendChild(b)});if(row.firstChild)m.appendChild(row)}})}
+function render(){if(tab==='group')return renderGroup();if(tab==='dm')return renderDM();if(mode==='chat')proClearUnread();log.innerHTML='';if(!hist.length){log.innerHTML=LITE?'<div class="empty">'+L3('想问什么就打字～','Just type whatever you want to ask~','Frag mich einfach etwas~')+'</div>':T('<div class="empty">想问什么就打字～<br>文件可以拖到我身上，我帮你看 📄</div>');return}hist.forEach(h=>{const m=bubble(h.role==='user'?'u':'a',h.show??h.content,h.files);if(h.pro&&Array.isArray(h.quick)&&h.quick.length){const row=el('div','opts');h.quick.forEach(code=>{if(!PRO_QUICK[code])return;const b=el('button',null,L3(...PRO_QUICK[code]));b.type='button';b.disabled=!!h.done;b.onclick=()=>proQuickClick(h,code);row.appendChild(b)});if(row.firstChild)m.appendChild(row)}})}
 async function clearChat(){if(!hist.length){say(T('本来就没聊过呀'),1800);return}if(!await ask(T('清空和我的聊天记录？清掉后我也会忘了之前聊过的内容'),false,[T('算了'),T('清空')]))return;hist=[];const ps=proState();ps.unread=0;ps.q=[];saveLife();save();render();proBadge();say(T('好，重新认识一下吧 🦀'),2000)}
 let PNAME=cleanName(store.get('clawd-name',T('小钳')))||T('小钳');if(PNAME==='Clawd'){PNAME='小钳';store.set('clawd-name',PNAME)} /* 改名：旧默认名换成新名字 */
 function cleanName(v){return typeof v==='string'?v.replace(/[\u0000-\u001f\u007f-\u009f\u200b-\u200f\u202a-\u202e\u2060-\u206f]/g,'').trim().slice(0,12):''}
@@ -1999,10 +2063,14 @@ document.addEventListener('paste',e=>{const l=[...(e.clipboardData?.files||[])];
 
 /* ---------- 拖放 ---------- */
 let dragT;
-function dragOn(){dragOS=true;setThrough(false);if(!wrap.classList.contains('dragging')){wrap.classList.add('dragging');mouth=true;wake();say(T('丢给我！'),1500);draw()}clearTimeout(dragT);dragT=setTimeout(dragOff,800)}
+function dragNear(e){try{const r=pet.getBoundingClientRect(),m=110;return e&&e.clientX>=r.left-m&&e.clientX<=r.right+m&&e.clientY>=r.top-m&&e.clientY<=r.bottom+m}catch(x){return false}}
+function dragOn(e){dragOS=true;setThrough(false); /* 拖放接收照旧全屏开着，只在靠近小钳时张嘴说话，平时不显示任何东西 */
+  if(dragNear(e)){if(!wrap.classList.contains('dragging')){wrap.classList.add('dragging');mouth=true;wake();say(L3('给我吃的吗？','Is that for me to eat?','Ist das für mich zum Fressen?'),1500,{raw:true});draw()}}
+  else if(wrap.classList.contains('dragging')){wrap.classList.remove('dragging');mouth=false;draw()}
+  clearTimeout(dragT);dragT=setTimeout(dragOff,800)}
 function dragOff(){dragOS=false;clearTimeout(dragT);wrap.classList.remove('dragging');mouth=false;draw();fit()}
-addEventListener('dragenter',e=>{e.preventDefault();dragOn()});
-addEventListener('dragover',e=>{e.preventDefault();if(e.dataTransfer)e.dataTransfer.dropEffect='copy';dragOn()});
+addEventListener('dragenter',e=>{e.preventDefault();dragOn(e)});
+addEventListener('dragover',e=>{e.preventDefault();if(e.dataTransfer)e.dataTransfer.dropEffect='copy';dragOn(e)});
 addEventListener('drop',e=>{
   e.preventDefault();dragOff();
   const items=[...(e.dataTransfer?.items||[])],all=[...(e.dataTransfer?.files||[])],dirs=[],l=[];
@@ -2170,8 +2238,7 @@ function playMenu(){return [
     {label:L3('朋友的朋友来我家','Friends of friends visiting','Freunde von Freunden'),submenu:[[1,L3('要我同意','Ask me first','Erst fragen')],[2,L3('直接进','Come right in','Direkt rein')],[0,L3('不让进','Not allowed','Nicht erlaubt')]].map(([v,n])=>({label:n,type:'radio',checked:FOF===v,click:()=>setFof(v)}))},
     {label:T('让螃蟹去沙滩交朋友 🏖️'),type:'checkbox',checked:!!PLAZA,click:()=>togglePlaza()},
     {label:L3('允许 AI 居民来串门 🦀','Allow AI residents to visit 🦀','KI-Bewohner dürfen zu Besuch kommen 🦀'),type:'checkbox',checked:!!AIV,click:()=>toggleAIV()},
-    ...(LITE?[{label:L3('🧱 陪你干活（只看有没有在操作）','🧱 Work beside you (only checks if you are active)','🧱 Neben dir arbeiten (prüft nur Aktivität)'),type:'checkbox',checked:!!WORKON,click:()=>{WORKON=!WORKON;store.set('clawd-work-on',WORKON);if(!WORKON)WORKING=false;say(WORKON?L3('好，你干活我搬砖 🧱','OK, you work, I lay bricks 🧱','Gut, du arbeitest, ich lege Ziegel 🧱'):L3('好，我不盯着啦','OK, I will not watch','Gut, ich schaue nicht mehr hin'),2200)}},
-    {label:L3('🫥 藏起来（Ctrl+Shift+H）','🫥 Hide (Ctrl+Shift+H)','🫥 Verstecken (Ctrl+Shift+H)'),click:async()=>{try{await window.lite.invoke('hideWin')}catch(e){say(L3('藏起来要新版外壳才行','Hiding needs the new shell','Verstecken braucht die neue App-Version'),3000)}}}]:[]),
+    ...(LITE?[{label:L3('🧱 陪你干活（只看有没有在操作）','🧱 Work beside you (only checks if you are active)','🧱 Neben dir arbeiten (prüft nur Aktivität)'),type:'checkbox',checked:!!WORKON,click:()=>{WORKON=!WORKON;store.set('clawd-work-on',WORKON);if(!WORKON)WORKING=false;say(WORKON?L3('好，你干活我搬砖 🧱','OK, you work, I lay bricks 🧱','Gut, du arbeitest, ich lege Ziegel 🧱'):L3('好，我不盯着啦','OK, I will not watch','Gut, ich schaue nicht mehr hin'),2200)}}]:[]),
     {label:T('好友上线提醒'),type:'checkbox',checked:!!onlAlert,click:()=>{onlAlert=!onlAlert;store.set('clawd-onl',onlAlert)}}]}
 function looksMenu(){return [
     {label:T('白天 / 夜晚'),submenu:[['',T('跟随系统')],['light',T('白天 ☀️')],['dark',T('夜晚 🌙')]].map(([k,n])=>({label:n,type:'radio',checked:THEME===k,click:()=>setTheme(k)}))},
@@ -2199,6 +2266,8 @@ function allMenu(){return [
 function petMenu(settingsOnly){if(!desktop?.Menu)return;if(settingsOnly){desktop.Menu.popup([{label:T('🎮 玩法设置'),submenu:playMenu()},{label:T('⚙️ 全部设置'),submenu:allMenu()},{type:'separator'},{label:T('手机 📱'),submenu:[{label:T('在手机上打开（扫码）'),click:()=>openPhone()},{type:'separator'},{label:T('手机提醒')+(PUSH?' ✓':''),enabled:false},{label:PUSH?T('改提醒码…'):T('设置提醒码…'),click:()=>askPush()},{label:T('人在电脑前也推'),type:'checkbox',checked:pushAll,enabled:!!PUSH,click:()=>{pushAll=!pushAll;store.set('clawd-pushall',pushAll)}},{label:T('发条测试'),enabled:!!PUSH,click:()=>sendPush(T('🦀 测试一下～')).then(()=>say(T('发好啦，看看手机 📱'),2500)).catch(e=>say(T('没发出去：')+errText(e),5000))}]},{type:'separator'},{label:T('☕ 打赏作者'),click:()=>openTip()},{label:'♥ '+AFF+' · '+lvName(lvl(AFF)),enabled:false}]).catch(()=>{});return}if(store.get('clawd-rch',0)<99)store.set('clawd-rch',99);
   desktop.Menu.popup([
     ...(mode==='chat'?[{label:noAI()?T('收起面板'):T('收起聊天'),click:()=>setChat(false)}]:[{label:T('打开面板'),click:()=>setChat(true)}]),
+    {label:L3('📝 提醒我','📝 Remind me','📝 Erinnere mich'),click:()=>remOpen()},
+    ...(LITE?[{label:L3('🫥 藏起来（Ctrl+Shift+H）','🫥 Hide (Ctrl+Shift+H)','🫥 Verstecken (Ctrl+Shift+H)'),click:()=>hideCrab()}]:[]),
     {label:T('做个动作'),submenu:[...Object.entries(EMOS).map(([k,n])=>({label:n,click:()=>emote(k)})),{label:T('叠罗汉 🏯'),click:()=>{if(!twGuests().length)say(L3('院子里还没有客人，请朋友来玩就能叠啦 🏯','No guests in the yard yet — invite a friend to stack 🏯','Noch keine Gäste im Hof — lade Freunde zum Stapeln ein 🏯'),2600);else if(!stackUp(true))say(T('现在叠不了，等会儿再试'),1800)}},...(noAI()?[]:[{type:'separator'},{label:T('找我聊聊 💬'),click:()=>invite()}])]},
     {label:L3('👒 换装','👒 Outfits','👒 Outfits'),click:()=>{setChat(true);setTab('dress')}},
     {label:L3('🏖️ 沙滩','🏖️ Beach','🏖️ Strand'),click:()=>{setChat(true);setTab('home')}},
