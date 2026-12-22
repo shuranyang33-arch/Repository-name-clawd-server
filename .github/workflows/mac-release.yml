@@ -124,6 +124,23 @@ jobs:
             gh release create "$TAG" app/dist/xiaoqian-mac.zip app/dist/xiaoqian-mac.dmg --title "小钳 $TAG" --notes "小钳 $TAG"
           fi
 
+      - name: 上传到 R2 dl.xiaoqian.app（失败只报警）
+        working-directory: .
+        continue-on-error: true
+        env:
+          AWS_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+          AWS_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+          R2_ACCOUNT_ID: ${{ secrets.R2_ACCOUNT_ID }}
+          AWS_DEFAULT_REGION: auto
+          AWS_REQUEST_CHECKSUM_CALCULATION: when_required
+          AWS_RESPONSE_CHECKSUM_VALIDATION: when_required
+        run: |
+          if [ -z "$R2_ACCOUNT_ID" ]; then echo "::warning::没有 R2 Secrets，跳过"; exit 0; fi
+          EP="https://$R2_ACCOUNT_ID.r2.cloudflarestorage.com"
+          aws s3 cp app/dist/xiaoqian-mac.zip s3://xiaoqian-dl/xiaoqian-mac.zip --endpoint-url "$EP"
+          aws s3 cp app/dist/xiaoqian-mac.dmg s3://xiaoqian-dl/xiaoqian-mac.dmg --endpoint-url "$EP"
+          echo "DL_URL=https://dl.xiaoqian.app/xiaoqian-mac.zip" >> "$GITHUB_ENV"
+
       - name: 签名 lite/app-mac.json、更新下载页 Mac 链接，提交回 main
         working-directory: .
         env:

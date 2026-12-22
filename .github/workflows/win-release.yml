@@ -141,6 +141,27 @@ jobs:
           }
           if ($LASTEXITCODE -ne 0) { throw '建 Release / 上传失败' }
 
+      # 国内主力线路：安装包传 R2（dl.xiaoqian.app）。失败只报警。
+      # 前提 Secrets：R2_ACCOUNT_ID / R2_ACCESS_KEY_ID / R2_SECRET_ACCESS_KEY（Cloudflare R2 API 令牌）
+      - name: 上传到 R2 dl.xiaoqian.app（失败只报警）
+        working-directory: .
+        continue-on-error: true
+        env:
+          AWS_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+          AWS_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+          R2_ACCOUNT_ID: ${{ secrets.R2_ACCOUNT_ID }}
+          AWS_DEFAULT_REGION: auto
+          AWS_REQUEST_CHECKSUM_CALCULATION: when_required
+          AWS_RESPONSE_CHECKSUM_VALIDATION: when_required
+        run: |
+          if (-not $env:R2_ACCOUNT_ID) { Write-Host '::warning::没有 R2 Secrets，跳过'; exit 0 }
+          $ep = "https://$env:R2_ACCOUNT_ID.r2.cloudflarestorage.com"
+          aws s3 cp app/dist/xiaoqian-win.zip s3://xiaoqian-dl/xiaoqian-win.zip --endpoint-url $ep
+          if ($LASTEXITCODE -ne 0) { throw 'R2 上传失败' }
+          aws s3 cp app/installer/out/xiaoqian-setup.exe "s3://xiaoqian-dl/xiaoqian-setup-$($env:TAG.TrimStart('v')).exe" --endpoint-url $ep
+          if ($LASTEXITCODE -ne 0) { throw 'R2 上传失败' }
+          "DL_URL=https://dl.xiaoqian.app/xiaoqian-win.zip" >> $env:GITHUB_ENV
+
       # 国内镜像：更新包分卷传到 Gitee。失败只报警、不撤回已发布的 GitHub 版，也不影响后面的签名。
       # 只有「同步成功 + 第一卷能匿名下载」才设置 MIRROR_BASE；没设就不写 mirrors，客户端照旧走 GitHub。
       - name: 同步 Gitee 国内镜像（失败只报警）
@@ -168,7 +189,7 @@ jobs:
           Set-Content -Path $keyFile -Value $env:CLAWD_UPDATE_KEY -NoNewline
           try {
             $env:CLAWD_UPDATE_KEY = $keyFile
-            node app/release-app.js . app/dist/xiaoqian-win.zip $env:APPV $env:ZIP_URL
+            node app/release-app.js . app/dist/xiaoqian-win.zip $env:APPV $env:ZIP_URL # DL_URL 环境变量已由 R2 步骤写入 GITHUB_ENV，release-app.js 自动签名进 mirrors
             if ($LASTEXITCODE -ne 0) { throw '签名 lite/app.json 失败' }
           } finally { Remove-Item $keyFile -Force -ErrorAction SilentlyContinue }
           git config user.name 'github-actions[bot]'
