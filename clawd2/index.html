@@ -352,7 +352,7 @@ html.lite .head{app-region:no-drag;cursor:grab}html.lite .head:active{cursor:gra
 .hflip .rempaper{transform:rotate(4deg);animation-name:remPulseR}
 .vflip #remnote{bottom:auto;top:calc(var(--top,0px) + var(--ph)*.58)}
 .chat #remnote{display:none}
-.wrap.reminding #petst{opacity:0!important;visibility:hidden;pointer-events:none!important}
+.wrap.reminding #petst,.wrap.bubbling #petst{opacity:0!important;visibility:hidden;pointer-events:none!important} /* 有气泡就藏状态云朵，不压气泡 */
 @media(prefers-reduced-motion:reduce){.rempaper{animation:none}}
 #updprog{position:absolute;left:6px;bottom:calc(var(--ph) + 14px + var(--hat,0px));z-index:3;background:var(--paper);color:var(--ink);border:1px solid var(--line);padding:6px 10px;border-radius:14px;width:170px;font-size:12.5px;line-height:1.35;box-shadow:0 2px 8px rgba(0,0,0,.2);pointer-events:none}
 #updprog .bar{height:6px;border-radius:999px;background:var(--soft);overflow:hidden;margin-top:4px}#updprog .bar i{display:block;height:100%;background:var(--c);border-radius:999px;transition:width .3s}
@@ -1100,6 +1100,7 @@ Object.assign(I18N.de,{
   "带我去沙滩":"Zum Treffpunkt"
 });
 function T(s){return LANG==='zh'?s:(I18N[LANG]?.[s]??s)}
+const L3=(zh,en,de)=>LANG==='zh'?zh:LANG==='de'?de:en; /* 必须在提醒台词等顶层代码之前定义，否则 TDZ 中断整个页面脚本 */
 window.__T=T;document.documentElement.lang=LANG==='zh'?'zh-CN':LANG;
 if(LANG!=='zh'){const w=document.createTreeWalker(document.body,NodeFilter.SHOW_TEXT);const tx=[];while(w.nextNode())tx.push(w.currentNode);
   tx.forEach(n=>{const t=n.nodeValue.trim();if(t&&I18N[LANG][t])n.nodeValue=n.nodeValue.replace(t,I18N[LANG][t])});
@@ -1341,11 +1342,75 @@ function savePos(){store.set('clawd-pos',P)}
 function tall(ms){tallUntil=Math.max(tallUntil,Date.now()+ms);fit();setTimeout(fit,ms+60)}
 function errText(e){const m=typeof e==='string'?e:(typeof e?.message==='string'?e.message:typeof e?.err==='string'?e.err:typeof e?.code==='string'?e.code:'');
   return m&&m!=='[object Object]'?m.slice(0,60):''} // 错误只说人话，对象不许变成 [object Object] 给用户看
-let bt;function say(t,ms=1800){t=String(t??'').replaceAll('[object Object]','').replace(/（\s*）/g,'');if(t.length>200)t=t.slice(0,198)+'…'; // 太长的话（AI 生成的动态）截短，不然气泡会撑得很大
+let bt,saySeq=0;
+/* 所有气泡对话统一走这里：模板先立刻说（兜底，不等 AI），AI 按性格现编回来再换同一句。
+   限额：每天最多 60 次现编、两次至少隔 12 秒；同句+同性格+同语言缓存，重复说不花限额。
+   系统提示/错误/带链接或长数字/别人消息（@）不改写；AI 改写必须原样保留数字和「」里的名字，否则整句不用、留模板。
+   已是 AI 现编的台词传 {raw:true}，不重复改。聊天回复本身就是 AI 按性格生成，模板兜底在 localReply。 */
+function sayAiOK(t){return t.length>=2&&t.length<=90&&!/[\n@]|https?:|www\.|\d{6,}/.test(t)
+  &&!/失败|错误|无法|联不上|兑换码|复制|链接|服务器|权限|版本|更新一下|新版外壳|点我|知道了|设置里|备份|导入|导出/.test(t)}
+function sayNums(t){return (String(t).match(/\d+(?:\.\d+)?/g)||[]).sort().join(',')}
+function sayQuoted(t){return (String(t).match(/「[^」]*」/g)||[]).sort().join('|')}
+/* 常用台词批量池：打招呼/被摸/到点提醒一次生成一批、按性格+语言存本地轮着用，
+   用到快没了才后台补一批。说话永远先出本地台词（池里有就用池里的，没有用模板），
+   不等 AI、没网/超时/额度用完也不报错不空白。聊天和特别的事才实时生成（opt.ai，2 秒超时留模板）。 */
+const LINE_CATS={
+  greet:L3('跟主人打招呼、欢迎主人回来','greeting your owner, welcoming them back','deinen Menschen begrüßen, willkommen zurück'),
+  poke:L3('主人摸了摸你的头，你回他一句','your owner patted your head, reply to them','dein Mensch hat dich gestreichelt, antworte ihm'),
+  remind:L3('到点了，你举着写了事项的纸条来叫主人（不要说事项内容、不要说时间）','it is time, you hold a note with the task and call your owner (never mention the task or the time)','es ist so weit, du hältst einen Zettel und rufst deinen Menschen (erwähne nie die Sache oder die Zeit)'),
+  idle:L3('你在桌面上溜达，随口说一句','you are wandering on the desktop, say something casual','du wanderst auf dem Desktop, sag etwas Beiläufiges')};
+let lineRefillBusy={},lineRefillLast=0;
+function linePoolKey(cat){return (typeof PKEY!=='undefined'?PKEY:'friendly')+'|'+LANG+'|'+cat}
+function linePoolLoad(){const b=store.get('clawd-line-pool',{});return b&&typeof b==='object'&&!Array.isArray(b)?b:{}}
+function linePoolPick(cat){try{
+  const all=linePoolLoad(),e=all[linePoolKey(cat)];
+  const lines=e&&Array.isArray(e.lines)?e.lines.filter(x=>typeof x==='string'&&x):[];
+  if(lines.length<4)linePoolRefill(cat); /* 快用完了，后台补，不挡这次说话 */
+  if(!lines.length)return '';
+  const i=((e.i|0)%lines.length+lines.length)%lines.length;
+  e.i=i+1;all[linePoolKey(cat)]=e;store.set('clawd-line-pool',all);
+  return lines[i]}catch(err){return ''}}
+function linePoolRefill(cat){try{
+  if(lineRefillBusy[cat]||typeof sample!=='function'||noAI()||busy||typeof sysText!=='function')return;
+  if(Date.now()-lineRefillLast<30000)return; /* 后台补货也限频，别刷 AI */
+  const day=new Date().toDateString(),b=store.get('clawd-line-ai',{});
+  const st=b&&b.d===day?{d:day,n:b.n|0}:{d:day,n:0};
+  if(st.n>=6)return; /* 每天最多补 6 批（每批 8 句），够轮很久 */
+  st.n++;store.set('clawd-line-ai',st);lineRefillLast=Date.now();lineRefillBusy[cat]=true;
+  const p=sysText()+'\n'+L3('场景：'+LINE_CATS[cat]+'。用你的性格一次写 8 句不一样的话，每句一行，15 字以内，不要编号、不要引号、不要解释，不要带数字、时间、名字，不要猜主人私事，用中文。',
+    'Scene: '+LINE_CATS[cat]+'. Write 8 different lines in your personality, one per line, under 12 words each, no numbering, no quotes, no explanation, no numbers, times or names, guess nothing private, in English.',
+    'Szene: '+LINE_CATS[cat]+'. Schreib 8 verschiedene Sätze in deiner Art, je einer pro Zeile, höchstens 12 Wörter, keine Nummerierung, keine Anführungszeichen, keine Erklärung, keine Zahlen, Zeiten oder Namen, rate nichts Privates, auf Deutsch.');
+  Promise.race([sample(p,{cache:false}),new Promise((_,j)=>setTimeout(j,10000))]).then(x=>{
+    const lines=String(x?.text||'').split('\n').map(v=>v.replace(/^\s*(?:\d+[.、)]|[-*•])\s*/,'').replace(/^[\"“「『'‘]+|[\"”」』'’]+$/g,'').trim())
+      .filter(v=>v.length>=2&&v.length<=50&&!/\d/.test(v));
+    if(!lines.length)return;
+    const all=linePoolLoad(),k=linePoolKey(cat),e=all[k]&&Array.isArray(all[k].lines)?all[k]:{lines:[],i:0};
+    e.lines=[...new Set([...e.lines,...lines])].slice(-24);all[k]=e;store.set('clawd-line-pool',all);
+  }).catch(()=>{}).finally(()=>{lineRefillBusy[cat]=false})}catch(err){lineRefillBusy[cat]=false}}
+function sayCat(t){ /* 常用场景识别，走批量池；认不出的照模板说，不现场生成 */
+  if(/早上好|上午好|下午好|晚上好|你好呀|你回来啦|回来啦～|欢迎回来|good morning|welcome back|guten morgen/i.test(t))return 'greet';
+  if(/有点痒|再摸一下|摸头|舒服～|嘿嘿$/.test(t))return 'poke';
+  return ''}
+function sayAiSpecial(t,seq){try{ /* 特别的事才实时生成：模板已先说出口，2 秒没回来就留模板，永不报错 */
+  if(typeof sample!=='function'||noAI()||busy||typeof sysText!=='function')return;
+  const p=sysText()+'\n'+L3('把下面这句你刚要说的话，用你的性格重新说一遍。意思、数字、「」里的名字必须原样保留，不要加新信息。只说一句话，50 字以内，不要引号、不要解释、不要换行，用中文。原句：'+t,
+    'Rephrase the line you were about to say, in your personality. Keep the meaning, every number and every name in 「」 exactly; add no new information. One sentence, under 30 words, no quotes, no explanation, no line breaks, in English. Line: '+t,
+    'Formuliere den Satz in deiner Art neu. Bedeutung, jede Zahl und jeder Name in 「」 müssen exakt bleiben; nichts Neues hinzufügen. Ein Satz, höchstens 30 Wörter, keine Anführungszeichen, keine Erklärung, keine Zeilenumbrüche, auf Deutsch. Satz: '+t);
+  Promise.race([sample(p,{cache:false}),new Promise((_,j)=>setTimeout(j,2000))]).then(x=>{
+    const out=String(x?.text||'').trim().split('\n')[0].replace(/^[\"“「『'‘]+|[\"”」』'’]+$/g,'').trim().slice(0,90);
+    if(!out||out===t||sayNums(out)!==sayNums(t)||sayQuoted(out)!==sayQuoted(t))return;
+    if(seq===saySeq&&mode==='pet')say(out,5200,{raw:true})
+  }).catch(()=>{})}catch(e){}}
+function say(t,ms=1800,opt){t=String(t??'').replaceAll('[object Object]','').replace(/（\s*）/g,'');if(t.length>200)t=t.slice(0,198)+'…'; // 太长的话（AI 生成的动态）截短，不然气泡会撑得很大
   ms=Math.max(0,Number.isFinite(+ms)?+ms:1800);ms=Math.max(ms,Math.min(9000,1200+t.length*70)); // 字多就多停一会儿，读得完
   if(mode==='chat'){toast(t,Math.max(ms,2200));return}
+  const cat=!opt?.raw&&(opt?.cat||sayCat(t));
+  if(cat&&LINE_CATS[cat]){const pooled=linePoolPick(cat);if(pooled)t=pooled} /* 池里有现成的就轮着用，没有就模板，绝不等 AI */
+  const seq=++saySeq;
   clearTimeout(bt);bub.classList.remove('invite');delete bub.dataset.go; // 新的一句盖掉旧的：旧的「点我」状态也一起清掉，不会卡在可点击状态
-  bub.textContent=t;tall(ms+250);bub.classList.add('on');bt=setTimeout(()=>{bub.classList.remove('on')},ms)}
+  bub.textContent=t;tall(ms+250);bub.classList.add('on');wrap.classList.add('bubbling'); /* 有气泡就藏状态云朵 */
+  bt=setTimeout(()=>{bub.classList.remove('on');wrap.classList.remove('bubbling')},ms);
+  if(opt?.ai&&!opt?.raw&&sayAiOK(t))sayAiSpecial(t,seq)} /* 只有特别的事（opt.ai）才实时生成 */
 
 /* ---------- 小纸条提醒：本地记、本地到点，不用 Google 日历 ----------
    平时不显示纸条（不杂乱）；到点举在钳子边、身体下沿，不挡脸，自己画的小人也能适配。
@@ -1461,25 +1526,13 @@ const REM_LINES={
     L3('纸条上的事，该去做了','What is on the note is waiting for you','Was auf dem Zettel steht, wartet auf dich')]};
 function remTemplate(){const pool=REM_LINES[typeof PKEY!=='undefined'?PKEY:'']||REM_LINES.friendly;
   return pool[Math.random()*pool.length|0]}
-function remAiSay(r){ /* AI 按性格现编一句；没连上/超额/失败/说出事项就留着模板那句 */
-  if(typeof sample!=='function'||noAI()||busy)return;
-  const day=new Date().toDateString(),b=store.get('clawd-rem-ai',{});
-  const st=b&&b.d===day?b:{d:day,n:0};if(st.n>=12)return;st.n++;store.set('clawd-rem-ai',st);
-  const late=Math.max(0,Math.round((Date.now()-r.at)/60000)),h=new Date().getHours();
-  const p=sysText()+'\n'+L3('主人让我到点提醒他，我举着写了事项的纸条跑过来了。事项只在纸条上，不要猜也不要说事项内容。现在 '+h+' 点'+(late>=2?'，已经迟到约 '+late+' 分钟':'')+'。用你的性格跟主人说一句话叫他，40 字以内，不要引号、不要解释、不要换行，用中文。',
-    'Your owner asked you to remind them when the time came, and you ran over holding a note with the task on it. The task stays on the note — do not guess or mention what it is. It is '+h+':00 now'+(late>=2?', about '+late+' minutes late':'')+'. Say one sentence to call your owner, in character, under 25 words, no quotes, no explanation, no line breaks, in English.',
-    'Dein Mensch wollte erinnert werden, und du bist mit einem Zettel hergerannt, auf dem die Sache steht. Die Sache bleibt auf dem Zettel — rate nicht und erwähne sie nicht. Es ist jetzt '+h+' Uhr'+(late>=2?', etwa '+late+' Minuten zu spät':'')+'. Sag einen Satz, um deinen Menschen zu rufen, in deiner Art, höchstens 25 Wörter, keine Anführungszeichen, keine Erklärung, keine Zeilenumbrüche, auf Deutsch.');
-  Promise.race([sample(p,{cache:false}),new Promise((_,j)=>setTimeout(j,20000))]).then(x=>{
-    const t=String(x?.text||'').trim().split('\n')[0].replace(/^["“「『'‘]+|["”」』'’]+$/g,'').trim().slice(0,80);
-    if(t&&remDue===r&&!(r.text&&t.includes(r.text)))say(t,7000)}).catch(()=>{})}
 function remFire(r){
   REMS=REMS.filter(x=>x!==r);remSave();
   wake();try{sfx('remind')}catch(e){}
   try{hop()}catch(e){}
   if(mode==='pet'&&typeof startWalk==='function')try{startWalk(4000)}catch(e){} /* 跑过来提醒 */
   remNoteShow(r);
-  say(remTemplate(),9000); /* 先模板立刻说，AI 现编回来再换气泡 */
-  remAiSay(r);
+  say(remTemplate(),9000,{cat:'remind'}); /* 气泡走批量池/模板；事项和时间只在纸条上原样显示，AI 不碰 */
 }
 function remTick(){if(remDue)return;const now=Date.now(),due=REMS.filter(r=>r.at<=now).sort((a,b)=>a.at-b.at);
   if(due.length&&!remQuiet())remFire(due[0])} /* 安静时段里到点的留在列表里，结束后下一次检查就补上 */
@@ -1789,11 +1842,7 @@ let lastSaid=[],petTimes=[],aiPetT=0;
 function pickFresh(L){const c=L.filter(x=>!lastSaid.includes(x)),pool=c.length?c:L,x=pool[Math.random()*pool.length|0];lastSaid.push(x);lastSaid=lastSaid.slice(-8);return x}
 function persLine(){return pickFresh(isNonCrab()?NONCRAB_TAP:[...PERS[PKEY].tap,...(TAP2[PKEY]||[])])}
 /* 偶尔让 AI 现编一句（最多两分半一次） */
-function aiPet(){if(isNonCrab()||typeof sample!=='function'||noAI()||busy||Date.now()-aiPetT<150000||Math.random()>.3)return false;aiPetT=Date.now();
-  const h=new Date().getHours();
-  sample(sysText()+T("\n主人刚刚摸了摸你的头（今天第 ")+(DAY.pet|0)+T(" 次），现在是 ")+h+T(" 点。用你的性格回一句话，15 个字以内，别加引号，别重复你刚说过的：")+'\n'+lastSaid.slice(-3).join(' / '),{cache:false})
-    .then(r=>{const t=String(r?.text||'').trim().split('\n')[0].replace(/^["“「『]+|["”」』]+$/g,'').slice(0,50);if(t){lastSaid.push(t);lastSaid=lastSaid.slice(-8);say(t,2800)}}).catch(()=>{});
-  return true}
+function aiPet(){return false} /* 被摸走批量池（cat:'poke'），不现场生成，戳一下不用等 */
 function petSay(lv){const now=Date.now(),h=new Date().getHours();petTimes=petTimes.filter(t=>now-t<10000);petTimes.push(now);
   if((DAY.pet|0)===1)return pickFresh(TAPX.first);
   if(petTimes.length>=7&&Math.random()<.5)return pickFresh(isNonCrab()?NONCRAB_COMBO:TAPX.combo);
@@ -1805,7 +1854,7 @@ function love(n=1,talk){if(OUT)return;
   if(talk)dayInc('pet');wake();happy=Date.now()+1500;heart(Math.min(n,4));
   const before=lvl(AFF);AFF+=n;store.set('clawd-aff',AFF);showAff();const after=lvl(AFF);
   if(after>before){heart(8);say(T('好感升级！我们是「')+lvName(after)+T('」了 ♥'),3000);moment(T('和主人的好感升到了「')+lvName(after)+T('」♥'))}
-  else if(talk&&Math.random()<.6){const t=petSay(after);if(t)say(t)}
+  else if(talk&&Math.random()<.6){const t=petSay(after);if(t)say(t,1800,{cat:'poke'})}
   draw();
 }
 
@@ -2471,9 +2520,8 @@ function dmFlush(p){if(!p?.by||p.isMe||p.presence?.mob||!room)return;const l=DMS
   l.filter(x=>x.me&&x.pend&&!x.sending).forEach(x=>{x.sending=1;if(!x.mid)x.mid=dmMid();room.emit('note',{to:p.peer,t:x.t,mid:x.mid,e:x.e}).then(()=>{delete x.pend;delete x.sending;store.set('clawd-dm',DMS);if(mode==='chat'&&tab==='dm')renderDM()}).catch(()=>{delete x.sending})})}
 /* 自己上线：去信箱取留言 */
 function gotMail(list){let last=null;(list||[]).forEach(x=>{if(!x||typeof x.text!=='string'||!x.from||BLOCK[x.from]||!FRIENDS[x.from]||dmHas(x.from,x.mid))return;dmAdd(x.from,false,x.text,x.mid,0,x.at,okMsgE(x.e));last=x});
-  if(last){sfx('msg');hop();say('💌 '+(fnm(FRIENDS[last.from],last.from))+T('：')+last.text.slice(0,200),8000)}}
+  if(last){sfx('msg');hop();say('💌 '+(fnm(FRIENDS[last.from],last.from))+T('：')+last.text.slice(0,200),8000,{raw:true}) /* 朋友私信原文不送 AI 改写 */}}
 /* ---------- 私聊：已读 · 正在输入（都能自己关；自己关了已读，也看不到别人的已读） ---------- */
-const L3=(zh,en,de)=>LANG==='zh'?zh:LANG==='de'?de:en;
 let CHATSET=store.get('clawd-chatset',{rd:true,ty:true});if(!CHATSET||typeof CHATSET!=='object')CHATSET={rd:true,ty:true};
 let DMREAD=store.get('clawd-dmread',{});if(!DMREAD||typeof DMREAD!=='object'||Array.isArray(DMREAD))DMREAD={};
 const dmTyping={},dmRdSent={};let dmTyT=0;
@@ -2720,7 +2768,7 @@ function pomoState(){HM.pomo=pomoClean(HM.pomo);return HM.pomo}
 function pomoSave(){store.set('clawd-home',HM);try{srvSaveSoon()}catch(e){}}
 async function pomoSay(kind,cat){const p=pomoState();
   const line=await pomoAILine(kind,cat,Math.max(1,Math.ceil(pomoLeft(p)/60000)));
-  say('🍅 '+line,4200)}
+  say('🍅 '+line,4200,{raw:true})}
 function pomoRingTick(){if(tab!=='pomo'||mode!=='chat')return;const box=$('pomoPage');if(!box||!box.firstChild)return;
   pomoTick();const p=pomoState(),ring=box.querySelector('.pomo-ring'),num=ring&&ring.querySelector('b');
   if(!ring||!num)return;const total=(p.phase==='break'?p.breakMin:p.focusMin)*60000,left=p.phase==='idle'?total:pomoLeft(p);
@@ -3184,7 +3232,7 @@ function proCanSend(now=Date.now(),recent=false){const s=proState(now);
 function proBadge(){const b=$('cSolo');if(!b)return;b.textContent='🦀 '+T('小钳');
   const n=proState().unread;if(n){const i=document.createElement('i');i.textContent=n>99?'99+':String(n);b.appendChild(i)}}
 function proClearUnread(){const s=proState();if(s.unread){s.unread=0;saveLife()}proBadge()}
-function proPreview(text,clickable){say(String(text).split('\n')[0].slice(0,80),5200);if(clickable)bub.classList.add('invite')}
+function proPreview(text,clickable){say(String(text).split('\n')[0].slice(0,80),5200) /* 主动私聊预览也走中央 AI 台词层，模板先说 */;if(clickable)bub.classList.add('invite')}
 function proSend(item,now=Date.now()){const s=proState(now);s.n++;s.last=now;
   const h={role:'assistant',content:item.text,show:item.text,pro:1,kind:item.kind,at:now,quick:item.quick,done:false};
   if(item.rid)h.rid=item.rid;hist.push(h);save();
@@ -4193,7 +4241,7 @@ async function redeem(raw){let c=String(raw||'').trim();if(!c)return;
     if(!snap.exists){say(T('没有这个兑换码 🤔'),2200);return}const v=snap.data();if(typeof v.u!=='string'||!UOK.test(v.u)){say(T('这个兑换码坏掉了'),2200);return}
     gotItem(addItem(String(v.n||''),v.u,v.k,c,v.z,v.sleep))}catch(e){say(T('现在查不了兑换码，等会儿再试'),2400)}}
 function gotItem(it){if(!it.mine){it.got=true;store.set('clawd-items',ITEMS);cloudSave()}if(it.k==='d'||it.k==='q')addCustomInventory(it);else wear(it);heart(4);say(T('兑换成功！获得')+CXN[it.k]+T('「')+it.n+T('」✨'),2600);moment(T('获得了新作品「')+it.n+T('」✨'))}
-function toast(t,ms=2300,big){const host=mode==='chat'?$('panel'):wrap;host.querySelectorAll('.toast').forEach(x=>x.remove());const e=el('div','toast'+(big?' big':''),t);e.setAttribute('role','status');e.style.animationDuration=(ms-100)+'ms';host.appendChild(e);setTimeout(()=>e.remove(),ms);if(mode!=='chat')say(t,ms-300)}
+function toast(t,ms=2300,big){const host=mode==='chat'?$('panel'):wrap;host.querySelectorAll('.toast').forEach(x=>x.remove());const e=el('div','toast'+(big?' big':''),t);e.setAttribute('role','status');e.style.animationDuration=(ms-100)+'ms';host.appendChild(e);setTimeout(()=>e.remove(),ms);if(mode!=='chat')say(t,ms-300,{raw:true})}
 async function copyText(t,msg,btn){let ok=true;try{await navigator.clipboard.writeText(t)}catch(e){try{const ta=el('textarea');ta.value=t;document.body.appendChild(ta);ta.select();ok=document.execCommand('copy');ta.remove()}catch(x){ok=false}}
   if(ok){toast('✓ '+(msg||T('已复制')));if(btn){const o=btn.textContent;btn.textContent=T('已复制 ✓');btn.disabled=true;setTimeout(()=>{btn.textContent=o;btn.disabled=false},1800)}}else{toast(T('没复制成功，手动选中码复制一下吧'))}return ok}
 function itemBtns(row,k){ITEMS.filter(it=>it.k===k).forEach(it=>{const w=el('span','itm');const b=el('button',LOOK.cx?.[k]===it.u?'on':'','✨'+it.n);b.type='button';b.title=T('自己做的 / 兑换来的');b.onclick=()=>wear(it);w.appendChild(b);
@@ -7462,10 +7510,10 @@ function pushG(m){if(!gIn)return;m.g=GRP.id;glog.push(m);glog=glog.slice(-120);s
   const quiet=gNoAI&&m.k==='a'; // 藏起 AI 信息时：小螃蟹照样说话，但不算未读、不响
   if(!gMine(m)&&!quiet){gUnread++;showMail()}if(m.peer!==myPeer&&!(m.by&&FRIENDS[m.by]))return; // 大厅里人多：只有好友说话才在桌面冒泡
   // 群里说话：来串门的螃蟹头上冒自己的对话框，自己的螃蟹回话也冒在自己头上，像在桌面上聊天
-  if(m.peer===myPeer){if(m.k==='a')say(m.t.slice(0,80),5000);return}
+  if(m.peer===myPeer){if(m.k==='a')say(m.t.slice(0,80),5000,{raw:true});return} /* 群聊回话已是 AI 性格生成 */
   if(!quiet)sfx('pop');
   if(m.by&&frSay(m.by,m.k==='a'?m.t:(cleanName(m.n)||T('朋友'))+T('：')+m.t))return;
-  say((cleanName(m.pn)||T('小钳'))+T('：')+m.t.slice(0,40),3000)}
+  say((cleanName(m.pn)||T('小钳'))+T('：')+m.t.slice(0,40),3000,{raw:true})} /* 朋友消息原文不送 AI */
 function frSay(by,text){const el=frEls().find(e=>e._p?.by===by&&!e.classList.contains('out'));if(!el)return false;
   el.querySelector('.fbub')?.remove();const b=document.createElement('div');b.className='fbub';const s=String(text).trim();b.textContent=s.length>60?s.slice(0,60)+'…':s;el.appendChild(b);
   const ms=Math.min(9000,2500+s.length*120);requestAnimationFrame(()=>b.classList.add('on'));tall(ms+300);setTimeout(()=>{b.classList.remove('on');setTimeout(()=>b.remove(),250)},ms);return true}
