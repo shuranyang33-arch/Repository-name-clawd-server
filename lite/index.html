@@ -334,6 +334,13 @@ html.lite .head{app-region:no-drag;cursor:grab}html.lite .head:active{cursor:gra
 .dragging #glow{display:block}
 #bub{position:absolute;left:6px;bottom:calc(var(--ph) + 14px + var(--hat,0px));background:var(--paper);padding:4px 10px;border-radius:14px;width:max-content;max-width:160px;font-size:14px;line-height:1.35;box-shadow:0 2px 8px rgba(0,0,0,.2);opacity:0;transition:opacity .2s;pointer-events:none}
 #bub.on{opacity:1}#bub{white-space:pre-line}#bub.invite{pointer-events:auto;cursor:pointer;box-shadow:0 0 0 2px var(--c),0 2px 8px rgba(0,0,0,.2)}
+/* 提醒纸条：平时不显示，到点才在头旁冒出来（左中，避开右上状态云朵和上方气泡）；只一小块可点 */
+#remnote{position:absolute;left:2px;bottom:calc(var(--ph)*.52);z-index:8;max-width:118px;background:#fff3b0;color:#5b4632;border:2px solid #e0a43a;border-radius:4px 12px 4px 12px;padding:5px 8px;font-size:13px;font-weight:600;line-height:1.3;box-shadow:0 3px 10px rgba(0,0,0,.28);transform:rotate(-4deg);cursor:pointer;pointer-events:auto;animation:remPulse 1s ease-in-out infinite;overflow-wrap:anywhere}
+@keyframes remPulse{0%,100%{transform:rotate(-4deg) scale(1)}50%{transform:rotate(-2deg) scale(1.07)}}
+.hflip #remnote{left:auto;right:2px;transform:rotate(4deg)}
+.vflip #remnote{bottom:auto;top:calc(var(--top,0px) + var(--ph)*.52)}
+.chat #remnote{display:none}
+@media(prefers-reduced-motion:reduce){#remnote{animation:none}}
 #updprog{position:absolute;left:6px;bottom:calc(var(--ph) + 14px + var(--hat,0px));z-index:3;background:var(--paper);color:var(--ink);border:1px solid var(--line);padding:6px 10px;border-radius:14px;width:170px;font-size:12.5px;line-height:1.35;box-shadow:0 2px 8px rgba(0,0,0,.2);pointer-events:none}
 #updprog .bar{height:6px;border-radius:999px;background:var(--soft);overflow:hidden;margin-top:4px}#updprog .bar i{display:block;height:100%;background:var(--c);border-radius:999px;transition:width .3s}
 .hflip #updprog{left:auto;right:6px}.chat #updprog{left:50%;right:auto;bottom:auto;top:8px;transform:translateX(-50%)}
@@ -1325,6 +1332,103 @@ let bt;function say(t,ms=1800){t=String(t??'').replaceAll('[object Object]','').
   if(mode==='chat'){toast(t,Math.max(ms,2200));return}
   clearTimeout(bt);bub.classList.remove('invite');delete bub.dataset.go; // 新的一句盖掉旧的：旧的「点我」状态也一起清掉，不会卡在可点击状态
   bub.textContent=t;tall(ms+250);bub.classList.add('on');bt=setTimeout(()=>{bub.classList.remove('on')},ms)}
+
+/* ---------- 叼小纸条提醒：本地记、本地到点，不用 Google 日历 ----------
+   平时不显示纸条（不杂乱、不和状态云朵/气泡叠）；到点才在头旁冒一张纸条，
+   不叼嘴里——自己画的小人没有嘴也能适配。纸条只是一小块，点它或 Esc 关掉，
+   不全屏、不吞点击；声音走现有音效开关，关了就不响。 */
+let REMS=store.get('clawd-reminders',[]);if(!Array.isArray(REMS))REMS=[];
+REMS=REMS.filter(r=>r&&Number.isFinite(r.at)&&typeof r.text==='string').slice(0,50);
+let remDue=null,remNoteEl=null;
+function remSave(){store.set('clawd-reminders',REMS)}
+function remFmt(at){const d=new Date(at),p=n=>String(n).padStart(2,'0'),hm=p(d.getHours())+':'+p(d.getMinutes());
+  const t0=new Date();t0.setHours(0,0,0,0);const dd=Math.round((new Date(d).setHours(0,0,0,0)-t0)/864e5);
+  return (dd===0?'':dd===1?L3('明天 ','tomorrow ','morgen '):dd===2?L3('后天 ','in 2 days ','übermorgen '):(d.getMonth()+1)+'/'+d.getDate()+' ')+hm}
+/*REMIND-PARSE-START*/
+function parseReminder(raw,now){
+  const s=String(raw||'').trim();if(!s)return null;now=now||Date.now();
+  if(/^(我的提醒|提醒列表|有哪些提醒|list reminders?|my reminders?|meine erinnerungen|erinnerungen anzeigen)[。！!？?]*$/i.test(s))return{list:true};
+  if(/^(取消(所有)?提醒|删掉提醒|不要提醒了|cancel( all)? reminders?|erinnerung(en)? löschen|alle erinnerungen löschen)[。！!？?]*$/i.test(s))return{cancel:true};
+  const ZN={'零':0,'一':1,'二':2,'两':2,'三':3,'四':4,'五':5,'六':6,'七':7,'八':8,'九':9,'十':10,'十一':11,'十二':12};
+  const num=v=>/^\d+$/.test(v)?+v:(ZN[v]??null);
+  const clean=t=>String(t||'').replace(/^[，。,.、\s]+|[。！!]+$/g,'').replace(/^(的时候|时|去(?=.{2,}))/,'').trim().slice(0,60);
+  let m,at=null,text='';
+  /* 相对时间：10分钟后提醒我喝水 / 半小时后… / in 10 minutes… / in 10 Minuten… */
+  if((m=s.match(/(半|一刻|\d+|[一二两三四五六七八九十]+)\s*(分钟|分|小时|钟头|刻钟)?\s*后\s*(?:提醒我|叫我|记得提醒我)?\s*(.*)$/))&&/提醒|叫我/.test(s)){
+    const n=m[1]==='半'?.5:m[1]==='一刻'?.25:num(m[1]);if(n==null)return null;
+    const unit=m[2]||(m[1]==='半'||m[1]==='一刻'?'小时':'分钟');
+    at=now+n*(unit==='小时'||unit==='钟头'?36e5:unit==='刻钟'?9e5:6e4);text=clean(m[3]);
+  }else if(m=s.match(/remind me in (\d+)\s*(minutes?|mins?|hours?|hrs?)\s*(?:to\s+)?(.*)$/i)){
+    at=now+(+m[1])*(/^h/i.test(m[2])?36e5:6e4);text=clean(m[3]);
+  }else if(m=s.match(/erinnere mich in (\d+)\s*(minuten?|stunden?)\s*(?:ans\s+|an\s+|zu\s+)?(.*)$/i)){
+    at=now+(+m[1])*(/^s/i.test(m[2])?36e5:6e4);text=clean(m[3]);
+  }else{
+    /* 钟点：八点 / 晚上8点半 / 明天早上7:30 / at 8pm / um 20 Uhr */
+    let day=0,hour=null,min=0,ampm=null,rest=s;
+    if(/后天/.test(s))day=2;else if(/明天|明早|明晚/.test(s))day=1;
+    if(/\btomorrow\b/i.test(s))day=1;if(/\bmorgen\b/i.test(s)&&!/heute/i.test(s))day=Math.max(day,1);
+    if(m=s.match(/(早上|上午|中午|下午|晚上|今晚|明早|明晚)?\s*(\d{1,2}|[一二两三四五六七八九十]+)\s*(?:点|:|：)\s*(半|一刻|\d{1,2})?\s*分?/)){
+      hour=num(m[2]);min=m[3]==='半'?30:m[3]==='一刻'?15:m[3]?+m[3]:0;
+      if(/下午|晚上|今晚|明晚/.test(m[1]||'')&&hour<12)hour+=12;
+      if(/中午/.test(m[1]||'')&&hour<11)hour+=12;
+      rest=s.replace(m[0],' ');
+    }else if(m=s.match(/\bat\s+(\d{1,2})(?::(\d{2}))?\s*(am|pm)?\b/i)){
+      hour=+m[1];min=+(m[2]||0);ampm=(m[3]||'').toLowerCase();
+      if(ampm==='pm'&&hour<12)hour+=12;if(ampm==='am'&&hour===12)hour=0;
+      rest=s.replace(m[0],' ');
+    }else if(m=s.match(/\bum\s+(\d{1,2})(?:[:.](\d{2}))?\s*(?:uhr)?\b/i)){
+      hour=+m[1];min=+(m[2]||0);rest=s.replace(m[0],' ');
+    }
+    if(hour==null||hour>23||min>59)return null;
+    if(!/提醒|叫我|remind|erinnere/i.test(s))return null;
+    const d=new Date(now);d.setDate(d.getDate()+day);d.setHours(hour,min,0,0);at=d.getTime();
+    if(at<=now&&day===0&&hour<12&&!/早上|上午|明早/.test(s)&&at+12*36e5>now)at+=12*36e5; /* 下午说「八点」多半是今晚八点 */
+    else if(at<=now&&day===0)at+=864e5; /* 今天这个点过了，就明天这个点 */
+    text=clean(rest.replace(/^(明天|后天|今晚|明早|明晚|早上|上午|中午|下午|晚上)\s*/,'')
+      .replace(/.*?(?:提醒我|叫我|remind me(?:\s+to)?|erinnere mich(?:\s+ans|\s+an|\s+zu)?)/i,'').replace(/^(明天|后天|今晚|明早|明晚)\s*/,'')
+      .replace(/^(tomorrow|morgen)\s+/i,''));
+    if(/^(明天|后天|今晚)$/.test(text))text='';
+  }
+  if(!at||at<=now||at>now+30*864e5)return null;
+  return{at,text:text||''};
+}
+/*REMIND-PARSE-END*/
+function remNoteShow(r){
+  remNoteHide();remDue=r;
+  const e=document.createElement('div');e.id='remnote';e.setAttribute('role','button');e.tabIndex=0;
+  e.setAttribute('aria-label',L3('提醒：','Reminder: ','Erinnerung: ')+(r.text||'')+L3('，点一下知道了',', tap to dismiss',', tippen zum Schließen'));
+  e.textContent='📝 '+(r.text||L3('提醒一下','Reminder','Erinnerung'));
+  e.title=L3('点一下知道了','Tap to dismiss','Tippen zum Schließen');
+  e.onclick=()=>remDismiss();e.onkeydown=ev=>{if(ev.key==='Enter'||ev.key==='Escape'){ev.preventDefault();remDismiss()}};
+  wrap.appendChild(e);remNoteEl=e;
+}
+function remNoteHide(){if(remNoteEl){remNoteEl.remove();remNoteEl=null}remDue=null}
+function remDismiss(){if(!remDue)return;remNoteHide();say(L3('好，记下了 ✅','Got it ✅','Alles klar ✅'),1600)}
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&remDue){e.preventDefault();remDismiss()}});
+function remFire(r){
+  REMS=REMS.filter(x=>x!==r);remSave();
+  wake();try{sfx('remind')}catch(e){}
+  try{hop()}catch(e){}
+  if(mode==='pet'&&typeof startWalk==='function')try{startWalk(4000)}catch(e){} /* 跑过来提醒 */
+  remNoteShow(r);
+  say('📝 '+L3('提醒你：','Reminder: ','Erinnerung: ')+(r.text||L3('到时间啦',"it's time",'es ist so weit'))+L3('\n（点纸条或按 Esc 知道了）','\n(tap the note or press Esc)','\n(Note tippen oder Esc)'),12000);
+}
+function remTick(){const now=Date.now(),due=REMS.filter(r=>r.at<=now).sort((a,b)=>a.at-b.at);
+  if(due.length&&!remDue)remFire(due[0])}
+setTimeout(remTick,2500); /* 关机错过的，开机补提醒一次 */
+function remHandle(text){
+  const p=parseReminder(text);if(!p)return null;
+  if(p.list){
+    if(!REMS.length)return L3('现在没有提醒哦。跟我说「八点提醒我练琴」就行 📝','No reminders yet. Just say “remind me at 8pm to practice” 📝','Keine Erinnerungen. Sag einfach „erinnere mich um 20 Uhr ans Üben“ 📝');
+    return L3('我记着这些 📝\n','I have these noted 📝\n','Das habe ich notiert 📝\n')+[...REMS].sort((a,b)=>a.at-b.at).map(r=>'· '+remFmt(r.at)+' '+(r.text||'')).join('\n');
+  }
+  if(p.cancel){const n=REMS.length;REMS=[];remSave();remNoteHide();
+    return n?L3('好，提醒都取消啦','OK, all reminders cancelled','Gut, alle Erinnerungen gelöscht'):L3('本来就没有提醒哦','There were no reminders','Es gab keine Erinnerungen')}
+  if(REMS.length>=50)return L3('纸条记满啦，先取消几个吧','My note is full, cancel a few first','Mein Zettel ist voll, lösche erst ein paar');
+  const r={id:Date.now().toString(36)+Math.random().toString(36).slice(2,6),at:p.at,text:p.text};
+  REMS.push(r);remSave();
+  return L3('好，我记在纸条上了 📝 ','Noted on my paper 📝 ','Auf meinem Zettel notiert 📝 ')+remFmt(r.at)+(r.text?' '+r.text:'')+L3('，到点我跑来提醒你',' — I will come remind you',' — ich komme dann zu dir');
+}
 function fx(cls,txt,x,y){const e=document.createElement('div');e.className='fx '+cls;e.textContent=txt;e.style.left=x+'px';e.style.top=y+'px';wrap.appendChild(e);setTimeout(()=>e.remove(),2500)}
 /* ---------- 音效：用 WebAudio 现合成，轻、短，设置里可以关（clawd-sfx） ---------- */
 let SFX=store.get('clawd-sfx',true),actx=null;const sfxLast={};
@@ -1339,7 +1443,8 @@ const SFXS={
   pop:()=>tone(520,700,0,.06,'sine',.05),                                    // 群里有人说话
   coin:()=>{tone(1568,0,0,.07,'triangle',.06);tone(2093,0,.05,.14,'triangle',.05)}, // 花贝壳
   upd:()=>{[659,784,988,1319].forEach((f,i)=>tone(f,0,i*.085,.22,'triangle',.07));tone(1568,0,.36,.55,'sine',.07);tone(2093,0,.5,.45,'sine',.035)}, // 有新版本
-  back:()=>[523,659,784].forEach((f,i)=>tone(f,0,i*.09,.18,'triangle',.07))}; // 赶海回来
+  back:()=>[523,659,784].forEach((f,i)=>tone(f,0,i*.09,.18,'triangle',.07)), // 赶海回来
+  remind:()=>{[784,988,1175].forEach((f,i)=>tone(f,0,i*.14,.3,'triangle',.09));tone(1319,0,.45,.5,'sine',.06)}}; // 纸条提醒：轻声叮咚，走音效开关
 function sfx(n){if(!SFXL||!SFXS[n])return;const now=Date.now();if(now-(sfxLast[n]||0)<250)return;sfxLast[n]=now;
   /* latencyHint:'playback'：不要「低延迟」模式——Windows 上它会让系统音频重新调一次，正在放的音乐/视频会卡一下 */
   try{if(!actx){const AC=window.AudioContext||window.webkitAudioContext;try{actx=new AC({latencyHint:'playback'})}catch(e){actx=new AC()}}if(actx.state==='suspended')actx.resume().catch(()=>{});SFXS[n]()}catch(e){}}
@@ -1350,7 +1455,7 @@ function heart(n=1){sfx('heart');tall(1500+n*110);for(let k=0;k<n;k++)setTimeout
 function hop(){pet.classList.remove('hop','bob');void pet.offsetWidth;pet.classList.add('hop');setTimeout(()=>{pet.classList.remove('hop');pet.classList.add('bob')},590)}
 function wake(){idle=0;if(sleeping){sleeping=false;if(window.plazaNews?.length){const l=plazaNews.splice(0),t=l.slice(-2).map(x=>{x=String(x).split('\n')[0];return x.length>46?x.slice(0,45)+'…':x}).join('\n')+(l.length>2?'\n'+T('（还有 ')+(l.length-2)+T(' 件，在「好友」的动态里）'):'');setTimeout(()=>say(T('趁你不在：')+'\n'+t,9000),50)}else say(T('唔…醒了'))}}
 setInterval(()=>{frame++;blink=!sleeping&&Math.random()<.08;idle+=300;if(mode==='pet'&&!busy&&idle>60000&&!sleeping)sleeping=true;if(sleeping&&frame%6===0)fx('z','z',pet.offsetLeft+pet.offsetWidth*.6,pet.offsetTop+pet.offsetHeight*.3);
-  if(sleeping!==lastZz){lastZz=sleeping;pushMe()};try{brTick()}catch(e){}
+  if(sleeping!==lastZz){lastZz=sleeping;pushMe()};try{brTick()}catch(e){}if(frame%3===0)try{remTick()}catch(e){}
   if(frame%7===0){const wr=wrap.getBoundingClientRect();frEls().forEach(el=>{if(!frZz(el))return;const r=el.getBoundingClientRect();fx('z','z',r.left-wr.left+r.width*.6,r.top-wr.top+r.height*.3)})}
   draw()},300);let lastZz=false;
 setInterval(()=>{const f=Object.values((wsLook||LOOK).cxFps||{});if(f.some(v=>v<300)&&!sleeping){const l=wsLook||LOOK;paintPet();if(tab==='dress'&&l)drawPreview()}},50);
@@ -1489,7 +1594,7 @@ function setThrough(v){if(v&&isPicking())v=false;if(!overlayOK||!desktop?.window
      页面这边 through 还是 false，不重发面板就会一直点不动。重发的是同一个值，开销很小 */
   if(v===through&&!(v===false&&Date.now()-thruSentAt>1000))return;
   through=v;thruSentAt=Date.now();try{if(window.__dgAdd&&window.__dgThru!==v){window.__dgThru=v;window.__dgAdd('setThrough '+v)}}catch(_){}const seq=++thruSeq;desktop.window.setIgnoreMouseEvents(v,v?{forward:true}:undefined).catch(e=>{console.error('切换鼠标穿透失败',e);if(typeof window!=='undefined')window.__dgFail=(window.__dgFail|0)+1;if(seq===thruSeq){through=null;thruRetryAt=Date.now()+1000}})}
-function hitAt(x,y){const el=document.elementFromPoint(x,y);if(!el)return false;return pet.contains(el)||!!el.closest('#ask,.fr,.more,.castle,#bub.invite,#ground,.pgrip,#rangeDraw,.br-photo,#petst,#stmenu')||(mode==='chat'&&$('panel').contains(el))}
+function hitAt(x,y){const el=document.elementFromPoint(x,y);if(!el)return false;return pet.contains(el)||!!el.closest('#ask,.fr,.more,.castle,#bub.invite,#ground,.pgrip,#rangeDraw,.br-photo,#petst,#stmenu,#remnote')||(mode==='chat'&&$('panel').contains(el))}
 document.addEventListener('mousemove',e=>{if(!d&&!dragOS)setThrough(!hitAt(e.clientX,e.clientY))});
 async function poll(force){
   if(d&&Date.now()-(d.t||0)>30000)d=null;
@@ -1669,6 +1774,8 @@ $('form').addEventListener('submit',async e=>{
   if(tab==='dm'){sendDM();return}
   const text=q.value.trim();if(!text&&!files.length)return;
   if(LIFE_ADVICE_MODE){if(!text)return;LIFE_ADVICE_MODE=false;q.value='';q.style.height='';if(!hist.length)log.innerHTML='';hist.push({role:'user',content:text,show:text});dayInc('chat');bubble('u',text);const answer=lifeAdvice(text);hist.push({role:'assistant',content:answer});bubble('a',answer);save();return}
+  const remAns=!files.length?remHandle(text):null;
+  if(remAns){q.value='';q.style.height='';if(!hist.length)log.innerHTML='';hist.push({role:'user',content:text,show:text});dayInc('chat');bubble('u',text);hist.push({role:'assistant',content:remAns});bubble('a',remAns);save();return}
   if(!sample||noAI()){q.value='';q.style.height='';if(!hist.length)log.innerHTML='';
     files=[];renderChips();const show=text||L3('（发了文件）','(sent a file)','(Datei gesendet)');hist.push({role:'user',content:show,show});dayInc('chat');bubble('u',show);
     const answer=localReply();hist.push({role:'assistant',content:answer});bubble('a',answer);save();love(1);return}
