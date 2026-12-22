@@ -89,4 +89,11 @@ test('quickbar only reminder, note form picks time, right menu first layer',()=>
   assert.ok(menu.indexOf('📝 提醒我')<menu.indexOf('做个动作')); // 右键第一层，不在设置里
   assert.ok(menu.indexOf('🫥 藏起来')<menu.indexOf('做个动作')); // 藏起来也只在右键第一层
   assert.match(src,/function remOpen\(\)\{setChat\(true\);setTab\('solo'\);remFormShow\(true\)\}/);
+  // 提醒按钮和便利贴与面板统一样式，不用浅蓝
+  assert.doesNotMatch(src,/#8ec9ee|#eaf7ff|#f4fbff|#d9f0ff|#17618f|#174a6b/);
+  assert.match(src,/#quickbar button\{[^}]*background:var\(--soft\);color:var\(--ink\)/);
+  assert.match(src,/\.rempaper\{[^}]*background:var\(--paper\);color:var\(--ink\)/);
+  assert.match(src,/#remform\{[^}]*background:var\(--paper\);color:var\(--ink\)/);
+  // 小钳身上不用 Chromium 黑色抓手光标（看起来像身体黑了一块）
+  assert.match(src,/#pet\{[^}]*cursor:pointer/);
 });
