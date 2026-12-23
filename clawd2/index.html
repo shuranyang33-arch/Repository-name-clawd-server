@@ -995,6 +995,7 @@ details.blk[open]>summary::after{transform:rotate(180deg)}
 .blk-b{padding:2px 10px 10px}
 div.blk>.blk-b{padding:0}
 .blk-b>h4:first-child{margin-top:2px}
+.home-grp{font-weight:700;font-size:13px;opacity:.75;margin:12px 2px 6px}.home-grp:first-child{margin-top:2px}
 .blk .hcv{margin:0}
 .blk .allow{background:transparent;padding:0;margin:0;box-shadow:none}
 .blk .plaza-entry{margin-bottom:8px}
@@ -2281,11 +2282,15 @@ function playMenu(){return [
     {label:T('它想穿啥就穿啥 🎲'),type:'checkbox',checked:!!ROLL,click:()=>toggleRoll()},
     {label:T('捡到装扮自动戴上 👒'),type:'checkbox',checked:!!AUTOW,click:()=>{AUTOW=!AUTOW;store.set('clawd-autow',AUTOW)}},
     {label:T('桌面上显示沙堡 🏰'),type:'checkbox',checked:!!CASTLE,click:()=>{CASTLE=!CASTLE;store.set('clawd-castle',CASTLE);renderFriends();fit()}},
-    ...(xmasSeason()?[{label:L3('🎄 圣诞彩灯','🎄 Christmas lights','🎄 Weihnachtslichter'),type:'checkbox',checked:!!XMAS,click:()=>{XMAS=!XMAS;store.set('clawd-xmas',XMAS);draw();renderFriends()}} ]:[]),
+    ...(xmasSeason()?[{label:L3('🎄 圣诞彩灯','🎄 Christmas lights','🎄 Weihnachtslichter'),type:'checkbox',checked:!!XMAS,click:()=>toggleXmas()}]:[]),
     {type:'separator'},
     {label:SL(T('让螃蟹去沙滩交朋友 🏖️'),L3('让它去沙滩交朋友 🏖️','Let it make friends at the beach 🏖️','Es am Strand Freunde finden lassen 🏖️')),type:'checkbox',checked:!!PLAZA,click:()=>togglePlaza()},
     {label:T('好友上线提醒'),type:'checkbox',checked:!!onlAlert,click:()=>{onlAlert=!onlAlert;store.set('clawd-onl',onlAlert)}}]}
 const xmasSeason=()=>{const d=new Date();return d.getMonth()===11&&d.getDate()<=26}; /* 圣诞项12月26日后自动隐藏 */
+function toggleXmas(sayIt){XMAS=!XMAS;store.set('clawd-xmas',XMAS);draw();renderFriends();if(sayIt)say(XMAS?L3('🎄 圣诞彩灯开啦','🎄 Christmas lights on','🎄 Weihnachtslichter an'):L3('🎄 圣诞彩灯关啦','🎄 Christmas lights off','🎄 Weihnachtslichter aus'),1800)}
+function popMenu(items){if(desktop?.Menu)desktop.Menu.popup(items).catch(()=>{});else say(L3('这个设置在桌面版右键菜单里','This setting is in the desktop app right-click menu','Diese Einstellung steht im Rechtsklick-Menü der Desktop-App'),2600)}
+function soundMenu(){return [3,2,1,0].map(l=>({label:T(SFXVN[l]),type:'radio',checked:SFXL===l,click:()=>setSfx(l)}))}
+function backupMenu(){return [{label:T('导出备份…'),click:()=>bkExport()},{label:T('从备份恢复…'),click:()=>bkImport()},...(abkOK()?[{type:'separator'},{label:T('每天自动备份'),type:'checkbox',checked:ABK,click:()=>setAbk(!ABK)},{label:T('现在备份一次'),click:()=>abkRun(true)},{label:T('打开备份文件夹'),click:()=>abkOpen()}]:[])]}
 function visitMenu(){return [
     {label:T('开门迎客 / 出门串门'),type:'checkbox',checked:!!visOn,click:()=>setVis(!visOn)},
     {label:T('串门方式'),submenu:[{label:homeReady?L3('自动：好友上线后聚会','Automatic: gather with online friends','Automatisch: Online-Freunde treffen'):T('自动：好友上线就来'),type:'radio',checked:VMODE!=='pick',click:()=>setVMode('auto')},{label:homeReady?L3('只允许邀请过的好友','Invited friends only','Nur eingeladene Freunde'):T('我来挑：在「好友」里点「请来玩」'),type:'radio',checked:VMODE==='pick',click:()=>setVMode('pick')}]},
@@ -2298,9 +2303,9 @@ function looksMenu(){return [
 function generalMenu(){return [
     {label:L3('📖 新手教程','📖 Tutorial','📖 Anleitung'),click:()=>tour(0)},...(LITE&&window.lite?.onUpdate?[{label:L3('🔄 检查更新','🔄 Check for updates','🔄 Nach Updates suchen'),click:()=>liteCheck(true)}]:[]),
     {type:'separator'},
-    {label:L3('💾 备份 / 搬家','💾 Backup / move','💾 Backup / Umzug'),submenu:[{label:T('导出备份…'),click:()=>bkExport()},{label:T('从备份恢复…'),click:()=>bkImport()},...(abkOK()?[{type:'separator'},{label:T('每天自动备份'),type:'checkbox',checked:ABK,click:()=>setAbk(!ABK)},{label:T('现在备份一次'),click:()=>abkRun(true)},{label:T('打开备份文件夹'),click:()=>abkOpen()}]:[])]},
-    {label:L3('💬 一键反馈…','💬 Feedback…','💬 Feedback…'),click:()=>gotoFeat('help')},
-    {label:L3('☁️ 云同步','☁️ Cloud sync','☁️ Cloud-Sync')+(cloudOK?L3('（已同步）',' (synced)',' (synchron)'):'') ,click:()=>gotoFeat('help')},
+    {label:L3('💾 备份 / 搬家','💾 Backup / move','💾 Backup / Umzug'),submenu:backupMenu()},
+    {label:L3('💬 一键反馈…','💬 Feedback…','💬 Feedback…'),click:()=>askFeedback()},
+    {label:L3('☁️ 云同步','☁️ Cloud sync','☁️ Cloud-Sync')+(cloudOK?L3('（已同步）',' (synced)',' (synchron)'):'') ,click:()=>cloudInfo()},
     ...([{label:'🌐 '+(LANG==='en'?'Language':T('语言')+' / Language'),submenu:Object.entries(LANGS).map(([k,n])=>({label:n,type:'radio',checked:LANG===k,click:()=>{if(k===LANG)return;store.set('clawd-lang',k);setTimeout(()=>location.reload(),150)}}))}]),
     {label:L3('🏷️ 我的昵称…','🏷️ My nickname…','🏷️ Mein Spitzname…'),click:()=>askNick()},
     {type:'separator'},
@@ -2318,7 +2323,7 @@ function settingsMenu(){return [
     {label:T('🎮 玩法'),submenu:playMenu()},
     {label:L3('🏠 谁能来串门','🏠 Who can visit','🏠 Wer darf zu Besuch kommen'),submenu:visitMenu()},
     {label:T('🎨 外观和大小'),submenu:looksMenu()},
-    {label:L3('🔔 音效','🔔 Sounds','🔔 Töne'),submenu:[3,2,1,0].map(l=>({label:T(SFXVN[l]),type:'radio',checked:SFXL===l,click:()=>setSfx(l)}))},
+    {label:L3('🔔 音效','🔔 Sounds','🔔 Töne'),submenu:soundMenu()},
     {label:L3('📱 手机','📱 Phone','📱 Handy'),submenu:phoneMenu()},
     {label:L3('⚙️ 通用','⚙️ General','⚙️ Allgemein'),submenu:generalMenu()}]}
 function allMenu(){return settingsMenu()} /* 玩法设置+全部设置已合并 */
@@ -2330,8 +2335,7 @@ function phoneMenu(){return [
       {label:T('人在电脑前也推'),type:'checkbox',checked:pushAll,enabled:!!PUSH,click:()=>{pushAll=!pushAll;store.set('clawd-pushall',pushAll)}},
       {label:T('发条测试'),enabled:!!PUSH,click:()=>sendPush(T('🦀 测试一下～')).then(()=>say(T('发好啦，看看手机 📱'),2500)).catch(e=>say(T('没发出去：')+errText(e),5000))}]}
 
-function petMenu(settingsOnly){if(!desktop?.Menu)return;if(settingsOnly){desktop.Menu.popup(settingsMenu()).catch(()=>{});return}if(store.get('clawd-rch',0)<99)store.set('clawd-rch',99);
-  desktop.Menu.popup([
+function petMenuItems(){return [
     ...(mode==='chat'?[{label:noAI()?L3('📋 收起面板','📋 Close panel','📋 Panel schließen'):L3('💬 收起聊天','💬 Close chat','💬 Chat schließen'),click:()=>setChat(false)}]:[{label:L3('📋 打开面板','📋 Open panel','📋 Panel öffnen'),click:()=>setChat(true)}]),
     {label:L3('📝 提醒我','📝 Remind me','📝 Erinnere mich'),click:()=>remOpen()},
     {label:L3('🎭 做个动作','🎭 Do a move','🎭 Mach was'),submenu:[...Object.entries(EMOS).map(([k,n])=>({label:n,click:()=>emote(k)})),{label:T('叠罗汉 🏯'),click:()=>{if(!twGuests().length)say(L3('院子里还没有客人，请朋友来玩就能叠啦 🏯','No guests in the yard yet — invite a friend to stack 🏯','Noch keine Gäste im Hof — lade Freunde zum Stapeln ein 🏯'),2600);else if(!stackUp(true))say(T('现在叠不了，等会儿再试'),1800)}},...(noAI()?[]:[{type:'separator'},{label:T('找我聊聊 💬'),click:()=>invite()}])]},
@@ -2353,8 +2357,9 @@ function petMenu(settingsOnly){if(!desktop?.Menu)return;if(settingsOnly){desktop
     {label:L3('⚙️ 设置','⚙️ Settings','⚙️ Einstellungen'),submenu:settingsMenu()},
     {type:'separator'},
     ...(LITE?[{label:L3('🫥 藏起来（Ctrl+Shift+H）','🫥 Hide (Ctrl+Shift+H)','🫥 Verstecken (Ctrl+Shift+H)'),click:()=>hideCrab()},
-    {label:L3('🚪 退出 小钳','🚪 Quit Xiaoqian','🚪 Xiaoqian beenden'),click:()=>window.lite.invoke('quit')}]:[])
-  ]).catch(()=>{})}
+    {label:L3('🚪 退出 小钳','🚪 Quit Xiaoqian','🚪 Xiaoqian beenden'),click:()=>window.lite.invoke('quit')}]:[])]}
+function petMenu(settingsOnly){if(!desktop?.Menu)return;if(settingsOnly){desktop.Menu.popup(settingsMenu()).catch(()=>{});return}if(store.get('clawd-rch',0)<99)store.set('clawd-rch',99);
+  desktop.Menu.popup(petMenuItems()).catch(()=>{})}
 pet.addEventListener('contextmenu',e=>{if(!desktop?.Menu)return;e.preventDefault();petMenu()});
 $('menub').onclick=e=>{e.stopPropagation();if($('beachscene').classList.contains('on'))beachSceneClose(false);petMenu(true)}; /* ☰ 先收海滩框，菜单不被盖住 */
 /* 很多人不知道能右键：前几次打开时提醒一下（右键过一次就不再提） */
@@ -2694,8 +2699,7 @@ function buildProf(d){d.appendChild(el('h4',null,L3('🪪 我的小名片','🪪
   tg(!!PROF.pz,L3('沙滩优先遇到会说中文的','Prefer Chinese speakers at the beach','Am Strand lieber Chinesisch-Sprechende'),()=>{PROF.pz=!PROF.pz;saveProf()});
   tg(CHATSET.rd,L3('私聊显示已读','Read receipts in chats','Lesebestätigungen'),()=>{CHATSET.rd=!CHATSET.rd;store.set('clawd-chatset',CHATSET)});
   tg(CHATSET.ty,L3('私聊显示“正在输入”','Show “typing…” in chats','„schreibt …“ anzeigen'),()=>{CHATSET.ty=!CHATSET.ty;store.set('clawd-chatset',CHATSET)});d.appendChild(o);
-  if(LITE){const b=el('button',SCREEN?'on':'',(SCREEN?'✓ ':'')+L3('🪟 屏幕感知','🪟 Screen awareness','🪟 Bildschirmerkennung'));b.type='button';b.dataset.feat='screen';b.onclick=toggleScreenSense;o.appendChild(b)}
-  d.appendChild(el('div','note',L3('城市资料只会在双方同意成为好友后点对点交换；窗口标题只在本机用于判断软件类别，不保存、不上传。屏幕感知默认关闭，关闭后完全不读取。','City details are exchanged directly only after both people accept the friendship. Window titles are used only on this computer to classify the app, never saved or uploaded. Screen awareness is off by default and reads nothing while off.','Stadtangaben werden erst nach beidseitiger Freundschaft direkt ausgetauscht. Fenstertitel werden nur lokal zur App-Kategorie verwendet, weder gespeichert noch hochgeladen. Die Erkennung ist standardmäßig aus und liest im ausgeschalteten Zustand nichts.')))}
+  d.appendChild(el('div','note',L3('城市资料只会在双方同意成为好友后点对点交换。','City details are exchanged directly only after both people accept the friendship.','Stadtangaben werden erst nach beidseitiger Freundschaft direkt ausgetauscht.')))}
 let SCREEN=store.get('clawd-screen-sense',false)===true,screenBusy=false,screenLast='',screenLastAt=0;
 /*SCREEN_SENSE*/
 /* 屏幕感知升级：只记「类别 + 连续时长」，不记标题。攒够时长才触发一句 AI 语录
@@ -3196,7 +3200,7 @@ function pomoDanceBlk(p,rerender){const w=el('div','pomo-dance');
   llab.title=L3('网易云单曲显示歌词；Spotify 等只显示歌单名','Lyrics for NetEase songs; Spotify etc. show the playlist name','Songtext bei NetEase; Spotify usw. zeigen den Playlist-Namen');
   w.appendChild(llab);return w}
 function pomoMusicBlk(box,p,rerender){const open=p.plOpen===true;
-  const w=el('div','pomo-music'+(open?' open':''));const body=el('div','pomo-mbody');
+  const w=el('div','pomo-music'+(open?' open':''));w.dataset.blk='music';const body=el('div','pomo-mbody');
   const hd=el('button','pomo-mhead');hd.type='button';hd.setAttribute('aria-expanded',String(open));
   hd.title=open?L3('收起歌单','Collapse playlists','Playlists einklappen'):L3('展开歌单','Expand playlists','Playlists ausklappen');
   hd.append(el('b',null,L3('🎵 我的歌单','🎵 My playlists','🎵 Meine Playlists')),
@@ -5053,7 +5057,7 @@ document.addEventListener('pointerdown',e=>{if(e.target&&e.target.closest&&e.tar
 /* ---------- 统一折叠块：标题 + 关键一行 + 展开区，状态存 clawd-fold（内部键） ----------
    折叠只切 <details> 开关、不重建 DOM，所以块里的输入和按钮绑定都不会丢。默认全部折叠，用户点开才展开，展开状态记住。 */
 /*FOLD*/
-const FOLD_DEF={status:false,allow:false,castle:false,out:false,bottle:false,day:false,fond:false,pals:false,cardlife:false,other:false,help:false,pers:false,market:false,'mkt-stocks':false,'mkt-news':false,'mkt-roulette':false,'mkt-lotto':false,'mkt-scratch':false,pomo:false};
+const FOLD_DEF={status:false,allow:false,castle:false,out:false,bottle:false,day:false,fond:false,pals:false,cardlife:false,screen:false,other:false,pers:false,market:false,'mkt-stocks':false,'mkt-news':false,'mkt-roulette':false,'mkt-lotto':false,'mkt-scratch':false,pomo:false};
 function foldOpen(saved,key){if(saved&&typeof saved==='object'&&typeof saved[key]==='boolean')return saved[key];return !!FOLD_DEF[key]}
 function foldSaved(saved,key,open){const o=saved&&typeof saved==='object'&&!Array.isArray(saved)?{...saved}:{};o[key]=!!open;return o}
 /*/FOLD*/
@@ -5119,7 +5123,7 @@ let relOpen=null;const dyOpen=new Set(); /* 朋友动态折叠：默认收起，
 function buildRel(){if(mode!=='chat'||tab!=='rel'){const b=$('rel');if(b.firstChild)b.textContent='';return}if(ctrlBusy($('rel')))return;buildRel0()}
 let tlShown=20; /* 时间线已展开条数：界面重建时不收回去 */
 let tlCache=null; /* 时间线拼一次要扫几千条记录：数据没变就复用，关系页重建不再重算 */
-/* 面板搬家：性格/屏幕感知/它自己的生活/一天/好感在「小钳的家」，好友页只留朋友；反馈备份云同步进设置（☰ 通用跳到 help 块） */
+/* 面板搬家：「小钳的家」分它自己/它的家两组，屏幕感知单独一块；好友页只留朋友；反馈/备份/云同步在设置菜单里直达 */
 function myCardBlock(){return plainBlock(L3('🦀 我的卡片','🦀 My card','🦀 Meine Karte'),PERS[PKEY]?.n||'',box=>{const card=el('div','card');card.appendChild(avatar(LOOK));const info=el('div');info.append(el('div','rn',myCrownName()+' · '+(PERS[PKEY]?.n||'')),el('div','st',stNow||curStatus()));{const h=hereList();info.appendChild(el('div','st',T('🏠 我家现在有：')+(h.length?h.map(x=>x[0]+'（'+x[1]+'）').join(T('、')):T('没人来玩'))))}card.appendChild(info);box.appendChild(card);placeRel(box);
   buildPers(box,()=>{if(tab==='myhome'&&mode==='chat')buildMyHomePage()})});}
 function dayBlock(){const tlKey=[LANG,MOM.length,MOM[0]?.at,MOM[0]?.img?1:0,MOM[0]?.n,PLAZALOG.length,PLAZALOG[0]?.at,(HM.pocketLog||[]).length,HM.pocketLog?.[0]?.at,
@@ -5148,7 +5152,12 @@ function fondBlock(){return foldBlock('fond',T('好感度'),'♥ '+AFF+' · '+lv
   box.appendChild(tb);});}
 function cardLifeBlock(){return foldBlock('cardlife',L3('名片与生活','Card & life','Karte & Leben'),
     LIFE.on?L3('生活开着','Life on','Leben an'):L3('生活关着','Life off','Leben aus'),box=>{buildProf(box);buildLife(box)});}
-function helpBlock(){return foldBlock('help',L3('💬 反馈 · 备份 · 云同步','💬 Feedback · backup · cloud','💬 Feedback · Sicherung · Cloud'),L3('一键反馈 · 存档备份 · 云同步','Feedback · save backup · cloud sync','Feedback · Sicherung · Cloud'),box=>{fbRel(box);bkRel(box);box.appendChild(el('div','note',cloudOK?T('☁️ 聊天记录和动态已同步到云端，换台电脑也在'):T('聊天记录存在这台电脑上')))})}
+function screenBlock(){return foldBlock('screen',L3('🪟 屏幕感知','🪟 Screen awareness','🪟 Bildschirmerkennung'),
+    SCREEN?L3('开着','On','An'):L3('关着','Off','Aus'),box=>{
+    if(LITE){const b=el('button',SCREEN?'on':'',(SCREEN?'✓ ':'')+L3('🪟 屏幕感知','🪟 Screen awareness','🪟 Bildschirmerkennung'));b.type='button';b.dataset.feat='screen';
+      b.onclick=async()=>{await toggleScreenSense();refreshCardLife()};box.appendChild(b)}
+    else box.appendChild(el('div','note',L3('屏幕感知需要新版 Windows 桌面程序。','Screen awareness requires the updated Windows app.','Die Bildschirmerkennung benötigt die aktualisierte Windows-App.')));
+    box.appendChild(el('div','note',L3('窗口标题只在本机用于判断软件类别，不保存、不上传。默认关闭，关闭后完全不读取。','Window titles are used only on this computer to classify the app, never saved or uploaded. Off by default, and reads nothing while off.','Fenstertitel werden nur lokal zur App-Kategorie verwendet, weder gespeichert noch hochgeladen. Standardmäßig aus, und im ausgeschalteten Zustand wird nichts gelesen.')))})}
 function buildRel0(){const box=$('rel');const top=box.scrollTop;box.innerHTML='';
   const seen=new Set(),list=[];
   Object.entries(FOND).forEach(([k,o])=>{if(!o||typeof o!=='object')return;const p=allFriends.find(x=>fkey(x)===k);seen.add(k);list.push({k,o,p})});
@@ -7196,16 +7205,18 @@ function buildBeachPage(){const box=$('home');if(ctrlBusy(box))return;const top=
   box.scrollTop=top}
 function buildMyHomePage(){const box=$('home');if(ctrlBusy(box))return;const top=box.scrollTop;box.innerHTML='';
   const castle=el('div','home-view');box.appendChild(castle);
-  castle.append(myCardBlock(),cardLifeBlock(),dayBlock(),fondBlock());
+  const grp=t=>castle.appendChild(el('div','home-grp',t));
+  grp(L3('🦀 它自己','🦀 Itself','🦀 Es selbst'));
+  castle.append(myCardBlock(),cardLifeBlock(),screenBlock(),dayBlock(),fondBlock());
     pocketEnsure();const placed=HM.slots.filter(Boolean).length,latest=HM.pocketLog[0];
   castle.appendChild(foldBlock('status',L3('🦀 状态','🦀 Status','🦀 Status'),'🐚 '+HM.coins+' · '+outStatusText(),buildStatusBlk));
+  grp(L3('🏠 它的家','🏠 Its home','🏠 Sein Zuhause'));
   castle.appendChild(foldBlock('allow',L3('👛 小钳的零花钱','👛 Xiaoqian’s allowance','👛 Xiaoqians Taschengeld'),
     '👛 🐚 '+HM.pocket+(latest?' · '+pocketText(latest):''),box=>buildAllowance(box)));
   castle.appendChild(foldBlock('castle',T('🏰 沙堡'),
     L3('已摆 '+placed+' 件 · 装扮收集 '+ownN()+'/'+SWEAR_N(),'Placed '+placed+' · outfits '+ownN()+'/'+SWEAR_N(),'Aufgestellt '+placed+' · Sammlung '+ownN()+'/'+SWEAR_N()),buildCastleBlk));
   castle.appendChild(foldBlock('out',L3('🌊 赶海和串门','🌊 Beach & visits','🌊 Strand & Besuche'),
     (PLAZA?L3('赶海认识新朋友已开启','Meeting friends at the beach is on','Freunde am Strand treffen ist an'):L3('赶海认识新朋友关着','Meeting friends at the beach is off','Freunde am Strand treffen ist aus'))+(MATCH?' · '+(MATCH.host===myPeer?L3('在家等客人','Waiting for visitors','Wartet auf Gäste'):L3('正在串门','Visiting a home','Zu Besuch')):''),buildOutBlk));
-  castle.appendChild(helpBlock());
   castle.appendChild(foldBlock('bottle',T('🍾 漂流瓶'),
     BTLN>0?L3(BTLN+' 个还在海上漂',BTLN+' still floating',BTLN+' treiben noch'):(BTLR.length?L3(BTLR.length+' 封回信',BTLR.length+' replies',BTLR.length+' Antworten'):''),box=>buildBtl(box)));
   box.scrollTop=top}
@@ -7540,46 +7551,116 @@ function setTab(t,keepFocus){if(tabNavTimer){clearTimeout(tabNavTimer);tabNavTim
   if(t==='home'||t==='myhome'){buildHome();return}if(t==='rel'){buildRel();return}if(t==='dress'){buildDress();return}if(t==='pomo'){buildPomoPage(true);return}
   q.disabled=false;if(t!=='dm')q.placeholder=T('说点什么…');beachBtnSync();render();if(keepFocus!==false||typing||document.activeElement===q)q.focus()} /* presence 刷新触发的 setTab 不抢焦点：只有用户自己切页签 / 正在打字时才把焦点给输入框 */
 
-/* 🔍 找功能：面板顶部搜关键词，直接跳到那一页并展开高亮那一块。只搬家不加功能，索引就是现有功能的门牌 */
+/* 🔍 找功能：面板顶部搜关键词，直接打开那一项。面板块跳过去展开高亮；右键菜单每一项都进索引，点中直接执行/打开它自己的子菜单，不弹整个设置 */
 const FEATS=[
  {k:'pers',n:L3('🎭 性格','🎭 Personality','🎭 Persönlichkeit'),w:'性格 随性 傲娇 毒舌 元气 高冷 呆萌 文艺 personality charakter',tab:'myhome',blk:'pers',where:L3('小钳 → 小钳的家','Xiaoqian → Home','Xiaoqian → Zuhause')},
- {k:'screen',n:L3('🪟 屏幕感知','🪟 Screen awareness','🪟 Bildschirmerkennung'),w:'屏幕 感知 前台 软件 screen bildschirm',tab:'myhome',blk:'cardlife',feat:'screen',where:L3('小钳 → 小钳的家','Xiaoqian → Home','Xiaoqian → Zuhause')},
+ {k:'screen',n:L3('🪟 屏幕感知','🪟 Screen awareness','🪟 Bildschirmerkennung'),w:'屏幕 感知 前台 软件 screen bildschirm',tab:'myhome',blk:'screen',feat:'screen',where:L3('小钳 → 小钳的家','Xiaoqian → Home','Xiaoqian → Zuhause')},
  {k:'life',n:L3('✨ 它自己的生活','✨ A life of its own','✨ Ein eigenes Leben'),w:'生活 自己 打工 建议 life leben',tab:'myhome',blk:'cardlife',where:L3('小钳 → 小钳的家','Xiaoqian → Home','Xiaoqian → Zuhause')},
  {k:'day',n:L3('🦀 小钳的一天','🦀 Xiaoqian’s day','🦀 Xiaoqians Tag'),w:'一天 动态 时间线 明信片 day tag',tab:'myhome',blk:'day',where:L3('小钳 → 小钳的家','Xiaoqian → Home','Xiaoqian → Zuhause')},
  {k:'rem',n:L3('📝 提醒我','📝 Remind me','📝 Erinnere mich'),w:'提醒 纸条 闹钟 remind erinner',act:()=>remOpen(),where:L3('聊天框上方','Above the chat box','Über dem Chat')},
- {k:'help',n:L3('💬 反馈 · 备份 · 云同步','💬 Feedback · backup · cloud','💬 Feedback · Sicherung · Cloud'),w:'反馈 备份 存档 云同步 导出 导入 feedback backup cloud sicherung',tab:'myhome',blk:'help',where:L3('设置 → 通用','Settings → General','Einstellungen → Allgemein')},
+ {k:'feedback',n:L3('💬 一键反馈…','💬 Feedback…','💬 Feedback…'),w:'反馈 问题 想法 feedback',act:()=>askFeedback(),where:L3('设置 → 通用','Settings → General','Einstellungen → Allgemein')},
+ {k:'backup',n:L3('💾 备份 / 搬家','💾 Backup / move','💾 Backup / Umzug'),w:'备份 搬家 存档 导出 导入 backup move sicherung umzug',act:()=>popMenu(backupMenu()),where:L3('设置 → 通用','Settings → General','Einstellungen → Allgemein')},
+ {k:'cloud',n:L3('☁️ 云同步','☁️ Cloud sync','☁️ Cloud-Sync'),w:'云同步 同步 云端 cloud sync',act:()=>cloudInfo(),where:L3('设置 → 通用','Settings → General','Einstellungen → Allgemein')},
  {k:'status',n:L3('🦀 状态','🦀 Status','🦀 Status'),w:'状态 勿扰 忙碌 status',tab:'myhome',blk:'status',where:L3('小钳 → 小钳的家','Xiaoqian → Home','Xiaoqian → Zuhause')},
  {k:'allow',n:L3('👛 零花钱','👛 Allowance','👛 Taschengeld'),w:'零花钱 贝壳 allowance taschengeld',tab:'myhome',blk:'allow',where:L3('小钳 → 小钳的家','Xiaoqian → Home','Xiaoqian → Zuhause')},
  {k:'castle',n:T('🏰 沙堡'),w:'沙堡 家具 装饰 castle burg',tab:'myhome',blk:'castle',where:L3('小钳 → 小钳的家','Xiaoqian → Home','Xiaoqian → Zuhause')},
  {k:'bottle',n:T('🍾 漂流瓶'),w:'漂流瓶 bottle flaschenpost',tab:'myhome',blk:'bottle',where:L3('小钳 → 小钳的家','Xiaoqian → Home','Xiaoqian → Zuhause')},
  {k:'dress',n:L3('👒 换装','👒 Outfits','👒 Outfits'),w:'换装 衣服 帽子 自己画 商店 outfit',tab:'dress',where:L3('换装页','Outfits tab','Outfits')},
+ {k:'unwear',n:L3('🧹 一键脱掉装扮','🧹 Remove all outfits','🧹 Alle Outfits ausziehen'),w:'脱装扮 脱掉 一键脱 remove outfits ausziehen',tab:'dress',feat:'unwear',where:L3('换装页','Outfits tab','Outfits')},
  {k:'beach',n:L3('🌊 赶海','🌊 Beachcombing','🌊 Strandgut suchen'),w:'赶海 沙滩 贝壳 beach strand',tab:'home',where:L3('沙滩页','Beach tab','Strand')},
  {k:'market',n:L3('🐚 贝壳街','🐚 Shell Street','🐚 Muschelstraße'),w:'贝壳街 股票 彩票 刮刮乐 轮盘 stock lotto aktie',tab:'home',blk:'market',where:L3('沙滩页','Beach tab','Strand')},
  {k:'pals',n:L3('♥ 好友','♥ Friends','♥ Freunde'),w:'好友 朋友 加好友 串门 私聊 friend freund',tab:'rel',blk:'pals',where:L3('好友页','Friends tab','Freunde')},
- {k:'pomo',n:L3('🍅 专注（番茄钟）','🍅 Focus (Pomodoro)','🍅 Fokus (Pomodoro)'),w:'专注 番茄钟 歌单 跳舞 focus pomodoro',tab:'pomo',where:L3('专注页','Focus tab','Fokus')},
- {k:'phone',n:L3('📱 手机','📱 Phone','📱 Handy'),w:'手机 扫码 phone handy',act:()=>petMenu(true),where:L3('设置 → 手机','Settings → Phone','Einstellungen → Handy')},
- {k:'settings',n:L3('⚙️ 设置','⚙️ Settings','⚙️ Einstellungen'),w:'设置 语言 昵称 开机启动 教程 藏起来 settings einstellungen',act:()=>petMenu(true),where:'☰'}];
-function gotoFeat(key){const f=FEATS.find(x=>x.k===key);if(!f)return;
+ {k:'qq',n:L3('👥 QQ群','👥 QQ group','👥 QQ-Gruppe'),w:'qq群 qq 群号 社群 推荐码 qq group',tab:'rel',blk:'other',where:L3('好友页','Friends tab','Freunde')},
+ {k:'pomo',n:L3('🍅 专注（番茄钟）','🍅 Focus (Pomodoro)','🍅 Fokus (Pomodoro)'),w:'专注 番茄钟 跳舞 focus pomodoro',tab:'pomo',where:L3('专注页','Focus tab','Fokus')},
+ {k:'music',n:L3('🎵 音乐 / 歌单','🎵 Music / playlists','🎵 Musik / Playlists'),w:'音乐 歌单 听歌 spotify 网易云 qq音乐 music playlist',tab:'pomo',blk:'music',where:L3('专注页','Focus tab','Fokus')},
+ {k:'sound',n:L3('🔔 音效','🔔 Sounds','🔔 Töne'),w:'音效 声音 静音 音量 sound mute volume ton lautlos',act:()=>popMenu(soundMenu()),where:L3('设置','Settings','Einstellungen')},
+ {k:'nick',n:L3('🏷️ 我的昵称…','🏷️ My nickname…','🏷️ Mein Spitzname…'),w:'昵称 名字 改名 nickname name spitzname',act:()=>askNick(),where:L3('设置 → 通用','Settings → General','Einstellungen → Allgemein')},
+ {k:'size',n:SL(T('螃蟹大小'),L3('它的大小','Its size','Seine Größe')),w:'大小 尺寸 size größe',act:()=>popMenu(sizeMenu()),where:L3('设置 → 外观和大小','Settings → Looks & size','Einstellungen → Aussehen & Größe')},
+ {k:'range',n:L3('活动范围','Roaming area','Aktionsbereich'),w:'活动范围 位置 区域 画框 全屏 桌面边 roaming area position',act:()=>popMenu(rangeMenu()),where:L3('设置 → 玩法','Settings → Play','Einstellungen → Spiel')},
+ {k:'update',n:L3('🔄 检查更新','🔄 Check for updates','🔄 Nach Updates suchen'),w:'更新 检查更新 新版本 update',act:()=>liteCheck(true),where:L3('右键菜单','Right-click menu','Rechtsklick-Menü')},
+ {k:'hide',n:L3('🫥 藏起来','🫥 Hide','🫥 Verstecken'),w:'藏起来 隐藏 hide verstecken',act:()=>hideCrab(),where:L3('右键菜单','Right-click menu','Rechtsklick-Menü')},
+ {k:'quit',n:L3('🚪 退出 小钳','🚪 Quit Xiaoqian','🚪 Xiaoqian beenden'),w:'退出 关闭 quit beenden',act:()=>window.lite?.invoke('quit'),where:L3('右键菜单','Right-click menu','Rechtsklick-Menü')},
+ {k:'xmas',n:L3('🎄 圣诞彩灯','🎄 Christmas lights','🎄 Weihnachtslichter'),w:'圣诞 彩灯 圣诞帽 christmas weihnacht',act:()=>toggleXmas(true),where:L3('设置 → 玩法','Settings → Play','Einstellungen → Spiel')},
+ {k:'phone',n:L3('📱 手机','📱 Phone','📱 Handy'),w:'手机 扫码 phone handy',act:()=>popMenu(phoneMenu()),where:L3('设置 → 手机','Settings → Phone','Einstellungen → Handy')},
+ {k:'settings',n:L3('⚙️ 设置','⚙️ Settings','⚙️ Einstellungen'),w:'设置 settings einstellungen',act:()=>popMenu(settingsMenu()),where:'☰'}];
+const FEAT_SYN=[
+ [['音效','sounds','töne'],'音效 声音 静音 音量'],
+ [['昵称','nickname','spitzname'],'昵称 名字 改名'],
+ [['大小','size','größe'],'大小 尺寸'],
+ [['活动范围','roaming','aktionsbereich'],'活动范围 位置 区域'],
+ [['检查更新','updates','updates suchen'],'检查更新 更新 新版本'],
+ [['藏起来','hide','verstecken'],'藏起来 隐藏'],
+ [['退出','quit','beenden'],'退出 关闭'],
+ [['备份','backup','sicherung'],'备份 搬家 存档'],
+ [['圣诞','christmas','weihnacht'],'圣诞 彩灯'],
+ [['语言','language','sprache'],'语言'],
+ [['开机','start with computer','hochfahren'],'开机 自启 启动'],
+ [['最上层','always on top','vordergrund'],'总在最上层 置顶'],
+ [['打赏','tip','support the author','unterstützen'],'打赏 捐赠'],
+ [['教程','tutorial','anleitung'],'新手教程 教程 帮助'],
+ [['透明度','opacity','transparenz'],'透明度 透视'],
+ [['白天','day / night','tag / nacht'],'白天 夜晚 主题 深色'],
+ [['散步','walk','spazier'],'散步 走动'],
+ [['沙堡','castle','burg'],'沙堡 城堡'],
+ [['串门','visit','besuch'],'串门 拜访 谁能来'],
+ [['居民','residents','bewohner'],'居民 村民'],
+ [['手机','phone','handy'],'手机 扫码'],
+ [['提醒码','reminder code','erinnerungscode'],'提醒码 推送'],
+ [['群聊','group chat','gruppenchat'],'群聊 大厅'],
+ [['加好友','add friend','freund hinzufügen'],'加好友 添加好友'],
+ [['复制我的','copy my','meine id'],'复制我的 id'],
+ [['动作','do a move','mach was'],'动作 挥手 跳舞 转圈 鞠躬 蹦'],
+ [['去逛逛','places','orte'],'去逛逛 沙滩 家 专注'],
+ [['朋友','friends','freunde'],'朋友 好友'],
+ [['云同步','cloud sync','cloud-sync'],'云同步 同步 云端'],
+ [['反馈','feedback'],'反馈 问题 想法'],
+ [['玩法','play','spiel'],'玩法'],
+ [['外观','looks','aussehen'],'外观和大小 外观'],
+ [['通用','general','allgemein'],'通用'],
+ [['赶海','beachcombing','strandgut'],'赶海 沙滩'],
+ [['自动戴','auto-wear','automatisch anziehen'],'捡到装扮自动戴'],
+ [['想穿啥','wear what','anziehen, was'],'它想穿啥就穿啥 随便穿'],
+ [['上线提醒','online alert','online-meldung'],'好友上线提醒'],
+ [['交朋友','make friends','freunde finden'],'沙滩交朋友'],
+ [['权限','permissions','berechtigungen'],'权限'],
+ [['日程','event reminders','terminerinnerungen'],'日程提醒 日历'],
+ [['清空','clear our chat','chat löschen'],'清空聊天'],
+ [['刷新','reload','neu laden'],'刷新 重载']];
+function featSyn(label){const l=label.toLowerCase();return FEAT_SYN.filter(([ks])=>ks.some(k=>l.includes(k))).map(x=>x[1]).join(' ')}
+function menuFeats(){const out=[];const walk=(items,path)=>{items.forEach(it=>{if(!it||it.type==='separator'||!it.label)return;
+  const label=String(it.label),where=path.length?path.join(' → '):L3('右键菜单','Right-click menu','Rechtsklick-Menü');
+  if(it.submenu){out.push({k:'menu:'+path.join('/')+'/'+label,n:label,w:featSyn(label),act:()=>popMenu(it.submenu),where});
+    walk(it.submenu,[...path,label.replace(/^[^\p{L}\p{N}]+/u,'')])}
+  else if(it.click)out.push({k:'menu:'+path.join('/')+'/'+label,n:label,w:featSyn(label),act:it.click,where})})};
+  walk(petMenuItems(),[]);return out}
+const featCore=n=>String(n).toLowerCase().replace(/\([^)]*\)|（[^）]*）/g,'').replace(/[^\p{L}\p{N}]+/gu,'');
+function allFeats(){const seen=new Set(),out=[];for(const f of [...FEATS,...menuFeats()]){const c=featCore(f.n);if(!c||seen.has(c))continue;seen.add(c);out.push(f)}return out}
+function gotoFeat(key,feat){const f=feat||FEATS.find(x=>x.k===key);if(!f)return;
   if(f.act){f.act();return}
+  if(f.k==='music'){const q=pomoState();if(q&&q.plOpen!==true){q.plOpen=true;pomoSave()}}
   setChat(true);setTab(f.tab);
   setTimeout(()=>{const det=f.blk&&document.querySelector('#panel [data-blk="'+f.blk+'"]');
     if(det&&det.tagName==='DETAILS'&&!det.open)det.open=true;
     setTimeout(()=>{const t=(f.feat&&document.querySelector('#panel [data-feat="'+f.feat+'"]'))||det;
       if(t){t.scrollIntoView({block:'center',behavior:'smooth'});const blk=t.closest('.blk')||t;blk.classList.add('flash');setTimeout(()=>blk.classList.remove('flash'),1600)}},70)},60)}
-(function(){const q=$('featq'),list=$('featlist');if(!q||!list)return;let sel=0,cur=[];
+(function(){const q=$('featq'),list=$('featlist'),bar=$('featbar');if(!q||!list)return;let sel=0,cur=[];
   const close=()=>{list.classList.remove('on');list.textContent=''};
   const show=()=>{const v=q.value.trim().toLowerCase();
-    cur=v?FEATS.filter(f=>(f.n+' '+f.w).toLowerCase().includes(v)):['pers','rem','dress','screen'].map(k=>FEATS.find(f=>f.k===k)).filter(Boolean);sel=0;list.textContent='';
+    cur=v?allFeats().filter(f=>(f.n+' '+f.w).toLowerCase().includes(v)):['pers','rem','dress','screen'].map(k=>FEATS.find(f=>f.k===k)).filter(Boolean);sel=0;list.textContent='';
     if(!v)list.appendChild(el('div','common',L3('常用','Common','Häufig')));
     if(!cur.length){list.appendChild(el('div','none',L3('没找到，换个词试试，比如「性格」','Nothing found — try “personality”','Nichts gefunden – versuch „Persönlichkeit“')))}
     cur.forEach((f,i)=>{const b=el('button',i===sel?'sel':'');b.type='button';b.append(el('span',null,f.n),el('span','where',f.where));
-      b.onpointerdown=e=>{e.preventDefault();close();q.value='';gotoFeat(f.k)};list.appendChild(b)});
+      b.onpointerdown=e=>{e.preventDefault();close();q.value='';gotoFeat(f.k,f)};list.appendChild(b)});
     list.classList.add('on')};
   q.addEventListener('input',show);q.addEventListener('focus',show);q.addEventListener('click',show);
   q.addEventListener('keydown',e=>{if(e.key==='Escape'){close();q.blur()}
+    else if(e.key==='Tab'){close()}
     else if(e.key==='ArrowDown'||e.key==='ArrowUp'){e.preventDefault();if(!cur.length)return;sel=(sel+(e.key==='ArrowDown'?1:-1)+cur.length)%cur.length;
       [...list.querySelectorAll('button')].forEach((c,i)=>c.classList.toggle('sel',i===sel))}
-    else if(e.key==='Enter'&&cur[sel]){e.preventDefault();const k=cur[sel].k;close();q.value='';gotoFeat(k)}});
+    else if(e.key==='Enter'&&cur[sel]){e.preventDefault();const f=cur[sel];close();q.value='';gotoFeat(f.k,f)}});
+  if(bar)bar.addEventListener('focusout',e=>{if(!e.relatedTarget||!bar.contains(e.relatedTarget))close()});
+  window.addEventListener('blur',close);
+  document.addEventListener('keydown',e=>{if(e.key==='Escape'&&list.classList.contains('on'))close()},true);
   document.addEventListener('pointerdown',e=>{if(!e.target.closest('#featbar'))close()},true)})();
 
 const setNavLabels=()=>{$('tChat').textContent=L3('💬 聊天','💬 Chat','💬 Chat');$('tDress').textContent=L3('👒 换装','👒 Outfits','👒 Outfits');$('tHome').textContent=L3('🏖️ 沙滩','🏖️ Beach','🏖️ Strand');$('tRel').textContent=L3('♥ 好友','♥ Friends','♥ Freunde');$('sChat').textContent=L3('💬 和我聊','💬 Chat with me','💬 Mit mir chatten');$('tPomo').textContent=L3('🍅 专注','🍅 Focus','🍅 Fokus');$('sHome').textContent=L3('🏠 小钳的家','🏠 Home','🏠 Zuhause');$('featq').placeholder=L3('🔍 找功能：试试搜「性格」「提醒」「屏幕」','🔍 Find a feature: try “personality”','🔍 Funktion finden: z. B. „Persönlichkeit“');$('menub').title=L3('设置','Settings','Einstellungen');$('menub').setAttribute('aria-label',L3('设置','Settings','Einstellungen'))};
@@ -7594,7 +7675,7 @@ function miniSvg(l){const big=cxWide(l)>1||cxHigh(l)>6;return '<svg viewBox="'+(
 function buildAcc(d){
   {const r=el('div','opts');const b=el('button',null,T('🎲 随便穿一套'));b.type='button';b.onclick=()=>rollOutfit();r.appendChild(b);
    const a=el('button',ROLL?'on':'',ROLL?T('它想穿啥就穿啥：开'):T('它想穿啥就穿啥：关'));a.type='button';a.title=T('打开后，它每隔几个小时会自己换一身');a.onclick=()=>toggleRoll();r.appendChild(a);
-   const g=el('button',AUTOW?'on':'',AUTOW?T('赶海捡到的自动戴：开'):T('赶海捡到的自动戴：关'));g.type='button';g.onclick=()=>{AUTOW=!AUTOW;store.set('clawd-autow',AUTOW);buildDress()};r.appendChild(g);const st=el('button',null,L3('🧹 一键脱掉装扮','🧹 Remove all outfits','🧹 Alle Outfits ausziehen'));st.type='button';st.title=L3('脱掉帽子眼镜等所有装扮，整个小人保留','Remove hat, glasses and every outfit; the whole character stays','Hut, Brille und alle Outfits ausziehen; die ganze Figur bleibt');st.onclick=()=>unwearAll();r.appendChild(st);d.appendChild(r)}
+   const g=el('button',AUTOW?'on':'',AUTOW?T('赶海捡到的自动戴：开'):T('赶海捡到的自动戴：关'));g.type='button';g.onclick=()=>{AUTOW=!AUTOW;store.set('clawd-autow',AUTOW);buildDress()};r.appendChild(g);const st=el('button',null,L3('🧹 一键脱掉装扮','🧹 Remove all outfits','🧹 Alle Outfits ausziehen'));st.type='button';st.dataset.feat='unwear';st.title=L3('脱掉帽子眼镜等所有装扮，整个小人保留','Remove hat, glasses and every outfit; the whole character stays','Hut, Brille und alle Outfits ausziehen; die ganze Figur bleibt');st.onclick=()=>unwearAll();r.appendChild(st);d.appendChild(r)}
   [['b',T('样子'),null],['h',T('帽子'),HATS],['x',T('眼镜'),GLASSES],['s',T('围巾'),SCARF],['g',T('手套'),GLOVES],['f',T('鞋子'),SHOES],['u',T('其他'),null]].forEach(([k,label,TB])=>{
     const cur=LOOK.cx?.[k],cards=[];
     if(!TB)cards.push({n:k==='b'?T('🦀 小螃蟹'):T('无'),l:cardLook(k,{}),on:!cur,f:()=>unwear(k)});
@@ -7960,28 +8041,15 @@ setInterval(()=>calFetch(false),10*60000);
 /* ---------- 启动 ---------- */
 function icon(){const c=document.createElement('canvas');c.width=c.height=256;const x=c.getContext('2d');x.fillStyle='#fbe9d6';x.beginPath();x.roundRect(8,8,240,240,56);x.fill();const s=15,ox=128-7*s,oy=128-5*s;pixels(false,false).forEach(([i,j,f,h,w,d])=>{if(d){x.save();x.translate(ox,oy);x.scale(s,s);x.strokeStyle=f;x.lineWidth=.62;x.lineCap='round';x.stroke(new Path2D(d));x.restore();return}x.fillStyle=f;x.fillRect(ox+i*s,oy+j*s,s+.5,(h||1)*s+.5)});return c.toDataURL('image/png')}
 function showName(){$('ttl').textContent=myCrownName();if(typeof proBadge==='function')proBadge();else $('cSolo').textContent='🦀 '+T('小钳');dmBadge();pet.setAttribute('aria-label',myCrownName()+(LITE?T('：单击戳，双击打开面板'):T('：单击戳，双击聊天')))}
-/* ---------- 一键反馈：好友 → 其他。只发一句话 + 版本/平台/语言，不带私密内容 ---------- */
-function bkRel(box){box.appendChild(el('h4',null,L3('💾 存档备份','💾 Save backup','💾 Spielstand-Sicherung')));
-  const r=el('div','rd');
-  const ex=el('button','hostb',L3('导出存档…','Export save…','Spielstand exportieren…'));ex.type='button';ex.onclick=()=>bkExport();
-  const im=el('button','hostb',L3('导入存档…','Import save…','Spielstand importieren…'));im.type='button';im.onclick=()=>bkImport();
-  r.append(ex,im);box.appendChild(r);
-  box.appendChild(el('div','note',L3('导出一个 JSON 文件存好；导入前会先让你确认，确认后现在的存档会被换掉。','Export a JSON file to keep safe. Import asks first, then replaces the current save.','Exportiere eine JSON-Datei. Der Import fragt vorher nach und ersetzt dann den aktuellen Spielstand.')))}
-function fbRel(box){box.appendChild(el('h4',null,L3('💬 一键反馈','💬 Feedback','💬 Feedback')));
-  const ta=el('textarea','fbta');ta.maxLength=500;ta.rows=2;ta.placeholder=L3('遇到问题或有想法？写一句话…','Problem or idea? One line is enough…','Problem oder Idee? Ein Satz reicht…');
-  ta.setAttribute('aria-label',L3('反馈内容','Feedback text','Feedback-Text'));
-  const r=el('div','rd'),go=el('button','hostb',L3('发出去','Send','Senden'));go.type='button';
-  const st=el('span','note','');
-  go.onclick=async()=>{const text=ta.value.trim();if(!text){st.textContent=L3('先写一句话吧','Write something first','Schreib erst etwas');ta.focus();return}
-    if(!btlOK()){st.textContent=L3('要连着联机服务器才能发反馈','Connect to the server to send feedback','Zum Senden muss die Verbindung stehen');return}
-    go.disabled=true;st.textContent=L3('正在发…','Sending…','Wird gesendet…');
-    try{const res=await room._request({t:'fb',text,lang:LANG,plat:String(plat||''),kind:LITE?'app':'web',ver:String(store.get('clawd-lastver','')||'')},8000);
-      if(res?.ok){ta.value='';st.textContent=L3('发出去啦，谢谢你 🦀','Sent, thank you 🦀','Gesendet, danke 🦀')}
-      else st.textContent=res?.err==='limit'?L3('今天发得有点多，明天再发吧','That’s enough for today, try tomorrow','Für heute genug, versuch es morgen'):L3('没发出去，等会儿再试','Couldn’t send, try again later','Nicht gesendet, versuch es später')}
-    catch(e){st.textContent=L3('没发出去，等会儿再试','Couldn’t send, try again later','Nicht gesendet, versuch es später')}
-    go.disabled=false};
-  r.append(go,st);box.append(ta,r);
-  box.appendChild(el('div','note',L3('只会带上版本、平台和语言，不带聊天记录。','Only version, platform and language are attached — no chat history.','Nur Version, Plattform und Sprache werden angehängt – kein Chatverlauf.')))}
+/* ---------- 一键反馈 / 云同步：在「设置 → 通用」里直达。反馈只发一句话 + 版本/平台/语言，不带私密内容 ---------- */
+function cloudInfo(){say(cloudOK?L3('☁️ 聊天记录和动态已同步到云端，换台电脑也在','☁️ Chat and moments are synced to the cloud, ready on another computer','☁️ Chat und Momente sind in der Cloud synchron, auch auf einem anderen Computer'):L3('聊天记录存在这台电脑上','Chat history is stored on this computer','Der Chatverlauf liegt auf diesem Computer'),3600)}
+async function askFeedback(){const text=await ask(L3('💬 一键反馈\n遇到问题或有想法？写一句话…\n（只会带上版本、平台和语言，不带聊天记录）','💬 Feedback\nProblem or idea? One line is enough…\n(Only version, platform and language are attached — no chat history)','💬 Feedback\nProblem oder Idee? Ein Satz reicht…\n(Nur Version, Plattform und Sprache werden angehängt – kein Chatverlauf)'),true,[T('算了'),L3('发出去','Send','Senden')]);
+  if(typeof text!=='string'||!text.trim())return;
+  if(!btlOK()){say(L3('要连着联机服务器才能发反馈','Connect to the server to send feedback','Zum Senden muss die Verbindung stehen'),3200);return}
+  say(L3('正在发…','Sending…','Wird gesendet…'),3000);
+  try{const res=await room._request({t:'fb',text:text.trim().slice(0,500),lang:LANG,plat:String(plat||''),kind:LITE?'app':'web',ver:String(store.get('clawd-lastver','')||'')},8000);
+    say(res?.ok?L3('发出去啦，谢谢你 🦀','Sent, thank you 🦀','Gesendet, danke 🦀'):res?.err==='limit'?L3('今天发得有点多，明天再发吧','That’s enough for today, try tomorrow','Für heute genug, versuch es morgen'):L3('没发出去，等会儿再试','Couldn’t send, try again later','Nicht gesendet, versuch es später'),3600)}
+  catch(e){say(L3('没发出去，等会儿再试','Couldn’t send, try again later','Nicht gesendet, versuch es später'),3600)}}
 /* ---------- 新手教程：第一次打开时自动出来，之后在「设置 → ⚙️ 通用 → 📖 新手教程」 ---------- */
 function tourSteps(){return[
   {e:'👋',h:L3('你好，我是 '+PNAME,'Hi, I’m '+PNAME,'Hallo, ich bin '+PNAME),p:[L3('30 秒认识我：单击戳我，双击打开面板，右键全是功能。','30 seconds: click to poke me, double-click for the panel, right-click for everything.','30 Sekunden: anklicken zum Stupsen, Doppelklick fürs Panel, Rechtsklick für alles.'),L3('我会自己生活、交朋友、花零花钱，回来讲给你听。','I live my own life, make friends, spend allowance, and tell you about it.','Ich lebe mein eigenes Leben, finde Freunde, gebe Taschengeld aus und erzähle dir davon.')]},

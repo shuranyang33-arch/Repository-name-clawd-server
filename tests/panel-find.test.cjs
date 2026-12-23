@@ -3,8 +3,8 @@ const html=fs.readFileSync(path.join(__dirname,'..','clawd2','index.html'),'utf8
 test('panel: find-feature search jumps to personality/reminder/screen',()=>{
   assert.match(html,/id="featq"/);assert.match(html,/找功能/);
   const feats=html.slice(html.indexOf('const FEATS='),html.indexOf('function gotoFeat'));
-  for(const k of ["k:'pers'","k:'screen'","k:'life'","k:'rem'","k:'help'"])assert.ok(feats.includes(k),k);
-  assert.ok(feats.includes("blk:'pers'"));assert.ok(feats.includes("feat:'screen'"));
+  for(const k of ["k:'pers'","k:'screen'","k:'life'","k:'rem'","k:'feedback'","k:'backup'","k:'cloud'"])assert.ok(feats.includes(k),k);
+  assert.ok(feats.includes("blk:'pers'"));assert.ok(feats.includes("blk:'screen'"));assert.ok(feats.includes("feat:'screen'"));
   assert.ok(feats.includes('remOpen()'));
   const go=html.slice(html.indexOf('function gotoFeat'),html.indexOf("const setNavLabels"));
   assert.ok(go.includes('setTab(f.tab)'));assert.ok(go.includes('det.open=true'));assert.ok(go.includes('scrollIntoView'));
@@ -19,11 +19,47 @@ test('panel find: empty search lists common personality/reminder/outfits/screen 
 });
 test('panel move: personality/screen/life in myhome, friends only friends, help in settings',()=>{
   const my=html.slice(html.indexOf('function buildMyHomePage'),html.indexOf('/* ---------- 手机网页版'));
-  for(const k of ['myCardBlock()','cardLifeBlock()','dayBlock()','fondBlock()','helpBlock()'])assert.ok(my.includes(k),k);
+  for(const k of ['myCardBlock()','cardLifeBlock()','screenBlock()','dayBlock()','fondBlock()'])assert.ok(my.includes(k),k);
+  assert.ok(!my.includes('helpBlock()'),'help must leave myhome');
   const rel=html.slice(html.indexOf('function buildRel0'),html.indexOf('/*SAVEMERGE*/'));
-  for(const k of ['我的卡片','名片与生活','小钳的一天','fbRel(box)','bkRel(box)'])assert.ok(!rel.includes(k),'rel should not contain '+k);
+  for(const k of ['我的卡片','名片与生活','小钳的一天'])assert.ok(!rel.includes(k),'rel should not contain '+k);
   for(const k of ['蟹友','社群与推荐','refRel(box)'])assert.ok(rel.includes(k),k);
   const gen=html.slice(html.indexOf('function generalMenu'),html.indexOf('function settingsMenu'));
-  assert.ok(gen.includes('一键反馈'));assert.ok(gen.includes('云同步'));assert.ok(gen.includes("gotoFeat('help')"));
+  assert.ok(gen.includes('一键反馈'));assert.ok(gen.includes('云同步'));assert.ok(gen.includes('askFeedback()'));assert.ok(gen.includes('cloudInfo()'));assert.ok(gen.includes('backupMenu()'));assert.ok(!gen.includes("gotoFeat('help')"));
   assert.ok(html.includes("dataset.blk='pers'"));assert.ok(html.includes("dataset.feat='screen'"));
+});
+
+test('panel find: synonyms for menu items open that item directly',()=>{
+  const feats=html.slice(html.indexOf('const FEATS='),html.indexOf('function gotoFeat'));
+  for(const w of ['声音 静音','名字 改名','大小','位置','更新','隐藏','藏起来','qq群','音乐','搬家','脱装扮','圣诞'])
+    assert.ok(feats.toLowerCase().includes(w),w);
+  for(const a of ['popMenu(soundMenu())','askNick()','popMenu(sizeMenu())','popMenu(rangeMenu())','liteCheck(true)',
+    'hideCrab()',"window.lite?.invoke('quit')","blk:'other'","blk:'music'",'popMenu(backupMenu())',"feat:'unwear'",'toggleXmas(true)','popMenu(phoneMenu())'])
+    assert.ok(feats.includes(a),a);
+  assert.ok(!feats.includes('petMenu(true)'),'search must not open whole settings');
+});
+test('panel find: every right-click menu item is indexed from petMenuItems',()=>{
+  assert.ok(html.includes('function petMenuItems()'));
+  assert.ok(html.includes('desktop.Menu.popup(petMenuItems())'));
+  const mf=html.slice(html.indexOf('function menuFeats()'),html.indexOf('function gotoFeat'));
+  assert.ok(mf.includes('walk(petMenuItems(),[])'));
+  assert.ok(mf.includes('act:()=>popMenu(it.submenu)'));
+  assert.ok(mf.includes('act:it.click'));
+  assert.ok(html.includes('allFeats().filter'));
+});
+test('panel find: list closes on Tab, focus loss and window blur',()=>{
+  const find=html.slice(html.indexOf("const q=$('featq')"),html.indexOf('const setNavLabels'));
+  assert.ok(find.includes("e.key==='Tab'"));
+  assert.ok(find.includes("bar.addEventListener('focusout'"));
+  assert.ok(find.includes('e.relatedTarget'));
+  assert.ok(find.includes("window.addEventListener('blur',close)"));
+  assert.ok(find.includes("e.key==='Escape'&&list.classList.contains('on')"));
+});
+test('myhome: itself/home groups in order, screen its own block',()=>{
+  const my=html.slice(html.indexOf('function buildMyHomePage'),html.indexOf('/* ---------- 手机网页版'));
+  const order=['它自己','myCardBlock()','cardLifeBlock()','screenBlock()','dayBlock()','fondBlock()',"'status'",'它的家',"'allow'",'沙堡',"'out'",'漂流瓶'];
+  let at=-1;for(const k of order){const i=my.indexOf(k,at+1);assert.ok(i>at,k+' out of order');at=i}
+  assert.ok(html.includes("foldBlock('screen'"));
+  const prof=html.slice(html.indexOf('function buildProf'),html.indexOf('let SCREEN='));
+  assert.ok(!prof.includes('toggleScreenSense'),'screen toggle must leave card/life block');
 });

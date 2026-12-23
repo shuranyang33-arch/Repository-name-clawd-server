@@ -18,12 +18,13 @@ test('no-AI local fallback replies into hist',()=>{
 test('AI error keeps user message',()=>{
   assert.ok(!html.includes('hist.pop();const msg='));
 });
-test('save backup export/import in help block (settings)',()=>{
-  assert.match(html,/function bkRel\(box\)/);
-  assert.match(html,/fbRel\(box\);bkRel\(box\)/);
-  assert.match(html,/导出存档/);assert.match(html,/导入存档/);
-  assert.match(html,/ex\.onclick=\(\)=>bkExport\(\)/);
-  assert.match(html,/im\.onclick=\(\)=>bkImport\(\)/);
+test('save backup export/import in settings menu',()=>{
+  assert.match(html,/function backupMenu\(\)/);
+  assert.match(html,/submenu:backupMenu\(\)/);
+  assert.match(html,/导出备份/);assert.match(html,/从备份恢复/);
+  assert.match(html,/click:\(\)=>bkExport\(\)/);
+  assert.match(html,/click:\(\)=>bkImport\(\)/);
+  assert.ok(!html.includes('helpBlock()'));
   // import still confirms before replacing (existing bkImport choose)
   assert.match(html,/要用这份备份吗/);
 });

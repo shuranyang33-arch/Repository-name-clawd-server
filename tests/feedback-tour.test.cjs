@@ -33,8 +33,10 @@ test('tour has progress label and Escape to skip, still skippable and re-openabl
 });
 
 test('feedback entry sends one line plus diagnostics only, trilingual', () => {
-  assert.match(page, /fbRel\(box\);bkRel\(box\)/);
-  assert.match(page, /room\._request\(\{t:'fb',text,lang:LANG,plat:String\(plat\|\|''\),kind:LITE\?'app':'web',ver:/);
+  assert.match(page, /async function askFeedback\(\)/);
+  assert.match(page, /click:\(\)=>askFeedback\(\)/);
+  assert.ok(!page.includes('helpBlock()'));
+  assert.match(page, /room\._request\(\{t:'fb',text:text\.trim\(\)\.slice\(0,500\),lang:LANG,plat:String\(plat\|\|''\),kind:LITE\?'app':'web',ver:/);
   assert.ok(!/\{t:'fb'[^}]*hist/.test(page));
   for (const s of ['💬 一键反馈', '发出去啦，谢谢你 🦀', 'Sent, thank you 🦀', 'Gesendet, danke 🦀',
     '今天发得有点多，明天再发吧', '没发出去，等会儿再试']) assert.ok(page.includes(s), s);
