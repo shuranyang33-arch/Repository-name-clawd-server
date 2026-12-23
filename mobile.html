@@ -865,7 +865,7 @@ function svSkeleton(){return{v:1,profile:{name:ME.n||'',pname:ME.p||'小钳',per
   life:{on:true,mem:[],reports:[],market:{pin:'xq',pos:{},lev:[],tip:null,newsCum:{win:0,loss:0}}},
   hist:[],mom:[],plaza:[],friends:{},fond:{}}}
 function svEnsure(d){d=svObj(d);const sk=svSkeleton();
-  d.profile={...sk.profile,...svObj(d.profile)};d.home={...sk.home,...svObj(d.home)};
+  d.profile={...sk.profile,...svObj(d.profile)};d.profile.stHide=!!d.profile.stHide;d.home={...sk.home,...svObj(d.home)};
   d.life={...sk.life,...svObj(d.life)};d.life.market={...sk.life.market,...svObj(d.life.market)};
   if(!Array.isArray(d.hist))d.hist=[];if(!Array.isArray(d.mom))d.mom=[];if(!Array.isArray(d.plaza))d.plaza=[];
   if(!Array.isArray(d.home.pocketLog))d.home.pocketLog=[];
@@ -1741,11 +1741,12 @@ function renderNow(){$('myName').textContent=T('{0} 和 {1}',ME.n,ME.p);
   if(tab==='ch'){if(chatSub==='gc'){renderChips();renderLog()}else if(chatSub==='dm')renderDM();else renderNotes()}
   if(tab==='mk')renderMk();drawMe()}
 function hereOf(p){const h=p?.presence?.here;return Array.isArray(h)?h.filter(x=>Array.isArray(x)&&typeof x[0]==='string').slice(0,6):[]}
+const stHideM=()=>!!SV.data.profile.stHide;
 function homeStatus(){const d=deskPeer();
   if(!d)return L3('📱 '+ME.p+' 在手机里陪你','📱 '+ME.p+' is with you on your phone','📱 '+ME.p+' ist am Handy bei dir');
   if(d.presence?.out)return d.presence.out==='work'?T('💼 {0} 出门打工啦',ME.p):T('🏖️ {0} 出门赶海啦',ME.p);
-  const st=clean(stView(d.presence?.st,LANG),30).replace(/^🏠\s*/,'');
-  return d.presence?.zz?T('💤 {0} 在家睡觉',ME.p):st?'🏠 '+ME.p+' · '+st:T('🏠 {0} 在家',ME.p)}
+  const st=stHideM()?'':clean(stView(d.presence?.st,LANG),30).replace(/^🏠\s*/,'');
+  return !stHideM()&&d.presence?.zz?T('💤 {0} 在家睡觉',ME.p):st?'🏠 '+ME.p+' · '+st:T('🏠 {0} 在家',ME.p)}
 /* 「🦀 小钳的一天」：云存档时间线（动态+零花钱账目+沙滩见闻+生活汇报+记忆），电脑关着也能看全 */
 function renderDay(){const c=$('dayCard');if(!c)return;c.innerHTML='';const d=deskPeer(),status=homeStatus(),bits=[status];
   const h=d?hereOf(d):[];if(d&&!d.presence?.out)bits.push(h.length?T('家里来玩的：')+h.map(x=>clean(x[0])+T('（')+clean(x[1])+T('）')).join(T('、')):T('家里现在没人来玩'));
@@ -1778,6 +1779,10 @@ function renderDay(){const c=$('dayCard');if(!c)return;c.innerHTML='';const d=de
     b.onclick=()=>{dayShown=6;renderDay()};c.appendChild(b)}}
 function renderHome(){const c=$('homeCard');$('homeSum').textContent=homeStatus();c.innerHTML='';
   const create=el('button','btn cr-open',T('🎨 手机创作'));create.type='button';create.onclick=openCreator;c.append(create,el('br'));
+  {const hb=el('button','btn'+(stHideM()?' pri':''),stHideM()?L3('👁 状态云朵：不显示','👁 Status cloud: hidden','👁 Statuswolke: ausgeblendet'):L3('☁️ 状态云朵：显示中','☁️ Status cloud: shown','☁️ Statuswolke: sichtbar'));hb.type='button';
+   hb.title=L3('只藏自己头旁的状态云朵，电脑上也会同步','Hides only your own status cloud; syncs to desktop','Blendet nur deine eigene Statuswolke aus; wird mit dem Computer synchronisiert');
+   hb.onclick=async()=>{await svMutate(d=>{d.profile.stHide=!d.profile.stHide});toast(stHideM()?L3('状态云朵不显示啦','Status cloud hidden','Statuswolke ausgeblendet'):L3('状态云朵显示啦','Status cloud shown','Statuswolke sichtbar'))};
+   c.append(hb,el('br'))}
   const d=deskPeer(),q=petQ();
   const saved=q.n?el('span',null,T('（攒了 {0} 下摸摸，等它回来补给它）',q.n)):null;
   if(!d){c.append(el('b',null,homeStatus()),el('br'),
@@ -1804,8 +1809,8 @@ function renderHome(){const c=$('homeCard');$('homeSum').textContent=homeStatus(
       c.append(sc);
       c.append(el('div','sub',party.length?L3('和 '+party.map(m=>typeof m==='string'?m:m?.pn||'').join('、')+' 一起赶海 · 点海滩走过去 · 电脑上点朋友或村民能戳、泼水、合影、石头剪刀布','Beachcombing with '+party.map(m=>typeof m==='string'?m:m?.pn||'').join(', ')+' · tap to walk · on desktop tap a friend or resident to poke, splash, photo, rock paper scissors','Strandsuchen mit '+party.map(m=>typeof m==='string'?m:m?.pn||'').join(', ')+' · tippen zum Laufen · am Computer Freund oder Bewohner antippen zum Stupsen, Spritzen, Foto, Schere Stein Papier'):L3('点海滩走过去捡东西','Tap the beach to walk and pick things up','Tippe auf den Strand zum Laufen')))}
     c.append(d.presence.bu?L3('不限时，想待多久待多久，点回家才结算','No time limit — stays until Go home is tapped','Ohne Zeitlimit — bleibt, bis „Nach Hause“ getippt wird'):T('一会儿就回家'));if(saved)c.append(el('br'),saved);return}
-  const st=clean(stView(d.presence?.st,LANG),30).replace(/^🏠\s*/,'');
-  c.append(el('b',null,d.presence?.zz?T('💤 {0} 在家睡觉',ME.p):st?'🏠 '+ME.p+' · '+st:T('🏠 {0} 在家',ME.p)),el('br'));
+  const st=stHideM()?'':clean(stView(d.presence?.st,LANG),30).replace(/^🏠\s*/,'');
+  c.append(el('b',null,!stHideM()&&d.presence?.zz?T('💤 {0} 在家睡觉',ME.p):st?'🏠 '+ME.p+' · '+st:T('🏠 {0} 在家',ME.p)),el('br'));
   const h=hereOf(d);c.append(h.length?T('家里来玩的：')+h.map(x=>clean(x[0])+T('（')+clean(x[1])+T('）')).join(T('、')):T('家里现在没人来玩'));
   const away=[];for(const p of peers.values()){if(p.by===ME.u||p.presence?.mob)continue;if(hereOf(p).some(x=>x[2]===ME.u))away.push(nm(p))}
   if(away.length)c.append(el('br'),T('你的螃蟹正在 {0} 家玩',away.join(T('、'))))}

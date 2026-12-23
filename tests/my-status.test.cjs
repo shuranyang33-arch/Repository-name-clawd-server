@@ -41,3 +41,18 @@ assert.equal(c.ST_L.zh.length,c.ST_L.de.length);
 assert.equal(c.v('🏠 在家','de'),'🏠 Zu Hause');
 assert.equal(c.v('💬 Chatting with a friend','zh'),'💬 在和朋友聊天');
 });
+
+test('status cloud can be hidden, synced via cloud profile, friends stay visible',()=>{
+const mob=fs.readFileSync(path.join(__dirname,'..','mobile.html'),'utf8');
+assert.match(html,/body\.stcloud-hide #petst,body\.stcloud-hide \.bactor\[data-k="me"\] \.stbub\{display:none!important\}/);
+assert.doesNotMatch(html,/body\.stcloud-hide \.fr \.frtag/);
+assert.match(html,/function setStCloudHide\(on\)/);
+assert.match(html,/🙈 不显示/);assert.match(html,/👁 显示云朵/);
+assert.match(html,/stHide:!!MYST\.hide/);
+assert.match(html,/typeof pr\.stHide==='boolean'.*MYST\.hide=pr\.stHide.*stCloudApply\(\)/s);
+assert.match(html,/hide:!!MYST\.hide\};\n  store\.set\('clawd-myst',MYST\)/); // 改状态不丢隐藏开关
+assert.match(mob,/d\.profile\.stHide=!!d\.profile\.stHide/);
+assert.match(mob,/const stHideM=\(\)=>!!SV\.data\.profile\.stHide/);
+assert.match(mob,/d\.profile\.stHide=!d\.profile\.stHide/);
+assert.match(mob,/状态云朵：不显示/);
+});
