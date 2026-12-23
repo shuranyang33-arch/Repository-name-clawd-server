@@ -11,7 +11,7 @@ test('panel: find-feature search jumps to personality/reminder/screen',()=>{
 });
 test('panel find: empty search lists common personality/reminder/outfits/screen on click',()=>{
   const find=html.slice(html.indexOf("const q=$('featq')"),html.indexOf('const setNavLabels'));
-  assert.ok(find.includes("['pers','rem','dress','screen']"));
+  assert.ok(find.includes('featTop()'));assert.ok(html.includes("FEAT_DEF=['pers','rem','dress','screen','sound','music']"));assert.ok(html.includes('featState(f)'));
   assert.ok(find.includes("L3('常用','Common','Häufig')"));
   assert.ok(find.includes("q.addEventListener('click',show)"));
   assert.ok(find.includes("q.addEventListener('focus',show)"));
@@ -40,7 +40,7 @@ test('panel find: synonyms for menu items open that item directly',()=>{
 });
 test('panel find: every right-click menu item is indexed from petMenuItems',()=>{
   assert.ok(html.includes('function petMenuItems()'));
-  assert.ok(html.includes('desktop.Menu.popup(petMenuItems())'));
+  assert.ok(html.includes('desktop.Menu.popup(menuUseWrap(petMenuItems(),[]))'));assert.ok(html.includes('menuUseWrap'));assert.ok(html.includes("featUse(fk)"));
   const mf=html.slice(html.indexOf('function menuFeats()'),html.indexOf('function gotoFeat'));
   assert.ok(mf.includes('walk(petMenuItems(),[])'));
   assert.ok(mf.includes('act:()=>popMenu(it.submenu)'));
@@ -62,4 +62,16 @@ test('myhome: itself/home groups in order, screen its own block',()=>{
   assert.ok(html.includes("foldBlock('screen'"));
   const prof=html.slice(html.indexOf('function buildProf'),html.indexOf('let SCREEN='));
   assert.ok(!prof.includes('toggleScreenSense'),'screen toggle must leave card/life block');
+});
+
+test('panel: group chat tab, beach/market switch, pals open, name in myhome',()=>{
+  assert.ok(html.includes("L3('👥 群聊','👥 Group chat','👥 Gruppenchat')"));
+  assert.ok(!html.includes("$('tChat').textContent=L3('💬 聊天'"));
+  assert.ok(html.includes('clawd-beachview'));assert.ok(html.includes('data-bview')||html.includes('dataset.bview'));
+  assert.ok(html.includes('pals:true'));assert.ok(html.includes('➕ 加好友'));
+  const dress=html.slice(html.indexOf('function buildDress'),html.indexOf('function buildDress')+3000);
+  assert.ok(!dress.includes('nameblk'),'name box must leave dress');
+  const card=html.slice(html.indexOf('function myCardBlock'),html.indexOf('function dayBlock'));
+  assert.ok(card.includes('nameblk'),'name box in myhome card');
+  assert.equal((html.match(/🐚 贝壳街','🐚 Shell Street','🐚 Muschelstraße'\)\)/g)||[]).length>=1,true);
 });
