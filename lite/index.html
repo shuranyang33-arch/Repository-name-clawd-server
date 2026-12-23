@@ -335,7 +335,7 @@ html.lite .head{app-region:no-drag;cursor:grab}html.lite .head:active{cursor:gra
 .dragging #glow{display:block}
 /* 说话气泡：平时状态云朵在头旁，说话时云朵淡出、气泡在云朵位置弹出（.wrap.bubbling 藏 #petst）。
    不画真云轮廓：奶油底棕边圆角18，尾巴抄 .stbub 两个小圆点5/3px落在原云朵左下角。 */
-#bub{position:absolute;left:calc(var(--pex,0px) + var(--pl,0px) + var(--pw)*.75 - 33px);bottom:calc(var(--ph) + 20px);z-index:7;background:#FFF8F1;color:#5A4034;border:1px solid #D9C7BA;padding:6px 12px;border-radius:18px;width:max-content;max-width:min(160px,calc(100% - 30px - var(--pex,0px) - var(--pl,0px)));font-size:13px;line-height:1.35;text-align:center;box-shadow:0 3px 10px rgba(90,60,30,.16);opacity:0;transform:scale(.6) translateY(4px);transform-origin:48px 100%;transition:opacity .18s ease,transform .22s cubic-bezier(.2,1.4,.4,1);pointer-events:none}
+#bub{position:absolute;left:calc(var(--pex,0px) + var(--pl,0px) + var(--pw)*.75 - 33px);bottom:calc(var(--ph) + 20px);z-index:7;background:#FFF8F1;color:#5A4034;border:1px solid #D9C7BA;padding:6px 12px;border-radius:18px;width:max-content;min-width:min(56px,calc(100% - 30px - var(--pex,0px) - var(--pl,0px)));max-width:min(160px,calc(100% - 30px - var(--pex,0px) - var(--pl,0px)));font-size:13px;line-height:1.35;text-align:center;box-shadow:0 3px 10px rgba(90,60,30,.16);opacity:0;transform:scale(.6) translateY(4px);transform-origin:48px 100%;transition:opacity .18s ease,transform .22s cubic-bezier(.2,1.4,.4,1);pointer-events:none}
 #bub::before{content:"";position:absolute;left:46px;bottom:-8px;width:5px;height:5px;border-radius:50%;background:#FFF8F1;border:1px solid #D9C7BA;box-sizing:border-box}
 #bub::after{content:"";position:absolute;left:43px;bottom:-13px;width:3px;height:3px;border-radius:50%;background:#FFF8F1;border:1px solid #D9C7BA;box-sizing:border-box}
 #bub.on{opacity:1;transform:scale(1) translateY(0)}#bub{white-space:pre-line}#bub.invite{pointer-events:auto;cursor:pointer;box-shadow:0 0 0 2px var(--c),0 3px 10px rgba(90,60,30,.16)}
@@ -3747,7 +3747,14 @@ function gameErr(e,r){if(e==='lottoLimit'&&r&&Number.isFinite(r.mine))return lot
  gone:L3('这一局已经结束了','This game is already over','Dieses Spiel ist schon vorbei'),
  early:L3('先开一个贝壳才能收手','Open one shell before cashing out','Erst eine Muschel öffnen'),
  bad:L3('没成功，等会儿再试','That did not work, try again later','Hat nicht geklappt, später erneut')}[e]||L3('没成功，等会儿再试','That did not work, try again later','Hat nicht geklappt, später erneut')}
-async function gameReq(o){if(typeof room==='undefined'||!room||typeof room._request!=='function')throw new Error('offline');return room._request(o,9000)}
+const GAME_ORDER_T=['gameStart','lottoBuy','lottoBuyMany','scratchBuy','scratchBuyMany'];
+async function gameReq(o){if(typeof room==='undefined'||!room||typeof room._request!=='function')throw new Error('offline');
+ if(!GAME_ORDER_T.includes(o.t))return room._request(o,9000);
+ /* 下单带唯一 rid：回包丢了（超时）用同一 rid 重发一次，服务器回上次结果，不重复扣款 */
+ const rid=o.rid||(Date.now().toString(36)+Math.random().toString(36).slice(2,10));o={...o,rid};
+ try{return await room._request(o,9000)}catch(e){if(e?.message!=='timeout')throw e;
+  GAMEUI.msg=L3('网络慢，正在确认结果…','Slow network, confirming your order…','Netz langsam, Ergebnis wird bestätigt…');gameRefresh();
+  return room._request(o,9000)}}
 function gameRefresh(){if(GAMEUI.scratchDown){setTimeout(gameRefresh,400);return}const old=$('gameArea');if(!old)return;const holder=document.createElement('div');gameView(holder);const fresh=holder.firstElementChild;if(fresh)old.replaceWith(fresh)}
 async function gameStateFetch(){if(GAMEUI.fetching)return;GAMEUI.fetching=true;
  try{const r=await gameReq({t:'gameState'});if(r?.ok){GAMEUI.loaded=true;GAMEUI.sess=r.sess;if(r.scratch!==undefined)GAMEUI.scratch=r.scratch;GAMEUI.lotto=r.lotto;gameRefresh()}}catch(e){}
@@ -3779,7 +3786,10 @@ async function gameMailFetch(){if(GAMEUI.mailBusy||Date.now()-gameMailAt<3000)re
    gameStateFetch()}}catch(e){}
  GAMEUI.mailBusy=false}
 async function gameAct(fn){if(GAMEUI.busy)return;GAMEUI.busy=true;gameRefresh();
- try{await fn()}catch(e){GAMEUI.msg=L3('连不上服务器…等会儿再试','Cannot reach the server, try again later','Server nicht erreichbar, später erneut');gameStateFetch()}
+ try{await fn()}catch(e){console.warn('gameAct',e);
+  const net=e?.message==='offline'||e?.message==='timeout';
+  GAMEUI.msg=net?L3('连不上服务器…等会儿再试','Cannot reach the server, try again later','Server nicht erreichbar, später erneut')
+   :L3('出错了，已刷新状态','Something went wrong, status refreshed','Fehler, Stand aktualisiert');gameStateFetch()}
  GAMEUI.busy=false;gameRefresh()}
 function gameDeduct(n){HM.coins=Math.max(0,HM.coins-n);try{srvNoteServerCoins(-n)}catch(e){}saveHome();homeRefresh()}
 function gameFold(key,title,summary,fill){const d=el('details','blk');const active=(key==='roulette'&&!!GAMEUI.sess)||(key==='scratch'&&!!GAMEUI.scratch&&!GAMEUI.scratch.done);
@@ -3926,13 +3936,14 @@ function scratchBuyAct(){return gameAct(async()=>{if(HM.coins<50){GAMEUI.msg=gam
   GAMEUI.scratchPct=0;GAMEUI.open.scratch=true;GAMEUI.msg=''})}
 function scratchBuyManyAct(n){return gameAct(async()=>{if(HM.coins<n*50){GAMEUI.msg=gameErr('broke');return}
   const r=await gameReq({t:'scratchBuyMany',count:n});if(!r?.ok){GAMEUI.msg=gameErr(r?.err);return}
-  gameDeduct(r.totalCost);GAMEUI.scratch=null;GAMEUI.scratchCv=null;GAMEUI.scratchClaiming=null;GAMEUI.scratchPct=0;GAMEUI.open.scratch=true;
+  try{gameDeduct(r.totalCost);GAMEUI.scratch=null;GAMEUI.scratchCv=null;GAMEUI.scratchClaiming=null;GAMEUI.scratchPct=0;GAMEUI.open.scratch=true;
   GAMEUI.scratchBatch=r;
   const net=r.totalPay-r.totalCost;
   GAMEUI.msg=L3('🎫 连刮 '+r.count+' 张：花了 🐚'+gameFmt(r.totalCost)+'，中奖 🐚'+gameFmt(r.totalPay)+'，'+(net>0?'净赚 🐚'+gameFmt(net):net<0?'净亏 🐚'+gameFmt(-net):'不赚不亏'),
    '🎫 Scratched '+r.count+' cards: cost 🐚'+gameFmt(r.totalCost)+', won 🐚'+gameFmt(r.totalPay)+', '+(net>0?'net +🐚'+gameFmt(net):net<0?'net -🐚'+gameFmt(-net):'broke even'),
    '🎫 '+r.count+' Lose gerubbelt: 🐚'+gameFmt(r.totalCost)+' Einsatz, 🐚'+gameFmt(r.totalPay)+' gewonnen, '+(net>0?'netto +🐚'+gameFmt(net):net<0?'netto -🐚'+gameFmt(-net):'±0'));
-  moment(GAMEUI.msg,'trade');if(r.totalPay>0){hop();heart(3);setTimeout(()=>giftGet(),600)}})}
+  moment(GAMEUI.msg,'trade');if(r.totalPay>0){hop();heart(3);setTimeout(()=>giftGet(),600)}
+  }catch(e){console.warn('gameAct',e);GAMEUI.msg=L3('出错了，已刷新状态','Something went wrong, status refreshed','Fehler, Stand aktualisiert');gameStateFetch()}})}
 function gameScratchView(b){const sc=GAMEUI.scratch;
  b.append(el('div','game-sub',L3('一张 🐚50，刮开 9 个格子，三个一样的图案就中奖，当场派彩：🦀🦀🦀 🐚15,000 · ⭐⭐⭐ 🐚1,500 · 🐚🐚🐚 🐚400 · 🦐🦐🦐 🐚125 · 🐙🐙🐙 🐚75 · 🐟🐟🐟 🐚40。没凑齐就没奖。','🐚50 a card. Scratch the 9 squares — three of a kind wins, paid on the spot: 🦀🦀🦀 🐚15,000 · ⭐⭐⭐ 🐚1,500 · 🐚🐚🐚 🐚400 · 🦐🦐🦐 🐚125 · 🐙🐙🐙 🐚75 · 🐟🐟🐟 🐚40. No match, no prize.','🐚50 pro Los. 9 Felder freirubbeln — drei gleiche gewinnen, sofort ausgezahlt: 🦀🦀🦀 🐚15.000 · ⭐⭐⭐ 🐚1.500 · 🐚🐚🐚 🐚400 · 🦐🦐🦐 🐚125 · 🐙🐙🐙 🐚75 · 🐟🐟🐟 🐚40. Kein Treffer, kein Preis.')));
  if(sc){const card=el('div','scratch-card');const grid=el('div','scratch-grid');
