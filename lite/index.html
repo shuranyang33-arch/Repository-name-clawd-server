@@ -3756,8 +3756,27 @@ async function gameReq(o){if(typeof room==='undefined'||!room||typeof room._requ
   GAMEUI.msg=L3('网络慢，正在确认结果…','Slow network, confirming your order…','Netz langsam, Ergebnis wird bestätigt…');gameRefresh();
   return room._request(o,9000)}}
 function gameRefresh(){if(GAMEUI.scratchDown){setTimeout(gameRefresh,400);return}const old=$('gameArea');if(!old)return;const holder=document.createElement('div');gameView(holder);const fresh=holder.firstElementChild;if(fresh)old.replaceWith(fresh)}
+/* 桌面 coins 对账：服务器已扣/已发但回包丢了，本地没跟着改时，用 gameState 的 coins 补齐。
+   只认种子化云存档的 coins（影子余额可能是旧上报值，不能拿来覆盖本地）；
+   本地未同步的增量（HM 相对 base 的差）保留：新余额 = 服务器 coins + 本地增量，
+   同时把 base 的 coins 对齐服务器，合并时同一笔不会再扣/发第二次。
+   写之前先备份到 clawd-coins-backup（留最近 5 次），备份存不上就不改。 */
+function gameCoinsReconcile(serverCoins,seeded){
+ if(!seeded||GAMEUI.busy)return false;
+ try{if(srvBusy)return false}catch(e){return false}
+ if(!Number.isSafeInteger(serverCoins)||serverCoins<0||serverCoins>1000000000)return false;
+ const baseCoins=srvBase?.data?.fromDesktop?srvBase.data.home?.coins:null;
+ if(!Number.isSafeInteger(baseCoins)||baseCoins<0||!Number.isSafeInteger(HM.coins))return false;
+ if(serverCoins===baseCoins)return false; /* 已对齐，本地差额是未同步的本地增减，别动 */
+ const target=Math.max(0,Math.min(1000000000,serverCoins+(HM.coins-baseCoins)));
+ const bak=store.get('clawd-coins-backup',[]),list=Array.isArray(bak)?bak:[];
+ list.push({at:Date.now(),before:HM.coins,base:baseCoins,server:serverCoins,after:target,rev:srvBase.rev});
+ if(!store.set('clawd-coins-backup',list.slice(-5)))return false;
+ HM.coins=target;srvBase.data.home.coins=serverCoins;store.set('clawd-srvbase',srvBase);
+ saveHome();try{homeRefresh()}catch(e){}
+ return true}
 async function gameStateFetch(){if(GAMEUI.fetching)return;GAMEUI.fetching=true;
- try{const r=await gameReq({t:'gameState'});if(r?.ok){GAMEUI.loaded=true;GAMEUI.sess=r.sess;if(r.scratch!==undefined)GAMEUI.scratch=r.scratch;GAMEUI.lotto=r.lotto;gameRefresh()}}catch(e){}
+ try{const r=await gameReq({t:'gameState'});if(r?.ok){GAMEUI.loaded=true;GAMEUI.sess=r.sess;if(r.scratch!==undefined)GAMEUI.scratch=r.scratch;GAMEUI.lotto=r.lotto;try{gameCoinsReconcile(r.coins,r.coinsSeeded)}catch(e){}gameRefresh()}}catch(e){}
  GAMEUI.fetching=false}
 let gameMailAt=0;
 async function gameMailFetch(){if(GAMEUI.mailBusy||Date.now()-gameMailAt<3000)return;GAMEUI.mailBusy=true;gameMailAt=Date.now();
