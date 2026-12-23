@@ -88,6 +88,18 @@ test('作者不允许：提案删掉，买家收到提醒，商店没新条目',
   assert.equal(JSON.stringify(m.PROP_N.get('buyer123').map(x => x.ok)), '[0]');
 });
 
+test('再改二创仍投给根原作者，商店标二创自', () => {
+  const m = make('buyer123');
+  m.SHOP.set('remix1', { n: '改版', k: 'u', u: 'REMIXU', z: 'm', by: 'buyer123', nick: '买家', p: 0, remixOf: 'orig1', origN: '原作' });
+  const r = m.handle({ t: 'shopPropSubmit', id: 1, id2: 'remix1', n: '再改版', k: 'u', u: 'NEWU2', z: 'm' });
+  assert.equal(r.ok, true, '改自己的二创也能投回原作者');
+  assert.equal(m.PROP.get('author123')[0].shopId, 'orig1', '记根原作 id');
+  assert.equal(m.PROP.get('author123')[0].origN, '原作');
+  const html = fs.readFileSync(path.join(__dirname, '..', 'clawd2', 'index.html'), 'utf8');
+  assert.match(html, /二创自 /);
+  assert.match(html, /wsProp=\{shopId:x\.remixOf\|\|x\.id/);
+  assert.match(server, /origA: v\.remixOf/);
+});
 test('直接上架文案：没有投稿/审核流程残留', () => {
   const html = fs.readFileSync(path.join(__dirname, '..', 'clawd2', 'index.html'), 'utf8');
   assert.doesNotMatch(html, /📮 投稿|已投稿|审核中|投稿成功/);

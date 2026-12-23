@@ -62,3 +62,32 @@ test('白色不当背景时，白主体照样填', () => {
   const r = vm.runInContext('refCellPick({v:null,cov:0,white:[250,250,250],wcov:1},false)', ctx);
   assert.equal(JSON.stringify(r.v), '[250,250,250]');
 });
+
+function fringe(file) {
+  const html = fs.readFileSync(path.join(__dirname, '..', file), 'utf8');
+  const a = html.indexOf('function refFixFringe');
+  const b = html.indexOf('\nfunction ', a + 10);
+  assert.ok(a > 0 && b > a, file + ' refFixFringe found');
+  const ctx = vm.createContext({});
+  vm.runInContext(html.slice(a, b), ctx);
+  return vm.runInContext('refFixFringe', ctx);
+}
+for (const file of ['clawd2/index.html', 'mobile.html']) {
+  test(file + ': 挨着透明背景的浅色过渡格换成里面相邻格的颜色', () => {
+    const fix = fringe(file);
+    // 3x3：中心红，右边浅粉过渡格挨着透明，内层白格不挨背景
+    const cells = [null, [255,255,255], null, null, [255,0,0], [255,190,190], null, null, null];
+    // 白格在 (1,0) 挨着边缘空位会被当过渡格处理；用围住的布局验证内层白保留
+    const cells2 = [[255,0,0],[255,0,0],[255,0,0],[255,0,0],[255,255,255],[255,190,190],[255,0,0],[255,0,0],null];
+    const out = fix(cells2, 3, 3);
+    assert.equal(JSON.stringify(out[5]), '[255,0,0]', '浅粉过渡格换成里面红色');
+    assert.equal(JSON.stringify(out[4]), '[255,255,255]', '内层白不挨背景，保留');
+    assert.equal(out[8], null, '透明格不动');
+  });
+}
+test('白色当背景关掉时不处理过渡格（convert 里只在 whiteBg 时调用）', () => {
+  for (const file of ['clawd2/index.html', 'mobile.html']) {
+    const html = fs.readFileSync(path.join(__dirname, '..', file), 'utf8');
+    assert.match(html, /if\(\w+WhiteBg\)\{const fixed=refFixFringe\(cells/);
+  }
+});

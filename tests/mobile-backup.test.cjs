@@ -40,9 +40,29 @@ test('desktop cannot upload but can read its own mobile backup for reconciliatio
   d.handle({ t: 'mobBackup', id: 1, arts: [art()] }); assert.equal(d.sent[0].ok, false);
   d.handle({ t: 'mobGet', id: 2 }); assert.equal(d.sent[1].ok, true); assert.equal(d.sent[1].arts.length, 0);
   const bad = async (msg, err) => { const m = make(); await m.handle({ t: 'mobBackup', id: 1, ...msg }); assert.equal(m.sent[0].err, err); };
-  await bad({ arts: [{ ...art(), u: 'bad' }] }, 'bad');
   await bad({ arts: Array.from({ length: 101 }, () => art()) }, 'bad');
   await bad({ arts: [], look: { big: 'x'.repeat(30000) } }, 'bad');
+});
+test('one bad artwork is skipped and reported, the rest still sync', async () => {
+  const m = make();
+  await m.handle({ t: 'mobBackup', id: 1, arts: [art('a'), { id: 'bad1', n: '坏妆', k: 'h', z: 'm', u: 'bad' }, art('b')] });
+  assert.equal(m.sent[0].ok, true, '整批不失败');
+  assert.equal(JSON.stringify(m.sent[0].bad), JSON.stringify([{ id: 'bad1', n: '坏妆' }]), '告诉手机是哪件');
+  m.handle({ t: 'mobGet', id: 2 });
+  assert.equal(m.sent[1].arts.length, 2, '好的两件照常存');
+});
+test('same id with changed content is queued again for the computer', async () => {
+  const m = make();
+  await m.handle({ t: 'mobBackup', id: 1, arts: [art('a')] });
+  assert.equal(m.pushed.length, 1);
+  m.clock.t += 3000;
+  await m.handle({ t: 'mobBackup', id: 2, arts: [art('a')] });
+  assert.equal(m.pushed.length, 1, '没变不重复送');
+  m.clock.t += 3000;
+  await m.handle({ t: 'mobBackup', id: 3, arts: [{ ...art('a'), u: '..WWWW..' }] });
+  assert.equal(m.pushed.length, 2, '同 id 改了图重新送');
+  assert.equal(m.pushed[1][1].aid, 'xa');
+  assert.equal(m.pushed[1][1].o.u, '..WWWW..');
 });
 test('backups are rate limited per identity', async () => {
   const { handle, sent } = make();

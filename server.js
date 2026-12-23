@@ -751,18 +751,22 @@ const MB_MAX_CHARS = 900000, MB_MAX_ARTS = 100;
 const MSYNC = new PMap('msync');
 function mobMarkDelivered(by, aid) {
   const sy = MSYNC.get(by); if (!sy || !sy.ids || !(aid in sy.ids)) return;
-  MSYNC.set(by, { ids: { ...sy.ids, [aid]: 1 }, v: sy.v });
+  MSYNC.set(by, { ...sy, ids: { ...sy.ids, [aid]: 1 } });
 }
+const mobArtHash = a => { let h = 5381; const t = a.k + '|' + a.u + '|' + (a.z || 'm') + '|' + a.n; for (let i = 0; i < t.length; i++) h = ((h << 5) + h + t.charCodeAt(i)) >>> 0; return h.toString(36); };
+/* 坏作品只跳过那一件并回报是哪件（bad），不让整批同步失败；只有 arts 本身不是数组/超量才整批拒绝 */
 function mobCleanArts(v) {
   if (!Array.isArray(v) || v.length > MB_MAX_ARTS) return null;
-  const out = [];
+  const out = [], bad = [];
   for (const x of v) {
-    if (!x || typeof x !== 'object') return null;
+    const id = String((x && x.id) || '').replace(/[^\w-]/g, '').slice(0, 24);
+    const n = String((x && x.n) || '').replace(/[\u0000-\u001f]/g, '').trim().slice(0, 12);
+    if (!x || typeof x !== 'object') { bad.push({ id, n }); continue; }
     const k = String(x.k || ''), u = String(x.u || '');
-    if (!itemOK(k, u) || !sizeOK(x.z)) return null;
-    out.push({ id: String(x.id || '').replace(/[^\w-]/g, '').slice(0, 24), n: String(x.n || '').replace(/[\u0000-\u001f]/g, '').trim().slice(0, 12), k, z: x.z || 'm', u });
+    if (!itemOK(k, u) || !sizeOK(x.z)) { bad.push({ id, n }); continue; }
+    out.push({ id, n, k, z: x.z || 'm', u });
   }
-  return out;
+  return { arts: out, bad };
 }
 // 作者收入榜：SHOP_W 每周一份（周一开始，北京时间），{ by: { c, nick } }，卖出 + 打赏都算
 const SHOP_W = new PMap('shopw');
@@ -1906,7 +1910,7 @@ wss.on('connection', (ws, req) => {
       const o = (by && SHOP_O.get(by)) || [];
       const pn = (by && PROP_N.get(by)) || []; if (pn.length) PROP_N.delete(by);
       const q = by ? [...SUBQ.values()].filter(v => v.by === by).map(v => ({ k: v.k, u: v.u })) : []; // 我还在排队审核的投稿：客户端据此知道哪些「审核中」已经有结果了
-      send(ws, { t: 'res', id: m.id, ok: true, q, pn, l: [...SHOP].filter(([id, v]) => !shopHidden(id) && (m.canvas2 === 1 || !needsCustomCanvas(v))).map(([id, v]) => ({ id, n: v.n, k: v.k, u: v.u, oldU: v.oldU || undefined, z: v.z || 'm', sleep: v.sleep, a: v.nick || '', p: v.remixOf ? 0 : shopP(v), m: !!by && v.by === by, remixOf: v.remixOf || undefined, origN: v.origN || undefined, canUse: !v.remixOf || (!!by && (v.by === by || SHOP.get(v.remixOf)?.by === by || (SHOP_O.get(by) || []).includes(v.remixOf))) })), n, o, e, king: shopKing() });
+      send(ws, { t: 'res', id: m.id, ok: true, q, pn, l: [...SHOP].filter(([id, v]) => !shopHidden(id) && (m.canvas2 === 1 || !needsCustomCanvas(v))).map(([id, v]) => ({ id, n: v.n, k: v.k, u: v.u, oldU: v.oldU || undefined, z: v.z || 'm', sleep: v.sleep, a: v.nick || '', p: v.remixOf ? 0 : shopP(v), m: !!by && v.by === by, remixOf: v.remixOf || undefined, origN: v.origN || undefined, origA: v.remixOf ? (SHOP.get(v.remixOf)?.nick || undefined) : undefined, canUse: !v.remixOf || (!!by && (v.by === by || SHOP.get(v.remixOf)?.by === by || (SHOP_O.get(by) || []).includes(v.remixOf))) })), n, o, e, king: shopKing() });
     } else if (m.t === 'refMy') {
       if (!by || c.mob) return send(ws, { t: 'res', id: m.id, ok: false, err: 'bad' });
       let k = REFM.get(by);
@@ -1982,19 +1986,23 @@ wss.on('connection', (ws, req) => {
       if (nowB - rb.last < 2000) return no('slow');
       if (++rb.n > 60) return no('limit');
       rb.last = nowB; mbRate.set(by, rb);
-      const arts = mobCleanArts(m.arts); if (!arts) return no('bad');
+      const cleaned = mobCleanArts(m.arts); if (!cleaned) return no('bad'); const arts = cleaned.arts, badArts = cleaned.bad;
       let look = m.look == null ? null : m.look;
       if (look !== null && (typeof look !== 'object' || Array.isArray(look) || JSON.stringify(look).length > 20000)) return no('bad');
       if (JSON.stringify({ arts, look }).length > MB_MAX_CHARS) return no('big');
-      if (!arts.length && !look) MART.delete(by); else MART.set(by, { t: nowB, arts, look });
+      if (!arts.length && !look && !badArts.length) MART.delete(by); else if (arts.length || look) MART.set(by, { t: nowB, arts, look }); /* 全是坏作品时保留旧备份，不被清空 */
       while (MART.size > 20000) MART.delete(MART.keys().next().value);
       // 新作品排队送到电脑（每件只送一次；恢复备份、重复上传不会重复送）
-      const sy0 = MSYNC.get(by) || { ids: {} }, sy = sy0.v === 2 ? sy0 : { ids: {} }, ids = { ...sy.ids }, fresh = arts.filter(a => a.id && !(a.id in ids));
-      for (const a of fresh) { giftPush(by, { f: '📱手机', mob: 1, aid: a.id, o: { k: a.k, u: a.u, z: a.z, n: a.n } }, c); ids[a.id] = 0; }
-      for (const key of Object.keys(ids).slice(0, Math.max(0, Object.keys(ids).length - 400))) delete ids[key];
-      if (fresh.length || sy0.v !== 2) MSYNC.set(by, { ids, v: 2 });
-      Promise.all([persistRecord('mart', by), fresh.length ? persistRecord('gift', by) : null, (fresh.length || sy0.v !== 2) ? persistRecord('msync', by) : null])
-        .then(() => send(ws, { t: 'res', id: m.id, ok: true, persist: PERSIST, st: ids })).catch(e => { console.warn('存手机作品备份失败：', e.message); no('storage'); });
+      const sy0 = MSYNC.get(by) || { ids: {} }, sy = sy0.v === 2 ? sy0 : { ids: {} }, ids = { ...sy.ids }, hashes = { ...(sy.h || {}) };
+      /* 同 id 内容变了（改了图/名字/大小）要重新送，电脑更新原来那件；没记过哈希的老记录先记下当前版，不重复送 */
+      const fresh = arts.filter(a => a.id && (!(a.id in ids) || (hashes[a.id] && hashes[a.id] !== mobArtHash(a))));
+      let hashDirty = false;
+      for (const a of arts) if (a.id && !fresh.includes(a) && hashes[a.id] !== mobArtHash(a)) { hashes[a.id] = mobArtHash(a); hashDirty = true; }
+      for (const a of fresh) { giftPush(by, { f: '📱手机', mob: 1, aid: a.id, o: { k: a.k, u: a.u, z: a.z, n: a.n } }, c); ids[a.id] = 0; hashes[a.id] = mobArtHash(a); }
+      for (const key of Object.keys(ids).slice(0, Math.max(0, Object.keys(ids).length - 400))) { delete ids[key]; delete hashes[key]; }
+      if (fresh.length || hashDirty || sy0.v !== 2) MSYNC.set(by, { ids, h: hashes, v: 2 });
+      Promise.all([persistRecord('mart', by), fresh.length ? persistRecord('gift', by) : null, (fresh.length || hashDirty || sy0.v !== 2) ? persistRecord('msync', by) : null])
+        .then(() => send(ws, { t: 'res', id: m.id, ok: true, persist: PERSIST, st: ids, bad: badArts })).catch(e => { console.warn('存手机作品备份失败：', e.message); no('storage'); });
     } else if (m.t === 'giftCaps') {
       send(ws, { t: 'res', id: m.id, ok: true, receipt: 1 });
     } else if (m.t === 'giftGet') {
@@ -2098,10 +2106,13 @@ wss.on('connection', (ws, req) => {
         return send(ws, { t: 'res', id: m.id, ok: true, l: (PROP.get(by) || []).map(x => ({ id: x.id, n: x.n, k: x.k, u: x.u, z: x.z, sleep: x.sleep || '', origN: x.origN, from: x.nick || '', t: x.t })) });
       }
       if (m.t === 'shopPropSubmit') {
-        const v = SHOP.get(String(m.id2 || ''));
+        const v0 = SHOP.get(String(m.id2 || ''));
+        if (!v0) return no('gone');
+        /* 再改二创也认根原作：投给原作者、记原作 id，不变成二创的二创 */
+        const rootId = v0.remixOf || String(m.id2 || ''), v = v0.remixOf ? SHOP.get(rootId) : v0;
         if (!v) return no('gone');
         if (v.by === by) return no('mine');
-        if (!(SHOP_O.get(by) || []).includes(String(m.id2))) return no('notown');
+        if (!(SHOP_O.get(by) || []).includes(rootId)) return no('notown');
         const k = String(m.k || ''), u = String(m.u || ''), n = btlName(m.n);
         if (k !== v.k || !itemOK(k, u) || !itemMetaOK(k, m)) return no('bad');
         if (!n || BAD.test(n.replace(/\s/g, ''))) return no('word');
@@ -2111,9 +2122,9 @@ wss.on('connection', (ws, req) => {
         if (++rp.n > 20) return no('slow');
         propRate.set(by, rp);
         const list = PROP.get(v.by) || [];
-        if (list.filter(x => x.from === by && x.shopId === String(m.id2)).length >= 3) return no('full');
+        if (list.filter(x => x.from === by && x.shopId === rootId).length >= 3) return no('full');
         if (list.length >= 50) return no('full');
-        const prop = { id: crypto.randomBytes(8).toString('hex'), from: by, nick, shopId: String(m.id2), origN: v.n, n, k, u, z: m.z || 'm', sleep: m.sleep, t: nowP };
+        const prop = { id: crypto.randomBytes(8).toString('hex'), from: by, nick, shopId: rootId, origN: v.n, n, k, u, z: m.z || 'm', sleep: m.sleep, t: nowP };
         list.push(prop); PROP.set(v.by, list);
         giftNotify(v.by, c);
         console.log('改版投稿：', v.n, '->', n);
