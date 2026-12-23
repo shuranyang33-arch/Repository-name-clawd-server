@@ -210,7 +210,7 @@ body.stcloud-hide #petst,body.stcloud-hide .bactor[data-k="me"] .stbub{display:n
 .stbub.stbub-stack-hidden{opacity:0;visibility:hidden;pointer-events:none!important}
 .fr.tower .frtag{left:calc(75% + 3px);right:auto}.fr.tower .frtag.stbub-left{left:auto;right:calc(75% + 3px)}
 #pet:hover #petst.stbub-stack-hidden,.fr:hover .frtag.stbub-stack-hidden,.bactor:hover .stbub.stbub-stack-hidden{opacity:1;visibility:visible;pointer-events:auto!important;z-index:60!important}
-@media (prefers-reduced-motion:reduce){.br-scene::after,.br-foam,.br-cloud,.br-item,.bactor svg,.stbub{animation:none}.bactor{transition:none}.stbub i{transition:none}}
+@media (prefers-reduced-motion:reduce){.br-scene::after,.br-foam,.br-cloud,.br-item,.bactor svg,.stbub,#bub{animation:none}.bactor{transition:none}.stbub i{transition:none}}
 @media (prefers-color-scheme:dark){#beach{filter:brightness(.9) saturate(.92)}}
 /* 赶海海滩画面（不是房间）：面板内大海滩背景（v1 清晨浅海定稿），点哪里走哪里、捡地上的东西；不撑窗口，沿用面板原有开关 */
 /* 海滩框在菜单栏下方：关系/好友等菜单一直露着能点，不被海滩盖住重合 */
@@ -333,8 +333,12 @@ html.lite .head{app-region:no-drag;cursor:grab}html.lite .head:active{cursor:gra
 @keyframes hop{0%{transform:none;animation-timing-function:ease-out}14%{transform:scale(1.14,.82);animation-timing-function:cubic-bezier(.2,.75,.35,1)}46%{transform:translateY(-15px) scale(.93,1.09);animation-timing-function:cubic-bezier(.55,0,.85,.4)}76%{transform:scale(1.16,.8);animation-timing-function:ease-out}89%{transform:scale(.96,1.05);animation-timing-function:ease-in-out}100%{transform:none}}@keyframes land{0%{transform:scale(1.15,.8)}60%{transform:scale(.97,1.04)}100%{transform:none}}.fr.land svg{animation:land .26s ease-out}
 #glow{position:absolute;left:calc(2px + var(--pl,0px));bottom:0;width:calc(var(--pw) + 16px);height:calc(var(--ph) + 16px);border-radius:50%;background:radial-gradient(closest-side,color-mix(in srgb,var(--c) 35%,transparent),transparent);display:none;pointer-events:none}
 .dragging #glow{display:block}
-#bub{position:absolute;left:6px;bottom:calc(var(--ph) + 14px + var(--hat,0px));background:var(--paper);padding:4px 10px;border-radius:14px;width:max-content;max-width:160px;font-size:14px;line-height:1.35;box-shadow:0 2px 8px rgba(0,0,0,.2);opacity:0;transition:opacity .2s;pointer-events:none}
-#bub.on{opacity:1}#bub{white-space:pre-line}#bub.invite{pointer-events:auto;cursor:pointer;box-shadow:0 0 0 2px var(--c),0 2px 8px rgba(0,0,0,.2)}
+/* 说话气泡：平时状态云朵在头旁，说话时云朵淡出、气泡在云朵位置弹出（.wrap.bubbling 藏 #petst）。
+   不画真云轮廓：奶油底棕边圆角18，尾巴抄 .stbub 两个小圆点5/3px落在原云朵左下角。 */
+#bub{position:absolute;left:calc(var(--pex,0px) + var(--pl,0px) + var(--pw)*.75 - 33px);bottom:calc(var(--ph) + 20px);z-index:7;background:#FFF8F1;color:#5A4034;border:1px solid #D9C7BA;padding:6px 12px;border-radius:18px;width:max-content;max-width:min(160px,calc(100% - 30px - var(--pex,0px) - var(--pl,0px)));font-size:13px;line-height:1.35;text-align:center;box-shadow:0 3px 10px rgba(90,60,30,.16);opacity:0;transform:scale(.6) translateY(4px);transform-origin:48px 100%;transition:opacity .18s ease,transform .22s cubic-bezier(.2,1.4,.4,1);pointer-events:none}
+#bub::before{content:"";position:absolute;left:46px;bottom:-8px;width:5px;height:5px;border-radius:50%;background:#FFF8F1;border:1px solid #D9C7BA;box-sizing:border-box}
+#bub::after{content:"";position:absolute;left:43px;bottom:-13px;width:3px;height:3px;border-radius:50%;background:#FFF8F1;border:1px solid #D9C7BA;box-sizing:border-box}
+#bub.on{opacity:1;transform:scale(1) translateY(0)}#bub{white-space:pre-line}#bub.invite{pointer-events:auto;cursor:pointer;box-shadow:0 0 0 2px var(--c),0 3px 10px rgba(90,60,30,.16)}
 /* 提醒纸条：平时不显示；到点举在钳子边、身体下沿，便利贴和面板统一样式，不挡脸，两只眼睛完整露出来。
    事项再长也只占两行（全文放 title，鼠标放上去看），不会撑开盖住脸。提醒时藏起状态小云朵，不压气泡 */
 #remnote{position:absolute;left:calc(10px + var(--pex,0px) + var(--pl,0px) + min(var(--pw)*.92,74px));bottom:10px;z-index:8;pointer-events:none}
@@ -352,7 +356,7 @@ html.lite .head{app-region:no-drag;cursor:grab}html.lite .head:active{cursor:gra
 .hflip .rempaper{transform:rotate(4deg);animation-name:remPulseR}
 .vflip #remnote{bottom:auto;top:calc(var(--top,0px) + var(--ph)*.58)}
 .chat #remnote{display:none}
-.wrap.reminding #petst,.wrap.bubbling #petst{opacity:0!important;visibility:hidden;pointer-events:none!important} /* 有气泡就藏状态云朵，不压气泡 */
+.wrap.reminding #petst,.wrap.bubbling #petst{opacity:0!important;visibility:hidden;pointer-events:none!important;transition:opacity .18s ease,visibility 0s .18s} /* 有气泡就藏状态云朵，不压气泡 */
 @media(prefers-reduced-motion:reduce){.rempaper{animation:none}}
 #updprog{position:absolute;left:6px;bottom:calc(var(--ph) + 14px + var(--hat,0px));z-index:3;background:var(--paper);color:var(--ink);border:1px solid var(--line);padding:6px 10px;border-radius:14px;width:170px;font-size:12.5px;line-height:1.35;box-shadow:0 2px 8px rgba(0,0,0,.2);pointer-events:none}
 #updprog .bar{height:6px;border-radius:999px;background:var(--soft);overflow:hidden;margin-top:4px}#updprog .bar i{display:block;height:100%;background:var(--c);border-radius:999px;transition:width .3s}
@@ -459,11 +463,11 @@ textarea:focus{outline:2px solid var(--c);outline-offset:0}
 .vflip #pet{bottom:auto;top:calc(var(--top,0px) + 8px)}
 .vflip #glow{bottom:auto;top:calc(var(--top,0px))}
 .vflip #friends{bottom:auto;top:calc(var(--top,0px) + 8px + var(--ph) - var(--pw)*.55)}
-.vflip #bub,.vflip #ask{bottom:auto;top:calc(var(--top,0px) + var(--ph) + 16px)}
+.vflip #bub{bottom:auto;top:calc(var(--top,0px) + var(--ph) + 20px);transform-origin:48px 0}.vflip #bub::before{bottom:auto;top:-8px}.vflip #bub::after{bottom:auto;top:-13px}.vflip #ask{bottom:auto;top:calc(var(--top,0px) + var(--ph) + 16px)}
 .vflip #panel{inset:calc(var(--top,0px) + var(--ph) + 20px) 8px 8px 8px}
 .hflip #pet{left:auto;right:calc(10px + var(--pex,0px) + var(--pl,0px))}.hflip #glow{left:auto;right:calc(2px + var(--pl,0px))}
 .hflip #friends{flex-direction:row-reverse}
-.hflip #bub{left:auto;right:6px}
+.hflip #bub{left:auto;right:calc(var(--pex,0px) + var(--pl,0px) + var(--pw)*.25 - 19px);transform-origin:calc(100% - 48px) 100%}.hflip #bub::before{left:auto;right:46px}.hflip #bub::after{left:auto;right:43px}
 #friends{position:absolute;left:calc(var(--pw) + 18px + 2*var(--pex,0px));bottom:8px;display:flex;gap:calc(var(--pw)*.25);align-items:flex-end}
 #ground{position:absolute;bottom:2px;height:calc(var(--pw)*.22);border-radius:50%;cursor:pointer}#ground:hover{background:radial-gradient(closest-side,rgba(120,90,60,.16),transparent)}.vflip #ground{bottom:auto;top:calc(var(--top,0px) + 14px + var(--ph) - var(--pw)*.22)}.chat #ground{display:none}
 .more{align-self:center;font-size:13px;font-weight:600;background:var(--paper);color:var(--ink);border-radius:999px;padding:2px 8px;box-shadow:0 1px 4px rgba(0,0,0,.2)}
