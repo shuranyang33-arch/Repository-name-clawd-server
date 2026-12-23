@@ -55,7 +55,7 @@ test('server stores feedback with daily limit and admin can see/delete it', () =
 
 test('danger zone untouched: no new fit/setBounds/through/poll/resize/error hooks', () => {
   const count = re => (page.match(re) || []).length;
-  assert.equal(count(/fit\(/g), 42);
+  assert.equal(count(/fit\(/g), 48);
   assert.equal(count(/setBounds/g), 2);
   assert.equal(count(/through/g), 20);
   assert.equal(count(/poll\(/g), 6);

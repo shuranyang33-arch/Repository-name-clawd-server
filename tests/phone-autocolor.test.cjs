@@ -6,6 +6,7 @@ const vm = require('node:vm');
 const phone = fs.readFileSync(path.join(__dirname, '..', 'mobile.html'), 'utf8').replace(/\r\n/g, '\n');
 const pick = re => { const m = re.exec(phone); assert.ok(m, String(re)); return m[0]; };
 const colorAt = pick(/function crRefColorAt\(x,y,inset=1\)\{[^\n]*\n[^\n]*\n/);
+const sample = pick(/function crRefSample[\s\S]*?return\{v:\[mix\(0\),mix\(1\),mix\(2\)\],white:null\}\}/);
 const keepWhite = pick(/function refKeepInnerWhite\([^\n]*\n/);
 const convert = pick(/function crRefConvert\(\)\{[\s\S]*?crUi\(\);return n\}/);
 
@@ -16,7 +17,7 @@ function setup(w, h, pix, cw, ch) {
   const cv = { getContext: () => ({ getImageData: (l, t, r, b) => { const o = new Uint8ClampedArray(r * b * 4); for (let y = 0; y < b; y++) for (let x = 0; x < r; x++) o.set(data.slice(((t + y) * w + l + x) * 4, ((t + y) * w + l + x) * 4 + 4), (y * r + x) * 4); return { data: o }; } }) };
   const log = { snaps: 0, draws: 0 };
   const ctx = vm.createContext({ crW: cw, crH: ch, crGrid: Array(cw * ch).fill('#123456'), crRef: { cv, w, h, show: true }, crRefFit: () => ({ s: 1, dx: 0, dy: 0 }), crCommitSel() {}, crSnapshot() { log.snaps++; }, crDraw() { log.draws++; }, crUi() {}, Math });
-  vm.runInContext('var crWhiteBg=true;' + colorAt + keepWhite + convert + ';globalThis.run=crRefConvert', ctx);
+  vm.runInContext('var crWhiteBg=true;' + colorAt + sample + keepWhite + convert + ';globalThis.run=crRefConvert', ctx);
   return { ctx, log };
 }
 

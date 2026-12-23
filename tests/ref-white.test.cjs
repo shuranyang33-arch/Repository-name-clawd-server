@@ -16,12 +16,14 @@ const picture = [
   [W, R, R, R, W],
   [W, W, W, W, W],
 ];
-const colorAt = (x, y) => picture[y][x];
+const hexRgb = h => [parseInt(h.slice(1, 3), 16), parseInt(h.slice(3, 5), 16), parseInt(h.slice(5, 7), 16)];
+const sampleAt = (x, y) => { const c = picture[y][x]; if (!c) return { v: null, cov: 0, white: null, wcov: 0 };
+  return c === W ? { v: null, cov: 0, white: hexRgb(c), wcov: 1 } : { v: hexRgb(c), cov: 1, white: null, wcov: 0 }; };
 
 test('mobile: a white eye inside the picture stays white, the white background stays empty', () => {
-  const code = slice(mobile, 'var crWhiteBg', 'function crSetRef');
+  const code = slice(mobile, 'function refCellPick', 'function crSetRef');
   const grid = [];
-  const ctx = vm.createContext({ crRef: {}, crCommitSel() {}, crRefColorAt: colorAt, crSnapshot() {}, crDraw() {}, crUi() {}, Uint8Array, Math, crW: 5, crH: 5, crGrid: grid });
+  const ctx = vm.createContext({ crRef: {}, crCommitSel() {}, crRefSample: sampleAt, crSnapshot() {}, crDraw() {}, crUi() {}, Uint8Array, Math, crW: 5, crH: 5, crGrid: grid });
   vm.runInContext(code, ctx);
   const n = vm.runInContext('crRefConvert()', ctx);
   const g = vm.runInContext('crGrid', ctx);
@@ -35,10 +37,10 @@ test('mobile: a white eye inside the picture stays white, the white background s
 });
 
 test('desktop: the same picture keeps the inner white', () => {
-  const code = slice(page, 'var wsWhiteBg', '// ===/参考图===');
+  const code = slice(page, 'function refCellPick', '// ===/参考图===');
   const pix = new Map(), pal = [];
   const ctx = vm.createContext({
-    wsRefImg: {}, wsRefColorAt: colorAt, wsSnap() {}, wsCommit() {}, Uint8Array, Math, String, pal,
+    wsRefImg: {}, wsRefSample: sampleAt, wsSnap() {}, wsCommit() {}, Uint8Array, Math, String, pal,
     CUS: 'ACDEFHIJ', wsPix: pix,
     wsAddColor: c => { pal.push(c); return true; },
     wsSetPixel: (m, x, y, ch) => { if (ch === '.') m.delete(x + ',' + y); else m.set(x + ',' + y, ch); },
@@ -53,8 +55,8 @@ test('desktop: the same picture keeps the inner white', () => {
 });
 
 test('mobile: switch off = every white cell is filled (white character on a white background)', () => {
-  const code = slice(mobile, 'var crWhiteBg', 'function crSetRef');
-  const ctx = vm.createContext({ crRef: {}, crCommitSel() {}, crRefColorAt: colorAt, crSnapshot() {}, crDraw() {}, crUi() {}, Uint8Array, Math, crW: 5, crH: 5, crGrid: [] });
+  const code = slice(mobile, 'function refCellPick', 'function crSetRef');
+  const ctx = vm.createContext({ crRef: {}, crCommitSel() {}, crRefSample: sampleAt, crSnapshot() {}, crDraw() {}, crUi() {}, Uint8Array, Math, crW: 5, crH: 5, crGrid: [] });
   vm.runInContext(code + ';crWhiteBg=false', ctx);
   const n = vm.runInContext('crRefConvert()', ctx), g = vm.runInContext('crGrid', ctx);
   assert.equal(String(g[0]).toLowerCase(), '#ffffff', 'background white is kept as a colour');

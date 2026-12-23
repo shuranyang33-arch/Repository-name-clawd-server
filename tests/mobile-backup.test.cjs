@@ -35,9 +35,10 @@ test('mobile can back up and read back works and look', async () => {
   assert.equal(sent[1].look.c, '#d97757');
   assert.equal(sent[1].persist, true);
 });
-test('desktop connections and bad data are refused', async () => {
+test('desktop cannot upload but can read its own mobile backup for reconciliation', async () => {
   const d = make({ mob: false });
   d.handle({ t: 'mobBackup', id: 1, arts: [art()] }); assert.equal(d.sent[0].ok, false);
+  d.handle({ t: 'mobGet', id: 2 }); assert.equal(d.sent[1].ok, true); assert.equal(d.sent[1].arts.length, 0);
   const bad = async (msg, err) => { const m = make(); await m.handle({ t: 'mobBackup', id: 1, ...msg }); assert.equal(m.sent[0].err, err); };
   await bad({ arts: [{ ...art(), u: 'bad' }] }, 'bad');
   await bad({ arts: Array.from({ length: 101 }, () => art()) }, 'bad');

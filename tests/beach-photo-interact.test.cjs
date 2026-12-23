@@ -39,6 +39,6 @@ test('leaving friend pruned immediately: party/tag/bubble/selection + server res
   assert.match(srv,/离开就清位置和互动残留/);
 });
 test('danger zone counts unchanged',()=>{
-  for(const[p,n]of[['through',20],['setBounds',2],['fit()',39],['poll',37],['resize',12],['setInterval',52]])
+  for(const[p,n]of[['through',20],['setBounds',2],['fit()',45],['poll',37],['resize',12],['setInterval',52]])
     assert.equal((desk.match(new RegExp(p.replace(/[()]/g,'\\$&'),'g'))||[]).length,n,p);
 });

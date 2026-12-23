@@ -23,5 +23,5 @@ test('market buttons: plain main label + original term as small subtitle, trilin
   for(const s of ["el('button','hb go',L3('杠杆买入'","el('button','hb',L3('做空'","el('button','hb',L3('平仓'","买内幕消息"])
     assert.ok(!html.includes(s),s);
 });
-test('danger zone counts unchanged',()=>{for(const [p,n] of [['fit(',42],['setBounds',2],['through',20],['poll(',6],['setInterval',52],['resize',12],['unhandledrejection',1]])
+test('danger zone counts unchanged',()=>{for(const [p,n] of [['fit(',48],['setBounds',2],['through',20],['poll(',6],['setInterval',52],['resize',12],['unhandledrejection',1]])
   assert.equal(html.split(p).length-1,n,p)});

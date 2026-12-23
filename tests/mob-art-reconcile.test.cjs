@@ -1,0 +1,71 @@
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
+const vm = require('node:vm');
+
+const html = fs.readFileSync(path.join(__dirname, '..', 'clawd2', 'index.html'), 'utf8');
+const a = html.indexOf('let mobSyncAt=0');
+const b = html.indexOf('let giftBusy=false', a);
+assert.ok(a > 0 && b > a);
+const code = html.slice(a, b);
+const U = 'A'.repeat(100) + '.'.repeat(380) + '~ff0000';
+const U2 = 'B'.repeat(100) + '.'.repeat(380) + '~00ff00';
+
+function make(arts, { items = [], packs = [], deleted = [] } = {}) {
+  const storeData = { 'clawd-mobdel': deleted };
+  const ctx = vm.createContext({
+    console, ITEMS: items, PACKS: packs, tab: '', mode: '', wsLook: null,
+    ARTK: ['f', 'g', 's', 'x', 'h', 'u', 'v', 'b', 'd', 'q'],
+    UOK: { test: u => typeof u === 'string' && u.length > 100 },
+    validSize: z => ['s', 'm', 'l'].includes(z) ? z : 'm',
+    cleanName: n => String(n || '').slice(0, 12),
+    longCode: (n, u, k, z) => 'CODE:' + n + ':' + k + ':' + z,
+    pkParse: u => u.startsWith('贴纸:') ? [{ l: '贴纸', u: u.slice(3) }] : null,
+    pkStr: pk => pk.s.map(x => x.l + ':' + x.u).join('|'),
+    pkLbl: l => l, pkSave: () => true,
+    btlOK: () => true, cloudSave() {}, buildDress() {}, say() {},
+    L3: zh => zh, T: x => x,
+    store: { get: (k, d) => storeData[k] ?? d, set: (k, v) => { storeData[k] = v; return true; } },
+    room: { _request: async () => ({ ok: true, arts }) },
+  });
+  vm.runInContext(code, ctx);
+  return { ctx, storeData, sync: () => vm.runInContext('mobSyncArts(true)', ctx) };
+}
+
+test('手机显示已同步但电脑没有的作品，对账补回来', async () => {
+  const { ctx, sync } = make([{ id: 'a1', n: '妆', k: 'u', z: 'm', u: U }]);
+  assert.equal(await sync(), 1);
+  assert.equal(ctx.ITEMS.length, 1);
+  assert.equal(ctx.ITEMS[0].n, '妆');
+  assert.equal(ctx.ITEMS[0].mine, true);
+  assert.equal(ctx.ITEMS[0].mobAid, 'a1');
+  assert.equal(await sync(), 0, '再对账不重复添加');
+  assert.equal(ctx.ITEMS.length, 1);
+});
+
+test('同图新版更新名字和模板大小，不新建一份', async () => {
+  const items = [{ id: 'old', n: '旧妆', k: 'u', z: 's', u: U, mine: true }];
+  const { ctx, sync } = make([{ id: 'a2', n: '新妆', k: 'u', z: 'l', u: U }], { items });
+  await sync();
+  assert.equal(ctx.ITEMS.length, 1);
+  assert.equal(ctx.ITEMS[0].n, '新妆');
+  assert.equal(ctx.ITEMS[0].z, 'l');
+  assert.equal(ctx.ITEMS[0].mobAid, 'a2');
+});
+
+test('电脑上删掉的手机作品不被对账复活', async () => {
+  const { ctx, sync } = make(
+    [{ id: 'a1', n: '妆', k: 'u', z: 'm', u: U }, { id: 'a2', n: '另一件', k: 'u', z: 'm', u: U2 }],
+    { deleted: ['a1'] });
+  assert.equal(await sync(), 1);
+  assert.equal(JSON.stringify(ctx.ITEMS.map(i => i.n)), JSON.stringify(['另一件']));
+});
+
+test('手机表情包也能对账补回', async () => {
+  const { ctx, sync } = make([{ id: 'e1', n: '包', k: 'e', z: 'm', u: '贴纸:' + U }]);
+  assert.equal(await sync(), 1);
+  assert.equal(ctx.PACKS.length, 1);
+  assert.equal(ctx.PACKS[0].mine, true);
+  assert.equal(ctx.PACKS[0].mobAid, 'e1');
+});

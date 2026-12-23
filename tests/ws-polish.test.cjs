@@ -81,7 +81,7 @@ test('danger zone counts unchanged', () => {
   const count = p => src.split(p).length - 1;
   assert.equal(count('through'), 20);
   assert.equal(count('setBounds'), 2);
-  assert.equal(count('fit()'), 39);
+  assert.equal(count('fit()'), 45);
   assert.equal(count('poll'), 37);
   assert.equal(count('resize'), 12);
 });

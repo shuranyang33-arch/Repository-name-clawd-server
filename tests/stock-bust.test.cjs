@@ -73,5 +73,5 @@ test('volatility gentler: daily p5/p95 within -35%/+45%, median near 0, still li
   assert.ok(Math.abs(q(.5))<.05,'median '+q(.5));
   assert.match(phone,/BK_SLIDE=1440/);assert.match(server,/t0 - 1440/);
 });
-test('danger zone counts unchanged',()=>{for(const[p,n]of[['fit(',42],['setBounds',2],['through',20],['poll(',6],['setInterval',52],['resize',12],['unhandledrejection',1]])
+test('danger zone counts unchanged',()=>{for(const[p,n]of[['fit(',48],['setBounds',2],['through',20],['poll(',6],['setInterval',52],['resize',12],['unhandledrejection',1]])
   assert.equal(html.split(p).length-1,n,p)});

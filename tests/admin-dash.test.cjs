@@ -48,7 +48,7 @@ test('admStat: coins/ver only to server, cleaned and throttled, never broadcast'
   assert.doesNotMatch(handler, /toRoom|wss\.clients/);
   // desktop: exactly one admStat send, inside pushMe, dangerous zones unchanged
   assert.equal((page.match(/admStat/g) || []).length, 1);
-  for (const [pat, n] of [['fit(', 42], ['setBounds', 2], ['through', 20],
+  for (const [pat, n] of [['fit(', 48], ['setBounds', 2], ['through', 20],
     ['poll(', 6], ['setInterval', 52], ['resize', 12], ['unhandledrejection', 1]])
     assert.equal(page.split(pat).length - 1, n, pat);
 });

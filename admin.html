@@ -102,7 +102,7 @@ input:focus-visible,select:focus-visible{outline:2px solid var(--acc);outline-of
 <body>
 <div id="login">
   <h2>🦀 小钳 上帝视角</h2>
-  <p class="m">能看商店投稿、漂流瓶这类公开内容。私信服务器不存，这里也看不到。</p>
+  <p class="m">能看商店作品、漂流瓶这类公开内容。私信服务器不存，这里也看不到。</p>
   <input id="pw" type="password" placeholder="后台密码（Render 里的 ADMIN_KEY）" autocomplete="current-password">
   <button class="pri" id="go">进去看看</button>
   <p id="msg"></p>
@@ -122,7 +122,7 @@ input:focus-visible,select:focus-visible{outline:2px solid var(--acc);outline-of
 <main>
   <nav class="gnav" aria-label="后台分组">
     <a href="#grp-data">看数据</a>
-    <a href="#grp-review">商店投稿</a>
+    <a href="#grp-review">商店作品</a>
     <a href="#grp-manage">管内容</a>
   </nav>
 
@@ -150,18 +150,13 @@ input:focus-visible,select:focus-visible{outline:2px solid var(--acc);outline-of
     </details>
     <details class="block" id="usd">
       <summary><h3>👥 所有用户 <span class="m" id="ucnt"></span></h3></summary>
-      <p class="hint">服务器认得的所有随机编号（不含 IP、不含私信）。昵称取自现在在线的名字，或最近一次扔的漂流瓶 / 投稿；没扔过也不在线的人没有昵称，只有编号。贝壳和版本是新版客户端上报的，没上报的人不显示。「首次出现」是服务器开始记录这个编号的时间，更早的老用户可能是空的。</p>
+      <p class="hint">服务器认得的所有随机编号（不含 IP、不含私信）。昵称取自现在在线的名字，或最近一次扔的漂流瓶 / 上架作品；没扔过也不在线的人没有昵称，只有编号。贝壳和版本是新版客户端上报的，没上报的人不显示。「首次出现」是服务器开始记录这个编号的时间，更早的老用户可能是空的。</p>
       <div id="usl"></div>
     </details>
   </section>
 
   <section class="group" id="grp-review">
-    <div class="ghead"><h2>商店投稿</h2><p>投稿不用审核、直接上架。被举报下架的在这里恢复或彻底下架。</p></div>
-    <details class="block">
-      <summary><h3>📮 旧审核队列（已关审核，正常为空） <span class="m" id="scnt"></span></h3></summary>
-      <p class="hint">价格是作者投稿时自己定的（随便多少，0 也行）。投稿不用审核、直接上架（带作者名字），别人花贝壳买断，贝壳全部给作者。作者之后也能自己改价，你在「已上架」里也能改。</p>
-      <div class="grid" id="sub"></div>
-    </details>
+    <div class="ghead"><h2>商店作品</h2><p>作品直接上架，没有审核。被举报下架的在这里恢复或彻底下架。价格是作者自己定的，作者能自己改价，你在这里也能改。</p></div>
     <details class="block">
       <summary><h3>🏪 已上架（大家都有） <span class="m" id="pcnt"></span></h3></summary>
       <div class="grid" id="shop"></div>
@@ -227,7 +222,6 @@ function card(v,banned,mode){const c=el('div','c'+(!banned&&v.rep?' rep':'')+(mo
   const w=el('div','m');const s=el('span','who',(v.nick||'无名')+' #'+v.who);s.title='只看这个人扔的';s.onclick=()=>{whoF=whoF===v.who?'':v.who;render()};w.appendChild(s);c.appendChild(w);
   if(banned&&v.why)c.appendChild(el('div','m','下架原因：'+v.why));
   const r=el('div','r');
-  if(mode==='sub'){c.appendChild(el('div','m','作者定价 🐚 '+(v.p||10)));const o=el('button','pri','✅ 通过');o.onclick=()=>load({act:'ok',key:v.key});const x=el('button','bad','不要');x.onclick=()=>{if(confirm('不要「'+v.n+'」？投稿会删掉'))load({act:'no',key:v.key})};r.append(o,x);c.appendChild(r);return c}
   if(mode==='shop'){c.appendChild(el('div','m','🐚 '+(v.p||10)+' · 卖出 '+(v.s||0)+' 件'));if(v.rep)c.appendChild(el('div','m','🚩 被举报 '+v.rep+' 次'+(v.why?'（'+v.why+'）':'')+(v.rep>=2?' · 已自动下架等你看':'')));const pb=el('button',null,'改价');pb.onclick=()=>{const x=prompt('「'+v.n+'」卖多少贝壳？随便填，0 也行',v.p??10);if(x!=null&&/^\d+$/.test(x.trim()))load({act:'price',key:v.key,p:+x})};r.appendChild(pb);const d=el('button','bad','下架');d.onclick=()=>{if(confirm('把「'+v.n+'」从大家的常驻装扮里拿掉？'))load({act:'off',key:v.key})};r.appendChild(d);if(v.rep){const rb=el('button',null,'恢复上架');rb.onclick=()=>load({act:'shopRestore',key:v.key});r.appendChild(rb)}c.appendChild(r);return c}
   if(!banned){const d=el('button','bad','下架');d.onclick=()=>{if(confirm('下架「'+v.n+'」？'))load({act:'del',key:v.key})};r.appendChild(d);
     const p=el('button',null,'清掉这个人的');p.onclick=()=>{if(confirm('把「'+(v.nick||'无名')+' #'+v.who+'」扔的全部下架？'))load({act:'purge',who:v.who})};r.appendChild(p)}
@@ -237,9 +231,8 @@ function render(){const q=$('q').value.trim().toLowerCase(),sort=$('sort').value
   $('stat').textContent='在线 '+data.online+' 人（其中手机 '+data.mob+'）· 累计用户 '+(data.usersTotal==null?'（服务器还是旧版本）':data.usersTotal+' 人'+(data.usersIgn?'（另有 '+data.usersIgn+' 个已排除）':''))+' · AI '+(data.ai?'开着':'没开')+(whoF?' · 只看 #'+whoF+'（点名字取消）':'');
   const f=v=>(!whoF||v.who===whoF)&&(!q||(v.n+' '+v.nick).toLowerCase().includes(q));
   let sea=data.sea.filter(f);if(sort==='rep')sea.sort((a,b)=>b.rep-a.rep||b.t-a.t);else if(sort==='who')sea.sort((a,b)=>a.who.localeCompare(b.who)||b.t-a.t);
-  const sub=(data.sub||[]).filter(f),shop=(data.shop||[]).filter(f);
-  $('scnt').textContent='（'+sub.length+'）';$('pcnt').textContent='（'+shop.length+'）';document.title=(sub.length?'('+sub.length+') ':'')+'小钳 上帝视角';
-  const U=$('sub');U.innerHTML='';if(!sub.length)U.appendChild(el('div','empty','没有排队的投稿 🎉 投稿直接上架'));sub.forEach(v=>U.appendChild(card(v,false,'sub')));
+  const shop=(data.shop||[]).filter(f);
+  $('pcnt').textContent='（'+shop.length+'）';document.title='小钳 上帝视角';
   const H=$('shop');H.innerHTML='';if(!shop.length)H.appendChild(el('div','empty','还没有上架的'));shop.forEach(v=>H.appendChild(card(v,false,'shop')));
   {const G=$('gcl');G.innerHTML='';const gl=data.gc||[];$('gcnt').textContent='（'+gl.length+'）';if(!gl.length)G.appendChild(el('div','empty','还没发过'));
    gl.forEach(v=>{const dead=(v.exp&&Date.now()>v.exp)||v.used>=v.max;const r=el('div','gc'+(dead?' dead':''));r.append(el('code',null,v.k.length===8?v.k.slice(0,4)+'-'+v.k.slice(4):v.k),el('span',null,'🐚 '+v.c),el('span','m','已用 '+v.used+' / '+v.max+' 人'),el('span','m',v.exp?(Date.now()>v.exp?'已过期':'还剩 '+Math.max(1,Math.ceil((v.exp-Date.now())/864e5))+' 天'):'不过期'));if(v.note)r.append(el('span','m',v.note));
@@ -247,7 +240,7 @@ function render(){const q=$('q').value.trim().toLowerCase(),sort=$('sort').value
   {const O=$('onl');O.innerHTML='';const ol=(data.who||[]).filter(v=>!q||(v.nick+' '+v.pn+' '+v.num+' '+v.who).toLowerCase().includes(q));
    $('ocnt').textContent='（'+ol.length+' 人'+(ol.length!==(data.who||[]).length?' / '+data.who.length:'')+'）';
    if(!ol.length)O.appendChild(el('div','empty',data.who?'现在没人在线':'服务器还是旧版本，更新后才看得到名单'));
-   ol.forEach(v=>{const r=el('div','ol'+(whoF===v.who?' on':''));const n=el('b','who',v.nick||'（没起名）');n.title='只看这个人扔的漂流瓶 / 投稿';n.onclick=()=>{whoF=whoF===v.who?'':v.who;render()};
+   ol.forEach(v=>{const r=el('div','ol'+(whoF===v.who?' on':''));const n=el('b','who',v.nick||'（没起名）');n.title='只看这个人扔的漂流瓶 / 上架作品';n.onclick=()=>{whoF=whoF===v.who?'':v.who;render()};
      r.append(n);if(v.pn)r.append(el('span','m','🦀 '+v.pn));r.append(el('span','m',v.num?'ID '+v.num:'#'+v.who));
      const dev=(v.pc?'💻'+(v.pc>1?'×'+v.pc:''):'')+(v.mob?'📱'+(v.mob>1?'×'+v.mob:''):'');r.append(el('span','tag',dev));
      if(v.zz)r.append(el('span','tag','💤 睡觉'));if(v.out)r.append(el('span','tag',v.out==='plaza'?'🏖️ 去广场':'🌊 出门赶海'));else if(v.plz)r.append(el('span','tag','🏖️ 广场'));
@@ -255,14 +248,14 @@ function render(){const q=$('q').value.trim().toLowerCase(),sort=$('sort').value
   {const L=$('usl');L.innerHTML='';const all=data.users||[],ul=all.filter(v=>!q||((v.nick||'')+' '+(v.num||'')+' '+v.who).toLowerCase().includes(q)),SHOWN=200;
    $('ucnt').textContent='（共 '+(data.usersTotal==null?all.length:data.usersTotal)+' 人'+(data.usersIgn?'，已排除 '+data.usersIgn:'')+(ul.length!==all.length?'，匹配 '+ul.length:'')+'）';
    if(!data.users)L.appendChild(el('div','empty','服务器还是旧版本，更新后才看得到名单'));else if(!ul.length)L.appendChild(el('div','empty','没有匹配的人'));
-   ul.slice(0,SHOWN).forEach(v=>{const r=el('div','ol'+(whoF===v.who?' on':''));const n=el('b','who',v.nick||'（没起名）');n.title='只看这个人扔的漂流瓶 / 投稿';n.onclick=()=>{whoF=whoF===v.who?'':v.who;render()};
+   ul.slice(0,SHOWN).forEach(v=>{const r=el('div','ol'+(whoF===v.who?' on':''));const n=el('b','who',v.nick||'（没起名）');n.title='只看这个人扔的漂流瓶 / 上架作品';n.onclick=()=>{whoF=whoF===v.who?'':v.who;render()};
      r.append(n,el('span','m',v.num?'ID '+v.num:'#'+v.who));if(v.pn)r.append(el('span','m','🦀 '+v.pn));if(v.ign)r.classList.add('ign');
      if(v.on)r.append(el('span','tag','🟢 在线'+((v.pc?' 💻'+(v.pc>1?'×'+v.pc:''):'')+(v.mob?' 📱'+(v.mob>1?'×'+v.mob:''):''))));
      else if(v.lastSeen)r.append(el('span','m','最后在线 '+ago(v.lastSeen)));
      if(v.ign)r.append(el('span','tag','已排除'));if(v.bottles)r.append(el('span','tag','🍾 '+v.bottles));
      if(v.coins!=null)r.append(el('span','coin','🐚 '+v.coins.toLocaleString('zh-CN')));
      if(v.ver)r.append(el('span','tag','v'+v.ver));
-     r.append(el('span','m',v.first?'首次出现 '+ago(v.first):'首次出现：没记录'));{const b=el('button',null,v.ign?'算回去':'这是我自己的');b.title=v.ign?'重新算进累计用户':'不算进累计用户（比如我自己测试用的）';b.onclick=async()=>{const was=v.ign;b.disabled=true;b.textContent='处理中…';await load({act:was?'unign':'ign',who:v.who});toast(was?'已改回：#'+v.who+' 重新算进累计用户，不再收到投稿提醒':'✅ 已标记 #'+v.who+' 是你自己的：不算进累计用户（这一行会移到列表最后面，带「已排除」标记）；这台设备以后会收到「有投稿等你审核」的提醒（它重新连一次服务器后生效）')};r.append(b)}L.appendChild(r)});
+     r.append(el('span','m',v.first?'首次出现 '+ago(v.first):'首次出现：没记录'));{const b=el('button',null,v.ign?'算回去':'这是我自己的');b.title=v.ign?'重新算进累计用户':'不算进累计用户（比如我自己测试用的）';b.onclick=async()=>{const was=v.ign;b.disabled=true;b.textContent='处理中…';await load({act:was?'unign':'ign',who:v.who});toast(was?'已改回：#'+v.who+' 重新算进累计用户，不再收到举报下架提醒':'✅ 已标记 #'+v.who+' 是你自己的：不算进累计用户（这一行会移到列表最后面，带「已排除」标记）；这台设备以后会收到「有作品被举报下架」的提醒（它重新连一次服务器后生效）')};r.append(b)}L.appendChild(r)});
    if(ul.length>SHOWN)L.appendChild(el('div','empty','只显示前 '+SHOWN+' 个，用上面的搜索框缩小范围'));
    if(data.users&&data.usersTotal>data.users.length)L.appendChild(el('div','empty','服务器一次最多发 '+data.users.length+' 个'))}
   {const D=$('dash');D.innerHTML='';const d=data.dash;
@@ -313,7 +306,7 @@ function render(){const q=$('q').value.trim().toLowerCase(),sort=$('sort').value
       el('span','amt '+((v.kind==='win'||v.kind==='lotto'||v.kind==='lottoDraw'||v.kind==='scratch'||(v.kind==='roulette'&&!v.loss))?'up':'down'),'🐚 '+v.amt.toLocaleString('zh-CN')),
       el('span','when',ago(v.t)+' · '+new Date(v.t).toLocaleString()));
     N.appendChild(r)})}
-  {const T=$('sts');T.innerHTML='';const S=data.stats;if(!S)T.appendChild(el('div','empty','服务器还是旧版本，更新后才看得到统计'));else[['👥',S.users,'累计用户'],['🌊',S.sea,'海里的装扮瓶'+(S.seaBan?'（另有 '+S.seaBan+' 个已下架）':'')],['💌',S.btl,'带话的瓶子在漂'],['🫙',S.btlPicked,'带话的瓶子已被捞走'],['🏪',S.shop,'已上架的装扮'],['📮',S.sub,'投稿等审核'],['🐚',S.sold,'装扮累计卖出（件）']].forEach(([i,n,t])=>{const c=el('div','st');c.append(el('b',null,i+' '+n),el('span',null,t));T.appendChild(c)})}
+  {const T=$('sts');T.innerHTML='';const S=data.stats;if(!S)T.appendChild(el('div','empty','服务器还是旧版本，更新后才看得到统计'));else[['👥',S.users,'累计用户'],['🌊',S.sea,'海里的装扮瓶'+(S.seaBan?'（另有 '+S.seaBan+' 个已下架）':'')],['💌',S.btl,'带话的瓶子在漂'],['🫙',S.btlPicked,'带话的瓶子已被捞走'],['🏪',S.shop,'已上架的装扮'],['🐚',S.sold,'装扮累计卖出（件）']].forEach(([i,n,t])=>{const c=el('div','st');c.append(el('b',null,i+' '+n),el('span',null,t));T.appendChild(c)})}
   const ban=data.ban.filter(f);
   $('cnt').textContent='（'+sea.length+(sea.length!==data.sea.length?' / '+data.sea.length:'')+'）';$('bcnt').textContent='（'+ban.length+'）';
   {const R=$('fb');R.innerHTML='';const L=data.fb||[];$('fbcnt').textContent='（'+L.length+'）';if(!L.length)R.appendChild(el('div','empty','还没有反馈'));L.forEach(v=>{const c=el('div','c');c.append(el('div',null,new Date(v.t).toLocaleString()+' · '+v.who+' · '+[v.kind,v.plat,v.lang,v.ver].filter(Boolean).join(' / ')),el('div',null,v.text));const b=el('button',null,'删掉这条');b.onclick=()=>load({act:'fbDel',key:v.key});c.appendChild(b);R.appendChild(c)})}

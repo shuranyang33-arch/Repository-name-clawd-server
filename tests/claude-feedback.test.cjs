@@ -27,10 +27,10 @@ test('shop: no IP takedown list, no review, report hide + UGC/official split',()
   assert.doesNotMatch(srv,/SHOP_IP/);assert.doesNotMatch(html,/SHOP_IP/);
   assert.match(srv,/shopHidden/);
   assert.match(srv,/m\.t === 'shopRep'/);assert.match(srv,/rec\.r\.length >= 2/);
-  assert.match(srv,/新投稿直接上架/);assert.match(srv,/排队投稿直接上架/);
+  assert.match(srv,/新作品直接上架/);assert.match(srv,/旧队列作品直接上架/);
   assert.doesNotMatch(srv,/SUBQ\.set\(key, \{ n, k, u/);
-  assert.match(html,/大家投稿/);assert.match(html,/官方小摊/);assert.match(html,/shopReport/);
-  assert.match(html,/投稿成功！已经上架商店啦/);
+  assert.match(html,/大家上架的作品/);assert.match(html,/官方小摊/);assert.match(html,/shopReport/);
+  assert.match(html,/已经上架商店啦/);assert.doesNotMatch(html,/📮 投稿/);
   assert.match(srv,/作者定价随便多少/);assert.doesNotMatch(srv,/Math\.min\(9999, \(v && v\.p\)/);
   assert.match(html,/askPrice\(L3\('把「'/);assert.match(html,/Infinity\);if\(p==null\)return/);
 });

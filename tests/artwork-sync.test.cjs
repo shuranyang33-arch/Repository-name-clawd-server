@@ -53,3 +53,41 @@ test('shop updates still refresh the outfit view outside the editor', () => {
   listeners.shopEdit({ data: { id: 'art1', k: 'h', u: 'new', oldU: 'old' } });
   assert.ok(context.redraws > 0);
 });
+
+test('author edit broadcast does not give the item to non-buyers', () => {
+  const listeners = {};
+  const context = {
+    ITEMS: [], SHOP: [{ id: 'art1', k: 'h', u: 'old', n: '别人的画' }], OWN: new Set(), LOOK: { cx: {} },
+    tab: 'dress', mode: 'chat', wsLook: null,
+    room: { on: (name, callback) => { listeners[name] = callback; } },
+    validSize: x => x || 'm', UOK: { test: () => true }, T: x => x,
+    store: { set() {} }, wear() {}, buildDress() {}
+  };
+  vm.createContext(context);
+  vm.runInContext(owned + event, context);
+  listeners.shopEdit({ data: { id: 'art1', k: 'h', u: 'new', oldU: 'old', n: '别人的画' } });
+  assert.equal(context.ITEMS.length, 0, '没买的不进衣柜');
+  assert.equal(context.SHOP[0].u, 'new', '商店卡片照常更新');
+  assert.match(html, /const shopHave=x=>!!x\.m\|\|OWN\.has\(x\.id\)/);
+});
+
+test('false-owned items from the old broadcast are pruned on shop sync', () => {
+  const prune = html.slice(html.indexOf('function shopPruneFalseOwned()'), html.indexOf('async function shopSync()'));
+  const context = {
+    ITEMS: [
+      { shopId: 'art1', k: 'h', u: 'new', got: true, mine: false },
+      { shopId: 'art2', k: 'h', u: 'bought', got: true, mine: false },
+      { shopId: 'art3', k: 'h', u: 'mine', mine: true },
+      { k: 'h', u: 'code-copy', got: true }
+    ],
+    PACKS: [{ shopId: 'pk1', n: '误塞包' }, { shopId: 'pk2', n: '买的包' }],
+    SHOP: [{ id: 'art1' }, { id: 'art2' }, { id: 'art3', m: true }, { id: 'pk1' }, { id: 'pk2' }],
+    OWN: new Set(['art2', 'pk2']), LOOK: { cx: { h: 'new' } },
+    store: { set() {} }, draw() {}, pkSave() {}, dropCustomInventory() {}
+  };
+  vm.createContext(context);
+  vm.runInContext(prune + ';shopPruneFalseOwned()', context);
+  assert.deepEqual(context.ITEMS.map(i => i.u), ['bought', 'mine', 'code-copy']);
+  assert.deepEqual(context.PACKS.map(p => p.n), ['买的包']);
+  assert.equal(context.LOOK.cx.h, undefined, '误塞的正穿着也脱掉');
+});

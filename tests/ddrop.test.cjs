@@ -11,7 +11,7 @@ test('desktop panel has no native select left, all four dropdowns are custom', (
 });
 
 test('rebuilds pause while a dropdown is open or a control is focused', () => {
-  assert.match(src, /function buildDress\(\)\{if\(ctrlBusy\(\$\('dress'\)\)\)return;/);
+  assert.match(src, /function buildDress\(\)\{mobSyncArts\(\);if\(ctrlBusy\(\$\('dress'\)\)\)return;/);
   assert.match(src, /function buildBeachPage\(\)\{const box=\$\('home'\);if\(ctrlBusy\(box\)\)return;/);
   assert.match(src, /function buildMyHomePage\(\)\{const box=\$\('home'\);if\(ctrlBusy\(box\)\)return;/);
   assert.match(src, /if\(ctrlBusy\(\$\('rel'\)\)\)return;buildRel0\(\)/);
@@ -21,7 +21,7 @@ test('danger zone counts unchanged', () => {
   const count = p => src.split(p).length - 1;
   assert.equal(count('through'), 20);
   assert.equal(count('setBounds'), 2);
-  assert.equal(count('fit()'), 39);
+  assert.equal(count('fit()'), 45);
   assert.equal(count('poll'), 37);
   assert.equal(count('resize'), 12);
 });

@@ -15,7 +15,7 @@ test('photo v2: 4x hi-res, thumb for cloud, beach-grade background',()=>{
 test('stale review copy gone from call sites (no-review listing)',()=>{
   assert.doesNotMatch(desk,/T\('📮 审核中'\)/);
   assert.doesNotMatch(desk,/审核通过后上架商店，卖出的贝壳归你'\);up\.onclick/);
-  assert.match(desk,/不用审核直接上架/);
+  assert.match(desk,/直接上架到商店/);assert.doesNotMatch(desk,/📮 投稿|已投稿|审核中/);
 });
 
 test('plain web: no claude channel, no uncaught error',()=>{

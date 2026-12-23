@@ -124,7 +124,7 @@ test('a failed artwork save leaves the old work and the editor intact', async ()
   const original = { id: 'existing', n: 'old', u: '@3x2d:R.....', k: 'h', fit: { value: 1 } };
   const messages = [];
   const context = vm.createContext({
-    ITEMS: [original], wsEditItem: original, wsPal: [], wsName: 'new', wsSlot: 'h',
+    ITEMS: [original], wsEditItem: original, wsProp: null, wsPal: [], wsName: 'new', wsSlot: 'h',
     wsSize: 'custom', wsSleepPix: new Map(), wsLook: { editing: true },
     wsRecMany() {}, wsSelCommit() {}, wsU: () => '@3x2d:.....R', cxFr: u => [u.split(':')[1]],
     cleanName: x => x, T: x => x, CXN: { h: '帽子' }, validSize: () => 'm',

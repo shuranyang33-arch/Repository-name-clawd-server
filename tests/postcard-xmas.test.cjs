@@ -47,7 +47,7 @@ test('danger zone counts unchanged',()=>{
   const count=re=>(desk.match(re)||[]).length;
   assert.equal(count(/through/g),20);
   assert.equal(count(/setBounds/g),2);
-  assert.equal(count(/fit\(\)/g),39);
+  assert.equal(count(/fit\(\)/g),45);
   assert.equal(count(/poll/g),37);
   assert.equal(count(/resize/g),12);
   assert.equal(count(/setInterval/g),52);

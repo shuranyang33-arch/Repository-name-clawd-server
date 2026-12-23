@@ -10,7 +10,7 @@ const markup = html.slice(0, html.indexOf('<script>'));
 // Every block title that existed before the regrouping, with the group it now lives in.
 const GROUPS = [
   ['grp-data', '看数据', ['📊 统计', '📈 股票走势', '📰 海鲜小报', '👀 现在在线', '👥 所有用户']],
-  ['grp-review', '商店投稿', ['📮 旧审核队列（已关审核，正常为空）', '🏪 已上架（大家都有）']],
+  ['grp-review', '商店作品', ['🏪 已上架（大家都有）']],
   ['grp-manage', '管内容', ['被举报的 AI 回复', '🌊 海里的漂流瓶', '🚫 已下架', '🎟️ 官方兑换码']]
 ];
 
@@ -33,9 +33,9 @@ test('three groups with top anchor nav, in order, no original block title lost',
   assert.ok(markup.indexOf('class="gnav"') < markup.indexOf('id="grp-data"'));
 });
 
-test('long blocks fold flat: 12 details, stats+stocks open, counts stay in summaries', () => {
+test('long blocks fold flat: 11 details, stats+stocks open, counts stay in summaries', () => {
   const opens = [...markup.matchAll(/<details\b[^>]*>/g)].map(m => m[0]);
-  assert.equal(opens.length, 12);
+  assert.equal(opens.length, 11);
   assert.equal(opens.filter(t => /\bopen\b/.test(t)).length, 2);
   assert.match(markup, /<details class="block" open>\s*<summary><h3>📊 统计<\/h3><\/summary>/);
   // no nested details (no 套娃)
@@ -47,7 +47,7 @@ test('long blocks fold flat: 12 details, stats+stocks open, counts stay in summa
   assert.equal(max, 1);
   assert.equal(depth, 0);
   // every count span the script fills is inside a summary, visible while folded
-  for (const id of ['ocnt', 'ucnt', 'scnt', 'pcnt', 'fbcnt', 'arcnt', 'cnt', 'bcnt', 'gcnt', 'stkcnt', 'newscnt'])
+  for (const id of ['ocnt', 'ucnt', 'pcnt', 'fbcnt', 'arcnt', 'cnt', 'bcnt', 'gcnt', 'stkcnt', 'newscnt'])
     assert.match(markup, new RegExp(`<summary><h3>[^<]*<span(?: class="m")? id="${id}"`), id);
 });
 
@@ -74,14 +74,14 @@ test('forced light cream theme, no dark mode; orange #d97757 unified; 14px card 
 
 test('backend wiring untouched: ids, api call, auth key, actions all still present', () => {
   for (const id of ['login', 'pw', 'go', 'msg', 'app', 'stat', 'sort', 'q', 're', 'out',
-    'sts', 'dash', 'stk', 'stkcnt', 'news', 'newscnt', 'live', 'liveT', 'auto', 'onl', 'ocnt', 'usd', 'usl', 'ucnt', 'sub', 'scnt', 'shop', 'pcnt',
+    'sts', 'dash', 'stk', 'stkcnt', 'news', 'newscnt', 'live', 'liveT', 'auto', 'onl', 'ocnt', 'usd', 'usl', 'ucnt', 'shop', 'pcnt',
     'airep', 'arcnt', 'sea', 'cnt', 'ban', 'bcnt',
     'gcnt', 'gcf', 'gc_code', 'gc_c', 'gc_max', 'gc_days', 'gc_note', 'gc_go', 'gcl'])
     assert.equal((markup.match(new RegExp(`id="${id}"`, 'g')) || []).length, 1, id);
   assert.ok(html.includes("fetch('/admin/api'"));
   assert.ok(html.includes("'x-admin-key':KEY"));
   assert.ok(html.includes("sessionStorage.getItem('clawd-admin')")); // internal key only
-  for (const act of ['ok', 'no', 'price', 'off', 'del', 'purge', 'restore', 'gcDel', 'gcAdd', 'aiRepDel', 'ign', 'unign'])
+  for (const act of ['price', 'off', 'del', 'purge', 'restore', 'gcDel', 'gcAdd', 'aiRepDel', 'ign', 'unign'])
     assert.ok(html.includes(`act:'${act}'`) || html.includes(`'${act}'`), act);
   assert.doesNotMatch(markup, /clawd/i); // nothing user-visible
 });

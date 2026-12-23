@@ -723,7 +723,7 @@ function admStocks(now = Date.now()) { const s = Math.floor(now / ADM_SLOT);
 // 上帝视角补充数据：LASTSEEN 最后在线时间（算今日活跃）；ADMSTAT 客户端只发给服务器的贝壳/版本（不广播给朋友，后台才看得到）
 const LASTSEEN = new PMap('lastseen'), ADMSTAT = new PMap('admstat');
 // 带话的漂流瓶：写一句话 + 必须放一样东西（贝壳 或 自己画的装扮）。一个瓶子只会被一个人捞到；捞到的人可以回一句，回信等扔瓶子的人上线来取
-// 投稿上架：玩家把自己画的装扮投上来，不用审核、直接进 SHOP，所有人上线都会拿到（常驻）；被 2 个人举报先隐藏，后台可恢复/下架。SHOP_N：给投稿人的「上架啦」提醒
+// 直接上架：玩家把自己画的装扮上架，直接进 SHOP，所有人上线都会拿到（常驻）；被 2 个人举报先隐藏，后台可恢复/下架。SHOP_N：给作者的「上架啦」提醒
 // 身份钥匙：id（by）会发给同房间所有人，光知道 id 不能冒充。新版客户端连上时带一把只有自己知道的钥匙（k），
 // 第一次带钥匙连上就把它记下（只存哈希）；之后这个 id 必须带对钥匙才能连。没记过钥匙的老客户端暂时照旧能连
 const AUTH = new PMap('auth');
@@ -733,6 +733,8 @@ const ITEM_FIT = new PMap('itemfit');
 const SHOP_REP = new PMap('shoprep'); // 商店投稿举报：id->{r:[举报人by],why:[原因]}，2 个不同的人举报就先下架等后台看
 const shopHidden = id => (SHOP_REP.get(id)?.r || []).length >= 2; // 只靠举报下架：2 个不同的人举报先隐藏，后台可恢复
 const SHOP_O = new PMap('shopo'); const SHOP_E = new PMap('shope'); const buyRate = new Map();
+// 二创：拥有原版才能改了投给原作者；作者允许后可分享到商店（免费），但只有拥有原版的人能领取/使用。PROP 按作者存提案，PROP_N 给投稿人的结果提醒
+const PROP = new PMap('prop'); const PROP_N = new PMap('propn'); const propRate = new Map();
 const shopP = v => { const p = Number(v && v.p); return Number.isFinite(p) && p >= 0 && p <= Number.MAX_SAFE_INTEGER ? Math.floor(p) : 10; }; // 作者定价随便多少（0 起），只挡负数/非数字，乱填兜底 10
 // 贝壳往来：GIFT 别人送我的（贝壳 / 装扮），我上线 giftGet 一次领走
 // 官方兑换码：后台发的，送贝壳；可以限人数、限天数，每个人每个码只能用一次
@@ -1902,8 +1904,9 @@ wss.on('connection', (ws, req) => {
       const n = (by && SHOP_N.get(by)) || []; if (n.length) SHOP_N.delete(by);
       const e = (by && SHOP_E.get(by)) || null; if (e) SHOP_E.delete(by);
       const o = (by && SHOP_O.get(by)) || [];
+      const pn = (by && PROP_N.get(by)) || []; if (pn.length) PROP_N.delete(by);
       const q = by ? [...SUBQ.values()].filter(v => v.by === by).map(v => ({ k: v.k, u: v.u })) : []; // 我还在排队审核的投稿：客户端据此知道哪些「审核中」已经有结果了
-      send(ws, { t: 'res', id: m.id, ok: true, q, l: [...SHOP].filter(([id, v]) => !shopHidden(id) && (m.canvas2 === 1 || !needsCustomCanvas(v))).map(([id, v]) => ({ id, n: v.n, k: v.k, u: v.u, oldU: v.oldU || undefined, z: v.z || 'm', sleep: v.sleep, a: v.nick || '', p: shopP(v), m: !!by && v.by === by })), n, o, e, king: shopKing() });
+      send(ws, { t: 'res', id: m.id, ok: true, q, pn, l: [...SHOP].filter(([id, v]) => !shopHidden(id) && (m.canvas2 === 1 || !needsCustomCanvas(v))).map(([id, v]) => ({ id, n: v.n, k: v.k, u: v.u, oldU: v.oldU || undefined, z: v.z || 'm', sleep: v.sleep, a: v.nick || '', p: v.remixOf ? 0 : shopP(v), m: !!by && v.by === by, remixOf: v.remixOf || undefined, origN: v.origN || undefined, canUse: !v.remixOf || (!!by && (v.by === by || SHOP.get(v.remixOf)?.by === by || (SHOP_O.get(by) || []).includes(v.remixOf))) })), n, o, e, king: shopKing() });
     } else if (m.t === 'refMy') {
       if (!by || c.mob) return send(ws, { t: 'res', id: m.id, ok: false, err: 'bad' });
       let k = REFM.get(by);
@@ -1970,9 +1973,9 @@ wss.on('connection', (ws, req) => {
       }
       return giftPushSafe(to, { f: nick, o }, c).then(() => { console.log('送朋友东西：', o.fi || o.k); send(ws, { t: 'res', id: m.id, ok: true }); }).catch(e => { console.warn('存礼物失败：', e.message); no('storage'); });
     } else if (m.t === 'mobBackup' || m.t === 'mobGet') {
-      // 手机网页版作品备份：只有手机连接（c.mob）能用，按身份限速，大小和条数有上限
+      // 手机作品备份：上传只有手机连接（c.mob）；读取电脑也能读自己身份的备份——作品被别的窗口领走回执后，这台电脑靠对账把缺的补回来，不再显示已同步却没有
       const no = err => send(ws, { t: 'res', id: m.id, ok: false, err });
-      if (!c.mob || !by) return no('bad');
+      if (!by || (m.t === 'mobBackup' && !c.mob)) return no('bad');
       if (m.t === 'mobGet') { const v = MART.get(by); return send(ws, { t: 'res', id: m.id, ok: true, persist: PERSIST, arts: v ? v.arts : [], look: v ? v.look : null, at: v ? v.t : 0, st: (MSYNC.get(by) || {}).ids || {} }); }
       const nowB = Date.now(), rb = mbRate.get(by) || { t: nowB, n: 0, last: 0 };
       if (nowB - rb.t > 3600e3) { rb.t = nowB; rb.n = 0; }
@@ -2013,7 +2016,7 @@ wss.on('connection', (ws, req) => {
     } else if (m.t === 'shopPrice') {
       // 作者给自己上架的装扮改价
       const v = SHOP.get(String(m.id2 || ''));
-      if (c.mob || !by || !v || v.by !== by) return send(ws, { t: 'res', id: m.id, ok: false, err: 'bad' });
+      if (c.mob || !by || !v || v.by !== by || v.remixOf) return send(ws, { t: 'res', id: m.id, ok: false, err: 'bad' }); // 二创免费分享，不改价商用
       const p = shopP({ p: m.p }); SHOP.set(String(m.id2), { ...v, p }); send(ws, { t: 'res', id: m.id, ok: true, p });
     } else if (m.t === 'shopEdit') {
       const no = err => send(ws, { t: 'res', id: m.id, ok: false, err });
@@ -2063,6 +2066,7 @@ wss.on('connection', (ws, req) => {
       const id = String(m.id2 || ''), v = SHOP.get(id); if (!v || shopHidden(id)) return no('gone');
       const tgt = m.for == null ? by : String(m.for); if (!okBy(tgt) || (tgt !== by && v.k === 'e')) return no('bad');
       if (v.by === tgt) return no(tgt === by ? 'mine' : 'theirs');
+      if (v.remixOf && SHOP.get(v.remixOf)?.by !== tgt && !(SHOP_O.get(tgt) || []).includes(v.remixOf)) return no('needorig'); // 二创可分享，但拥有原版才可使用
       const o = SHOP_O.get(tgt) || []; if (o.includes(id)) return tgt === by ? send(ws, { t: 'res', id: m.id, ok: true, p: 0 }) : no('has');
       const day = new Date().toDateString(), r0 = buyRate.get(by), rr = r0 && r0.d === day ? r0 : { d: day, n: 0 }; buyRate.set(by, rr);
       if (tgt === by) { if (rr.n >= 30) return no('limit'); rr.n++; }
@@ -2084,8 +2088,60 @@ wss.on('connection', (ws, req) => {
       if (SHOP.size >= 5000) return no('full');
       const nick = String((c.presence && c.presence.nick) || '').replace(/[\u0000-\u001f]/g, '').trim().slice(0, 20);
       if (SUBQ.has(key)) SUBQ.delete(key); // 旧审核队列里同一件：直接上架，不再排队
-      SHOP.set(key, { n, k, u, z: m.z || 'm', sleep: m.sleep, by, nick, p: shopP({ p: m.p }), s: 0, t: Date.now() }); console.log('新投稿直接上架：', n);
+      SHOP.set(key, { n, k, u, z: m.z || 'm', sleep: m.sleep, by, nick, p: shopP({ p: m.p }), s: 0, t: Date.now() }); console.log('新作品直接上架：', n);
       send(ws, { t: 'res', id: m.id, ok: true, id2: key });
+    } else if (m.t === 'shopPropSubmit' || m.t === 'shopPropList' || m.t === 'shopPropDecide') {
+      const no = err => send(ws, { t: 'res', id: m.id, ok: false, err });
+      if (!by || c.mob) return no('bad');
+      const nick = String((c.presence && c.presence.nick) || '').replace(/[\u0000-\u001f]/g, '').trim().slice(0, 20);
+      if (m.t === 'shopPropList') {
+        return send(ws, { t: 'res', id: m.id, ok: true, l: (PROP.get(by) || []).map(x => ({ id: x.id, n: x.n, k: x.k, u: x.u, z: x.z, sleep: x.sleep || '', origN: x.origN, from: x.nick || '', t: x.t })) });
+      }
+      if (m.t === 'shopPropSubmit') {
+        const v = SHOP.get(String(m.id2 || ''));
+        if (!v) return no('gone');
+        if (v.by === by) return no('mine');
+        if (!(SHOP_O.get(by) || []).includes(String(m.id2))) return no('notown');
+        const k = String(m.k || ''), u = String(m.u || ''), n = btlName(m.n);
+        if (k !== v.k || !itemOK(k, u) || !itemMetaOK(k, m)) return no('bad');
+        if (!n || BAD.test(n.replace(/\s/g, ''))) return no('word');
+        if (u === v.u) return no('same');
+        const nowP = Date.now(), rp = propRate.get(by) || { t: nowP, n: 0 };
+        if (nowP - rp.t > 3600e3) { rp.t = nowP; rp.n = 0; }
+        if (++rp.n > 20) return no('slow');
+        propRate.set(by, rp);
+        const list = PROP.get(v.by) || [];
+        if (list.filter(x => x.from === by && x.shopId === String(m.id2)).length >= 3) return no('full');
+        if (list.length >= 50) return no('full');
+        const prop = { id: crypto.randomBytes(8).toString('hex'), from: by, nick, shopId: String(m.id2), origN: v.n, n, k, u, z: m.z || 'm', sleep: m.sleep, t: nowP };
+        list.push(prop); PROP.set(v.by, list);
+        giftNotify(v.by, c);
+        console.log('改版投稿：', v.n, '->', n);
+        return send(ws, { t: 'res', id: m.id, ok: true, id2: prop.id });
+      }
+      // 作者决定：允许 = 二创免费分享到商店，所有人能看见；只有拥有原版的人能领取/使用。不允许 = 删掉。结果提醒投稿人
+      const list = PROP.get(by) || [], idx = list.findIndex(x => x.id === String(m.id2 || ''));
+      if (idx < 0) return no('gone');
+      const prop = list[idx], rest = list.filter((_, i) => i !== idx);
+      const note = ok => {
+        const notes = PROP_N.get(prop.from) || []; notes.push({ n: prop.n, origN: prop.origN, ok: ok ? 1 : 0, t: Date.now() });
+        while (notes.length > 20) notes.shift();
+        PROP_N.set(prop.from, notes);
+      };
+      if (m.ok) {
+        const key = seaKey(prop.k, prop.u);
+        if (SHOP.has(key) || shopFind(SHOP, prop.k, prop.u)) return no('dup');
+        if (SHOP.size >= 5000) return no('full');
+        if (rest.length) PROP.set(by, rest); else PROP.delete(by);
+        SHOP.set(key, { n: prop.n, k: prop.k, u: prop.u, z: prop.z || 'm', sleep: prop.sleep, by: prop.from, nick: prop.nick, p: 0, s: 0, t: Date.now(), remixOf: prop.shopId, origN: prop.origN });
+        const own = SHOP_O.get(prop.from) || []; if (!own.includes(key)) { own.push(key); while (own.length > 500) own.shift(); SHOP_O.set(prop.from, own); }
+        note(1); giftNotify(prop.from, c);
+        console.log('二创允许分享：', prop.origN, '->', prop.n);
+        return send(ws, { t: 'res', id: m.id, ok: true, id2: key });
+      }
+      if (rest.length) PROP.set(by, rest); else PROP.delete(by);
+      note(0); giftNotify(prop.from, c);
+      return send(ws, { t: 'res', id: m.id, ok: true });
     } else if (m.t === 'pushReg') {
       // 手机登记推送：返回加密后的推送地址，同时记在内存里方便电脑来取
       const s = m.sub; if (!c.mob || !s || !okSub(s)) return send(ws, { t: 'res', id: m.id, ok: false, err: 'bad' });
@@ -2176,7 +2232,7 @@ Promise.race([dbLoaded, new Promise(r => setTimeout(r, 60000))]).then(() => {
   server.listen(PORT, () => console.log('小钳 服务器启动：端口 ' + PORT + (dbReady ? '' : '（数据库还没连好，先不开联机）')));
 });
 dbLoaded.then(() => { // 审核关掉了：旧队列里排队的投稿全部直接上架
-  for (const [key, v] of [...SUBQ]) { SUBQ.delete(key); if (!SHOP.has(key)) { SHOP.set(key, { ...v, s: 0, t: Date.now() }); const l = SHOP_N.get(v.by) || []; l.push({ n: v.n }); while (l.length > 20) l.shift(); SHOP_N.set(v.by, l); console.log('排队投稿直接上架：', v.n); } }
+  for (const [key, v] of [...SUBQ]) { SUBQ.delete(key); if (!SHOP.has(key)) { SHOP.set(key, { ...v, s: 0, t: Date.now() }); const l = SHOP_N.get(v.by) || []; l.push({ n: v.n }); while (l.length > 20) l.shift(); SHOP_N.set(v.by, l); console.log('旧队列作品直接上架：', v.n); } }
 });
 // 重新部署/关机时先把防抖窗口里没写的刷进数据库再退出（最多等 4 秒，不卡住关机）
 let shuttingDown = false;
