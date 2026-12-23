@@ -54,7 +54,7 @@ test('Mac download and displayed version match in all three languages', () => {
   for (const language of ['zh', 'en', 'de']) {
     const el = render('Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7)', language);
     assert.match(html, /id="dlmac"[^>]*dl\.xiaoqian\.app\/xiaoqian-mac\.zip/);
-    assert.match(translations, /metaBoth:'[^']*v1\.3\.21/);
+    assert.match(translations, /metaBoth:'[^']*v1\.3\.22/);
   }
 });
 
@@ -74,7 +74,7 @@ test('Windows keeps its installer and Linux gets AppImage emphasized', () => {
   assert.equal(windows.dlmac.hidden, false);
   assert.equal(windows['mac-install'].hidden, false);
   assert.equal(windows.cn.hidden, false); // 国内直链已实测，放出按钮
-  assert.match(windows.portable.innerHTML, /Portable version · just unzip and run/); assert.match(windows.portable.innerHTML, /dl\.xiaoqian\.app\/xiaoqian-win\.zip/); assert.match(windows.portable.innerHTML, /v1\.3\.21/); // 免安装 dl 包已更新到 1.3.21
+  assert.match(windows.portable.innerHTML, /Portable version · just unzip and run/); assert.match(windows.portable.innerHTML, /dl\.xiaoqian\.app\/xiaoqian-win\.zip/); assert.match(windows.portable.innerHTML, /v1\.3\.22/); // 免安装 dl 包已更新到 1.3.22
   const linux = render('Mozilla/5.0 (X11; Linux x86_64)');
   assert.equal(linux.dlrow.hidden, false);
   assert.equal(linux.dl.classList.contains('ghost'), true);
@@ -82,15 +82,15 @@ test('Windows keeps its installer and Linux gets AppImage emphasized', () => {
   assert.equal(linux.note.hidden, false);
 });
 
-test('Main button dl direct link v1.3.21, backup GitHub v1.3.21', () => {
-  assert.match(html, /<a class="dl" id="dl"[^>]*href="https:\/\/dl\.xiaoqian\.app\/xiaoqian-setup-1\.3\.21\.exe">/); // dl 1.3.21 包已传齐，主按钮指直链
+test('Main button dl direct link v1.3.22, backup GitHub v1.3.22', () => {
+  assert.match(html, /<a class="dl" id="dl"[^>]*href="https:\/\/dl\.xiaoqian\.app\/xiaoqian-setup-1\.3\.22\.exe">/); // dl 1.3.22 包已传齐，主按钮指直链
   assert.doesNotMatch(html, /v1\.3\.5/);
-  assert.match(html, /id="dllinux"[^>]*href="https:\/\/dl\.xiaoqian\.app\/xiaoqian-linux-1\.3\.21\.AppImage"/); // Linux dl 1.3.21 包已传齐
+  assert.match(html, /id="dllinux"[^>]*href="https:\/\/dl\.xiaoqian\.app\/xiaoqian-linux-1\.3\.22\.AppImage"/); // Linux dl 1.3.22 包已传齐
   assert.doesNotMatch(html, /1\.3\.19/); assert.doesNotMatch(html, /1\.3\.20/);
-  assert.match(html, /<a class="cn" id="cn"[^>]*href="https:\/\/github\.com\/shuranyang33-arch\/Repository-name-clawd-server\/releases\/download\/v1\.3\.21\/xiaoqian-setup\.exe">备用下载 v1\.3\.21（GitHub）<\/a>/);
+  assert.match(html, /<a class="cn" id="cn"[^>]*href="https:\/\/github\.com\/shuranyang33-arch\/Repository-name-clawd-server\/releases\/download\/v1\.3\.22\/xiaoqian-setup\.exe">备用下载 v1\.3\.22（GitHub）<\/a>/);
   for (const ua of ['Mozilla/5.0 (Windows NT 10.0; Win64; x64)', 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7)', 'Mozilla/5.0 (X11; Linux x86_64)', 'Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X)']) assert.equal(render(ua).cn.hidden, false);
-  assert.match(translations, /cn:'Backup download v1\.3\.21 \(GitHub\)'/);
-  assert.match(translations, /cn:'Backup-Download v1\.3\.21 \(GitHub\)'/);
+  assert.match(translations, /cn:'Backup download v1\.3\.22 \(GitHub\)'/);
+  assert.match(translations, /cn:'Backup-Download v1\.3\.22 \(GitHub\)'/);
 });
 
 test('feedback email address is written out and clickable', () => {

@@ -9,6 +9,14 @@ test('panel: find-feature search jumps to personality/reminder/screen',()=>{
   const go=html.slice(html.indexOf('function gotoFeat'),html.indexOf("const setNavLabels"));
   assert.ok(go.includes('setTab(f.tab)'));assert.ok(go.includes('det.open=true'));assert.ok(go.includes('scrollIntoView'));
 });
+test('panel find: empty search lists common personality/reminder/outfits/screen on click',()=>{
+  const find=html.slice(html.indexOf("const q=$('featq')"),html.indexOf('const setNavLabels'));
+  assert.ok(find.includes("['pers','rem','dress','screen']"));
+  assert.ok(find.includes("L3('常用','Common','Häufig')"));
+  assert.ok(find.includes("q.addEventListener('click',show)"));
+  assert.ok(find.includes("q.addEventListener('focus',show)"));
+  assert.ok(find.includes("list.querySelectorAll('button')"));
+});
 test('panel move: personality/screen/life in myhome, friends only friends, help in settings',()=>{
   const my=html.slice(html.indexOf('function buildMyHomePage'),html.indexOf('/* ---------- 手机网页版'));
   for(const k of ['myCardBlock()','cardLifeBlock()','dayBlock()','fondBlock()','helpBlock()'])assert.ok(my.includes(k),k);
