@@ -5144,9 +5144,11 @@ function el(tag,cls,txt){const e=document.createElement(tag);if(cls)e.className=
    列表展开期间 ctrlBusy 为真，定时/presence 触发的整区重建先暂停，不把列表销毁。 */
 function ctrlBusy(box){const ae=document.activeElement;return !!(box&&((ae&&/INPUT|TEXTAREA|SELECT/.test(ae.tagName)&&box.contains(ae))||box.querySelector('.ddrop.open,.cpop')))}
 function ddrop(opts,value,onPick,label){const wrap=el('div','ddrop'),btn=el('button','ddrop-btn'),list=el('div','ddrop-list');btn.type='button';btn.setAttribute('aria-haspopup','listbox');btn.setAttribute('aria-expanded','false');if(label)btn.setAttribute('aria-label',label);list.hidden=true;list.setAttribute('role','listbox');
-  const cur=opts.find(o=>o[0]===value)||opts[0];btn.append(el('span',null,cur?cur[1]:''),el('span',null,'▾'));
+  let curVal=value;const cur=opts.find(o=>o[0]===value)||opts[0],curTxt=el('span',null,cur?cur[1]:'');btn.append(curTxt,el('span',null,'▾'));
   const close=()=>{wrap.classList.remove('open');list.hidden=true;btn.setAttribute('aria-expanded','false')};
-  opts.forEach(([v,text])=>{const o=el('button',v===value?'on':'',text);o.type='button';o.setAttribute('role','option');o.setAttribute('aria-selected',String(v===value));o.onclick=()=>{close();if(v!==value)onPick(v)};list.appendChild(o)});
+  /* 点选后立刻把按钮文字和高亮换成新值：有些下拉点完不重建面板（如作品显示方式），
+     不更新的话按钮还显示旧值，看起来像按不了。 */
+  opts.forEach(([v,text])=>{const o=el('button',v===value?'on':'',text);o.type='button';o.setAttribute('role','option');o.setAttribute('aria-selected',String(v===value));o.onclick=()=>{close();if(v===curVal)return;curVal=v;curTxt.textContent=text;[...list.children].forEach(x=>{const on=x===o;x.className=on?'on':'';x.setAttribute('aria-selected',String(on))});onPick(v)};list.appendChild(o)});
   btn.onclick=()=>{const open=!wrap.classList.contains('open');document.querySelectorAll('.ddrop.open').forEach(x=>{x.classList.remove('open');const l=x.querySelector('.ddrop-list');if(l)l.hidden=true;const b=x.querySelector('.ddrop-btn');if(b)b.setAttribute('aria-expanded','false')});if(open){wrap.classList.add('open');list.hidden=false;btn.setAttribute('aria-expanded','true');list.scrollIntoView({block:'nearest'})}};
   wrap.append(btn,list);return wrap}
 document.addEventListener('pointerdown',e=>{if(e.target&&e.target.closest&&e.target.closest('.ddrop'))return;document.querySelectorAll('.ddrop.open').forEach(x=>{x.classList.remove('open');const l=x.querySelector('.ddrop-list');if(l)l.hidden=true;const b=x.querySelector('.ddrop-btn');if(b)b.setAttribute('aria-expanded','false')})},true);
