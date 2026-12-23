@@ -156,7 +156,7 @@ async function checkUpdate() {
    服务器 /lite/app.json：{ appv, url, sha256, size, sig }，签名和页面更新用同一把钥匙。
    发现比自己新的：后台下载压缩包 → 核对大小和 sha256 → 解压到 userData/app-update/<appv> → 告诉页面「重启更新吗？」。
    用户点了就退出，由新版 Xiaoqian.exe（带 --clawd-swap）等我们退出后把自己盖到安装文件夹、再打开；没点的话，下次打开时先自动换好再启动。 */
-const APPV = 152; // 安装包版本号：v1.3.22 → 152。发新安装包时调大，再用 release-app.js 签名
+const APPV = 153; // 安装包版本号：v1.3.23 → 153。发新安装包时调大，再用 release-app.js 签名
 const FIXED_SRV = 'https://xiaoqian.app'; // 自己的域名排第一
 const OLD_SRV = 'https://xiaoqian.shuranyang33.workers.dev'; // 旧固定地址排第二
 const SRV = () => FIXED_SRV; // 更新服务器全部固定，忽略内置/自定义地址，以后搬家只改 Worker 的 TARGET
@@ -347,7 +347,10 @@ function nearTaskbarEdge() {
   } catch {}
   return false;
 }
-function reTop() { if (!win || win.isDestroyed() || !wantTop || nearTaskbarEdge()) return; try { win.setAlwaysOnTop(true, 'screen-saver'); win.moveTop(); } catch {} }
+let hiddenByKey = false, hideKeyOK = false, tray = null; // 声明提前：reTop 要读 hiddenByKey，别靠调用时机躲 TDZ
+function reTop() { // 藏起来时绝不能顶：Windows 上 setAlwaysOnTop/moveTop 会把 hide() 藏好的窗口重新显示出来，穿透还开着，就是「角色还在但点不了」
+  if (!win || win.isDestroyed() || hiddenByKey || !win.isVisible() || !wantTop || nearTaskbarEdge()) return;
+  try { win.setAlwaysOnTop(true, 'screen-saver'); win.moveTop(); } catch {} }
 /* 多屏幕：真窗口铺满所有显示器工作区的并集，螃蟹能跑到别的屏；单屏时和以前一模一样。
    可点区域仍只有螃蟹一小块（页面 poll/hitAt），窗口变大不改变穿透逻辑。 */
 /*DESK5-MAIN-START*/
@@ -367,7 +370,6 @@ function feedCheck(p, st, installDir) { // 纯函数方便测试：喂文件只�
 }
 /*DESK5-MAIN-END*/
 const unionWork = () => unionRect(screen.getAllDisplays().map(d => d.workArea)) || screen.getPrimaryDisplay().workArea;
-let hiddenByKey = false, hideKeyOK = false, tray = null;
 function showWin() { const w = W(); if (!w) return; hiddenByKey = false; if (w.isMinimized()) w.restore(); w.show(); reTop(); try { w.webContents.send('lite-update', { shown: 1 }); } catch {} }
 function hideWinOnly() { const w = W(); if (!w) return; hiddenByKey = true; thruForce(); w.hide(); }
 function toggleHide() { // 快捷键共用：藏起来开会上课，再按一次回来
@@ -599,7 +601,7 @@ h('cursor', st => { // 页面 poll 顺带报心跳：拖动状态 + 当前可交
   return screen.getCursorScreenPoint();
 });
 h('isTop', () => { const w = W(); return w ? w.isAlwaysOnTop() : true; });
-h('setTop', v => { const w = W(); wantTop = !!v; if (!w) return; w.setAlwaysOnTop(wantTop, 'screen-saver'); if (wantTop) w.moveTop(); });
+h('setTop', v => { const w = W(); wantTop = !!v; if (!w || hiddenByKey || !w.isVisible()) return; w.setAlwaysOnTop(wantTop, 'screen-saver'); if (wantTop) w.moveTop(); }); // 藏着时只记 wantTop，showWin 时 reTop 会补上，别把藏好的窗口顶出来
 h('platform', () => process.platform);
 h('audioDanceArm', () => { audioDanceArm = Date.now(); return process.platform === 'win32'; }); // 跟着电脑音乐跳：报名后 15 秒内放行一次系统声音
 h('displays', () => screen.getAllDisplays().map(d => ({ x: d.workArea.x, y: d.workArea.y, width: d.workArea.width, height: d.workArea.height, primary: d.id === screen.getPrimaryDisplay().id })));

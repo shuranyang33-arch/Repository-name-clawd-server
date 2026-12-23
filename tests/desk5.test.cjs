@@ -74,4 +74,10 @@ test('discoverability: drag near opens mouth, hide warns first, tray, shortcut t
   assert.match(main,/退出小钳/);assert.match(main,/\{ label: t\[2\], click: \(\) => app\.quit\(\) \}/);
   assert.match(main,/create\(\); createTray\(\);/);
   assert.match(main,/app\.on\('second-instance', \(\) => showWin\(\)\)/);
+  // 藏起来后角色还在点不了：每 1.5 秒 reTop 和 blur 的 reTop 不能把 hide() 藏好的窗口顶出来
+  // （Windows 上 setAlwaysOnTop/moveTop 会重新显示隐藏窗口，穿透还开着就看得见点不了）
+  assert.match(main,/function reTop\(\) \{[\s\S]{0,300}hiddenByKey \|\| !win\.isVisible\(\)[\s\S]{0,200}setAlwaysOnTop/);
+  assert.match(main,/h\('setTop',[\s\S]{0,200}hiddenByKey \|\| !w\.isVisible\(\)\) return/);
+  // hiddenByKey 声明必须在 reTop 之前，别靠调用时机躲 TDZ
+  assert.ok(main.indexOf('let hiddenByKey') < main.indexOf('function reTop()'));
 });
