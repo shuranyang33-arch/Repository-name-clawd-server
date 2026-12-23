@@ -22,7 +22,7 @@ function queueDB(work) {
   return result;
 }
 async function kvRaw(cmds) {
-  const r = await fetch(DB_URL + '/pipeline', { method: 'POST', headers: { authorization: 'Bearer ' + DB_TOK, 'content-type': 'application/json' }, body: JSON.stringify(cmds), signal: AbortSignal.timeout(20000) });
+  const r = await fetch(DB_URL + '/pipeline', { method: 'POST', headers: { authorization: 'Bearer ' + DB_TOK, 'content-type': 'application/json' }, body: JSON.stringify(cmds), signal: AbortSignal.timeout(10000) /* 客户端请求最多等15秒，数据库这边10秒内要么回要么报错，别让客户端先放弃 */ });
   if (!r.ok) throw new Error('数据库 HTTP ' + r.status);
   const results = await r.json();
   if (!Array.isArray(results) || results.length !== cmds.length) throw new Error('数据库返回格式错误');
@@ -2165,13 +2165,23 @@ setInterval(() => {
   const today = new Date().toDateString(); if (today !== aiDay) { aiDay = today; aiUse.clear(); aiIpUse.clear(); }
 }, 3600e3).unref();
 
-server.listen(PORT, () => console.log('小钳 服务器启动：端口 ' + PORT + (USE_DB ? '（连数据库中…）' : '（没有数据库，只存内存）')));
-loadDB().then(() => { // 审核关掉了：旧队列里排队的投稿全部直接上架
+/* 先连数据库再开门：部署滚动时旧服务器先顶着，新服务器数据库读完才开始接连接，
+   免得刚重启那几秒进来的人领礼物/读存档直接失败。最多等60秒，数据库真挂了也先开门，
+   WebSocket 那边 dbReady 守卫会继续拦人（1013），HTTP 静态页照常。 */
+const dbLoaded = loadDB();
+Promise.race([dbLoaded, new Promise(r => setTimeout(r, 60000))]).then(() => {
+  server.listen(PORT, () => console.log('小钳 服务器启动：端口 ' + PORT + (dbReady ? '' : '（数据库还没连好，先不开联机）')));
+});
+dbLoaded.then(() => { // 审核关掉了：旧队列里排队的投稿全部直接上架
   for (const [key, v] of [...SUBQ]) { SUBQ.delete(key); if (!SHOP.has(key)) { SHOP.set(key, { ...v, s: 0, t: Date.now() }); const l = SHOP_N.get(v.by) || []; l.push({ n: v.n }); while (l.length > 20) l.shift(); SHOP_N.set(v.by, l); console.log('排队投稿直接上架：', v.n); } }
 });
 // 重新部署/关机时先把防抖窗口里没写的刷进数据库再退出（最多等 4 秒，不卡住关机）
 let shuttingDown = false;
 for (const sig of ['SIGTERM', 'SIGINT']) process.on(sig, () => {
   if (shuttingDown) return; shuttingDown = true;
+  /* 优雅关机：先关门不接新连接，老连接发1012让客户端立刻重连到新服务器，
+     再刷盘退出。最多等4秒，不卡住平台回收。 */
+  try { server.close(); } catch {}
+  for (const set of rooms.values()) for (const c of set) { try { c.ws.close(1012, 'restarting'); } catch {} }
   Promise.race([flushDB(), new Promise(r => setTimeout(r, 4000))]).finally(() => process.exit(0));
 });

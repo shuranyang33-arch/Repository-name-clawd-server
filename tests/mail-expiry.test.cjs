@@ -37,7 +37,7 @@ test('periodic cleanup removes only expired offline messages', () => {
 
 test('hourly cleanup also checks offline messages', () => {
   const start = source.indexOf('// 每小时清一次');
-  const end = source.indexOf('\nserver.listen(', start);
+  const end = source.indexOf('\nconst dbLoaded', start);
   assert.ok(start >= 0 && end > start);
   let callback, interval, checkedAt;
   const context = {

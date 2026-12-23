@@ -25,15 +25,19 @@ function make(request, receive) {
 
 test('代码片段能被找到', () => { assert.ok(a > 0 && b > a); });
 
-test('连接超时：先静默自动重试，连续失败 2 次才提示，且不再说“存储空间”', async () => {
+test('连接超时：安静自动重试，连续失败超过5分钟才提示一次，且不再说“存储空间”', async () => {
   const c = make(() => Promise.reject(new Error('timeout')), () => { throw new Error('不该被调用'); });
   await vm.runInContext('giftGet()', c);
-  assert.equal(c.said.length, 0);
+  await vm.runInContext('giftGet()', c);
+  assert.equal(c.said.length, 0, '服务器重启那阵失败不弹窗');
   assert.ok(c.retries.length >= 1, '已安排重试');
+  vm.runInContext('giftFailSince = Date.now() - 6 * 60000', c); // 假装已经连续失败6分钟
   await vm.runInContext('giftGet()', c);
   assert.equal(c.said.length, 1);
   assert.ok(/连接服务器/.test(c.said[0]) && !/timeout|\[object/.test(c.said[0]), '只说人话，不拼内部错误');
   assert.ok(!/存储空间/.test(c.said[0]));
+  await vm.runInContext('giftGet()', c);
+  assert.equal(c.said.length, 1, '提过一次不再提');
 });
 
 test('本机处理礼物出错：说出真实原因，最多提示 3 次', async () => {

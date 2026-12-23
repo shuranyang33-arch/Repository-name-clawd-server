@@ -1,6 +1,11 @@
 # 粘贴版：整段覆盖 GitHub 网页编辑器里的 .github/workflows/release-page.yml 并提交 main。
 # 以仓库里的 workflow 为准；改 workflow 时同步这份 txt 防漂移。
 # 注意：粘贴提交本身会触发一次 release-page，先跑全部测试，绿了才签名发布。
+# 【部署只跑一次】Suga 改盯 deploy 分支（不在 main 上部署）：
+#   本流程在 main 每次 push 时跑：页面变了先签名 lite 并提交回 main，
+#   最后把最终提交推到 deploy 分支，Suga 只在 deploy 更新时部署一次。
+#   启用顺序千万别反：①先粘贴本 workflow 并等它跑绿（deploy 分支出现）
+#   ②再去 Suga 把监听分支 main 改成 deploy。反过来中间会停部署。
 # 小钳页面自动发布：push 到 main 且改了页面源码/连接层/构建脚本时，
 # 自动生成页面、用 Secret 里的私钥签名、把 lite/ 提交回 main。
 # Render 部署后，已安装的用户就会收到自动更新。不用再在本地双击一键文件。
@@ -10,16 +15,13 @@ name: release-page
 
 on:
   push:
-    branches: [main]
-    # 只监听源头文件。lite/ 是本流程的产物，不在触发路径里，
-    # 所以它提交回 main 不会再次触发自己，不会无限循环。
-    paths:
-      - 'clawd2/index.html'
-      - 'app/shim.js'
-      - 'app/build-page.js'
-      - 'app/release-page.js'
-      - '.github/workflows/release-page.yml'
+    branches: [main] # 每次 push 都跑：判断页面变没变，变了签名，最后统一推 deploy 分支部署一次
   workflow_dispatch: {}
+  # 发版流程用 GITHUB_TOKEN 提交 main，不会触发上面的 push；它们跑完后靠这里把 deploy 同步过去
+  workflow_run:
+    workflows: [win-release, mac-release, linux-release, fix-mirrors]
+    types: [completed]
+    branches: [main]
 
 permissions:
   contents: write
@@ -34,18 +36,48 @@ jobs:
     timeout-minutes: 25
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0 # 要和 push 前的提交比，判断页面源头变没变
+
+      - name: 判断这次 push 改了什么
+        id: chg
+        env:
+          BEFORE: ${{ github.event.before }}
+          AFTER: ${{ github.sha }}
+        run: |
+          if [ "${{ github.event_name }}" = "workflow_run" ]; then
+            echo "page=false" >> "$GITHUB_OUTPUT"; echo "liteonly=true" >> "$GITHUB_OUTPUT"; exit 0
+          fi
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ] || [ -z "$BEFORE" ] || ! git cat-file -e "$BEFORE" 2>/dev/null; then
+            echo "page=true" >> "$GITHUB_OUTPUT"; echo "liteonly=false" >> "$GITHUB_OUTPUT"; exit 0
+          fi
+          FILES=$(git diff --name-only "$BEFORE" "$AFTER")
+          echo "改动文件："; echo "$FILES"
+          if echo "$FILES" | grep -qE '^(clawd2/index\.html|app/shim\.js|app/build-page\.js|app/release-page\.js|\.github/workflows/release-page\.yml)$'; then
+            echo "page=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "page=false" >> "$GITHUB_OUTPUT"
+          fi
+          # 只改 lite/ 的提交是本流程自己签的，不用重跑测试/签名，只需确保 deploy 跟上
+          if [ -n "$FILES" ] && ! echo "$FILES" | grep -qv '^lite/'; then
+            echo "liteonly=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "liteonly=false" >> "$GITHUB_OUTPUT"
+          fi
 
       - uses: actions/setup-node@v4
         with:
           node-version: 20
 
-      - name: 跑全部测试（没全过就不发布页面）
+      - name: 跑全部测试（没全过就不发布页面、不部署）
+        if: steps.chg.outputs.liteonly != 'true'
         timeout-minutes: 15
         run: |
           npm install --no-audit --no-fund
           node --test tests/*.test.cjs
 
       - name: 检查签名私钥 Secret
+        if: steps.chg.outputs.page == 'true'
         env:
           CLAWD_UPDATE_KEY: ${{ secrets.CLAWD_UPDATE_KEY }}
         run: |
@@ -59,18 +91,21 @@ jobs:
           esac
 
       - name: 生成页面
+        if: steps.chg.outputs.page == 'true'
         working-directory: app
         env:
           CLAWD_SRC: ../clawd2/index.html
         run: node build-page.js https://repository-name-clawd-server.onrender.com
 
       - name: 签名并写入 lite/
+        if: steps.chg.outputs.page == 'true'
         working-directory: app
         env:
           CLAWD_UPDATE_KEY: ${{ secrets.CLAWD_UPDATE_KEY }}
         run: node release-page.js ..
 
       - name: 核对 manifest 哈希
+        if: steps.chg.outputs.page == 'true'
         run: |
           node -e "
           const fs=require('fs'),c=require('crypto');
@@ -86,6 +121,7 @@ jobs:
           "
 
       - name: 提交 lite/ 回 main
+        if: steps.chg.outputs.page == 'true'
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
@@ -98,6 +134,7 @@ jobs:
           fi
 
       - name: 同步 lite/ 到 R2 dl.xiaoqian.app（失败只报警）
+        if: steps.chg.outputs.page == 'true'
         continue-on-error: true
         env:
           AWS_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
@@ -110,3 +147,10 @@ jobs:
           if [ -z "$R2_ACCOUNT_ID" ]; then echo "::warning::没有 R2 Secrets，跳过"; exit 0; fi
           EP="https://$R2_ACCOUNT_ID.r2.cloudflarestorage.com"
           aws s3 sync lite/ s3://xiaoqian-dl/lite/ --endpoint-url "$EP" --cache-control no-cache
+
+      - name: 推 deploy 分支（Suga 只盯它，部署一次）
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          # deploy 永远镜像 main 的最终状态（含刚签的 lite）；没变化时 push 是 no-op，不会重复部署
+          git push --force origin HEAD:refs/heads/deploy

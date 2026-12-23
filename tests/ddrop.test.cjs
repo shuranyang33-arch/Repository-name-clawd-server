@@ -117,3 +117,25 @@ test('custom dropdown opens, stays open, picks once, closes on outside tap', () 
   const input = new FakeEl('input'); box.appendChild(input); document.activeElement = input;
   assert.equal(vm.runInContext('ctrlBusy(__box)', ctx), true);
 });
+
+test('ddrop list actual computed display: hidden really hides, open really shows', () => {
+  // .ddrop-list{display:flex} 会盖掉 hidden 属性的默认 display:none，
+  // 以前点选后 list.hidden=true 但画面还展开，收不回去。这里按 CSS 级联算实际 display。
+  const rules = [];
+  for (const m of src.matchAll(/([^{}]+)\{([^{}]*)\}/g)) {
+    const sel = m[1].trim().split(',').map(x => x.trim());
+    const dm = m[2].match(/(?:^|;)display\s*:\s*([^;!]+)(!important)?/);
+    if (!dm) continue;
+    for (const s of sel) if (/^\.ddrop-list(\[hidden\])?$/.test(s))
+      rules.push({ sel: s, display: dm[1].trim(), important: !!dm[2], order: rules.length });
+  }
+  assert.ok(rules.length >= 2, '应有 .ddrop-list 和 .ddrop-list[hidden] 两条 display 规则');
+  const computed = hidden => {
+    const hit = rules.filter(r => r.sel === '.ddrop-list' || (hidden && r.sel === '.ddrop-list[hidden]'));
+    // 级联：!important > 特异性（类+属性 > 类）> 顺序
+    hit.sort((a, b) => (a.important - b.important) || ((a.sel.includes('[') ? 2 : 1) - (b.sel.includes('[') ? 2 : 1)) || (a.order - b.order));
+    return hit.length ? hit[hit.length - 1].display : 'block'; // 无规则时 hidden 默认 none 由 UA 样式给
+  };
+  assert.equal(computed(true), 'none', 'hidden 时实际 display 必须是 none');
+  assert.equal(computed(false), 'flex', '打开时实际 display 必须是 flex');
+});

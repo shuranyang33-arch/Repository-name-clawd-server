@@ -706,7 +706,8 @@ textarea:focus{outline:2px solid var(--c);outline-offset:0}
 .mine button{min-height:30px;min-width:30px;padding:0 8px;border-radius:999px;border:1px solid var(--line);background:transparent;color:var(--ink);font:inherit;font-size:12.5px;cursor:pointer}.mine button.on{background:var(--c);border-color:var(--c);color:#fff}
 .fit-preview{display:grid;place-items:center;width:120px;height:120px;margin:8px auto;border:1px solid var(--line);border-radius:22px;background:var(--soft)}.fit-preview svg{width:96px;height:96px;image-rendering:pixelated}.fit-value{text-align:center;font-size:13px;font-weight:600}.fit-controls{display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:6px;margin:8px 0}.fit-controls span{min-width:44px;text-align:right;font-size:12px;opacity:.72}.fit-controls button{min-width:38px!important}.fit-status{min-height:18px;text-align:center;font-size:12px;opacity:.75}
 .ws-output{display:flex;align-items:center;gap:8px;margin:8px 0;font-size:13px}.ws-output span{flex:none}.ws-output .ddrop{flex:1;min-width:0}
-.ddrop{position:relative;min-width:0}.ddrop-btn{width:100%;display:flex;justify-content:space-between;gap:8px;align-items:center;padding:7px 9px;border:1px solid var(--line);border-radius:8px;background:var(--paper);color:var(--ink);font:inherit;cursor:pointer;text-align:left}.ddrop-list{display:flex;flex-direction:column;gap:4px;margin-top:6px;padding:6px;border:1px solid var(--line);border-radius:12px;background:var(--soft)}.ddrop-list button{padding:8px 10px;border:1px solid transparent;border-radius:8px;background:transparent;color:var(--ink);font:inherit;text-align:left;cursor:pointer}.ddrop-list button:hover{background:var(--paper)}.ddrop-list button.on{border-color:var(--c);background:var(--paper);font-weight:600}
+.ddrop{position:relative;min-width:0}.ddrop-btn{width:100%;display:flex;justify-content:space-between;gap:8px;align-items:center;padding:7px 9px;border:1px solid var(--line);border-radius:8px;background:var(--paper);color:var(--ink);font:inherit;cursor:pointer;text-align:left}.ddrop-list{display:flex;flex-direction:column;gap:4px;margin-top:6px;padding:6px;border:1px solid var(--line);border-radius:12px;background:var(--soft)}
+.ddrop-list[hidden]{display:none!important} /* display:flex 会盖掉 hidden 的默认 display:none，不加这条下拉收不回去 */.ddrop-list button{padding:8px 10px;border:1px solid transparent;border-radius:8px;background:transparent;color:var(--ink);font:inherit;text-align:left;cursor:pointer}.ddrop-list button:hover{background:var(--paper)}.ddrop-list button.on{border-color:var(--c);background:var(--paper);font-weight:600}
 .codebox{margin-top:10px;padding:10px;border-radius:14px;background:var(--soft);text-align:center;font-size:13px}.codebox b{display:block;font-size:18px;letter-spacing:1px;margin:4px 0;word-break:break-all;user-select:all}.dress-on #log,.dress-on #form,.dress-on #chips,.dress-on #tip{display:none!important}
 .pv{display:grid;place-items:center;height:150px;background:var(--soft);border-radius:14px;margin-bottom:10px}
 .dhead{position:sticky;top:-10px;z-index:3;background:var(--paper);margin:-10px -14px 4px;padding:10px 14px 6px;box-shadow:0 6px 8px -8px rgba(0,0,0,.35)}.dhead .pv{height:110px;margin-bottom:8px;overflow:hidden}.dhead .pv svg{height:96px;width:auto}
@@ -6832,9 +6833,9 @@ function receiveSafeGift(x,fee=0){if(!x||typeof x.rid!=='string'||!/^[a-f0-9]{32
   else if(typeof x.n==='string'&&x.n){text=T('「')+cleanName(x.n)+T('」');shop=true}
   else throw new Error('不认识这份礼物');
   if(!store.set('clawd-home',next))throw new Error('礼物保存失败');HM=next;return{who,text,shop,ref:!!x.r,mob:!!x.mob,game:!!x.game}}
-let giftBusy=false,giftAgain=false,giftRetryTimer=null,giftFails=0,giftBad=0;
+let giftBusy=false,giftAgain=false,giftRetryTimer=null,giftFails=0,giftBad=0,giftFailSince=0,giftWarned=false;
 function giftRetry(ms){if(giftRetryTimer)clearTimeout(giftRetryTimer);giftRetryTimer=setTimeout(()=>{giftRetryTimer=null;giftGet()},Math.max(1000,Math.min(65000,ms)))}
-async function giftGet(){if(!btlOK())return;if(giftBusy){giftAgain=true;return}giftBusy=true;giftAgain=false;let claimed=false,stage='net';try{
+async function giftGet(){if(!btlOK()){giftRetry(20000);return} /* 没连上就安静等20秒再试，别断了重试链 */if(giftBusy){giftAgain=true;return}giftBusy=true;giftAgain=false;let claimed=false,stage='net';try{
   const cap=await room._request({t:'giftCaps'},10000);if(!cap?.ok||cap.receipt!==1)throw new Error('服务器暂不支持安全领取礼物');
   let count=0,mobN=0;for(;count<30;count++){const r=await room._request({t:'giftGet',o:1,canvas2:1,receipt:1},15000);if(!r?.ok||r.receipt!==1||!Array.isArray(r.l))throw new Error('无法安全领取礼物');
     const x=r.l[0];if(!x){if(r.retry>0)giftRetry(r.retry+500);break}claimed=true;
@@ -6844,12 +6845,14 @@ async function giftGet(){if(!btlOK())return;if(giftBusy){giftAgain=true;return}g
       else{moment(result.who+(result.ref?T(' 用了你的推荐码 🎉 '):T(' 送了我 '))+result.text);say('🎁 '+result.who+(result.ref?T(' 用了你的推荐码，你得到 '):T(' 送了你 '))+result.text,5000);if(!result.ref){try{const gb=friendByNick(result.who);if(gb)dmAdd(gb,false,'🎁 '+L3('送了你 ','Sent you ','Schenkte dir ')+result.text)}catch(_){}}}}
     const ack=await room._request({t:'giftAck',rid:x.rid},15000);if(!ack?.ok)throw new Error('礼物确认失败');claimed=false}
   if(mobN){homeRefresh?.();if(tab==='dress'&&mode==='chat'&&!wsLook)buildDress();wake();hop();heart(2);sfx('msg');moment(L3('手机上画的 '+mobN+' 件作品同步过来了','Synced '+mobN+' artworks from the phone','Vom Handy synchronisiert: '+mobN+' Werke'));say(L3('📱 手机上画的 '+mobN+' 件作品已经同步到「我的作品」','📱 '+mobN+' artworks drawn on your phone are now in My artwork','📱 '+mobN+' am Handy gemalte Werke sind jetzt in „Meine Werke“'),5000)}
-  if(count===30)giftRetry(1000);giftFails=0;
+  if(count===30)giftRetry(1000);giftFails=0;giftFailSince=0;giftWarned=false; /* 连上了，失败计时清零 */
 }catch(e){console.warn('领取礼物失败：',stage,e);const why=errText(e);
   if(stage==='save'){/* 本机处理这份礼物出错：服务器那边还留着，说出真实原因，最多提示 3 次，之后只静默重试 */
     giftBad++;if(giftBad<=3)say(L3('有一份礼物领不了：'+why+'（已保留，稍后自动重试）','A gift could not be received: '+why+' (kept, retrying)','Ein Geschenk konnte nicht empfangen werden: '+why+' (bleibt erhalten, neuer Versuch)'),4500);giftRetry(60000)}
   else{/* 连接服务器慢或断了：自动重试，连续失败 2 次才提一句，不再把原因都说成网络/存储 */
-    giftFails++;giftRetry(Math.min(60000,5000*giftFails*giftFails));if(giftFails===2||giftFails===6)say(L3('连接服务器有点慢，礼物稍后自动再试','Server is slow; will retry receiving gifts','Server ist langsam; Geschenke werden erneut versucht'),3500)}
+    giftFails++;if(!giftFailSince)giftFailSince=Date.now();giftRetry(Math.min(60000,5000*giftFails*giftFails));
+    /* 服务器重启那几十秒失败是常事，安静重试；连续失败超过5分钟才提一次，提过不再提，连上后重新计时 */
+    if(!giftWarned&&Date.now()-giftFailSince>5*60000){giftWarned=true;say(L3('连接服务器有点慢，礼物稍后自动再试','Server is slow; will retry receiving gifts','Server ist langsam; Geschenke werden erneut versucht'),3500)}}
   }finally{giftBusy=false;if(giftAgain){giftAgain=false;setTimeout(giftGet,500)}}}
 /* 商店卡片上的 🎁：买下送朋友 / 打赏作者 */
 async function shopGiftMenu(x){if(!btlOK()){say(T('要连着联机服务器才行'),2400);return}
