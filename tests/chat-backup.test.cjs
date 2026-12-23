@@ -18,9 +18,9 @@ test('no-AI local fallback replies into hist',()=>{
 test('AI error keeps user message',()=>{
   assert.ok(!html.includes('hist.pop();const msg='));
 });
-test('save backup export/import in relation other block',()=>{
+test('save backup export/import in help block (settings)',()=>{
   assert.match(html,/function bkRel\(box\)/);
-  assert.match(html,/fbRel\(box\);bkRel\(box\);refRel\(box\)/);
+  assert.match(html,/fbRel\(box\);bkRel\(box\)/);
   assert.match(html,/导出存档/);assert.match(html,/导入存档/);
   assert.match(html,/ex\.onclick=\(\)=>bkExport\(\)/);
   assert.match(html,/im\.onclick=\(\)=>bkImport\(\)/);
