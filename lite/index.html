@@ -1254,15 +1254,19 @@ function pixels(sleep,mo,look=LOOK,fr=frame,an=false){
   }
   const legs=(fr%8<4||sleep?LA:LB);
   if(!cb&&!customSleep)legs.forEach((r,j)=>[...r].forEach((ch,i)=>{if(ch==='X')out.push([i,j+7,bodyC(look,j+7)])}));
-  // 呆毛：没戴帽子时头顶一根弯弯的毛，走路时尖儿跟着晃
-  if(!cb&&look.h==='none'&&!(look.cx&&Object.values(look.cx).some(u=>/[^.]/.test(cxTop(u))))){const s=fr%8<4?0:.25,y=v=>(v+dy).toFixed(2);  // 平滑曲线（不是像素块）；x,y 用 NaN 让只认像素的地方跳过
-    out.push([NaN,NaN,col,0,0,`M7 ${y(.3)} C7 ${y(-1.4)} ${7.4+s} ${y(-2.6)} ${8.5+s} ${y(-2.5)} S${9.6+s} ${y(-1.5)} ${8.9+s} ${y(-1.2)}`])}
   const adapt=(k,x,y,w=1,h=1)=>fitPoint(look,k,x,y,w,h);
-  const sh=SHOES[look.f][1];if(sh)[...legs[1]].forEach((ch,i)=>{if(ch==='X'){const [x,y,w,h]=adapt('f',i-.25,8.55+(cb?dy:0),.55,1.5);out.push([x,y,PAL[sh],w,h])}});
-  for(const [k,T] of [['x',GLASSES],['s',SCARF],['g',GLOVES]]){const f=T[look[k]][1],offset=cb?dy:(k==='x'?dy:0);if(f)f().forEach(([x,y,c])=>{const a=adapt(k,x,y+offset);out.push([a[0],a[1],c,a[2],a[3]])})}
-  if(look.cx)CXK.filter(k=>k!=='b').forEach(k=>{const u=look.cx[k];if(u){const D=cxDim(u),C=cxCol(u),F=cxFr(u);[...F[an&&!sleep?animIx(F.length,look.cxFps?.[k]):0]].forEach((ch,i)=>{const c=C(ch);if(c){const a=adapt(k,(i%D.w)*D.s+D.x0,(i/D.w|0)*D.s+D.y0+dy,D.s,D.s);out.push([a[0],a[1],c,a[2],a[3]])}})}});
-  // 帽子最后画、压在所有图层最上面（自绘帽已在上面画过，就不重复盖官方帽）
-  if(!look.cx?.h){const f=HATS[look.h][1];if(f)f().forEach(([x,y,c])=>{const a=adapt('h',x,y+dy);out.push([a[0],a[1],c,a[2],a[3]])})}
+  /* 统一图层顺序（桌面/手机一致，从下到上）：妆/其他 u → 鞋 f → 手套 g → 围巾 s → 眼镜 x → 呆毛 → 帽子 h → 特效 v。
+     同一层官方先画、自绘盖在上面（自绘帽在时不画官方帽）；妆贴在身上，不盖眼镜和帽子，特效永远最上面。 */
+  const official=k=>{
+    if(k==='f'){const sh=SHOES[look.f][1];if(sh)[...legs[1]].forEach((ch,i)=>{if(ch==='X'){const [x,y,w,h]=adapt('f',i-.25,8.55+(cb?dy:0),.55,1.5);out.push([x,y,PAL[sh],w,h])}});return}
+    const T={x:GLASSES,s:SCARF,g:GLOVES,h:HATS}[k];if(!T)return;const f=T[look[k]][1],offset=cb?dy:(k==='x'||k==='h'?dy:0);if(f)f().forEach(([x,y,c])=>{const a=adapt(k,x,y+offset);out.push([a[0],a[1],c,a[2],a[3]])})};
+  for(const k of ['u','f','g','s','x','h','v']){
+    // 呆毛：没戴帽子时头顶一根弯弯的毛，压在妆和眼镜上面、帽子下面
+    if(k==='h'&&!cb&&look.h==='none'&&!(look.cx&&Object.values(look.cx).some(u=>/[^.]/.test(cxTop(u))))){const s=fr%8<4?0:.25,y=v=>(v+dy).toFixed(2);
+      out.push([NaN,NaN,col,0,0,`M7 ${y(.3)} C7 ${y(-1.4)} ${7.4+s} ${y(-2.6)} ${8.5+s} ${y(-2.5)} S${9.6+s} ${y(-1.5)} ${8.9+s} ${y(-1.2)}`])}
+    if(!(k==='h'&&look.cx?.h))official(k);
+    const u=look.cx?.[k];if(u){const D=cxDim(u),C=cxCol(u),F=cxFr(u);[...F[an&&!sleep?animIx(F.length,look.cxFps?.[k]):0]].forEach((ch,i)=>{const c=C(ch);if(c){const a=adapt(k,(i%D.w)*D.s+D.x0,(i/D.w|0)*D.s+D.y0+dy,D.s,D.s);out.push([a[0],a[1],c,a[2],a[3]])}})}
+  }
   return out;
 }
 const rect=([x,y,f,h,w,d])=>d?`<path d="${d}" fill="none" stroke="${f}" stroke-width=".62" stroke-linecap="round" shape-rendering="geometricPrecision"/>`:`<rect x="${x}" y="${y}" width="${w||1.02}" height="${h||1.02}" fill="${f}"/>`;
@@ -4487,7 +4491,12 @@ function itemBtns(row,k){ITEMS.filter(it=>it.k===k).forEach(it=>{const w=el('spa
     row.appendChild(w)})}
 function artSvg(u){const D=cxDim(u),C=cxCol(u),p=cxPx(u);const list=[];let x0=99,y0=99,x1=-99,y1=-99;[...p].forEach((ch,i)=>{const c=C(ch);if(!c)return;const x=(i%D.w)*D.s+D.x0,y=(i/D.w|0)*D.s+D.y0;list.push([x,y,c,D.s,D.s]);x0=Math.min(x0,x);y0=Math.min(y0,y);x1=Math.max(x1,x+D.s);y1=Math.max(y1,y+D.s)});const o=rects(list);if(x1<x0)return'<svg viewBox="-5 -10 24 20" preserveAspectRatio="xMidYMid meet" style="image-rendering:pixelated"></svg>';return'<svg style="--aw:'+w+'px" viewBox="'+x0+' '+y0+' '+(x1-x0)+' '+(y1-y0)+'" preserveAspectRatio="xMidYMid meet" style="image-rendering:pixelated" aria-hidden="true">'+o+'</svg>'}
 function artEl(u,cls='he'){const d=el('span',cls);d.innerHTML=artSvg(u);return d}
-function adaptItemSize(it,next){next=validSize(next);const old=validSize(it.z);if(next===old)return;const worn=CXK.includes(it.k)&&LOOK.cx?.[it.k]===it.u;it.z=next;it.code=longCode(it.n,it.u,it.k,it.z,it.sleep);store.set('clawd-items',ITEMS);cloudSave();if(worn)wear(it);else buildDress()}
+/* 创作者改了已上架作品（画布设置/大小/类别）：同步到商店，买过的人不用重新买 */
+function shopEditSync(it,oldK,oldU){const listed=SHOP.find(x=>x.u===oldU&&x.k===oldK);if(!listed)return Promise.resolve(null);
+  const fail=()=>{say(T('作品已保存，但商店同步失败，等会儿再试'),3000);return false};
+  if(!btlOK())return Promise.resolve(fail());
+  return room._request({t:'shopEdit',id2:listed.id,oldK,oldU,n:it.n,k:it.k,u:it.u,z:validSize(it.z),sleep:it.sleep||''},8000).then(r=>{if(!r?.ok)return fail();listed.n=it.n;listed.k=it.k;listed.u=it.u;listed.z=validSize(it.z);listed.sleep=it.sleep||'';store.set('clawd-shop',SHOP);shopSync();return true}).catch(fail)}
+function adaptItemSize(it,next){next=validSize(next);const old=validSize(it.z);if(next===old)return;const worn=CXK.includes(it.k)&&LOOK.cx?.[it.k]===it.u;it.z=next;it.code=longCode(it.n,it.u,it.k,it.z,it.sleep);store.set('clawd-items',ITEMS);cloudSave();shopEditSync(it,it.k,it.u);if(worn)wear(it);else buildDress()}
 function fitPreviewLook(it,fit,role){const base=role==='person'?TPL_LOOK():{c:LOOK.c,h:'none',x:'none',s:'none',g:'none',f:'none'};
   const cx={...(base.cx||{}),[it.k]:it.u},cxZ={...(base.cxZ||{}),[it.k]:validSize(it.z)},cxFit={[it.k]:fit};
   return{...cleanLook({...base,c:role==='person'?TPL_SKIN:LOOK.c,cx,cxZ,cxFit}),cxFitRole:role}}
@@ -4551,7 +4560,7 @@ function buildMine(d){const mine=ITEMS.filter(x=>x.mine);d.appendChild(el('h4',n
     const summary=el('summary','mi');if(CXK.includes(it.k))summary.appendChild(avatar({c:LOOK.c,h:'none',x:'none',s:'none',g:'none',f:'none',cx:{[it.k]:it.u},cxZ:{[it.k]:it.z},cxSleep:it.sleep?{b:it.sleep}:undefined}));else{const av=el('div','av');av.innerHTML=artSvg(it.u);summary.appendChild(av)}
     const status=onShop?L3('已上架','Listed','Im Shop'):it.sub?L3('已投稿','Submitted','Eingereicht'):it.sea?L3('漂流中','In a bottle','In einer Flaschenpost'):L3('未分享','Not shared','Nicht geteilt'),copy=el('span','mi-copy');copy.append(el('span','mn',it.n),el('span','mi-status',status));summary.append(copy,el('span','mi-kind',CXN[it.k]||L3('作品','Work','Werk')));row.appendChild(summary);
     const body=el('div','mi-body'),slotpick=el('div','mi-category');slotpick.setAttribute('aria-label',T('「')+it.n+T('」作品部位'));slotpick.appendChild(el('span',null,L3('类别','Type','Typ')));
-    const type=ddrop(ARTK.map(k=>[k,CXN[k]]),it.k,k=>{if(!ARTK.includes(k)||k===it.k)return;const old=it.k,worn=CXK.includes(old)&&LOOK.cx?.[old]===it.u;if(worn)unwear(old);if(old==='d'||old==='q')dropCustomInventory(it,old);delete it.fit;it.k=k;if(it.k!=='b')it.sleep='';it.z=validSize(it.z);it.code=longCode(it.n,it.u,it.k,it.z,it.sleep);store.set('clawd-items',ITEMS);cloudSave();if(it.k==='d'||it.k==='q')addCustomInventory(it);else wear(it);buildDress();toast(T('「')+it.n+T('」已归到「')+CXN[it.k]+T('」'))},T('「')+it.n+T('」作品部位'));slotpick.appendChild(type);
+    const type=ddrop(ARTK.map(k=>[k,CXN[k]]),it.k,k=>{if(!ARTK.includes(k)||k===it.k)return;const old=it.k,worn=CXK.includes(old)&&LOOK.cx?.[old]===it.u;if(worn)unwear(old);if(old==='d'||old==='q')dropCustomInventory(it,old);delete it.fit;it.k=k;if(it.k!=='b')it.sleep='';it.z=validSize(it.z);it.code=longCode(it.n,it.u,it.k,it.z,it.sleep);store.set('clawd-items',ITEMS);cloudSave();if(it.k==='d'||it.k==='q')addCustomInventory(it);else wear(it);shopEditSync(it,old,it.u);buildDress();toast(T('「')+it.n+T('」已归到「')+CXN[it.k]+T('」'))},T('「')+it.n+T('」作品部位'));slotpick.appendChild(type);
     const size=templateSizeButtons(it.z,next=>adaptItemSize(it,next));size.setAttribute('aria-label',T('「')+it.n+T('」模板大小'));
     const on=CXK.includes(it.k)&&LOOK.cx?.[it.k]===it.u;const w=el('button',on?'on':'',on?T('穿着'):it.k==='d'?T('放入沙堡'):it.k==='q'?T('存入食物'):T('穿上'));w.type='button';w.onclick=()=>{if(CXK.includes(it.k)){on?unwear(it.k):wear(it)}else{addCustomInventory(it);homeRefresh()}};
     const cp=el('button',null,'📋');cp.type='button';cp.title=T('复制通用码（网页版、安装包版都能兑换）');cp.setAttribute('aria-label',T('复制「')+it.n+T('」的通用兑换码'));cp.onclick=()=>copyText(longCode(it.n,it.u,it.k,it.z,it.sleep),T('「')+it.n+T('」的通用码已复制，两个版本都能用'),cp);
@@ -4842,8 +4851,7 @@ async function saveWS(btn){wsSelCommit();wsRecMany(wsPal);const u=wsU(),sleep=ws
       if(oldK==='d'||oldK==='q')dropCustomInventory(it,oldK);
       if(k==='d'||k==='q')addCustomInventory(it,true);
     }
-    const listed=SHOP.find(x=>x.u===oldU&&x.k===oldK);
-    if(listed&&btlOK())room._request({t:'shopEdit',id2:listed.id,oldK,oldU,n,k,u,z,sleep},8000).then(r=>{if(r?.ok){listed.n=n;listed.k=k;listed.u=u;listed.z=z;listed.sleep=sleep||'';store.set('clawd-shop',SHOP);shopSync();say(T('作品已更新，已经买过的人不需要重新购买'),3000)}else say(T('作品已保存，但商店同步失败，等会儿再试'),3000)}).catch(()=>say(T('作品已保存，但商店同步失败，等会儿再试'),3000));
+    shopEditSync(it,oldK,oldU).then(ok=>{if(ok)say(T('作品已更新，已经买过的人不需要重新购买'),3000)});
   }else{const previousItems=ITEMS.slice(),existing=ITEMS.find(x=>x.u===u&&x.k===k),previous=existing&&{...existing};it=addItem(n,u,k,'',z,sleep,false);it.mine=true;delete it.got;it.code=longCode(n,u,k,z,sleep);if(!store.set('clawd-items',ITEMS)){ITEMS=previousItems;if(existing){Object.keys(existing).forEach(key=>delete existing[key]);Object.assign(existing,previous)}say(T('作品保存失败，请检查本机存储空间'),4000);return}}
   if(!wsPack){if(wsFps!==300)it.fps=wsFps;else delete it.fps;store.set('clawd-items',ITEMS)}
   cloudSave();wsEditItem=it; // 保存之后这幅画就「属于」这个作品：再按保存是更新它，不再新建一份；草稿也不再给它留
@@ -7812,7 +7820,8 @@ function drawPreview(){const s=$('pvs');if(!s)return;let html;if(!wsPack&&wsOutp
 function setLook(k,v){LOOK={...LOOK,[k]:v};if(v==null)delete LOOK[k];if(LOOK.cx&&k in LOOK.cx&&k!=='cx'){LOOK.cx={...LOOK.cx};delete LOOK.cx[k]}LOOK=cleanLook(LOOK);store.set('clawd-look',LOOK);draw();buildDress();pushMe();lastSize='';fit();hop();desktop?.app?.dock?.setIcon(icon()).catch(()=>{})}
 const DOPEN=new Set(['b']);
 function cardLook(k,o){const l={c:LOOK.c,h:'none',x:'none',s:'none',g:'none',f:'none'};if(LOOK.e)l.e=LOOK.e;if(o.u){l.cx={[k]:o.u};l.cxZ={[k]:validSize(o.z)};if(k==='b'&&o.sleep)l.cxSleep={b:o.sleep}}else if(o.id&&k!=='b'&&k!=='u')l[k]=o.id;return cleanLook(l)}
-function miniSvg(l){const big=cxWide(l)>1||cxHigh(l)>6;return '<svg viewBox="'+(big?'-5.5 -10.5 25 21':'-1.5 -6.5 17 17')+'" aria-hidden="true">'+rects(pixels(false,false,l,0))+'</svg>'}
+/* 卡片预览按实际画出来的范围取景（至少螃蟹本体大小）：创作者改了画布设置/大小，商店里也跟着变，不再塞进固定大框里显得小 */
+function miniSvg(l){const list=pixels(false,false,l,0);let x0=0,y0=0,x1=14,y1=10;for(const e of list){const[x,y,,h,w]=e;if(!Number.isFinite(x)||!Number.isFinite(y))continue;x0=Math.min(x0,x);y0=Math.min(y0,y);x1=Math.max(x1,x+(w||1));y1=Math.max(y1,y+(h||1))}const p=.5;return '<svg viewBox="'+(x0-p)+' '+(y0-p)+' '+(x1-x0+2*p)+' '+(y1-y0+2*p)+'" aria-hidden="true">'+rects(list)+'</svg>'}
 function buildAcc(d){
   {const r=el('div','opts');const b=el('button',null,T('🎲 随便穿一套'));b.type='button';b.onclick=()=>rollOutfit();r.appendChild(b);
    const a=el('button',ROLL?'on':'',ROLL?T('它想穿啥就穿啥：开'):T('它想穿啥就穿啥：关'));a.type='button';a.title=T('打开后，它每隔几个小时会自己换一身');a.onclick=()=>toggleRoll();r.appendChild(a);
