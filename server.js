@@ -689,7 +689,7 @@ function gameState(by, now = Date.now()) {
   const lotto = lottoPublic(by, now); // 先开奖结算，再看刮刮乐
   const sess = gameActiveSess(by, now);
   return { ok: true, sess: gamePublic(sess), scratch: scratchPublic(scratchActive(by, now)),
-    lotto, coins: gameCoins(by), mailN: (GAME_MAIL.get(by) || []).length };
+    lotto, coins: gameCoins(by), coinsSeeded: saveSeeded(by), mailN: (GAME_MAIL.get(by) || []).length };
 }
 /*/GAME*/
 
