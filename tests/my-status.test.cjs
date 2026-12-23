@@ -27,9 +27,9 @@ globalThis.status=curStatus;globalThis.setTab=x=>{tab=x};globalThis.setMode=x=>{
 `,c);
 assert.equal(c.status(),'🏠 在家');
 c.setTab('home');assert.equal(c.status(),'🏖️ 在沙滩边');
-c.setTab('pomo');assert.equal(c.status(),'🍅 在专注页');
+c.setTab('pomo');assert.equal(c.status(),'⏱️ 在专注页');
 c.setTab('rel');assert.equal(c.status(),'📖 在翻小本本');
-c.setTab('dm');assert.equal(c.status(),'💬 在和朋友聊天');
+c.setTab('dm');assert.equal(c.status(),'💌 在和朋友聊天');
 c.setTab('solo');assert.equal(c.status(),'💬 在和主人聊天');
 c.setTab('group');assert.equal(c.status(),'👥 在大厅聊天');
 });
@@ -39,7 +39,7 @@ const c=vm.createContext({});vm.runInContext(html.slice(a,b)+';globalThis.ST_L=S
 assert.equal(c.ST_L.zh.length,c.ST_L.en.length);
 assert.equal(c.ST_L.zh.length,c.ST_L.de.length);
 assert.equal(c.v('🏠 在家','de'),'🏠 Zu Hause');
-assert.equal(c.v('💬 Chatting with a friend','zh'),'💬 在和朋友聊天');
+assert.equal(c.v('💬 Chatting with a friend','zh'),'💌 在和朋友聊天');
 });
 
 test('status cloud can be hidden, synced via cloud profile, friends stay visible',()=>{
