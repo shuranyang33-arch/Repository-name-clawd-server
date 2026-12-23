@@ -615,6 +615,15 @@ textarea:focus{outline:2px solid var(--c);outline-offset:0}
 .pomo-mgroup{border-top:1px dashed var(--line);padding-top:10px;margin-top:2px}
 .pomo-presets{display:flex;flex-wrap:wrap;gap:6px;align-items:center;font-size:11.5px;opacity:.9}
 .pomo-inrow{display:flex;gap:6px}
+.ne-tracks{max-height:264px;overflow-y:auto;display:flex;flex-direction:column;border:1px solid var(--line);border-radius:14px;background:var(--paper)}
+.ne-track{display:flex;gap:8px;align-items:center;width:100%;font:inherit;font-size:12.5px;text-align:left;background:none;border:0;border-bottom:1px solid var(--line);color:var(--ink);cursor:pointer;padding:7px 10px}
+.ne-track:last-child{border-bottom:0}
+.ne-track:hover{background:var(--soft)}
+.ne-track.on{color:var(--c);font-weight:650}
+.ne-track .no{flex:none;width:26px;text-align:right;opacity:.45;font-variant-numeric:tabular-nums}
+.ne-track .tn{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ne-track .ta{flex:none;max-width:38%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;opacity:.55;font-size:11.5px}
+.ne-track .vip{flex:none;font-size:10px;color:#e60026;border:1px solid #e60026;border-radius:999px;padding:0 5px}
 .pomo-plist{display:flex;flex-direction:column;gap:6px}
 .pomo-prow{display:flex;gap:6px;align-items:center;background:var(--paper);border:1px solid var(--line);border-radius:14px;padding:5px 6px 5px 11px}
 .pomo-prow .pname{flex:1;min-width:0;text-align:left;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;border:0;background:none}
@@ -2804,6 +2813,47 @@ function pomoEmbed(url,auto){const u=String(url||'').trim();let m; /* 只嵌能�
   if(m=u.match(/bilibili\.com\/video\/(BV[A-Za-z0-9]+|av\d+)/))
     return{src:'https://player.bilibili.com/player.html?'+(m[1].startsWith('BV')?'bvid='+m[1]:'aid='+m[1].slice(2))+'&page=1&danmaku=0&autoplay='+(auto?1:0),h:280,kind:'bilibili'};
   return null}
+/* 网易云歌单全部曲目：外链播放器只给前 10 首，改成服务器拉完整列表自绘，
+   点哪首就切单曲嵌入播放（type=2）。拉不到就退回原来的歌单嵌入，不白屏。 */
+const NE_CACHE={},NE_SEL={};let NE_AUTO_PID='';
+function pomoNePid(url){const m=String(url||'').match(/music\.163\.com[^ ]*?playlist[?#/]*id=(\d+)/);return m?m[1]:''}
+function pomoNeSongSrc(id,auto){return 'https://music.163.com/outchain/player?type=2&id='+id+'&auto='+(auto?1:0)+'&height=66'}
+function pomoNeteaseBlk(url,auto){const pid=pomoNePid(url);const w=el('div','ne-pl');
+  const ld=el('div','pomo-note',L3('🎵 正在拉完整歌单…','🎵 Loading the full playlist…','🎵 Ganze Playlist lädt…'));
+  const list=el('div','ne-tracks');list.style.display='none';
+  const f=document.createElement('iframe');f.height=86;f.loading='lazy';f.style.display='none';
+  f.setAttribute('allow','autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture');
+  f.setAttribute('sandbox','allow-scripts allow-same-origin allow-popups allow-popups-to-escape-sandbox allow-presentation allow-forms');
+  f.title=L3('歌单播放器','Playlist player','Playlist-Player');
+  w.append(f,ld,list);
+  const show=data=>{
+    if(!data||!Array.isArray(data.tracks)||!data.tracks.length){
+      f.src='https://music.163.com/outchain/player?type=0&id='+pid+'&auto='+(auto?1:0)+'&height=430';
+      f.height=450;f.style.display='';ld.textContent=L3('🎵 播放器加载中…一直不出来就点下面「打开完整版」。','🎵 Player loading… if it never appears, tap “Open full version” below.','🎵 Player lädt… kommt er nicht, unten „Vollversion öffnen“ tippen.');
+      f.onload=()=>ld.remove();return}
+    ld.textContent=L3('🎧 共 '+data.tracks.length+' 首，点哪首播哪首。标 VIP 的歌网易云不让外链播，点下面「打开完整版」去网易云听。',
+      '🎧 '+data.tracks.length+' songs—tap any song to play it. VIP songs cannot play in the embedded player; tap “Open full version” below.',
+      '🎧 '+data.tracks.length+' Songs—einfach antippen. VIP-Songs spielen hier nicht; unten „Vollversion öffnen“ tippen.');
+    const sel=NE_SEL[pid]&&data.tracks.some(t=>t.id===NE_SEL[pid])?NE_SEL[pid]:data.tracks[0].id;
+    NE_SEL[pid]=sel;
+    f.src=pomoNeSongSrc(sel,auto||NE_AUTO_PID===pid);f.style.display='';
+    list.innerHTML='';list.style.display='';
+    data.tracks.forEach((t,i)=>{const b=el('button','ne-track'+(t.id===sel?' on':''));b.type='button';b.dataset.id=t.id;
+      b.append(el('span','no',String(i+1)),el('span','tn',t.n),el('span','ta',t.a));
+      if(t.fee===1)b.appendChild(el('span','vip','VIP'));
+      b.onclick=()=>{NE_SEL[pid]=t.id;NE_AUTO_PID=pid;f.src=pomoNeSongSrc(t.id,true);
+        list.querySelectorAll('.ne-track').forEach(x=>x.classList.toggle('on',x.dataset.id===t.id));
+        if(typeof lyricStart==='function')lyricStart('https://music.163.com/song?id='+t.id,t.n)};
+      list.appendChild(b)})};
+  const cached=NE_CACHE[pid];
+  if(cached&&cached!=='loading')show(cached);
+  else if(cached!=='loading'){NE_CACHE[pid]='loading';
+    const base=bsrv().replace(/^wss:/,'https:').replace(/^ws:/,'http:');
+    fetch(base+'/pl/tracks?id='+pid).then(r=>r.json()).then(j=>{NE_CACHE[pid]=j;if(w.isConnected)show(j)})
+      .catch(()=>{NE_CACHE[pid]=null;if(w.isConnected)show(null)})}
+  else{const wait=()=>{if(!w.isConnected)return;
+      if(NE_CACHE[pid]==='loading')setTimeout(wait,400);else show(NE_CACHE[pid])};setTimeout(wait,400)}
+  return w}
 function pomoOpenTarget(url){const u=pomoExtract(url)||String(url||'');const kind=pomoKind(u);let uri='';
   if(kind==='spotify'){const m=u.match(/open\.spotify\.com\/(playlist|album|track)\/([A-Za-z0-9]+)/);if(m)uri='spotify:'+m[1]+':'+m[2]}
   return{kind,https:u,uri,openOnly:POMO_OPEN_ONLY.includes(kind)}}
@@ -3216,17 +3266,18 @@ function pomoMusicBlk(box,p,rerender){const open=p.plOpen===true;
     now.appendChild(pb);w.appendChild(now);w.appendChild(pomoDanceBlk(p,rerender));box.appendChild(w);return}
   body.appendChild(pomoDanceBlk(p,rerender));const emb=pomoEmbed(p.playlist,p.phase==='focus');
   const curKind=pomoKind(p.playlist);
-  if(p.playlist&&emb){const f=document.createElement('iframe');f.src=emb.src;f.height=emb.h;f.loading='lazy';
+  if(p.playlist&&emb){if(emb.kind==='netease'&&pomoNePid(p.playlist))body.appendChild(pomoNeteaseBlk(p.playlist,p.phase==='focus'));
+    else{const f=document.createElement('iframe');f.src=emb.src;f.height=emb.h;f.loading='lazy';
     f.setAttribute('allow','autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture');
     f.setAttribute('sandbox','allow-scripts allow-same-origin allow-popups allow-popups-to-escape-sandbox allow-presentation allow-forms'); /* 必须给 allow-forms：不给网易云歌单加载不出来、没声音（2026-12-23 真浏览器验证）；不给 allow-modals：网易云播不了时会在框里 alert「资源加载失败」，弹窗标题还是小钳，吓人又没用；禁掉它，播不了就看下面提示点完整版 */
     f.title=L3('歌单播放器','Playlist player','Playlist-Player');
     const ld=el('div','pomo-note',L3('🎵 播放器加载中…一直不出来就点下面「打开完整版」。','🎵 Player loading… if it never appears, tap “Open full version” below.','🎵 Player lädt… kommt er nicht, unten „Vollversion öffnen“ tippen.'));
-    f.onload=()=>ld.remove();body.append(f,ld);
+    f.onload=()=>ld.remove();body.append(f,ld)}
     const ob=el('button','hb go pomo-openbtn',L3('↗ 打开完整版','↗ Open full version','↗ Vollversion öffnen'));ob.type='button';
     ob.onclick=()=>{danceAutoPlay(p.playlist);pomoOpen(p.playlist)};body.appendChild(ob);
     body.appendChild(el('div','pomo-note',L3('这个平台能在这里播完整版。开始专注时小钳会试着让它自己播；浏览器拦住自动播放的话，点一下播放键就好。要是播不了、一直转圈，多半是那首歌有版权/VIP/地区限制，点上面「打开完整版」去原平台听。',
       'This platform plays in full right here. Xiaoqian tries to start it with your focus; if autoplay is blocked, tap play once. If a song will not play or keeps loading, it is usually a copyright/VIP/region limit—tap “Open full version” above.',
-      'Diese Plattform spielt hier die Vollversion. Xiaoqian versucht, sie mit dem Fokus zu starten; ist Autoplay blockiert, einmal Play tippen. Läuft ein Song nicht oder lädt ewig, ist es meist eine Copyright-/VIP-/Regionssperre—oben „Vollversion öffnen“ tippen.')));if(emb.kind==='netease')body.appendChild(el('div','pomo-note',L3('🎧 网易云外链播放器只给前 10 首，VIP/版权歌点下去也没声音——这都是网易云的限制，不是小钳坏了。想听全部，点上面「打开完整版」去网易云听。','🎧 NetEase’s embedded player only shows the first 10 songs, and VIP/copyright songs stay silent—that is NetEase’s limit, not Xiaoqian breaking. Tap “Open full version” above for the full playlist.','🎧 Der NetEase-Player zeigt nur die ersten 10 Songs, VIP-/Copyright-Songs bleiben stumm—das ist NetEases Grenze, kein Fehler von Xiaoqian. Für die ganze Playlist oben „Vollversion öffnen“ tippen.')));}
+      'Diese Plattform spielt hier die Vollversion. Xiaoqian versucht, sie mit dem Fokus zu starten; ist Autoplay blockiert, einmal Play tippen. Läuft ein Song nicht oder lädt ewig, ist es meist eine Copyright-/VIP-/Regionssperre—oben „Vollversion öffnen“ tippen.')));}
   else if(p.playlist){const plat={spotify:'Spotify',qq:L3('QQ音乐','QQ Music','QQ Music'),apple:'Apple Music'}[curKind]||'';
     const ob=el('button','hb go pomo-openbtn',L3('▶ 打开 '+plat+' 播完整版','▶ Open in '+plat+' for full playback','▶ In '+plat+' öffnen (Vollversion)'));ob.type='button';
     ob.onclick=()=>{danceAutoPlay(p.playlist);pomoOpen(p.playlist)};body.appendChild(ob);
@@ -4377,7 +4428,7 @@ async function redeem(raw){let c=String(raw||'').trim();if(!c)return;
     if(!snap.exists){say(T('没有这个兑换码 🤔'),2200);return}const v=snap.data();if(typeof v.u!=='string'||!UOK.test(v.u)){say(T('这个兑换码坏掉了'),2200);return}
     gotItem(addItem(String(v.n||''),v.u,v.k,c,v.z,v.sleep))}catch(e){say(T('现在查不了兑换码，等会儿再试'),2400)}}
 function gotItem(it){if(!it.mine){it.got=true;store.set('clawd-items',ITEMS);cloudSave()}if(it.k==='d'||it.k==='q')addCustomInventory(it);else wear(it);heart(4);say(T('兑换成功！获得')+CXN[it.k]+T('「')+it.n+T('」✨'),2600);moment(T('获得了新作品「')+it.n+T('」✨'))}
-function toast(t,ms=2300,big){const host=mode==='chat'?$('panel'):wrap;host.querySelectorAll('.toast').forEach(x=>x.remove());const e=el('div','toast'+(big?' big':''),t);e.setAttribute('role','status');e.style.animationDuration=(ms-100)+'ms';host.appendChild(e);setTimeout(()=>e.remove(),ms);if(mode!=='chat')say(t,ms-300,{raw:true})}
+function toast(t,ms=2300,big){const host=mode==='chat'?$('panel'):wrap;host.querySelectorAll('.toast').forEach(x=>x.remove());const e=el('div','toast'+(big?' big':''),t);e.setAttribute('role','status');e.style.animationDuration=(ms-100)+'ms';host.appendChild(e);setTimeout(()=>e.remove(),ms);if(mode!=='chat')tall(ms+250)} /* 只显示药丸一个：以前还 say() 冒气泡，同一句话两个窗口 */
 async function copyText(t,msg,btn){let ok=true;try{await navigator.clipboard.writeText(t)}catch(e){try{const ta=el('textarea');ta.value=t;document.body.appendChild(ta);ta.select();ok=document.execCommand('copy');ta.remove()}catch(x){ok=false}}
   if(ok){toast('✓ '+(msg||T('已复制')));if(btn){const o=btn.textContent;btn.textContent=T('已复制 ✓');btn.disabled=true;setTimeout(()=>{btn.textContent=o;btn.disabled=false},1800)}}else{toast(T('没复制成功，手动选中码复制一下吧'))}return ok}
 function itemBtns(row,k){ITEMS.filter(it=>it.k===k).forEach(it=>{const w=el('span','itm');const b=el('button',LOOK.cx?.[k]===it.u?'on':'','✨'+it.n);b.type='button';b.title=T('自己做的 / 兑换来的');b.onclick=()=>wear(it);w.appendChild(b);

@@ -6,6 +6,11 @@ test('check update: immediate visible toast and result toast, reentry guard',()=
   assert.match(html,/toast\(SL\(T\('已经是最新版啦 🦀'\)/);
   assert.match(html,/toast\(T\('现在连不上更新服务器/);
 });
+test('toast: one window only, no duplicate bubble in pet mode',()=>{
+  const fn=html.match(/function toast\(t,ms=2300,big\)\{[^}]*\}/)[0];
+  assert.doesNotMatch(fn,/say\(/);
+  assert.match(fn,/tall\(ms\+250\)/);
+});
 test('status: job 0 is work, not beach; popup matches sign',()=>{
   assert.match(html,/const beachTrip=\(\)=>!!OUT&&OUT\.job==null/);
   assert.match(html,/OUT\.job!=null\)\{pet\.classList\.remove\('beach'\)/);

@@ -1129,6 +1129,7 @@ function downloadLang(buf, lang) {
   return Buffer.from(s, 'utf8');
 }
 const plRate = new Map(); // 短链展开限频：每 IP 每分钟 20 次
+const plTracksCache = new Map(); // 网易云歌单曲目缓存：歌单 id -> {at,data}，10 分钟
 const server = http.createServer((req, res) => {
   const p = (req.url || '/').split(/[?#]/)[0];
   const out = (type, body, cache) => {
@@ -1187,6 +1188,44 @@ const server = http.createServer((req, res) => {
     fetch('https://music.163.com/api/song/lyric?id=' + id + '&lv=1&kv=1&tv=-1', { signal: AbortSignal.timeout(8000), headers: { 'user-agent': 'Mozilla/5.0', referer: 'https://music.163.com/' } })
       .then(r => r.json()).then(j => json(200, { lrc: String(j?.lrc?.lyric || '').slice(0, 20000) }))
       .catch(() => json(200, { lrc: '' }));
+    return;
+  }
+  // 网易云歌单全部曲目：外链播放器只给前 10 首，这里拉 trackIds + 歌曲详情，
+  // 客户端自绘完整列表、点歌切单曲嵌入播放。只认数字歌单 id，限频 + 10 分钟缓存防刷
+  if (p === '/pl/tracks') {
+    let id = ''; try { id = new URL(req.url, 'http://x').searchParams.get('id') || ''; } catch {}
+    const json = (code, obj) => { res.writeHead(code, { 'content-type': 'application/json; charset=utf-8', 'access-control-allow-origin': '*', 'cache-control': 'max-age=600' }); res.end(JSON.stringify(obj)); };
+    if (!/^\d{1,15}$/.test(id)) return json(400, { name: '', total: 0, tracks: [] });
+    const hit = plTracksCache.get(id);
+    if (hit && Date.now() - hit.at < 600000) return json(200, hit.data);
+    const ip = String(req.socket.remoteAddress || ''); const now = Date.now();
+    const hits = (plRate.get('tr' + ip) || []).filter(x => now - x < 60000);
+    if (hits.length >= 20) return json(429, { name: '', total: 0, tracks: [] });
+    hits.push(now); plRate.set('tr' + ip, hits);
+    const H = { 'user-agent': 'Mozilla/5.0', referer: 'https://music.163.com/' };
+    (async () => {
+      const r = await fetch('https://music.163.com/api/v6/playlist/detail?id=' + id, { signal: AbortSignal.timeout(8000), headers: H });
+      const j = await r.json(); const pl = j && j.playlist;
+      const ids = (pl && Array.isArray(pl.trackIds) ? pl.trackIds : []).map(x => x && x.id)
+        .filter(x => /^\d+$/.test(String(x))).slice(0, 500);
+      if (!ids.length) return json(200, { name: '', total: 0, tracks: [] });
+      const byId = new Map();
+      for (let i = 0; i < ids.length; i += 100) {
+        const chunk = ids.slice(i, i + 100);
+        const r2 = await fetch('https://music.163.com/api/song/detail?ids=' + encodeURIComponent('[' + chunk.join(',') + ']'),
+          { signal: AbortSignal.timeout(8000), headers: H });
+        const j2 = await r2.json();
+        for (const s of (j2 && j2.songs) || []) byId.set(String(s.id), s);
+      }
+      const tracks = ids.map(x => byId.get(String(x))).filter(Boolean).map(s => ({
+        id: String(s.id), n: String(s.name || '').slice(0, 80),
+        a: (s.artists || s.ar || []).map(a => a && a.name).filter(Boolean).join('/').slice(0, 80),
+        fee: s.fee | 0 }));
+      const data = { name: String(pl.name || '').slice(0, 80), total: (pl.trackCount | 0) || tracks.length, tracks };
+      if (plTracksCache.size > 50) plTracksCache.clear();
+      plTracksCache.set(id, { at: Date.now(), data });
+      json(200, data);
+    })().catch(() => json(200, { name: '', total: 0, tracks: [] }));
     return;
   }
   // 安装包版自动更新：最新页面放在 lite/ 里（manifest 带签名，安装包自己验）

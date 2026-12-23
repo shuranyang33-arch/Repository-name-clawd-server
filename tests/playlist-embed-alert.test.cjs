@@ -14,7 +14,7 @@ for(const [name,src] of [['desktop',html],['mobile',mob]]){
   });
   test('embed-alert '+name+': friendly fallback note + loading hint',()=>{
     assert.ok(src.includes('版权/VIP/地区限制'),'explains why a song may not play');
-    assert.ok(src.includes('只给前 10 首'),'says NetEase embed only shows first 10 songs');
+    assert.ok(src.includes('点哪首播哪首'),'full track list replaces the 10-song embed limit');
     assert.ok(src.includes('播放器加载中'),'loading hint while player loads');
     assert.ok(/f\.onload=\(\)=>ld\.remove\(\)/.test(src),'loading hint clears on load');
   });
