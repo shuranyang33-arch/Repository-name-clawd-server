@@ -381,6 +381,12 @@ html.lite .head{app-region:no-drag;cursor:grab}html.lite .head:active{cursor:gra
 .pgrip.hf{right:0}.pgrip.hn{left:0}.hflip .pgrip.hf{right:auto;left:0}.hflip .pgrip.hn{left:auto;right:0}
 .pgrip.vf{top:0}.vflip .pgrip.vf{top:auto;bottom:0}.pgrip.vn{bottom:calc(var(--ph) + 9px + var(--hat,0px))}.vflip .pgrip.vn{bottom:auto;top:calc(var(--top,0px) + var(--ph) + 9px)}
 .pgrip.hf.vf,.vflip.hflip .pgrip.hf.vf,.hflip .pgrip.hn.vf,.vflip .pgrip.hn.vf{cursor:nesw-resize}.vflip .pgrip.hf.vf,.hflip .pgrip.hf.vf,.pgrip.hn.vf,.vflip.hflip .pgrip.hn.vf{cursor:nwse-resize}.pgrip.vn,.vflip.hflip .pgrip.vn{cursor:nwse-resize}.vflip .pgrip.vn,.hflip .pgrip.vn{cursor:nesw-resize}
+/* 边把手：左右边拖宽、远边拖高，比角把手好发现（江月问这块能不能调大小） */
+.pgrip.hf.mid,.pgrip.hn.mid{top:50%;margin-top:-34px;width:16px;height:68px;cursor:ew-resize}
+.pgrip.mid.vf{left:50%;margin-left:-34px;width:68px;height:16px;cursor:ns-resize}
+.pgrip.mid::before{inset:2px;border-radius:999px;border-color:var(--c);opacity:.75}
+.pgrip.mid::after{left:50%;top:50%;width:5px;height:5px;margin:-2.5px 0 0 -2.5px;opacity:.65}
+.pgrip:hover::before,.pgrip.on::before{opacity:1}
 .chat #bub{display:none}.chat #ask.on{position:absolute;left:18px;right:18px;top:50%;bottom:auto;transform:translateY(-50%);z-index:80;box-shadow:0 10px 30px rgba(0,0,0,.35)}
 .head{display:flex;align-items:center;gap:6px;padding:8px 8px 6px 14px;border-bottom:1px solid var(--line);app-region:drag}
 .head b{font-size:18px;font-weight:400}.head .aff{flex:1;font-size:13px;color:#e2556b;white-space:nowrap}
@@ -2010,7 +2016,7 @@ if(LITE){const hd=document.querySelector('#panel .head');hd?.addEventListener('p
   hd.addEventListener('pointermove',mv);addEventListener('pointerup',up,true);addEventListener('blur',up);hd.addEventListener('lostpointercapture',up)})}
 /* 面板三个角上的把手（螃蟹那个角没有）：拖着改大小，松手记住；双击把手恢复默认
    hf 离螃蟹远的一侧：改宽；hn 螃蟹这一侧：往螃蟹外面伸（PSZ.l）；vf 远的那条边：改高；vn 螃蟹头顶那条边：改宽也改高（螃蟹跟着挪）。往一边拉高地方不够时，会把螃蟹往另一头推 */
-for(const k of ['hf vf','hn vf','hf vn']){const gp=document.createElement('div');gp.className='pgrip '+k;gp.title=T('拖我改大小（双击恢复）');wrap.appendChild(gp);
+for(const k of ['hf vf','hn vf','hf vn','hf mid','hn mid','mid vf']){const gp=document.createElement('div');gp.className='pgrip '+k;gp.title=T('拖我改大小（双击恢复）');wrap.appendChild(gp);
   const H=k.split(' ')[0],V=k.split(' ')[1];
   gp.addEventListener('dblclick',e=>{e.stopPropagation();resetPanelSize()});
   gp.addEventListener('pointerdown',e=>{if(e.button!==0||mode!=='chat'||!want||gripping)return;e.preventDefault();e.stopPropagation();
@@ -2018,9 +2024,9 @@ for(const k of ['hf vf','hn vf','hf vn']){const gp=document.createElement('div')
     const panH=()=>want.height-Math.round(PW*.6875)-16-(parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--top'))||0);
     const s0={x:e.screenX,y:e.screenY,w:want.width,h:panH(),l:panL,py:P.y},hf=hflip,vf=vflip;let rq=0,le=null;
     const size=ev=>{const a=WA(),dx=(ev.screenX-s0.x)*(hf?-1:1),dy=ev.screenY-s0.y;let w=s0.w,l=s0.l,h=s0.h;
-      if(H==='hf')w=s0.w+dx;else{const d=Math.max(-s0.l,-dx);l=s0.l+d;w=s0.w+d}
+      if(H==='hf')w=s0.w+dx;else if(H==='hn'){const d=Math.max(-s0.l,-dx);l=s0.l+d;w=s0.w+d}
       if(V==='vf')h=s0.h+(vf?dy:-dy);
-      else{h=Math.max(220,s0.h+(vf?-dy:dy));const ay=a.y+hatPx()+8,by=a.y+a.h-Math.round(PW*.6875)-8;P.y=Math.min(by,Math.max(ay,s0.py+(vf?-(h-s0.h):h-s0.h)))}
+      else if(V==='vn'){h=Math.max(220,s0.h+(vf?-dy:dy));const ay=a.y+hatPx()+8,by=a.y+a.h-Math.round(PW*.6875)-8;P.y=Math.min(by,Math.max(ay,s0.py+(vf?-(h-s0.h):h-s0.h)))}
       if(w<300){if(H==='hn')l=Math.max(0,l-(300-w));w=300}
       PSZ={w:Math.round(Math.min(a.w-8,w)),h:Math.round(Math.max(220,Math.min(a.h,h))),l:Math.round(Math.max(0,l))}};
     const end=ev=>{if(!gripping)return;if(ev&&ev.type==='pointerup')le=ev;cancelAnimationFrame(rq);rq=0;if(le)size(le);
@@ -4639,6 +4645,7 @@ function openWS(){const d=$('dress'),panel=$('panel'),PK=!!wsPack;panel.classLis
   if(!(wsPix instanceof Map))wsPix=new Map();if(!wsFr.length)wsFr=[wsPix];wsFi=Math.min(wsFi,wsFr.length-1);if(wsSleepMode)wsSleepPix=wsPix;else wsFr[wsFi]=wsPix;wsLook=wsPreviewLook();
   const top=el('div','wsb ws-top'),back=el('button','ghost',wsPack?T('← 返回表情包'):T('← 返回换装'));back.type='button';back.onclick=()=>{wsLook=null;if(wsPack){const p=wsPack.pk;wsPack=null;openPack(p)}else{wsEditItem=null;buildDress()}};top.appendChild(back);
   if(!desktop?.window||desktop.window.virtual){const expand=el('button','ghost',T(wsViewMode?'收起画板':'展开画板'));expand.type='button';expand.onclick=()=>wsSetView(wsViewMode?0:1);top.appendChild(expand);const full=el('button','ghost',T(wsViewMode===2?'退出全屏':'全屏绘画'));full.type='button';full.onclick=()=>wsSetView(wsViewMode===2?0:2);top.appendChild(full);if(wsViewMode===1)[['s',L3('小','S','S')],['m',L3('中','M','M')],['l',L3('大','L','L')]].forEach(([z,n])=>{const b=el('button',WSZ===z?'on':'',n);b.type='button';b.title=L3('画板大小：','Canvas size: ','Größe: ')+n;b.setAttribute('aria-pressed',WSZ===z?'true':'false');b.onclick=()=>wsSetSize(z);top.appendChild(b)})}d.appendChild(top);
+  if(!wsViewMode&&!document.body.classList.contains('web'))d.appendChild(el('div','note ws-tip',L3('面板太小？拖面板的边或角就能调大小，双击把手恢复。','Panel too small? Drag its edge or corner to resize; double-click a handle to reset.','Panel zu klein? Ziehe an Rand oder Ecke; Doppelklick setzt zurück.')));
   if(PK)d.appendChild(el('div','note ws-tip',T('整张画布就是表情。点格子绘制，拖动可连续画。')));
   else{const sizes=templateSizeButtons(wsSize,next=>{
       if(next===wsSize)return;
