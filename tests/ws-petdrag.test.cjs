@@ -12,7 +12,7 @@ test('no hide-character toggle; workshop pet drags separately instead', () => {
 
 test('dragging the pet in the workshop moves only the offset, not P (panel stays)', () => {
   assert.match(src, /wsDrag=mode==='chat'&&!wsViewMode&&\$\('panel'\)\.classList\.contains\('ws-open'\)/);
-  assert.match(src, /if\(d\.wsPet\)\{const a=WA\(\)/);
+  assert.match(src, /if\(d\.wsPet\)\{if\(!desktop\?\.\window\)/);
   assert.match(src, /wsPetOff=\{x:Math\.round\(Math\.max\(a\.x-d\.p\.x/);
   // offset persisted, pet position not saved on workshop drag
   assert.match(src, /if\(wp\)store\.set\('clawd-wspetoff',wsPetOff\);else savePos\(\)/);

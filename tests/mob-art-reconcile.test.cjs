@@ -44,14 +44,14 @@ test('手机显示已同步但电脑没有的作品，对账补回来', async ()
   assert.equal(ctx.ITEMS.length, 1);
 });
 
-test('同图新版更新名字和模板大小，不新建一份', async () => {
-  const items = [{ id: 'old', n: '旧妆', k: 'u', z: 's', u: U, mine: true }];
-  const { ctx, sync } = make([{ id: 'a2', n: '新妆', k: 'u', z: 'l', u: U }], { items });
+test('已有的作品不覆盖电脑上改的名字和大小，只补缺', async () => {
+  const items = [{ id: 'old', n: '电脑改的名', k: 'u', z: 's', u: U, mine: true, mobAid: 'a2' }];
+  const { ctx, sync } = make([{ id: 'a2', n: '手机旧名', k: 'u', z: 'l', u: U2 }], { items });
   await sync();
-  assert.equal(ctx.ITEMS.length, 1);
-  assert.equal(ctx.ITEMS[0].n, '新妆');
-  assert.equal(ctx.ITEMS[0].z, 'l');
-  assert.equal(ctx.ITEMS[0].mobAid, 'a2');
+  assert.equal(ctx.ITEMS.length, 1, '不多出一份');
+  assert.equal(ctx.ITEMS[0].n, '电脑改的名', '名字不被手机盖回去');
+  assert.equal(ctx.ITEMS[0].z, 's', '大小不被手机盖回去');
+  assert.equal(ctx.ITEMS[0].u, U2, '图本身更新');
 });
 
 test('电脑上删掉的手机作品不被对账复活', async () => {
