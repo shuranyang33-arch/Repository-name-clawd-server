@@ -23,9 +23,9 @@ test('page shows progress pill, trilingual, no pointer capture', () => {
   assert.match(page, /d\?\.prog\)\{updProg\(d\.prog\)/);
   assert.match(page, /updProgHide\(\);liteAskApp\(\)/);
 });
-test('version prepared 1.3.23 / APPV 153', () => {
-  assert.match(main, /const APPV = 153/);
+test('version prepared 1.3.24 / APPV 154', () => {
+  assert.match(main, /const APPV = 154/);
   for (const f of ['app/package.json', 'app/installer/package.json'])
-    assert.match(fs.readFileSync(path.join(root, f), 'utf8'), /1\.3\.23/, f);
+    assert.match(fs.readFileSync(path.join(root, f), 'utf8'), /1\.3\.24/, f);
   assert.doesNotMatch(fs.readFileSync(path.join(root, 'app/preload.js'), 'utf8'), /version: '\d+\.\d+\.\d+'/);
 });
