@@ -2349,6 +2349,7 @@ function petMenu(settingsOnly){if(!desktop?.Menu)return;if(settingsOnly){desktop
       {label:gIn?T('退出群聊'):T('重新加入群聊'),click:()=>setGIn(!gIn)},
       ...(LITE?[]:[{type:'separator'},{label:T('去朋友家串门 🏠（安装包版）'),type:'checkbox',checked:BRIDGE,click:()=>toggleBridge()},
         ...(BRIDGE?[{label:bridgeOK?T('✓ 已经到朋友家啦'):(T('还在路上')+(bridgeSt?T('：')+bridgeSt.slice(0,40):'…')),enabled:false},{label:T('朋友服务器网址…'),click:()=>askBridgeSrv()}]:[])])]},
+    ...(LITE&&window.lite?.onUpdate?[{label:L3('🔄 检查更新','🔄 Check for updates','🔄 Nach Updates suchen'),click:()=>liteCheck(true)}]:[]),
     {label:L3('⚙️ 设置','⚙️ Settings','⚙️ Einstellungen'),submenu:settingsMenu()},
     {type:'separator'},
     ...(LITE?[{label:L3('🫥 藏起来（Ctrl+Shift+H）','🫥 Hide (Ctrl+Shift+H)','🫥 Verstecken (Ctrl+Shift+H)'),click:()=>hideCrab()},

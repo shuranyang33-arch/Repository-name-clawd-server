@@ -1,8 +1,8 @@
 const test=require('node:test');const assert=require('node:assert/strict');const fs=require('node:fs');const path=require('node:path');
 const html=fs.readFileSync(path.join(__dirname,'..','clawd2','index.html'),'utf8');
-test('right menu: 8 first-layer items, hide above exit, phone in settings',()=>{
+test('right menu: 9 first-layer items incl check updates, hide above exit, phone in settings',()=>{
   const pet=html.slice(html.indexOf('function petMenu'),html.indexOf("pet.addEventListener('contextmenu'"));
-  const order=['📋 打开面板','📝 提醒我','🎭 做个动作','👒 换装','🧭 去逛逛','👥 朋友','⚙️ 设置','🫥 藏起来','🚪 退出 小钳'];
+  const order=['📋 打开面板','📝 提醒我','🎭 做个动作','👒 换装','🧭 去逛逛','👥 朋友','🔄 检查更新','⚙️ 设置','🫥 藏起来','🚪 退出 小钳'];
   let last=-1;for(const k of order){const i=pet.indexOf(k);assert.ok(i>last,k+' order');last=i}
   assert.ok(!pet.includes("label:T('手机 📱')")); // 手机不在第一层
   assert.ok(!pet.includes('玩法设置'));assert.ok(!pet.includes('全部设置'));
