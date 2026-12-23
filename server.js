@@ -314,6 +314,17 @@ const GAME_DUEL = new PMap('gameduel'); // 已下架对赌的旧数据，只用�
 const LOTTO = new PMap('lotto');
 const GAME_BET_MIN = 10, GAME_BET_MAX = 100000, GAME_PAY_CAP = 2000000, GAME_SESS_MS = 30 * 60000;
 const GAME_TRAP_COST = 2000; // 已下架陷阱的退款额
+/* 下单防重复扣款：客户端每次下单带唯一 rid，服务器记住结果 5 分钟。
+   回包丢了客户端用同一 rid 重发，直接回上次结果，不再扣款/记次数。只存内存，重启后旧 rid 失效（5 分钟窗口内重启极少）。 */
+const GAME_RID = new Map();
+function gameOnce(by, type, rid, fn, now = Date.now()) {
+  if (typeof rid !== 'string' || !/^[\w-]{8,64}$/.test(rid)) return fn();
+  const k = by + ':' + type + ':' + rid, hit = GAME_RID.get(k);
+  if (hit && now - hit.t < 5 * 60000) return hit.r;
+  const r = fn(); GAME_RID.set(k, { t: now, r });
+  if (GAME_RID.size > 2000) for (const [kk, v] of GAME_RID) if (now - v.t >= 5 * 60000) GAME_RID.delete(kk);
+  return r;
+}
 const ROUL_MULT = [1.25, 1.65, 2.3, 3.45, 5.75, 11.5, 32]; // 开 1..7 个安全贝壳的倍数（各档期望约 96~97%，全开 89%）
 const LOTTO_MS = 2 * 3600e3; // 每 2 小时开一次奖
 const LOTTO_COST = 50, LOTTO_SEED = 25000, LOTTO_CAP = 1000000, LOTTO_MAX_TICKETS = 20; // 票价 / 奖池种子（不足时系统补到这个数）/ 每人每期最多买
@@ -1782,13 +1793,13 @@ wss.on('connection', (ws, req) => {
       const name = gameName(c);
       if (['gameSteal', 'gameTrap', 'duelInvite', 'duelRespond', 'duelPick'].includes(m.t)) { gameRetire(); return no('retired'); } // 已下架：拒绝新局，进行中的已退款
       if (m.t === 'gameState') return send(ws, { t: 'res', id: m.id, ...gameState(by) });
-      if (m.t === 'gameStart') return send(ws, { t: 'res', id: m.id, ...gameStart(by, String(m.kind || ''), Math.floor(Number(m.bet)), Date.now(), !!c.mob) });
+      if (m.t === 'gameStart') return send(ws, { t: 'res', id: m.id, ...gameOnce(by, 'gameStart', m.rid, () => gameStart(by, String(m.kind || ''), Math.floor(Number(m.bet)), Date.now(), !!c.mob)) });
       if (m.t === 'gameStep') return send(ws, { t: 'res', id: m.id, ...gameStep(by, m.sid, Math.floor(Number(m.cell)), name) });
       if (m.t === 'gameCash') return send(ws, { t: 'res', id: m.id, ...gameCash(by, m.sid, name) });
-      if (m.t === 'lottoBuy') return send(ws, { t: 'res', id: m.id, ...lottoBuy(by, m.nums == null ? null : m.nums, name, Date.now(), !!c.mob) });
-      if (m.t === 'lottoBuyMany') return send(ws, { t: 'res', id: m.id, ...lottoBuyMany(by, Math.floor(Number(m.count)), name, Date.now(), !!c.mob) });
-      if (m.t === 'scratchBuy') return send(ws, { t: 'res', id: m.id, ...scratchBuy(by, name, Date.now(), !!c.mob) });
-      if (m.t === 'scratchBuyMany') return send(ws, { t: 'res', id: m.id, ...scratchBuyMany(by, Math.floor(Number(m.count)), name, Date.now(), !!c.mob) });
+      if (m.t === 'lottoBuy') return send(ws, { t: 'res', id: m.id, ...gameOnce(by, 'lottoBuy', m.rid, () => lottoBuy(by, m.nums == null ? null : m.nums, name, Date.now(), !!c.mob)) });
+      if (m.t === 'lottoBuyMany') return send(ws, { t: 'res', id: m.id, ...gameOnce(by, 'lottoBuyMany', m.rid, () => lottoBuyMany(by, Math.floor(Number(m.count)), name, Date.now(), !!c.mob)) });
+      if (m.t === 'scratchBuy') return send(ws, { t: 'res', id: m.id, ...gameOnce(by, 'scratchBuy', m.rid, () => scratchBuy(by, name, Date.now(), !!c.mob)) });
+      if (m.t === 'scratchBuyMany') return send(ws, { t: 'res', id: m.id, ...gameOnce(by, 'scratchBuyMany', m.rid, () => scratchBuyMany(by, Math.floor(Number(m.count)), name, Date.now(), !!c.mob)) });
       if (m.t === 'scratchClaim') return send(ws, { t: 'res', id: m.id, ...scratchClaim(by, m.sid, name) });
       if (m.t === 'beachGift') return send(ws, { t: 'res', id: m.id, ...beachGift(by, String(m.kind || ''), name) });
       if (m.t === 'gameMail') return send(ws, { t: 'res', id: m.id, ok: true, l: GAME_MAIL.get(by) || [] });
