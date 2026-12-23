@@ -35,7 +35,7 @@ test('first tab fixed Xiaoqian, friends contrast',()=>{
   assert.match(mob,/\.fr\.off\{opacity:\.85\}/);
 });
 test('danger zone counts unchanged',()=>{
-  for(const[p,n]of[['through',20],['setBounds',2],['fit()',39],['poll',37],['resize',9],['setInterval',52]])
+  for(const[p,n]of[['through',20],['setBounds',2],['fit()',39],['poll',37],['resize',12],['setInterval',52]])
     assert.equal(html.split(p).length-1,n,p);
 });
 test('focus: ring ticks each second via existing interval, start rebuilds forced',()=>{

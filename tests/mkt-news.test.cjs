@@ -77,5 +77,5 @@ test('server stores last 20, cleans, rate-limits, broadcasts, serves list',()=>{
   assert.match(html,/t:'mktNewsGet'/);
 });
 
-test('danger zone counts unchanged',()=>{for(const [p,n] of [['fit(',42],['setBounds',2],['through',20],['poll(',6],['setInterval',52],['resize',9],['unhandledrejection',1]])
+test('danger zone counts unchanged',()=>{for(const [p,n] of [['fit(',42],['setBounds',2],['through',20],['poll(',6],['setInterval',52],['resize',12],['unhandledrejection',1]])
   assert.equal(html.split(p).length-1,n,p)});

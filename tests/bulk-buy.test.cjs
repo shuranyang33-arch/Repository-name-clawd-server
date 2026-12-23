@@ -128,6 +128,6 @@ test('bulk UI: desktop + mobile buttons, trilingual, summary, danger zone untouc
   assert.ok(mobile.includes('scratchBuyManyM') && mobile.includes('GS.scratchBatch'));
   // 桌面危险区调用数与既有基线一致（game.test 同款钉子）
   for (const [p, n] of [['fit(', 42], ['setBounds', 2], ['through', 20], ['poll(', 6],
-    ['setInterval', 52], ['resize', 9], ['unhandledrejection', 1]])
+    ['setInterval', 52], ['resize', 12], ['unhandledrejection', 1]])
     assert.equal(page.split(p).length - 1, n, p);
 });

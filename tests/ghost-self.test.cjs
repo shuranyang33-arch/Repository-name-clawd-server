@@ -54,6 +54,6 @@ test('client hides snapshot self until it proves alive', () => {
   assert.equal(count(/through/g), 20);
   assert.equal(count(/poll\(/g), 6);
   assert.equal(count(/setInterval/g), 52);
-  assert.equal(count(/resize/g), 9);
+  assert.equal(count(/resize/g), 12);
   assert.equal(count(/unhandledrejection/g), 1);
 });

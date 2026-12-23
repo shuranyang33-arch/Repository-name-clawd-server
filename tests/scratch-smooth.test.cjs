@@ -57,7 +57,7 @@ test('grid-mask progress: a few scribble rows reach the 55% reveal, one dot does
 
 test('danger zone counts unchanged', () => {
   const count = re => (page.match(re) || []).length;
-  for (const [p, n] of [['fit(', 42], ['setBounds', 2], ['through', 20], ['poll(', 6], ['setInterval', 52], ['resize', 9], ['unhandledrejection', 1]])
+  for (const [p, n] of [['fit(', 42], ['setBounds', 2], ['through', 20], ['poll(', 6], ['setInterval', 52], ['resize', 12], ['unhandledrejection', 1]])
     assert.equal(count(new RegExp(p.replace(/[()]/g, '\\$&'), 'g')), n, p);
 });
 

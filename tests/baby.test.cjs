@@ -163,7 +163,7 @@ test('baby: trilingual labels desktop+mobile, mobile card shows baby',()=>{
 test('baby: danger-zone call counts unchanged',()=>{
   const count=s=>(d.split(s).length-1);
   assert.equal(count('through'),20);assert.equal(count('setBounds'),2);
-  assert.equal(count('fit()'),39);assert.equal(count('poll'),37);assert.equal(count('resize'),9);
+  assert.equal(count('fit()'),39);assert.equal(count('poll'),37);assert.equal(count('resize'),12);
 });
 
 test('twins: cloud merge keeps both, old single save compatible, empty side safe',()=>{

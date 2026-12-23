@@ -83,5 +83,5 @@ test('danger zone counts unchanged', () => {
   assert.equal(count('setBounds'), 2);
   assert.equal(count('fit()'), 39);
   assert.equal(count('poll'), 37);
-  assert.equal(count('resize'), 9);
+  assert.equal(count('resize'), 12);
 });

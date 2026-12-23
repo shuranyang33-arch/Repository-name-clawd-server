@@ -23,3 +23,12 @@ test('拖角改大小保留，双击恢复统一大小', () => {
   assert.ok(html.includes('resetPanelSize()'), '双击恢复统一大小');
   assert.ok(html.includes("store.set('clawd-psz',null)"), '恢复时清掉拖角存档');
 });
+
+// 2026-12-23: 江月问画板这块能不能调大小——角把手太隐蔽，加边把手+画板提示
+test('面板边把手：左右边调宽、远边调高，画板有提示', () => {
+  assert.ok(html.includes("'hf mid','hn mid','mid vf'"), '三条边把手都在');
+  assert.ok(html.includes('.pgrip.hf.mid,.pgrip.hn.mid{') && html.includes('cursor:ew-resize'), '左右边把手横向拖');
+  assert.ok(html.includes('.pgrip.mid.vf{') && html.includes('cursor:ns-resize'), '远边把手纵向拖');
+  assert.ok(html.includes("else if(H==='hn')") && html.includes("else if(V==='vn')"), '边把手只改一个方向，另一方向不动');
+  assert.ok(html.includes('拖面板的边或角就能调大小'), '画板顶部有发现提示');
+});

@@ -16,7 +16,7 @@ test('desktop beach scene lives inside #pet (click-through logic untouched)', ()
   assert.equal((desk.match(/setBounds/g) || []).length, 2);
   assert.equal((desk.match(/fit\(\)/g) || []).length, 39);
   assert.equal((desk.match(/poll/g) || []).length, 37);
-  assert.equal((desk.match(/resize/g) || []).length, 9);
+  assert.equal((desk.match(/resize/g) || []).length, 12);
 });
 
 test('beach shows on outing, friend joins, trove on return, job excluded', () => {
