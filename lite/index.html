@@ -188,6 +188,7 @@ body.beach-only #panel{visibility:hidden}body.beach-only #beachscene{visibility:
 .stbub::after{content:"";position:absolute;left:-1px;bottom:-13px;width:3px;height:3px;border-radius:50%;background:#FFF8F1;border:1px solid #D9C7BA;box-sizing:border-box}
 .fr .frtag{position:absolute;left:calc(75% + 3px);bottom:calc(100% + 16px);z-index:4}
 #petst{position:absolute;left:calc(75% + 3px);bottom:calc(100% + 16px);z-index:7;pointer-events:auto;cursor:pointer}
+body.stcloud-hide #petst,body.stcloud-hide .bactor[data-k="me"] .stbub{display:none!important} /* 状态云朵不显示：只藏自己的，朋友的照常 */
 #pet[class*="mdance-"] #petst{pointer-events:auto;cursor:pointer} /* 跳舞时点头旁云朵打拍子，换歌不用开菜单 */
 #stmenu{position:absolute;left:50%;bottom:calc(100% + 8px);transform:translateX(-38%);z-index:9;width:222px;background:rgba(255,252,245,.96);backdrop-filter:blur(6px);border:1px solid rgba(120,90,60,.22);border-radius:16px;padding:8px;box-shadow:0 10px 28px rgba(90,60,30,.28);display:flex;flex-wrap:wrap;gap:5px}
 .wrap.vflip #stmenu{bottom:auto;top:calc(100% + 8px)}
@@ -4991,7 +4992,8 @@ function stBubSet(el,t){if(!el)return;const label=String(t||'');
 /* 气泡避让：叠叠乐只露顶层；右边有人/近边自动换左边；离太近缩成迷你云，hover 展开 */
 let BUB_AT=0; function bubAvoid(force){const now=Date.now();if(!force&&now-BUB_AT<280)return;BUB_AT=now;
   const els=[...document.querySelectorAll('#petst,.fr .frtag,.bactor .stbub')]
-    .filter(e=>{if(!(e.offsetParent!==null||e===document.getElementById('petst')))return false;
+    .filter(e=>{if(MYST.hide&&(e.id==='petst'||e.closest('.bactor')?.dataset.k==='me'))return false;
+      if(!(e.offsetParent!==null||e===document.getElementById('petst')))return false;
       const r=e.getBoundingClientRect();return r.right>-80&&r.left<innerWidth+80&&r.bottom>-80&&r.top<innerHeight+80});
   if(!els.length)return;
   els.forEach(e=>e.classList.remove('stbub-left','stbub-mini','stbub-stack-hidden'));
@@ -5042,10 +5044,13 @@ let BUB_AT=0; function bubAvoid(force){const now=Date.now();if(!force&&now-BUB_A
  function stBubHTML(t){const label=String(t||'');if(!label)return'';
   return '<span class="stbub" title="'+esc(label)+'">'+stCloudInner(label)+'</span>'}
 const ST_PRESETS=[['🟢 在线','🟢 Online','🟢 Online'],['🔴 忙碌','🔴 Busy','🔴 Beschäftigt'],['⛔ 勿扰','⛔ Do not disturb','⛔ Nicht stören'],['🌙 离开','🌙 Away','🌙 Abwesend'],['🎻 练琴中','🎻 Practising violin','🎻 Übt Geige'],['🐟 摸鱼中','🐟 Slacking off','🐟 Macht Pause'],['📚 学习中','📚 Studying','📚 Lernt'],['🎮 游戏中','🎮 Gaming','🎮 Spielt'],['🍜 吃饭中','🍜 Eating','🍜 Isst'],['💼 忙碌中','💼 Busy','💼 Beschäftigt'],['🌙 休息中','🌙 Resting','🌙 Ruht sich aus'],['🚶 出门了','🚶 Out','🚶 Unterwegs','🟢 Online','🔴 Beschäftigt','⛔ Nicht stören','🌙 Abwesend','🎵 Hört Musik','🎬 Schaut Video','💬 Chattet','🎥 Im Meeting','💻 Programmiert','✍️ Schreibt','🎨 Gestaltet','🌐 Surft']];
-let MYST=store.get('clawd-myst',null);if(!MYST||typeof MYST!=='object')MYST={mode:'auto',txt:''};
+let MYST=store.get('clawd-myst',null);if(!MYST||typeof MYST!=='object')MYST={mode:'auto',txt:''};MYST.hide=!!MYST.hide;
+function stCloudApply(){document.body.classList.toggle('stcloud-hide',!!MYST.hide)}
+function setStCloudHide(on){MYST.hide=!!on;store.set('clawd-myst',MYST);stCloudApply();store.set('clawd-srvlocalat',Date.now());try{srvSaveSoon()}catch(e){}if(typeof buildHome==='function'&&mode==='chat')try{buildHome()}catch(e){}return MYST.hide}
+stCloudApply();
 function stClean(t){return String(t||'').replace(/[\u0000-\u001f\u007f]/g,'').trim().slice(0,20)}
 function isDnd(){return MYST.mode==='manual'&&/⛔|勿扰|Do not disturb|Nicht stören/.test(MYST.txt||'')}
-function setMyStatus(m,txt){MYST={mode:m==='manual'&&stClean(txt)?'manual':'auto',txt:stClean(txt)};
+function setMyStatus(m,txt){MYST={mode:m==='manual'&&stClean(txt)?'manual':'auto',txt:stClean(txt),hide:!!MYST.hide};
   store.set('clawd-myst',MYST);stNow=curStatus();stBubSet(document.getElementById('petst'),stNow);pushMe();
   if(typeof buildHome==='function'&&mode==='chat')try{buildHome()}catch(e){}
   if(tab==='rel'&&mode==='chat')buildRel();return stNow}
@@ -5065,6 +5070,7 @@ function stMenuToggle(){if(ST_MENU){stMenuClose();return}
   const mk=(label,on,fn)=>{const b=document.createElement('button');b.type='button';b.textContent=label;
     if(on)b.className='on';b.onclick=()=>{fn();stMenuClose()};m.appendChild(b);return b};
   mk(L3('🔄 自动','🔄 Auto','🔄 Auto'),MYST.mode==='auto',()=>setMyStatus('auto'));
+  mk(MYST.hide?L3('👁 显示状态云朵','👁 Show status cloud','👁 Statuswolke zeigen'):L3('🙈 不显示','🙈 Hide cloud','🙈 Wolke ausblenden'),MYST.hide,()=>setStCloudHide(!MYST.hide));
   ST_PRESETS.slice(0,4).forEach(x=>{const t=L3(x[0],x[1],x[2]);
     mk(t,MYST.mode==='manual'&&MYST.txt===t,()=>setMyStatus('manual',t))});
   const row=document.createElement('div');row.className='stcustom';
@@ -5505,7 +5511,7 @@ function mergeSave(base,local,server,preferLocal){
    电脑关了手机照样玩；电脑回来拉最新版合并，手机期间的贝壳/持仓/私聊/零花钱都回来。 */
 let srvBase=store.get('clawd-srvbase',null); /* {rev,data} */
 let srvBusy=false,srvDirty=false,srvT=null,srvReady=false,srvPersist=null;
-function srvProfile(){return{name:myName||'',pname:PNAME,pers:PKEY,look:svClone(LOOK),aff:AFF,whim:svClone(WHIM),crown:!!CROWN_HIDDEN}}
+function srvProfile(){return{name:myName||'',pname:PNAME,pers:PKEY,look:svClone(LOOK),aff:AFF,whim:svClone(WHIM),crown:!!CROWN_HIDDEN,stHide:!!MYST.hide}}
 /* 换装/改名/改性格只走 pushMe 不走 saveHome/saveLife，以前永远不触发云上传，手机样子不更新 */
 function srvProfileDirty(){return !!(srvBase&&!svEq(srvProfile(),srvBase.data.profile))}
 function srvData(){
@@ -5550,6 +5556,7 @@ function srvApply(d){
   if(typeof pr.name==='string'&&pr.name)myName=pr.name.slice(0,20);
   if(pr.whim&&typeof pr.whim==='object')WHIM={on:!!pr.whim.on,d:String(pr.whim.d||'')};
   if(typeof pr.crown==='boolean')CROWN_HIDDEN=pr.crown;
+  if(typeof pr.stHide==='boolean'&&MYST.hide!==pr.stHide){MYST.hide=pr.stHide;store.set('clawd-myst',MYST);stCloudApply()}
   store.set('clawd-home',HM);store.set('clawd-life',LIFE);store.set('clawd-hist',hist);
   store.set('clawd-mom',MOM);store.set('clawd-plazalog',PLAZALOG);store.set('clawd-friends',FRIENDS);
   store.set('clawd-fond',FOND);store.set('clawd-name',PNAME);store.set('clawd-pers',PKEY);
@@ -7231,7 +7238,10 @@ function buildStatusBlk(box){const hd=el('div','hhd');hd.append(el('b','big','�
   {const sr=el('div','hrow');sr.append(el('b',null,L3('💬 我的状态','💬 My status','💬 Mein Status')),' ',el('span','sub',stNow||curStatus()));
     const ab=el('button','hb'+(MYST.mode==='auto'?' go':''),L3('自动','Auto','Auto'));ab.type='button';
     ab.title=L3('按当前活动自动显示：赶海/专注/听歌跳舞/睡觉','Follows what you are doing: beach, focus, dancing, sleeping','Folgt der Aktivität: Strand, Fokus, Tanzen, Schlafen');
-    ab.onclick=()=>setMyStatus('auto');sr.append(' ',ab);box.appendChild(sr);
+    ab.onclick=()=>setMyStatus('auto');sr.append(' ',ab);
+    const hb=el('button','hb'+(MYST.hide?' go':''),MYST.hide?L3('👁 显示云朵','👁 Show cloud','👁 Wolke zeigen'):L3('🙈 不显示','🙈 Hide cloud','🙈 Wolke ausblenden'));hb.type='button';
+    hb.title=L3('只藏自己头旁的状态云朵，朋友的照常；手机上改了也会同步过来','Hides only your own status cloud; friends stay visible. Syncs with mobile.','Blendet nur deine eigene Statuswolke aus; Freunde bleiben sichtbar. Wird mit dem Handy synchronisiert.');
+    hb.onclick=()=>setStCloudHide(!MYST.hide);sr.append(' ',hb);box.appendChild(sr);
     const pr=el('div','hrow');ST_PRESETS.forEach(x=>{const t=L3(x[0],x[1],x[2]);const b=el('button','hb'+(MYST.mode==='manual'&&MYST.txt===t?' go':''),t);b.type='button';
       b.onclick=()=>setMyStatus('manual',t);pr.append(b,' ')});box.appendChild(pr);
     const cr=el('div','hrow');const inp=document.createElement('input');inp.type='text';inp.maxLength=20;
@@ -7669,7 +7679,7 @@ const FEATS=[
  {k:'feedback',n:L3('💬 一键反馈…','💬 Feedback…','💬 Feedback…'),w:'反馈 问题 想法 feedback',act:()=>askFeedback(),where:L3('设置 → 通用','Settings → General','Einstellungen → Allgemein')},
  {k:'backup',n:L3('💾 备份 / 搬家','💾 Backup / move','💾 Backup / Umzug'),w:'备份 搬家 存档 导出 导入 backup move sicherung umzug',act:()=>popMenu(backupMenu()),where:L3('设置 → 通用','Settings → General','Einstellungen → Allgemein')},
  {k:'cloud',n:L3('☁️ 云同步','☁️ Cloud sync','☁️ Cloud-Sync'),w:'云同步 同步 云端 cloud sync',act:()=>cloudInfo(),where:L3('设置 → 通用','Settings → General','Einstellungen → Allgemein')},
- {k:'status',n:L3('🦀 状态','🦀 Status','🦀 Status'),w:'状态 勿扰 忙碌 status',tab:'myhome',blk:'status',where:L3('小钳 → 小钳的家','Xiaoqian → Home','Xiaoqian → Zuhause')},
+ {k:'status',n:L3('🦀 状态','🦀 Status','🦀 Status'),w:'状态 状态云朵 云朵 不显示 隐藏 勿扰 忙碌 status cloud hide wolke ausblenden',tab:'myhome',blk:'status',where:L3('小钳 → 小钳的家','Xiaoqian → Home','Xiaoqian → Zuhause')},
  {k:'allow',n:L3('👛 零花钱','👛 Allowance','👛 Taschengeld'),w:'零花钱 贝壳 allowance taschengeld',tab:'myhome',blk:'allow',where:L3('小钳 → 小钳的家','Xiaoqian → Home','Xiaoqian → Zuhause')},
  {k:'castle',n:T('🏰 沙堡'),w:'沙堡 家具 装饰 castle burg',tab:'myhome',blk:'castle',where:L3('小钳 → 小钳的家','Xiaoqian → Home','Xiaoqian → Zuhause')},
  {k:'bottle',n:T('🍾 漂流瓶'),w:'漂流瓶 bottle flaschenpost',tab:'myhome',blk:'bottle',where:L3('小钳 → 小钳的家','Xiaoqian → Home','Xiaoqian → Zuhause')},
