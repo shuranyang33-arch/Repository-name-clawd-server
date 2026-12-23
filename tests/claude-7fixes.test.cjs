@@ -39,7 +39,7 @@ test('danger zone counts unchanged',()=>{
     assert.equal(html.split(p).length-1,n,p);
 });
 test('focus: ring ticks each second via existing interval, start rebuilds forced',()=>{
-  assert.match(html,/setInterval\(\(\)=>\{yardSettle\(\);try\{pomoRingTick\(\)\}catch\(e\)\{\}\},1000\)/);
+  assert.match(html,/setInterval\(\(\)=>\{yardSettle\(\);try\{pomoRingTick\(\)\}catch\(e\)\{\}try\{remoteTick\(\)\}catch\(e\)\{\}\},1000\)/);
   assert.match(html,/function pomoRingTick\(\)\{if\(tab!=='pomo'/);
   assert.match(html,/pomoSay\('start'\);if\(p\.autoOpen!==false&&POMO_OPEN_ONLY\.includes\(pomoKind\(p\.playlist\)\)\)pomoOpen\(p\.playlist\);if\(tab==='pomo'\)buildPomoPage\(true\)/); // 开始专注自动打开完整版歌单（可关）
   assert.match(html,/if\(t==='pomo'\)\{buildPomoPage\(true\);return\}/);

@@ -577,6 +577,53 @@ h('screenContext', () => {
       });
   });
 });
+/* 音乐遥控（SMTC）：VIP 歌由网易云等官方客户端自己播，小钳只读歌名、按暂停/切歌，
+   不碰账号、不存凭证。Windows 媒体会话是系统公开接口；优先挑网易云的会话，
+   没有就用系统当前会话（排除小钳自己嵌入播放器的会话，免得遥控到自己）。
+   起隐藏 PowerShell 调 WinRT，和屏幕感知同路数；页面只在歌单区展开时低频问。 */
+const MEDIA_PS = [
+  "$ErrorActionPreference='Stop'",
+  "[Console]::OutputEncoding=[System.Text.Encoding]::UTF8",
+  "Add-Type -AssemblyName System.Runtime.WindowsRuntime",
+  "$asTaskGeneric=([System.WindowsRuntimeSystemExtensions].GetMethods()|Where-Object{$_.Name -eq 'AsTask' -and $_.GetParameters().Count -eq 1 -and $_.GetParameters()[0].ParameterType.Name -eq 'IAsyncOperation`1'})[0]",
+  "function AwaitOp($op,$type){$t=$asTaskGeneric.MakeGenericMethod($type).Invoke($null,@($op));$t.Wait(-1)|Out-Null;$t.Result}",
+  "[Windows.Media.Control.GlobalSystemMediaTransportControlsSessionManager,Windows.Media,ContentType=WindowsRuntime]|Out-Null",
+  "$mgr=AwaitOp ([Windows.Media.Control.GlobalSystemMediaTransportControlsSessionManager]::RequestAsync()) ([Windows.Media.Control.GlobalSystemMediaTransportControlsSessionManager])",
+  "$s=$null",
+  "foreach($x in $mgr.GetSessions()){if($x.SourceAppUserModelId -match '(?i)cloudmusic|netease|163music'){$s=$x;break}}",
+  "if(-not $s){$cur=$mgr.GetCurrentSession();if($cur -and $cur.SourceAppUserModelId -notmatch '(?i)xiaoqian|clawd'){$s=$cur}}",
+  "if(-not $s){[Console]::Write('{\"none\":true}');exit}",
+  "$action='__ACTION__'",
+  "if($action -eq 'toggle'){AwaitOp ($s.TryTogglePlayPauseAsync()) ([bool])|Out-Null;Start-Sleep -Milliseconds 350}",
+  "elseif($action -eq 'next'){AwaitOp ($s.TrySkipNextAsync()) ([bool])|Out-Null;Start-Sleep -Milliseconds 350}",
+  "elseif($action -eq 'prev'){AwaitOp ($s.TrySkipPreviousAsync()) ([bool])|Out-Null;Start-Sleep -Milliseconds 350}",
+  "$props=AwaitOp ($s.TryGetMediaPropertiesAsync()) ([Windows.Media.Control.GlobalSystemMediaTransportControlsSessionMediaProperties])",
+  "$pb=$s.GetPlaybackInfo()",
+  "$obj=@{title=[string]$props.Title;artist=[string]$props.Artist;app=[string]$s.SourceAppUserModelId;playing=([string]$pb.PlaybackStatus -eq 'Playing');canNext=[bool]$pb.Controls.IsNextEnabled;canPrev=[bool]$pb.Controls.IsPreviousEnabled;canToggle=[bool]($pb.Controls.IsPlayEnabled -or $pb.Controls.IsPauseEnabled)}",
+  "[Console]::Write(($obj|ConvertTo-Json -Compress))"
+].join('\n');
+let mediaCache = { at: 0, val: null }, mediaFlight = null;
+h('mediaRemote', action => {
+  if (!['info', 'toggle', 'next', 'prev'].includes(action)) throw new Error('bad action');
+  if (process.platform !== 'win32') return { none: true, unsupported: true };
+  if (action === 'info' && mediaCache.val && Date.now() - mediaCache.at < 2000) return mediaCache.val;
+  if (mediaFlight) return mediaFlight;
+  mediaFlight = new Promise(resolve => {
+    execFile(SYS('WindowsPowerShell', 'v1.0', 'powershell.exe'),
+      ['-NoProfile', '-NonInteractive', '-WindowStyle', 'Hidden', '-ExecutionPolicy', 'Bypass', '-Command', MEDIA_PS.replace('__ACTION__', action)],
+      { windowsHide: true, timeout: 8000, maxBuffer: 65536 }, (error, stdout) => {
+        mediaFlight = null;
+        let val = { none: true };
+        if (!error) { try { const j = JSON.parse(String(stdout).trim()); if (j && typeof j === 'object') val = j.none ? { none: true } : {
+          title: String(j.title || '').slice(0, 200), artist: String(j.artist || '').slice(0, 200),
+          app: String(j.app || '').slice(0, 120), playing: !!j.playing,
+          canNext: !!j.canNext, canPrev: !!j.canPrev, canToggle: !!j.canToggle }; } catch {} }
+        mediaCache = { at: Date.now(), val };
+        resolve(val);
+      });
+  });
+  return mediaFlight;
+});
 h('getBounds', () => { const w = W(); return w ? w.getBounds() : { x: 0, y: 0, width: 0, height: 0 }; });
 // Windows 上不可调大小的窗口，程序改尺寸会被挡住：改之前临时放开
 h('setBounds', b => {

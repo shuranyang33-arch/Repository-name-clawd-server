@@ -234,13 +234,17 @@ button.mupd{position:fixed;left:50%;top:calc(10px + env(safe-area-inset-top));tr
 .pomo-mgroup{border-top:1px dashed var(--line,#ddd);padding-top:10px;margin-top:2px}
 .pomo-presets{display:flex;flex-wrap:wrap;gap:6px;align-items:center;font-size:11.5px;opacity:.9}
 .ne-tracks{max-height:264px;overflow-y:auto;display:flex;flex-direction:column;border:1px solid var(--line,#ddd);border-radius:14px}
-.ne-track{display:flex;gap:8px;align-items:center;width:100%;font:inherit;font-size:12.5px;text-align:left;background:none;border:0;border-bottom:1px solid var(--line,#ddd);color:inherit;cursor:pointer;padding:8px 10px}
+.ne-track{display:flex;gap:8px;align-items:center;width:100%;font-size:12.5px;border-bottom:1px solid var(--line,#ddd);}
 .ne-track:last-child{border-bottom:0}
+.ne-track:hover{background:var(--soft,rgba(0,0,0,.04))}
 .ne-track.on{color:var(--c,#e07840);font-weight:650}
+.ne-main{display:flex;gap:8px;align-items:center;flex:1;min-width:0;font:inherit;text-align:left;background:none;border:0;color:inherit;cursor:pointer;padding:8px 10px}
 .ne-track .no{flex:none;width:26px;text-align:right;opacity:.45;font-variant-numeric:tabular-nums}
 .ne-track .tn{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .ne-track .ta{flex:none;max-width:38%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;opacity:.55;font-size:11.5px}
 .ne-track .vip{flex:none;font-size:10px;color:#e60026;border:1px solid #e60026;border-radius:999px;padding:0 5px}
+.ne-open{flex:none;font-size:11px;font-weight:600;color:#e60026;border:1px solid #e60026;border-radius:999px;padding:3px 8px;margin-right:8px;text-decoration:none;white-space:nowrap}
+.ne-open:hover{background:rgba(230,0,38,.08)}
 .pomo-plist{display:flex;flex-direction:column;gap:6px}
 .pomo-prow{display:flex;gap:6px;align-items:center;border:1px solid var(--line,#ddd);border-radius:14px;padding:5px 6px 5px 11px}
 .pomo-prow .pname{flex:1;min-width:0;text-align:left;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;border:0;background:none}
@@ -1407,20 +1411,26 @@ function pomoNeteaseBlk(url,auto){const pid=pomoNePid(url);const w=el('div','ne-
       f.src='https://music.163.com/outchain/player?type=0&id='+pid+'&auto='+(auto?1:0)+'&height=430';
       f.height=450;f.style.display='';ld.textContent=L3('🎵 播放器加载中…一直不出来就点下面「打开完整版」。','🎵 Player loading… if it never appears, tap “Open full version” below.','🎵 Player lädt… kommt er nicht, unten „Vollversion öffnen“ tippen.');
       f.onload=()=>ld.remove();return}
-    ld.textContent=L3('🎧 共 '+data.tracks.length+' 首，点哪首播哪首。标 VIP 的歌网易云不让外链播，点下面「打开完整版」去网易云听。',
-      '🎧 '+data.tracks.length+' songs—tap any song to play it. VIP songs cannot play in the embedded player; tap “Open full version” below.',
-      '🎧 '+data.tracks.length+' Songs—einfach antippen. VIP-Songs spielen hier nicht; unten „Vollversion öffnen“ tippen.');
+    ld.textContent=L3('🎧 共 '+data.tracks.length+' 首，点哪首播哪首。标 VIP 的歌网易云不让外链播，点歌名旁「↗ 网易云」去网易云听，有会员就能播。',
+      '🎧 '+data.tracks.length+' songs—tap any song to play it. VIP songs cannot play here; tap “↗ NetEase” next to the song to hear it there (plays with membership).',
+      '🎧 '+data.tracks.length+' Songs—einfach antippen. VIP-Songs spielen hier nicht; neben dem Song „↗ NetEase“ tippen (mit Mitgliedschaft abspielbar).');
     const sel=NE_SEL[pid]&&data.tracks.some(t=>t.id===NE_SEL[pid])?NE_SEL[pid]:data.tracks[0].id;
     NE_SEL[pid]=sel;
     f.src=pomoNeSongSrc(sel,auto||NE_AUTO_PID===pid);f.style.display='';
     list.innerHTML='';list.style.display='';
-    data.tracks.forEach((t,i)=>{const b=el('button','ne-track'+(t.id===sel?' on':''));b.type='button';b.dataset.id=t.id;
+    data.tracks.forEach((t,i)=>{const row=el('div','ne-track'+(t.id===sel?' on':''));row.dataset.id=t.id;
+      const b=el('button','ne-main');b.type='button';
       b.append(el('span','no',String(i+1)),el('span','tn',t.n),el('span','ta',t.a));
       if(t.fee===1)b.appendChild(el('span','vip','VIP'));
       b.onclick=()=>{NE_SEL[pid]=t.id;NE_AUTO_PID=pid;f.src=pomoNeSongSrc(t.id,true);
         list.querySelectorAll('.ne-track').forEach(x=>x.classList.toggle('on',x.dataset.id===t.id));
 };
-      list.appendChild(b)})};
+      row.appendChild(b);
+      if(t.fee===1){const a=el('a','ne-open',L3('↗ 网易云','↗ NetEase','↗ NetEase'));
+        a.href='https://music.163.com/song?id='+t.id;a.target='_blank';a.rel='noopener';
+        a.title=L3('去网易云听这首，有会员就能播','Open this song in NetEase—plays with membership','Diesen Song bei NetEase öffnen—mit Mitgliedschaft abspielbar');
+        row.appendChild(a)}
+      list.appendChild(row)})};
   const cached=NE_CACHE[pid];
   if(cached&&cached!=='loading')show(cached);
   else if(cached!=='loading'){NE_CACHE[pid]='loading';

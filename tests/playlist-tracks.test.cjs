@@ -21,6 +21,11 @@ for(const [name,src] of [['desktop',html],['mobile',mob]]){
     assert.ok(src.includes('outchain/player?type=0&id='+''),'fallback to playlist embed when fetch fails');
     assert.ok(src.includes('ne-track'),'track rows rendered');
     assert.ok(src.includes("t.fee===1"),'VIP songs badged');
+    assert.ok(src.includes("el('a','ne-open'"),'VIP songs get a go-to-NetEase button');
+    assert.ok(src.includes("a.href='https://music.163.com/song?id='+t.id"),'button opens that song page in NetEase');
+    assert.ok(src.includes("a.target='_blank'")&&src.includes("a.rel='noopener'"),'opens externally, no opener leak');
+    assert.ok(src.includes('↗ 网易云'),'button labelled in Chinese');
+    assert.ok(!src.includes("el('button','ne-track'"),'row is a div so the link is not nested in a button');
     assert.ok(src.includes('点哪首播哪首'),'tells user to tap any song');
     assert.ok(!src.includes('只给前 10 首，VIP'),'old 10-song limit note removed');
   });
