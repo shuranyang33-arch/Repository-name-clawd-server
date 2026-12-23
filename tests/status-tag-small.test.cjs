@@ -2,8 +2,8 @@ const{test}=require('node:test');const assert=require('node:assert');const fs=re
 const d=fs.readFileSync('clawd2/index.html','utf8');
 test('只剩头旁一个状态气泡，旧赶海/在家文字牌清掉',()=>{assert.doesNotMatch(d,/outsign|frsign/);assert.match(d,/id="petst" class="stbub"/);assert.match(d,/\.stbub i\{[^}]*max-width:0/);assert.match(d,/#pet:hover \.stbub i[^}]*max-width:32px/)});
 test('朋友与赶海也只有气泡图标',()=>{assert.match(d,/frtag stbub/);assert.match(d,/\.bactor \.stbub\{/);assert.doesNotMatch(d,/\.mdnote\{[^}]*background:(?!none)/)});
-test('说话气泡干净版：奶油底棕边圆角18小圆点尾巴弹出',()=>{
-  assert.match(d,/#bub\{[^}]*background:#FFF8F1[^}]*border:1px solid #D9C7BA;padding:6px 12px;border-radius:18px/);
+test('说话气泡干净版：奶油底棕边圆角16小圆点尾巴弹出',()=>{
+  assert.match(d,/#bub\{[^}]*background:#FFF8F1[^}]*border:1px solid #D9C7BA;padding:5px 10px;border-radius:16px/);
   assert.doesNotMatch(d,/#bub\{[^}]*radial-gradient/); /* 不画真云轮廓 */
   assert.match(d,/#bub\{[^}]*transform:scale\(\.6\)[^}]*transform-origin:48px 100%/);
   assert.match(d,/#bub\.on\{opacity:1;transform:scale\(1\)/);
@@ -23,4 +23,9 @@ test('说话气泡不和别人的重叠：朋友气泡/云朵让位，朋友说�
   assert.match(d,/requestAnimationFrame\(\(\)=>\{b\.classList\.add\('on'\);bubAvoid\(true\)\}\)/); /* 朋友说话时重排 */
   assert.match(d,/\.fr \.fbub\.fbub-wait\{opacity:0!important\}/); /* 放不下时朋友气泡等对方说完 */
   assert.match(d,/e\.classList\.toggle\('fbub-wait',speech\.some\(o=>area\(it,o\)>4\)\)/);
+});
+
+test('大气泡字小一点且不挡角色：11px、限宽限高、底边在头顶/帽子上方',()=>{
+  assert.match(d,/#bub\{[^}]*bottom:calc\(var\(--ph\) \+ 18px \+ var\(--hat,0px\)\)[^}]*max-width:min\(150px,[^}]*max-height:54px;overflow:hidden;font-size:11px;line-height:1\.3/);
+  assert.match(d,/\.fr \.fbub\{[^}]*bottom:calc\(100% \+ 10px\)[^}]*max-width:140px;max-height:46px;overflow:hidden;font-size:11px;line-height:1\.3/);
 });
