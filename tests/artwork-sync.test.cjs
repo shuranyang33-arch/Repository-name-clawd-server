@@ -13,7 +13,7 @@ function setup(editing) {
   const item = { shopId: 'art1', k: 'h', u: 'old', n: '我的画', mine: true };
   const listeners = {};
   const context = {
-    ITEMS: [item], PACKS: [], pkStr: pk => pk.s.map(x => x.l + ':' + x.u).join('|'), SHOP: [{ id: 'art1', k: 'h', u: 'old' }], OWN: new Set(), LOOK: { cx: {} },
+    ITEMS: [item], PACKS: [], pkStr: pk => pk.s.map(x => x.l + ':' + x.u).join('|'), SHOP: [{ id: 'art1', k: 'h', u: 'old', m: true }], OWN: new Set(), LOOK: { cx: {} },
     tab: 'dress', mode: 'chat', wsLook: editing ? {} : null, redraws: 0,
     room: { on: (name, callback) => { listeners[name] = callback; },
       _request: async () => ({ ok: true, l: [{ id: 'art1', k: 'h', u: 'old', n: '我的画' }], o: ['art1'] }) },
@@ -70,11 +70,13 @@ test('author edit broadcast does not give the item to non-buyers', () => {
   assert.equal(context.ITEMS[0].u, 'gift-old');
   assert.equal(context.SHOP[0].u, 'new', '商店卡片照常更新');
   assert.match(html, /const shopHave=x=>!!x\.m\|\|OWN\.has\(x\.id\)/);
-  // 本地已有（朋友送的同 k+oldU）则跟着更新，不新建
+  // 本地同图（兑换码换的/朋友送的同 k+oldU）不算买过：不更新、不写 shopId，免得被清理误删
   context.ITEMS[0].u = 'old';
   listeners.shopEdit({ data: { id: 'art1', k: 'h', u: 'new2', oldK: 'h', oldU: 'old', n: '别人的画' } });
   assert.equal(context.ITEMS.length, 1);
-  assert.equal(context.ITEMS[0].u, 'new2', '本地已有跟着作者改版更新');
+  assert.equal(context.ITEMS[0].u, 'old', '本地同图不跟着作者改版');
+  assert.equal(context.ITEMS[0].shopId, undefined, '不被写上 shopId');
+  assert.equal(context.SHOP[0].u, 'new2', '商店卡片照常更新');
 });
 
 test('false-owned items from the old broadcast are pruned on shop sync', () => {

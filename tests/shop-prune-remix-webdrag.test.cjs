@@ -61,3 +61,43 @@ test('网页版画板角色也能拖开：fit 网页分支直接 transform，拖
   assert.match(src, /if\(d\.moved&&\(d\.p\|\|d\.wsPet\)&&!raf\)/);
   assert.match(src, /if\(!desktop\?\.\window\)\{const ww=wrap\.clientWidth/);
 });
+
+test('兑换码换来的作品，作者改版后还在（不被写 shopId、不被清理误删）', () => {
+  const a = src.indexOf("room.on('shopEdit'");
+  const b = src.indexOf("room.on('itemFit'", a);
+  assert.ok(a > 0 && b > a);
+  const handlerSrc = src.slice(a, b);
+  assert.doesNotMatch(handlerSrc, /haveLocal/, 'shopEdit 不再用 haveLocal 判断');
+  let handler = null, ensured = 0;
+  const storeData = {};
+  const ctx = vm.createContext({
+    console, tab: '', mode: '', wsLook: null,
+    SHOP: [{ id: 's9', n: '原作', k: 'h', u: 'OLD', oldU: '', m: false }],
+    OWN: new Set(),
+    ITEMS: [{ id: 'code1', n: '码换来的', k: 'h', u: 'OLD', got: true }],
+    PACKS: [],
+    validSize: z => z || 'm', T: x => x, buildDress() {}, UOK: { test: () => true },
+    ensureShopOwned(x) { ensured++; const it = ctx.ITEMS.find(i => i.u === x.oldU); if (it) it.shopId = x.id; },
+    store: { get: (k, d) => storeData[k] ?? d, set: (k, v) => { storeData[k] = v; return true; } },
+    room: { on: (ev, fn) => { if (ev === 'shopEdit') handler = fn; } },
+  });
+  vm.runInContext(handlerSrc, ctx);
+  assert.ok(handler);
+  handler({ data: { id: 's9', n: '原作改版', k: 'h', u: 'NEW', oldK: 'h', oldU: 'OLD', z: 'm', sleep: '' } });
+  assert.equal(ensured, 0, '没买过（不在 OWN）不调用 ensureShopOwned');
+  assert.equal(ctx.ITEMS[0].shopId, undefined, '码换来的不被写上 shopId');
+  assert.equal(ctx.ITEMS[0].u, 'OLD', '本地那件不动');
+  assert.equal(ctx.SHOP[0].u, 'NEW', '商店卡片照常更新');
+  // 接着跑清理：没有 shopId，不会被当没买清掉
+  const pa = src.indexOf('function shopPruneFalseOwned()');
+  const pb = src.indexOf('async function shopSync()', pa);
+  Object.assign(ctx, { LOOK: { cx: {} }, draw() {}, dropCustomInventory() {}, pkSave: () => true });
+  vm.runInContext(src.slice(pa, pb), ctx);
+  vm.runInContext('shopPruneFalseOwned()', ctx);
+  assert.equal(ctx.ITEMS.length, 1, '作者改版后码换来的还在');
+  assert.equal(ctx.ITEMS[0].id, 'code1');
+  // 找回入口在备份菜单里
+  assert.match(src, /找回被清理的作品/);
+  const bm = src.slice(src.indexOf('function backupMenu()'), src.indexOf('function visitMenu()'));
+  assert.match(bm, /shopPruneRestore/, '找回入口在备份菜单里');
+});

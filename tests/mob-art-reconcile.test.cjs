@@ -51,7 +51,7 @@ test('已有的作品不覆盖电脑上改的名字和大小，只补缺', async
   assert.equal(ctx.ITEMS.length, 1, '不多出一份');
   assert.equal(ctx.ITEMS[0].n, '电脑改的名', '名字不被手机盖回去');
   assert.equal(ctx.ITEMS[0].z, 's', '大小不被手机盖回去');
-  assert.equal(ctx.ITEMS[0].u, U2, '图本身更新');
+  assert.equal(ctx.ITEMS[0].u, U, '图本身也不被手机旧版盖回去');
 });
 
 test('电脑上删掉的手机作品不被对账复活', async () => {
@@ -68,4 +68,22 @@ test('手机表情包也能对账补回', async () => {
   assert.equal(ctx.PACKS.length, 1);
   assert.equal(ctx.PACKS[0].mine, true);
   assert.equal(ctx.PACKS[0].mobAid, 'e1');
+});
+
+test('电脑上改过的画和表情包，再同步内容不变', async () => {
+  const items = [{ id: 'mob1', n: '电脑版', k: 'h', z: 's', u: U, mine: true, mobAid: 'a9' }];
+  const packs = [{ id: 'mobp', n: '电脑包', mine: true, mobAid: 'e9', s: [{ l: '贴纸', u: U }] }];
+  const { ctx, sync } = make([
+    { id: 'a9', n: '手机旧名', k: 'u', z: 'l', u: U2 },
+    { id: 'e9', n: '手机旧包', k: 'e', z: 'm', u: '贴纸:' + U2 },
+  ], { items, packs });
+  await sync();
+  assert.equal(ctx.ITEMS.length, 1);
+  assert.equal(ctx.ITEMS[0].u, U, 'u 不覆盖');
+  assert.equal(ctx.ITEMS[0].k, 'h', 'k 不覆盖');
+  assert.equal(ctx.ITEMS[0].n, '电脑版');
+  assert.equal(ctx.ITEMS[0].z, 's');
+  assert.equal(ctx.PACKS.length, 1);
+  assert.equal(ctx.PACKS[0].s[0].u, U, 'pk.s 不覆盖');
+  assert.equal(ctx.PACKS[0].n, '电脑包');
 });

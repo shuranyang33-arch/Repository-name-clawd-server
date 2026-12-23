@@ -2338,7 +2338,7 @@ const xmasSeason=()=>{const d=new Date();return d.getMonth()===11&&d.getDate()<=
 function toggleXmas(sayIt){XMAS=!XMAS;store.set('clawd-xmas',XMAS);draw();renderFriends();if(sayIt)say(XMAS?L3('🎄 圣诞彩灯开啦','🎄 Christmas lights on','🎄 Weihnachtslichter an'):L3('🎄 圣诞彩灯关啦','🎄 Christmas lights off','🎄 Weihnachtslichter aus'),1800)}
 function popMenu(items){if(desktop?.Menu)desktop.Menu.popup(items).catch(()=>{});else say(L3('这个设置在桌面版右键菜单里','This setting is in the desktop app right-click menu','Diese Einstellung steht im Rechtsklick-Menü der Desktop-App'),2600)}
 function soundMenu(){return [3,2,1,0].map(l=>({label:T(SFXVN[l]),type:'radio',checked:SFXL===l,click:()=>setSfx(l)}))}
-function backupMenu(){return [{label:T('导出备份…'),click:()=>bkExport()},{label:T('从备份恢复…'),click:()=>bkImport()},...(abkOK()?[{type:'separator'},{label:T('每天自动备份'),type:'checkbox',checked:ABK,click:()=>setAbk(!ABK)},{label:T('现在备份一次'),click:()=>abkRun(true)},{label:T('打开备份文件夹'),click:()=>abkOpen()}]:[])]}
+function backupMenu(){return [{label:T('导出备份…'),click:()=>bkExport()},{label:T('从备份恢复…'),click:()=>bkImport()},{label:L3('找回被清理的作品','Recover cleaned-up artwork','Entfernte Werke zurückholen'),click:()=>{const n=typeof shopPruneRestore==='function'?shopPruneRestore():0;say(n?L3('找回了 '+n+' 件作品','Recovered '+n+' artworks',n+' Werke zurückgeholt'):L3('没有被清理的作品可以找回','No cleaned-up artwork to recover','Keine entfernten Werke zum Zurückholen'),3200);if(n&&tab==='dress'&&mode==='chat'&&!wsLook)buildDress()}},...(abkOK()?[{type:'separator'},{label:T('每天自动备份'),type:'checkbox',checked:ABK,click:()=>setAbk(!ABK)},{label:T('现在备份一次'),click:()=>abkRun(true)},{label:T('打开备份文件夹'),click:()=>abkOpen()}]:[])]}
 function visitMenu(){return [
     {label:T('开门迎客 / 出门串门'),type:'checkbox',checked:!!visOn,click:()=>setVis(!visOn)},
     {label:T('串门方式'),submenu:[{label:homeReady?L3('自动：好友上线后聚会','Automatic: gather with online friends','Automatisch: Online-Freunde treffen'):T('自动：好友上线就来'),type:'radio',checked:VMODE!=='pick',click:()=>setVMode('auto')},{label:homeReady?L3('只允许邀请过的好友','Invited friends only','Nur eingeladene Freunde'):T('我来挑：在「好友」里点「请来玩」'),type:'radio',checked:VMODE==='pick',click:()=>setVMode('pick')}]},
@@ -6985,13 +6985,13 @@ async function mobSyncArts(force){const now=Date.now();if(mobSyncBusy||!btlOK()|
     for(const a of r.arts){if(!a||typeof a.u!=='string'||!UOK.test(a.u)||del.has(a.id))continue;const n=cleanName(a.n)||L3('我的小作品','My artwork','Mein Werk'),z=validSize(a.z);
       if(a.k==='e'){const s=pkParse(a.u);if(!s)continue;let pk=PACKS.find(q=>q.mobAid===a.id)||PACKS.find(q=>pkStr(q)===a.u);
         if(!pk){pk={id:'mob'+a.id,n,mine:true,mobAid:a.id,s:s.map(y=>({l:pkLbl(y.l)||'贴纸',u:y.u}))};PACKS=[pk,...PACKS];packsDirty=true;added++}
-        else if(pk.mobAid!==a.id||!pk.mine||pkStr(pk)!==a.u){pk.mobAid=a.id;pk.mine=true;delete pk.got;if(!pk.n)pk.n=n;pk.s=s.map(y=>({l:pkLbl(y.l)||'贴纸',u:y.u}));packsDirty=true} /* 已有的只补缺：电脑上改的名字不被手机旧版盖回去 */
+        else if(pk.mobAid!==a.id||!pk.mine||!pk.n){pk.mobAid=a.id;pk.mine=true;delete pk.got;if(!pk.n)pk.n=n;packsDirty=true} /* 已有 mobAid 的只补缺：电脑上改的名字/内容不被手机旧版盖回去，别覆盖 pk.s */
         continue}
       if(!ARTK.includes(a.k))continue;
       let it=ITEMS.find(i=>i.mobAid===a.id)||ITEMS.find(i=>i.k===a.k&&i.u===a.u);
       if(!it){it={id:'mob'+a.id,n,u:a.u,k:a.k,z,sleep:'',code:longCode(n,a.u,a.k,z,''),mine:true,mobAid:a.id};ITEMS=[it,...ITEMS];itemsDirty=true;added++}
-      else{const upd=it.mobAid!==a.id||!it.mine||it.u!==a.u||it.k!==a.k||!it.n||!it.z; /* 同 id 图变了更新原来那件；已有的名字/大小是电脑上改的，只补缺不覆盖 */
-        if(upd){it.mobAid=a.id;it.mine=true;delete it.got;if(!it.n)it.n=n;if(!it.z)it.z=z;it.u=a.u;it.k=a.k;it.code=longCode(it.n,it.u,it.k,validSize(it.z),it.sleep||'');itemsDirty=true}}}
+      else{const upd=it.mobAid!==a.id||!it.mine||!it.n||!it.z; /* 已有 mobAid 的只补缺：电脑上改的图/部位/名字/大小都不被手机旧版盖回去，别覆盖 u、k */
+        if(upd){it.mobAid=a.id;it.mine=true;delete it.got;if(!it.n)it.n=n;if(!it.z)it.z=z;it.code=longCode(it.n,it.u,it.k,validSize(it.z),it.sleep||'');itemsDirty=true}}}
     if(itemsDirty&&!store.set('clawd-items',ITEMS))throw new Error('作品保存失败');
     if(packsDirty&&!pkSave())throw new Error('表情包保存失败');
     if(added){cloudSave();if(tab==='dress'&&mode==='chat'&&!wsLook)buildDress();say(L3('📱 手机上画的 '+added+' 件作品已经同步到「我的作品」','📱 '+added+' artworks drawn on your phone are now in My artwork','📱 '+added+' am Handy gemalte Werke sind jetzt in „Meine Werke“'),5000)}
@@ -7854,7 +7854,7 @@ const FEATS=[
  {k:'day',n:L3('🦀 小钳的一天','🦀 Xiaoqian’s day','🦀 Xiaoqians Tag'),w:'一天 动态 时间线 明信片 day tag',tab:'myhome',blk:'day',where:L3('小钳 → 小钳的家','Xiaoqian → Home','Xiaoqian → Zuhause')},
  {k:'rem',n:L3('📝 提醒我','📝 Remind me','📝 Erinnere mich'),w:'提醒 纸条 闹钟 remind erinner',act:()=>remOpen(),where:L3('聊天框上方','Above the chat box','Über dem Chat')},
  {k:'feedback',n:L3('💬 一键反馈…','💬 Feedback…','💬 Feedback…'),w:'反馈 问题 想法 feedback',act:()=>askFeedback(),where:L3('设置 → 通用','Settings → General','Einstellungen → Allgemein')},
- {k:'backup',n:L3('💾 备份 / 搬家','💾 Backup / move','💾 Backup / Umzug'),w:'备份 搬家 存档 导出 导入 backup move sicherung umzug',act:()=>popMenu(backupMenu()),where:L3('设置 → 通用','Settings → General','Einstellungen → Allgemein')},
+ {k:'backup',n:L3('💾 备份 / 搬家','💾 Backup / move','💾 Backup / Umzug'),w:'备份 搬家 存档 导出 导入 找回 清理 作品 backup move recover sicherung umzug',act:()=>popMenu(backupMenu()),where:L3('设置 → 通用','Settings → General','Einstellungen → Allgemein')},
  {k:'cloud',n:L3('☁️ 云同步','☁️ Cloud sync','☁️ Cloud-Sync'),w:'云同步 同步 云端 cloud sync',act:()=>cloudInfo(),where:L3('设置 → 通用','Settings → General','Einstellungen → Allgemein')},
  {k:'status',n:L3('🦀 状态','🦀 Status','🦀 Status'),w:'状态 状态云朵 云朵 不显示 隐藏 勿扰 忙碌 status cloud hide wolke ausblenden',tab:'myhome',blk:'status',where:L3('小钳 → 小钳的家','Xiaoqian → Home','Xiaoqian → Zuhause')},
  {k:'allow',n:L3('👛 零花钱','👛 Allowance','👛 Taschengeld'),w:'零花钱 贝壳 allowance taschengeld',tab:'myhome',blk:'allow',where:L3('小钳 → 小钳的家','Xiaoqian → Home','Xiaoqian → Zuhause')},
@@ -8252,11 +8252,10 @@ async function startRoom(){
   room.on('matchReqRes',m=>{clearTimeout(matchAskT);say(m?.data?.ok?L3('TA 同意啦，去玩吧 🏠','They said yes 🏠','Zugesagt 🏠'):L3('对方没有同意','They declined','Abgelehnt'),2800)});
   room.on('shopEdit',m=>{const x=m.data;if(!x||typeof x.id!=='string')return;
     const old=SHOP.find(v=>v.id===x.id)||SHOP.find(v=>v.k===x.oldK&&v.u===x.oldU);
-    /* 先判断再更新 SHOP：买过（OWN）、自己上架、或本地已有这件（同 shopId，或 k+oldU 相同，含朋友送的）才更新衣柜；
-       没买的只更新商店卡片，绝不塞进衣柜（旧版对所有人 ensureShopOwned，没买也显示已买） */
-    const haveLocal=ITEMS.some(i=>i.shopId===x.id||(i.k===x.oldK&&i.u===x.oldU))||PACKS.some(pk=>pk.shopId===x.id||pkStr(pk)===x.oldU);
+    /* 先判断再更新 SHOP：只有买过（OWN.has）或自己上架的才更新衣柜；本地同图（兑换码换的/朋友送的）不能算买过，
+       否则 ensureShopOwned 给它写上 shopId，下次清理就被当「没买」误删。没买的只更新商店卡片 */
     if(old){old.n=x.n||old.n;old.k=x.k||old.k;old.u=x.u||old.u;old.oldU=x.oldU||old.oldU;old.z=validSize(x.z);old.sleep=typeof x.sleep==='string'&&UOK.test(x.sleep)?x.sleep:'';store.set('clawd-shop',SHOP)}
-    if(OWN.has(x.id)||old?.m||haveLocal)ensureShopOwned({id:x.id,n:x.n||T('作品'),k:x.k,u:x.u,oldU:x.oldU,z:validSize(x.z),sleep:x.sleep||'',remixOf:old?.remixOf||'',origN:old?.origN||'',origA:old?.origA||''});
+    if(OWN.has(x.id)||old?.m)ensureShopOwned({id:x.id,n:x.n||T('作品'),k:x.k,u:x.u,oldU:x.oldU,z:validSize(x.z),sleep:x.sleep||'',remixOf:old?.remixOf||'',origN:old?.origN||'',origA:old?.origA||''});
     if(tab==='dress'&&mode==='chat'&&!wsLook)buildDress();
   });
   room.on('itemFit',m=>{const x=m.data||{},fit=cleanItemFit(x.fit);if(!FIT_K.includes(x.k)||typeof x.u!=='string'||!UOK.test(x.u)||!fit)return;
