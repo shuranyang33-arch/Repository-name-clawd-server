@@ -72,14 +72,14 @@ test('games settle directly in cloud save: no gift, no deduct mail, rev bumps', 
   assert.equal(g.gameState(A).coins, 99000);
   const sc = g.scratchBuy(A, '小钳', Date.now(), true);
   assert.equal(sc.ok, true);
-  assert.equal(g.savePublic(A).data.home.coins, 98900);
+  assert.equal(g.savePublic(A).data.home.coins, 98950);
   const claim = g.scratchClaim(A, sc.scratch.sid, '小钳');
   assert.equal(claim.ok, true);
-  assert.equal(g.savePublic(A).data.home.coins, 98900 + claim.scratch.pay); // 派彩直接进云端
+  assert.equal(g.savePublic(A).data.home.coins, 98950 + claim.scratch.pay); // 派彩直接进云端
   assert.equal(g.gifts.length, 0); // 不走礼物通道，不会和桌面重复到账
   const lo = g.lottoBuy(A, [1, 2, 3, 4, 5, 6], '小钳', Date.now(), true);
   assert.equal(lo.ok, true);
-  assert.equal(g.savePublic(A).data.home.coins, 98900 + claim.scratch.pay - 100);
+  assert.equal(g.savePublic(A).data.home.coins, 98950 + claim.scratch.pay - 50);
   assert.ok(g.savePublic(A).rev >= 4);
 });
 
@@ -87,7 +87,7 @@ test('legacy account without cloud save still uses deduct mail', () => {
   const g = setup();
   g.ADMSTAT.set(A, { coins: 10000, t: Date.now() });
   assert.equal(g.scratchBuy(A, '小钳', Date.now(), true).ok, true);
-  assert.equal((g.GAME_MAIL.get(A) || []).filter(x => x.kind === 'deduct' && x.amt === 100).length, 1);
+  assert.equal((g.GAME_MAIL.get(A) || []).filter(x => x.kind === 'deduct' && x.amt === 50).length, 1);
 });
 
 test('phone-first empty skeleton does not hide reported shells', () => {

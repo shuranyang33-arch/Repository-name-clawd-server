@@ -1197,7 +1197,7 @@ function renderMk(){const box=$('mkv');if(!box)return;if(GS.scratchDown)return;b
   const L=GS.lotto;
   box.appendChild(foldM('lotto',L3('🎟️ 彩票','🎟️ Lottery','🎟️ Lotterie'),
     L?L3('奖池 🐚','Pool 🐚','Topf 🐚')+fmtN(L.pool)+' · '+new Date(L.drawAt).toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'}):'',body=>{
-    body.appendChild(el('div','sub',L3('每 2 小时开奖。一张 🐚100，1–30 选 6：中 3 个 🐚300，中 4 个 🐚3,000，中 5 个 🐚30,000，6 个全中分奖池。','Draw every 2 hours. 🐚100, pick 6 of 1–30: match 3 = 🐚300, 4 = 🐚3,000, 5 = 🐚30,000, 6 splits the pool.','Alle 2 Stunden. 🐚100, 6 aus 1–30.')));
+    body.appendChild(el('div','sub',L3('每 2 小时开奖。一张 🐚50，1–30 选 6：中 3 个 🐚150，中 4 个 🐚1,500，中 5 个 🐚15,000，6 个全中分奖池。','Draw every 2 hours. 🐚50, pick 6 of 1–30: match 3 = 🐚150, 4 = 🐚1,500, 5 = 🐚15,000, 6 splits the pool.','Alle 2 Stunden. 🐚50, 6 aus 1–30.')));
     if(L){body.appendChild(el('div','sub',L3('奖池 ','Pool ','Topf ')+'🐚'+fmtN(L.pool)+' · '+L3('下次开奖 ','Next draw ','Nächste Ziehung ')+
       new Date(L.drawAt).toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'})+' · '+L3('本期已卖 ','sold ','verkauft ')+L.ticketN));
       if(L.last){const w=L.last.winners||[];
@@ -1216,16 +1216,16 @@ function renderMk(){const box=$('mkv');if(!box)return;if(GS.scratchDown)return;b
     quick.onclick=()=>{const pool=Array.from({length:30},(_,i)=>i+1),out=[];
       for(let i=0;i<6;i++)out.push(pool.splice(Math.floor(Math.random()*pool.length),1)[0]);
       GS.pick=out.sort((x,y)=>x-y);renderMk()};
-    const buy=el('button','btn pri',L3('买一张 🐚100','Buy 🐚100','Kaufen 🐚100'));
+    const buy=el('button','btn pri',L3('买一张 🐚50','Buy 🐚50','Kaufen 🐚50'));
     buy.disabled=GS.busy||!okConn||GS.pick.length!==6;
     buy.onclick=()=>gameActM(async()=>{const r=await req({t:'lottoBuy',nums:GS.pick},12000);
       if(!r?.ok){GS.msg=gameErrM(r?.err,r);fetchGame();return}GS.lotto=r.lotto;GS.pick=[];
       GS.msg=L3('🎟️ 买好啦，开奖后中奖自动进云存档','🎟️ Bought — winnings go to cloud save','🎟️ Gekauft — Gewinne in die Cloud');
-      svGameMoment('🎟️ '+L3('买了彩票，花了 🐚100','Bought a lottery ticket for 🐚100','Lotterielos für 🐚100 gekauft'))});
+      svGameMoment('🎟️ '+L3('买了彩票，花了 🐚50','Bought a lottery ticket for 🐚50','Lotterielos für 🐚50 gekauft'))});
     a.append(quick,buy);body.appendChild(a);
     const bulk=el('div','acts'),mine=L&&L.myTickets?L.myTickets.length:0,maxT=L?L.maxTickets:20;
     bulk.appendChild(el('span','lab',L3('⚡ 一键机选买（本期还能买 '+(maxT-mine)+' 张）：','⚡ Quick-pick bulk ('+(maxT-mine)+' left):','⚡ Zufall im Paket (noch '+(maxT-mine)+'):')));
-    [5,10,20].forEach(n=>{const c=el('button',null,L3(n+' 张 🐚'+(n*100),n+' tickets 🐚'+(n*100),n+' Lose 🐚'+(n*100)));
+    [5,10,20].forEach(n=>{const c=el('button',null,L3(n+' 张 🐚'+(n*50),n+' tickets 🐚'+(n*50),n+' Lose 🐚'+(n*50)));
       c.disabled=GS.busy||!okConn;if(mine+n>maxT)c.title=lottoLimitMsgM(mine,maxT,n);
       c.onclick=()=>gameActM(async()=>{const r=await req({t:'lottoBuyMany',count:n},12000);
         if(!r?.ok){GS.msg=gameErrM(r?.err,r);fetchGame();return}GS.lotto=r.lotto;GS.pick=[];
@@ -1235,15 +1235,15 @@ function renderMk(){const box=$('mkv');if(!box)return;if(GS.scratchDown)return;b
     body.appendChild(bulk)}));
   const sc=GS.scratch,claiming=!!(sc&&!sc.done&&GS.scratchClaiming===sc.sid);
   box.appendChild(foldM('scratch',L3('🎫 刮刮乐','🎫 Scratch card','🎫 Rubbellos'),
-    claiming?L3('揭晓中…','Revealing…','Wird aufgedeckt…'):sc&&!sc.done?L3('刮开中…','Scratching…','Rubbeln…'):L3('一张 🐚100，三个一样中奖','🐚100, three of a kind wins','🐚100, drei gleiche gewinnen'),body=>{
-    body.appendChild(el('div','sub',L3('刮开 9 个格子，三个一样当场派彩：🦀 🐚30,000 · ⭐ 🐚3,000 · 🐚 🐚800 · 🦐 🐚250 · 🐙 🐚150 · 🐟 🐚80。','Scratch 9 squares; three of a kind pays: 🦀 🐚30,000 · ⭐ 🐚3,000 · 🐚 🐚800 · 🦐 🐚250 · 🐙 🐚150 · 🐟 🐚80.','9 Felder freirubbeln; drei gleiche gewinnen.')));
+    claiming?L3('揭晓中…','Revealing…','Wird aufgedeckt…'):sc&&!sc.done?L3('刮开中…','Scratching…','Rubbeln…'):L3('一张 🐚50，三个一样中奖','🐚50, three of a kind wins','🐚50, drei gleiche gewinnen'),body=>{
+    body.appendChild(el('div','sub',L3('刮开 9 个格子，三个一样当场派彩：🦀 🐚15,000 · ⭐ 🐚1,500 · 🐚 🐚400 · 🦐 🐚125 · 🐙 🐚75 · 🐟 🐚40。','Scratch 9 squares; three of a kind pays: 🦀 🐚15,000 · ⭐ 🐚1,500 · 🐚 🐚400 · 🦐 🐚125 · 🐙 🐚75 · 🐟 🐚40.','9 Felder freirubbeln; drei gleiche gewinnen.')));
     const bt=GS.scratchBatch;
     if(bt&&Array.isArray(bt.results)){const net=bt.totalPay-bt.totalCost,wins=bt.results.filter(x=>x.pay>0).length;
       body.appendChild(el('div','sub',L3('⚡ 连刮汇总：'+bt.count+' 张中了 '+wins+' 张，花了 🐚'+fmtN(bt.totalCost)+'，中奖 🐚'+fmtN(bt.totalPay)+'，'+pnlTextM(net),
         '⚡ Bulk summary: '+wins+' of '+bt.count+' cards won, cost 🐚'+fmtN(bt.totalCost)+', won 🐚'+fmtN(bt.totalPay)+', '+pnlTextM(net),
         '⚡ Paket-Ergebnis: '+wins+' von '+bt.count+' Losen gewonnen, 🐚'+fmtN(bt.totalCost)+' Einsatz, 🐚'+fmtN(bt.totalPay)+' gewonnen, '+pnlTextM(net))));
       bt.results.forEach((x,i)=>body.appendChild(el('div','sub',(i+1)+'. '+(x.cells||[]).join('')+' '+(x.pay>0?L3('三个 '+x.win+'，中奖 🐚'+fmtN(x.pay),'Three '+x.win+', won 🐚'+fmtN(x.pay),'Drei '+x.win+', 🐚'+fmtN(x.pay)):L3('没中','No win','Kein Treffer')))))}
-    if(!sc){const a=el('div','acts'),b=el('button','btn pri',L3('买一张 🐚100','Buy 🐚100','Kaufen 🐚100'));
+    if(!sc){const a=el('div','acts'),b=el('button','btn pri',L3('买一张 🐚50','Buy 🐚50','Kaufen 🐚50'));
       b.disabled=GS.busy||!okConn;
       b.onclick=()=>gameActM(async()=>{const r=await req({t:'scratchBuy'},12000);
         if(!r?.ok){GS.msg=gameErrM(r?.err);return}GS.scratch=r.scratch;GS.scratchBatch=null;GS.scratchCv=null;GS.scratchClaiming=null;GS.scratchPct=0;mkOpen.scratch=true;GS.msg=''});
@@ -1264,7 +1264,7 @@ function renderMk(){const box=$('mkv');if(!box)return;if(GS.scratchDown)return;b
       else if(!sc.done){const rev=el('button','btn',L3('直接揭晓','Reveal','Aufdecken'));
         rev.disabled=GS.busy;rev.onclick=()=>claimScratchM();a.appendChild(rev)}
       else{body.appendChild(el('div','sub',sc.pay>0?L3('🎫 三个 '+sc.win+'！中奖 🐚'+fmtN(sc.pay)+'，已进云存档','🎫 Three '+sc.win+'! Won 🐚'+fmtN(sc.pay),'🎫 Drei '+sc.win+'! 🐚'+fmtN(sc.pay)):L3('没凑齐，下次好运','No match, better luck next time','Kein Treffer')));
-        const again=el('button','btn pri',L3('再刮一张 🐚100','Another 🐚100','Noch eins 🐚100'));
+        const again=el('button','btn pri',L3('再刮一张 🐚50','Another 🐚50','Noch eins 🐚50'));
         again.disabled=GS.busy||!okConn;
         again.onclick=()=>gameActM(async()=>{const r=await req({t:'scratchBuy'},12000);
           if(!r?.ok){GS.msg=gameErrM(r?.err);return}GS.scratch=r.scratch;GS.scratchBatch=null;GS.scratchCv=null;GS.scratchClaiming=null;GS.scratchPct=0;GS.msg=''});
@@ -1272,7 +1272,7 @@ function renderMk(){const box=$('mkv');if(!box)return;if(GS.scratchDown)return;b
       body.appendChild(a)}
     const bulk=el('div','acts');
     bulk.appendChild(el('span','lab',L3('⚡ 一键连刮：','⚡ Bulk scratch:','⚡ Paket rubbeln:')));
-    [5,10,20].forEach(n=>{const c=el('button',null,L3(n+' 张 🐚'+(n*100),n+' cards 🐚'+(n*100),n+' Lose 🐚'+(n*100)));
+    [5,10,20].forEach(n=>{const c=el('button',null,L3(n+' 张 🐚'+(n*50),n+' cards 🐚'+(n*50),n+' Lose 🐚'+(n*50)));
       c.disabled=GS.busy||!okConn||!!(sc&&!sc.done);
       c.onclick=()=>scratchBuyManyM(n);bulk.appendChild(c)});
     body.appendChild(bulk);

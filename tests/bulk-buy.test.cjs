@@ -40,12 +40,12 @@ test('lotto bulk: 5/10/20 machine picks, one deduction, pool, all-or-nothing cap
   assert.equal(g.lottoBuyMany(A, 3, '甲').err, 'bad');
   assert.equal(g.lottoBuyMany(A, 21, '甲').err, 'bad');
   const r5 = g.lottoBuyMany(A, 5, '甲');
-  assert.equal(r5.ok, true); assert.equal(r5.count, 5); assert.equal(r5.totalCost, 500);
+  assert.equal(r5.ok, true); assert.equal(r5.count, 5); assert.equal(r5.totalCost, 250);
   assert.equal(r5.numsList.length, 5);
   r5.numsList.forEach(nums => assert.equal(g.lottoNumsOK([...nums]), true));
   assert.equal(r5.lotto.myTickets.length, 5);
-  assert.equal(r5.lotto.pool, g.LOTTO_SEED + 500);
-  assert.equal(g.ADMSTAT.get(A).coins, 100000 - 500);
+  assert.equal(r5.lotto.pool, g.LOTTO_SEED + 250);
+  assert.equal(g.ADMSTAT.get(A).coins, 100000 - 250);
   const r10 = g.lottoBuyMany(A, 10, '甲');
   assert.equal(r10.ok, true); assert.equal(r10.lotto.myTickets.length, 15);
   // 还剩 5 张额度，买 10 张整批拒绝：一张不买、不扣钱、奖池不变
@@ -53,32 +53,32 @@ test('lotto bulk: 5/10/20 machine picks, one deduction, pool, all-or-nothing cap
   const lim = g.lottoBuyMany(A, 10, '甲');
   assert.equal(lim.err, 'lottoLimit');
   // 失败明细说清原因：已买 15/20、还能买 5、一键 10 张超上限（不是钱不够）
-  assert.deepEqual([lim.mine, lim.maxTickets, lim.remaining, lim.count, lim.cost], [15, 20, 5, 10, 1000]);
+  assert.deepEqual([lim.mine, lim.maxTickets, lim.remaining, lim.count, lim.cost], [15, 20, 5, 10, 500]);
   assert.equal(g.lottoPublic(A).myTickets.length, 15);
   assert.equal(g.lottoPublic(A).pool, poolBefore);
   assert.equal(g.ADMSTAT.get(A).coins, coinsBefore);
   assert.equal(g.lottoBuyMany(A, 5, '甲').ok, true); // 刚好买满 20
   assert.equal(g.lottoPublic(A).myTickets.length, 20);
   // 余额不够整批：拒绝且不扣
-  g.setCoins(B, 1999);
+  g.setCoins(B, 999);
   const brk = g.lottoBuyMany(B, 20, '乙');
   assert.equal(brk.err, 'broke');
-  assert.deepEqual([brk.count, brk.cost, brk.coins, brk.remaining], [20, 2000, 1999, 20]);
+  assert.deepEqual([brk.count, brk.cost, brk.coins, brk.remaining], [20, 1000, 999, 20]);
   assert.equal(g.lottoPublic(B).myTickets.length, 0);
-  assert.equal(g.ADMSTAT.get(B).coins, 1999);
+  assert.equal(g.ADMSTAT.get(B).coins, 999);
   assert.equal(g.lottoBuyMany(C, 5, '丙').err, 'unknown');
   // 手机批量只写一封总扣款信
   g.setCoins(B, 100000);
   assert.equal(g.lottoBuyMany(B, 5, '乙', Date.now(), true).ok, true);
   const mail = (g.GAME_MAIL.get(B) || []).filter(x => x.kind === 'deduct');
-  assert.equal(mail.length, 1); assert.equal(mail[0].amt, 500); assert.equal(mail[0].what, 'lotto');
+  assert.equal(mail.length, 1); assert.equal(mail[0].amt, 250); assert.equal(mail[0].what, 'lotto');
 });
 
 test('scratch bulk: settles all at once, summary totals, one payout, all-or-nothing', () => {
   const g = setup(); g.setCoins(A, 100000);
   assert.equal(g.scratchBuyMany(A, 7, '甲').err, 'bad');
   const r = g.scratchBuyMany(A, 20, '甲');
-  assert.equal(r.ok, true); assert.equal(r.count, 20); assert.equal(r.totalCost, 2000);
+  assert.equal(r.ok, true); assert.equal(r.count, 20); assert.equal(r.totalCost, 1000);
   assert.equal(r.results.length, 20);
   let sum = 0;
   r.results.forEach(x => { assert.equal(x.cells.length, 9); sum += x.pay;
@@ -87,7 +87,7 @@ test('scratch bulk: settles all at once, summary totals, one payout, all-or-noth
     if (x.pay > 0) assert.deepEqual(triples, [x.win]); else assert.deepEqual(triples, []); });
   assert.equal(r.totalPay, sum);
   // 一次扣款（影子余额）+ 总奖金只发一次
-  assert.equal(g.ADMSTAT.get(A).coins, 100000 - 2000 + sum);
+  assert.equal(g.ADMSTAT.get(A).coins, 100000 - 1000 + sum);
   const pays = g.gifts.filter(x => x.to === A);
   assert.equal(pays.length, sum > 0 ? 1 : 0);
   if (sum > 0) assert.equal(pays[0].c, sum);
@@ -97,18 +97,18 @@ test('scratch bulk: settles all at once, summary totals, one payout, all-or-noth
   g.setCoins(B, 100000);
   assert.equal(g.scratchBuy(B, '乙').ok, true);
   assert.equal(g.scratchBuyMany(B, 5, '乙').err, 'active');
-  assert.equal(g.ADMSTAT.get(B).coins, 100000 - 100);
+  assert.equal(g.ADMSTAT.get(B).coins, 100000 - 50);
   // 余额不够整批：拒绝且不扣、不记次数
-  g.setCoins(C, 999);
+  g.setCoins(C, 499);
   assert.equal(g.scratchBuyMany(C, 10, '丙').err, 'broke');
-  assert.equal(g.ADMSTAT.get(C).coins, 999);
+  assert.equal(g.ADMSTAT.get(C).coins, 499);
   assert.equal(g.GAME.get(C).betN, 0);
   // 手机批量只写一封总扣款信
   g.setCoins(C, 100000);
   const rm = g.scratchBuyMany(C, 5, '丙', Date.now(), true);
   assert.equal(rm.ok, true);
   const mail = (g.GAME_MAIL.get(C) || []).filter(x => x.kind === 'deduct');
-  assert.equal(mail.length, 1); assert.equal(mail[0].amt, 500); assert.equal(mail[0].what, 'scratch');
+  assert.equal(mail.length, 1); assert.equal(mail[0].amt, 250); assert.equal(mail[0].what, 'scratch');
 });
 
 test('bulk UI: desktop + mobile buttons, trilingual, summary, danger zone untouched', () => {

@@ -189,7 +189,7 @@ function mktNewsClean(v) {
   const kind = ['win', 'loss', 'liq', 'bust', 'ipo', ...MKT_GAME_KINDS].includes(v.kind) ? v.kind : '';
   const amt = Math.floor(Number(v.amt));
   const game = MKT_GAME_KINDS.includes(kind);
-  const min = kind === 'lotto' ? 1 : kind === 'scratch' ? 3000 : ['lottoDraw', 'bust', 'ipo'].includes(kind) ? 0 : 10000; // 彩票中 3 起全通告、开奖号码必通告、刮刮乐大奖（⭐3000 起）上小报；轮盘/股票仍满 10000
+  const min = kind === 'lotto' ? 1 : kind === 'scratch' ? 1500 : ['lottoDraw', 'bust', 'ipo'].includes(kind) ? 0 : 10000; // 彩票中 3 起全通告、开奖号码必通告、刮刮乐大奖（⭐1500 起）上小报；轮盘/股票仍满 10000
   if (!kind || (game ? v.stock !== 'game' : !MKT_STOCKS.has(v.stock)) || !Number.isSafeInteger(amt) || amt < min || amt > 100000000) return null;
   let name = String(v.name || '').replace(/[\u0000-\u001f\u007f-\u009f\u200b-\u200f\u202a-\u202e\u2060-\u206f]/g, '').trim().slice(0, 12);
   if (BAD.test(name.replace(/\s/g, ''))) name = '';
@@ -316,14 +316,14 @@ const GAME_BET_MIN = 10, GAME_BET_MAX = 100000, GAME_PAY_CAP = 2000000, GAME_SES
 const GAME_TRAP_COST = 2000; // 已下架陷阱的退款额
 const ROUL_MULT = [1.25, 1.65, 2.3, 3.45, 5.75, 11.5, 32]; // 开 1..7 个安全贝壳的倍数（各档期望约 96~97%，全开 89%）
 const LOTTO_MS = 2 * 3600e3; // 每 2 小时开一次奖
-const LOTTO_COST = 100, LOTTO_SEED = 50000, LOTTO_MAX_TICKETS = 20; // 票价 / 奖池种子（不足时系统补到这个数）/ 每人每期最多买
-const LOTTO_PRIZES = { 3: 300, 4: 3000, 5: 30000 }; // 中 3/4/5 个的固定奖；6 个全中分奖池大奖（封顶 GAME_PAY_CAP）
-const SCRATCH_COST = 100; // 刮刮乐一张 🐚100
+const LOTTO_COST = 50, LOTTO_SEED = 25000, LOTTO_CAP = 1000000, LOTTO_MAX_TICKETS = 20; // 票价 / 奖池种子（不足时系统补到这个数）/ 每人每期最多买
+const LOTTO_PRIZES = { 3: 150, 4: 1500, 5: 15000 }; // 中 3/4/5 个的固定奖；6 个全中分奖池大奖（封顶 LOTTO_CAP）
+const SCRATCH_COST = 50; // 刮刮乐一张 🐚50
 /* 经典刮刮乐：9 格刮出三个一样图案中奖，当场派彩。档位 [图案, 奖金, 万分比概率]，
-   中奖率 39.75%，期望 = .0005*30000+.002*3000+.01*800+.055*250+.09*150+.24*80 = 75.45（票价 100）。
+   中奖率 39.75%，期望 = .0005*15000+.002*1500+.01*400+.055*125+.09*75+.24*40 = 37.725（票价 50）。
    回温只加小奖档，大奖概率没动。 */
-const SCRATCH_SYMBOLS = [['🦀', 30000, 5], ['⭐', 3000, 20], ['🐚', 800, 100], ['🦐', 250, 550], ['🐙', 150, 900], ['🐟', 80, 2400]];
-const SCRATCH_NEWS_MIN = 3000; // ⭐ 起算大奖，上小报
+const SCRATCH_SYMBOLS = [['🦀', 15000, 5], ['⭐', 1500, 20], ['🐚', 400, 100], ['🦐', 125, 550], ['🐙', 75, 900], ['🐟', 40, 2400]];
+const SCRATCH_NEWS_MIN = 1500; // ⭐ 起算大奖，上小报
 const gameDay = (now = Date.now()) => new Date(now).toISOString().slice(0, 10);
 function gameRec(by, now = Date.now()) {
   const day = gameDay(now); let r = GAME.get(by);
@@ -445,8 +445,8 @@ function gameCash(by, sid, name, now = Date.now()) {
   gameSettle(sess, Math.floor(sess.bet * gameMult(sess)), name);
   return { ok: true, sess: gamePublic(sess) };
 }
-/* 刮刮乐（经典版）：一张 🐚100，9 格里刮出三个一样图案就中奖，当场派彩，
-   🦀30000 / ⭐3000 / 🐚800 / 🦐250 / 🐙150 / 🐟80，中奖率约 40%，期望约 🐚75.5。
+/* 刮刮乐（经典版）：一张 🐚50，9 格里刮出三个一样图案就中奖，当场派彩，
+   🦀15000 / ⭐1500 / 🐚400 / 🦐125 / 🐙75 / 🐟40，中奖率约 40%，期望约 🐚37.7。
    结果买时服务器 crypto 定：先按档位概率定中不中、中哪个，再生成 9 格
    （中奖图案正好 3 个、其余图案都不到 3 个；没中则所有图案都不到 3 个）。
    刮开大半客户端来领（只领一次）；没刮完过期自动派彩，不吞。大奖（⭐ 起）上小报。 */
@@ -534,7 +534,7 @@ function scratchClaim(by, sid, name, now = Date.now()) {
   return { ok: true, scratch: scratchPublic(sess) };
 }
 /* 彩票：1–30 选 6，每 2 小时开奖。票钱全进奖池，奖池不足 LOTTO_SEED 时系统补足。
-   中 3/4/5 个固定奖，中 6 个平分奖池大奖（封顶 GAME_PAY_CAP，超出部分滚入下期）；
+   中 3/4/5 个固定奖，中 6 个平分奖池大奖（封顶 LOTTO_CAP，超出部分滚入下期）；
    没人中大奖时奖池（扣固定奖后）滚入下期。开奖号服务器用 crypto 抽，买票截止就是开奖时刻。 */
 const lottoPeriod = (now = Date.now()) => Math.floor(now / LOTTO_MS);
 function lottoNumsOK(nums) {
@@ -569,7 +569,7 @@ function lottoSettle(st, winNums, now = Date.now()) {
   }
   let rollover = st.pool - paid;
   if (jackpot.length) {
-    const total = Math.min(GAME_PAY_CAP, rollover), each = Math.floor(total / jackpot.length);
+    const total = Math.min(LOTTO_CAP, rollover), each = Math.floor(total / jackpot.length);
     for (const t of jackpot) {
       if (each > 0) { gamePay(t.by, each); winners.push({ by: t.by, name: t.name || '', match: 6, amt: each });
         gameMailPush(t.by, { kind: 'lottoWin', amt: each, match: 6, nums: winNums, fromName: '' }); }
@@ -601,7 +601,7 @@ function lottoEnsure(now = Date.now()) {
 function lottoPublic(by, now = Date.now()) {
   const st = lottoEnsure(now);
   return { period: st.period, drawAt: (st.period + 1) * LOTTO_MS, pool: st.pool, cost: LOTTO_COST,
-    prizes: LOTTO_PRIZES, cap: GAME_PAY_CAP, maxTickets: LOTTO_MAX_TICKETS,
+    prizes: LOTTO_PRIZES, cap: LOTTO_CAP, maxTickets: LOTTO_MAX_TICKETS,
     ticketN: st.tickets.length, myTickets: st.tickets.filter(t => t.by === by).map(t => t.nums),
     last: st.last ? { period: st.last.period, nums: st.last.nums, at: st.last.at, pool: st.last.pool,
       winners: (st.last.winners || []).map(w => ({ name: w.name, match: w.match, amt: w.amt })) } : null };

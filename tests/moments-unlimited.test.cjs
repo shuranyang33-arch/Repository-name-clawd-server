@@ -51,6 +51,6 @@ test('mobile trade/game moments record gain and loss', () => {
   assert.match(mobile, /轮盘开贝壳炸了，'\+pnlTextM\(-sess\.bet\)/);
   assert.match(mobile, /轮盘开贝壳收手[\s\S]{0,120}pnlTextM\(r\.sess\.pay-sess\.bet\)/);
   assert.match(mobile, /刮刮乐[\s\S]{0,160}pnlTextM\(r\.scratch\.pay-100\)/);
-  assert.match(mobile, /买了彩票，花了 🐚100/);
+  assert.match(mobile, /买了彩票，花了 🐚50/);
   assert.match(mobile, /function svGameMoment/); // game moments persist + sync via dirty flag
 });
