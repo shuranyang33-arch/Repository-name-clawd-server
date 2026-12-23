@@ -6883,7 +6883,14 @@ const btlOK=()=>!!room?._request;
 const okShop=x=>x&&typeof x.u==='string'&&typeof x.n==='string'&&(x.k==='e'?okPk(x.u):UOK.test(x.u)&&ARTK.includes(x.k));
 let SHOP=arrStore('clawd-shop').filter(okShop); // 大家直接上架的商店装扮（服务器上一份，每个人上线就拿）。花贝壳买断，贝壳给作者
 let OWN=new Set(arrStore('clawd-own').filter(x=>typeof x==='string')); // 我买断的（服务器也记着一份，换电脑也在）
-const shopHave=x=>!!x.m||OWN.has(x.id); // 已买只认拥有记录，不认衣柜同图
+/* 衣柜里已经有同一件（海里捡的/朋友送的/兑换码换的/自己画的同图）：商店别再当没买让人重复买（江月「卡妈」衣柜有、商店还锁着 809）。
+   但旧广播误塞的「没买却在衣柜」不算：那种 got 且 shopId 正指向这件、又不在 OWN 里，清理会删它，不能拿它当已买（之前「没买显示已买」就是这么来的） */
+const shopLocalHave=x=>{if(!x)return false;const legit=it=>it&&!(it.got&&it.shopId===x.id&&!OWN.has(x.id)&&!String(it.id||'').startsWith('gift')&&!it.sk&&!it.code);
+  if(x.k==='e')return PACKS.some(pk=>legit(pk)&&(pkStr(pk)===x.u||(x.oldU&&pkStr(pk)===x.oldU)));
+  return ITEMS.some(it=>legit(it)&&it.k===x.k&&(it.u===x.u||(x.oldU&&it.u===x.oldU)))};
+const shopHave=x=>!!x.m||OWN.has(x.id)||shopLocalHave(x);
+/* 商店列表去重：同一 id 或同类别同图只留一张（服务器/旧缓存里有重复条目时，商店不出现两张一样的） */
+const shopDedup=l=>{const ids=new Set(),kus=new Set();return l.filter(x=>{const ku=x.k+'\n'+x.u;if(ids.has(x.id)||kus.has(ku))return false;ids.add(x.id);kus.add(ku);return true})};
 const shopCanUse=x=>!x?.remixOf||!!x.canUse||!!x.m||OWN.has(x.remixOf)||SHOP.some(y=>y.id===x.remixOf&&y.m); // 二创可分享，拥有原版才可使用
 const remixTag=x=>x?.remixOf?L3(' · 二创自 '+(x.origA||x.origN||'原作者'),' · Remix of '+(x.origA||x.origN||'the original'),' · Version von '+(x.origA||x.origN||'Original')):'';
 const needOrigSay=x=>say(L3('这是「'+(x.origN||'原作')+'」的二创，拥有原版才能使用','This is a remix of “'+(x.origN||'the original')+'” — own the original to use it','Version von „'+(x.origN||'Original')+'“ — nur mit dem Original nutzbar'),3600);
@@ -6891,11 +6898,12 @@ const needOrigSay=x=>say(L3('这是「'+(x.origN||'原作')+'」的二创，拥�
    只在 shopList 成功拿到服务器 OWN 后调用（shopSync 里），删之前先备份到本机，备份没存上就不删 */
 function shopPruneFalseOwned(){const cand=it=>it.got&&it.shopId&&!it.mine&&SHOP.some(x=>x.id===it.shopId&&!x.m)&&!OWN.has(it.shopId);
   /* 旧 bug 会给内容相同的礼物/漂流瓶作品也写上 shopId：id 以 gift 开头的是朋友送的/捡的，只去掉 shopId，绝不删 */
-  const giftKeep=ITEMS.filter(it=>cand(it)&&String(it.id||'').startsWith('gift')),giftKeepP=PACKS.filter(pk=>cand(pk)&&String(pk.id||'').startsWith('gift'));
+  const legitKeep=it=>String(it.id||'').startsWith('gift')||!!it.sk||!!it.code; /* 朋友送的/海里捡的/兑换码换的都是正经来的，只去掉误写的 shopId，绝不删 */
+  const giftKeep=ITEMS.filter(it=>cand(it)&&legitKeep(it)),giftKeepP=PACKS.filter(pk=>cand(pk)&&legitKeep(pk));
   if(giftKeep.length){giftKeep.forEach(it=>delete it.shopId);store.set('clawd-items',ITEMS)}
   if(giftKeepP.length){giftKeepP.forEach(pk=>delete pk.shopId);pkSave()}
-  const bad=ITEMS.filter(it=>cand(it)&&!String(it.id||'').startsWith('gift'));
-  const badP=PACKS.filter(pk=>cand(pk)&&!String(pk.id||'').startsWith('gift'));
+  const bad=ITEMS.filter(it=>cand(it)&&!legitKeep(it));
+  const badP=PACKS.filter(pk=>cand(pk)&&!legitKeep(pk));
   if(!bad.length&&!badP.length)return;
   const bak=store.get('clawd-shop-prune-backup',[]);const list=Array.isArray(bak)?bak:[];
   list.push({at:Date.now(),items:bad,packs:badP});
@@ -6910,7 +6918,7 @@ function shopPruneRestore(){const bak=store.get('clawd-shop-prune-backup',[]);co
   if(n){store.set('clawd-items',ITEMS);pkSave()}
   store.set('clawd-shop-prune-backup',list.slice(0,-1));return n}
 async function shopSync(){if(!btlOK())return;try{const r=await room._request({t:'shopList',canvas2:1},8000);if(!r?.ok||!Array.isArray(r.l))return;
-  SHOP= r.l.filter(okShop).map(x=>({id:String(x.id||'').slice(0,40),n:cleanName(x.n)||T('无名装扮'),k:x.k,u:x.u,oldU:typeof x.oldU==='string'?x.oldU:'',z:validSize(x.z),sleep:typeof x.sleep==='string'&&UOK.test(x.sleep)?x.sleep:'',a:cleanName(x.a)||'',p:x.remixOf?0:(Number.isSafeInteger(x.p)&&x.p>=0?x.p:10),m:!!x.m,remixOf:typeof x.remixOf==='string'?x.remixOf:'',origN:cleanName(x.origN)||'',origA:cleanName(x.origA)||'',canUse:x.canUse!==false})).slice(0,500);store.set('clawd-shop',SHOP);shopHealOwn();
+  SHOP= shopDedup(r.l.filter(okShop).map(x=>({id:String(x.id||'').slice(0,40),n:cleanName(x.n)||T('无名装扮'),k:x.k,u:x.u,oldU:typeof x.oldU==='string'?x.oldU:'',z:validSize(x.z),sleep:typeof x.sleep==='string'&&UOK.test(x.sleep)?x.sleep:'',a:cleanName(x.a)||'',p:x.remixOf?0:(Number.isSafeInteger(x.p)&&x.p>=0?x.p:10),m:!!x.m,remixOf:typeof x.remixOf==='string'?x.remixOf:'',origN:cleanName(x.origN)||'',origA:cleanName(x.origA)||'',canUse:x.canUse!==false}))).slice(0,500);store.set('clawd-shop',SHOP);shopHealOwn();
   if(typeof r.king==='string')setKing(r.king);
   /* 直接上架，没有审核队列：旧版留下的 sub 标记清掉，状态只认商店里有没有 */
   {let dirty=false;ITEMS.forEach(it=>{if(it.sub){delete it.sub;dirty=true}});PACKS.forEach(pk=>{if(pk.sub){delete pk.sub;dirty=true}});if(dirty){store.set('clawd-items',ITEMS);pkSave()}}
@@ -7079,7 +7087,7 @@ const crownName=(name,by,hidden)=>name+(kingBy(by)&&!hidden?' 👑':'');
 const myCrownName=()=>crownName(PNAME,myBy(),CROWN_HIDDEN);
 const friendCrownName=p=>crownName(petName(p),p?.by,p?.presence?.crownHidden===true);
 function crownMe(){showName()}
-async function shopBuy(x){if(!shopCanUse(x)){needOrigSay(x);return}if(shopHave(x)){if(x.k==='e')return say(T('这套表情包已经是你的了，在聊天里点贴纸按钮就能发'),2600);if(x.k==='d'||x.k==='q'){ensureCustomOwned(x);say(T('这件作品已经是你的了'),2200);return}return wear(x)}if(!btlOK()){say(T('要连着联机服务器才能买'),2400);return}
+async function shopBuy(x){if(!shopCanUse(x)){needOrigSay(x);return}if(shopHave(x)){if(x.k==='e')return say(T('这套表情包已经是你的了，在聊天里点贴纸按钮就能发'),2600);if(x.k==='d'||x.k==='q'){if(x.m||OWN.has(x.id))ensureCustomOwned(x);say(T('这件作品已经是你的了'),2200);return} /* 衣柜已有但没买过：别写 shopId，免得被清理当没买删掉 */return wear(x)}if(!btlOK()){say(T('要连着联机服务器才能买'),2400);return}
   if(HM.coins<x.p){say(T('「')+x.n+T('」要 🐚')+x.p+T('，你只有 🐚')+HM.coins+T('，去赶海攒点吧'),3000);return}
   const v=await choose(T('花 🐚')+x.p+T(' 买下「')+x.n+T('」？买了永久是你的，贝壳给作者 ')+(x.a||T('大家的')),[{label:T('🐚 买下')+' · '+x.p,value:'y',go:true},{label:T('算了'),value:null}]);if(v!=='y')return;
   if(HM.coins<x.p){say(T('贝壳不够啦'),2000);return}
@@ -8031,7 +8039,7 @@ function buildAcc(d){
     if(!TB)cards.push({n:k==='b'?T('🦀 小螃蟹'):T('无'),l:cardLook(k,{}),on:!cur,f:()=>unwear(k)});
     else Object.entries(TB).forEach(([id,[n]])=>cards.push({n,l:cardLook(k,{id}),on:!cur&&LOOK[k]===id,f:()=>setLook(k,id)}));
     ITEMS.filter(it=>it.k===k).forEach(it=>cards.push({n:'✨'+it.n,sub:it.remixOf&&!shopCanUse({remixOf:it.remixOf,origN:it.origN})?L3('🔒 需原版','🔒 Needs original','🔒 Original nötig'):undefined,lock:!!it.remixOf&&!shopCanUse({remixOf:it.remixOf,origN:it.origN}),l:cardLook(k,{u:it.u}),on:cur===it.u,f:()=>{if(it.remixOf&&!shopCanUse({remixOf:it.remixOf,origN:it.origN}))needOrigSay(it);else wear(it)},it}));
-    SHOP.filter(x=>x.k===k&&!ITEMS.some(i=>i.u===x.u&&i.k===k)&&shopHave(x)).forEach(x=>cards.push({n:x.n,sub:shopCanUse(x)?'🏪 '+(x.a||T('大家的')):L3('🔒 需原版','🔒 Needs original','🔒 Original nötig'),lock:!shopCanUse(x),l:cardLook(k,{u:x.u}),on:cur===x.u,f:()=>shopCanUse(x)?wear(x):needOrigSay(x),sx:x}));
+    SHOP.filter(x=>x.k===k&&!ITEMS.some(i=>i.k===k&&(i.u===x.u||(x.oldU&&i.u===x.oldU)||i.shopId===x.id))&&shopHave(x)).forEach(x=>cards.push({n:x.n,sub:shopCanUse(x)?'🏪 '+(x.a||T('大家的')):L3('🔒 需原版','🔒 Needs original','🔒 Original nötig'),lock:!shopCanUse(x),l:cardLook(k,{u:x.u}),on:cur===x.u,f:()=>shopCanUse(x)?wear(x):needOrigSay(x),sx:x}));
     cards.push({n:k==='b'?T('🧑‍🎨 自己创作'):T('自己画'),add:1,f:async()=>{if(await wsResumeDraft())return;wsEditItem=null;wsPix=null;wsName='';wsSlot=k;wsType=k==='b'?'body':k==='v'?'effects':k==='d'?'furniture':k==='q'?'food':'outfit';wsSize='m';wsSleepPix=new Map();wsSleepSeed=null;wsSleepMode=false;openWS()}});
     const det=el('details','fold');if(DOPEN.has(k))det.open=true;det.ontoggle=()=>{if(det.open)DOPEN.add(k);else DOPEN.delete(k)};
     const sm=el('summary');sm.append(el('span',null,label),el('span','cur',((cards.find(c=>c.on)||{}).n||'').replace(/^✨/,'✨ ')));det.appendChild(sm);
@@ -8050,14 +8058,14 @@ function cardGrid(cards){
 /* 商店：大家直接上架的作品，按类型分好；点一下买断（贝壳全给作者） */
 function buildShop(d,kinds=CXK){d.appendChild(el('h4',null,L3('🎨 大家上架的作品','🎨 Community listings','🎨 Werke von allen')+' · 🐚'+HM.coins));d.appendChild(el('div','note',L3('这里是玩家自己画的作品，不是官方装扮。像现成角色或不合适的，点卡片上的 🚩 举报，两个人举报就先下架。','Player-made works, not official outfits. Tap 🚩 on a card to report lookalikes; two reports hide it.','Von Spielern gemacht, keine offiziellen Outfits. Mit 🚩 melden; zwei Meldungen blenden es aus.')));
   if(!SHOP.length){d.appendChild(el('div','note',btlOK()?L3('还没有上架的作品。在「换装 → 我画的」画好后点上架，就会直接出现在这里','Nothing listed yet. Draw something under Outfits → My art and list it; it appears here right away','Noch nichts im Shop. Male etwas unter Outfits → Meine Kunst und stelle es ein; es erscheint sofort hier'):T('要连着联机服务器才能看商店')));return}
-  const eligible=SHOP.filter(x=>kinds.includes(x.k));if(!eligible.length){d.appendChild(el('div','note',T('这个分类目前还没有上架内容')));return}
+  const eligible=shopDedup(SHOP.filter(x=>kinds.includes(x.k))); /* 旧缓存里有重复条目也只显示一张 */if(!eligible.length){d.appendChild(el('div','note',T('这个分类目前还没有上架内容')));return}
   CXK.filter(k=>kinds.includes(k)).forEach(k=>{const l=eligible.filter(x=>x.k===k);if(!l.length)return;const cur=LOOK.cx?.[k];
     d.appendChild(el('div','shk',(CXN[k]||k)+' · '+l.length));
-    d.appendChild(cardGrid(l.map(x=>{const h=shopHave(x),cu=shopCanUse(x);return{n:x.n,sub:!cu?L3('🔒 需原版「'+(x.origN||'')+'」','🔒 Needs “'+(x.origN||'original')+'”','🔒 „'+(x.origN||'Original')+'“ nötig'):h?'🏪 '+(x.m?T('我画的'):T('已买')):(x.remixOf?L3('免费 · 需原版','Free · needs original','Kostenlos · Original nötig'):'🐚 '+x.p)+' · '+(x.a||T('大家的'))+remixTag(x),lock:!h||!cu,l:cardLook(k,{u:x.u,z:x.z,sleep:x.sleep}),on:cur===x.u,f:()=>shopBuy(x),sx:x}})))});
-  ['d','q'].filter(k=>kinds.includes(k)).forEach(k=>{const l=eligible.filter(x=>x.k===k);if(!l.length)return;d.appendChild(el('div','shk',(CXN[k]||k)+' · '+l.length));d.appendChild(cardGrid(l.map(x=>{const h=shopHave(x),cu=shopCanUse(x),own=ITEMS.find(i=>i.u===x.u&&i.k===k),qty=own?HM.inv[customHomeId(k,own)]|0:0;return{n:x.n,sub:!cu?L3('🔒 需原版「'+(x.origN||'')+'」','🔒 Needs “'+(x.origN||'original')+'”','🔒 „'+(x.origN||'Original')+'“ nötig'):h?(qty?T('库存 ×')+qty:T('已买')):(x.remixOf?L3('免费 · 需原版','Free · needs original','Kostenlos · Original nötig'):'🐚 '+x.p)+' · '+(x.a||T('大家的'))+remixTag(x),lock:!h||!cu,svg:artSvg(x.u),f:()=>shopBuy(x),sx:x}})))});
+    d.appendChild(cardGrid(l.map(x=>{const h=shopHave(x),cu=shopCanUse(x);return{n:x.n,sub:!cu?L3('🔒 需原版「'+(x.origN||'')+'」','🔒 Needs “'+(x.origN||'original')+'”','🔒 „'+(x.origN||'Original')+'“ nötig'):h?'🏪 '+(x.m?T('我画的'):OWN.has(x.id)?T('已买'):T('已有')):(x.remixOf?L3('免费 · 需原版','Free · needs original','Kostenlos · Original nötig'):'🐚 '+x.p)+' · '+(x.a||T('大家的'))+remixTag(x),lock:!h||!cu,l:cardLook(k,{u:x.u,z:x.z,sleep:x.sleep}),on:cur===x.u,f:()=>shopBuy(x),sx:x}})))});
+  ['d','q'].filter(k=>kinds.includes(k)).forEach(k=>{const l=eligible.filter(x=>x.k===k);if(!l.length)return;d.appendChild(el('div','shk',(CXN[k]||k)+' · '+l.length));d.appendChild(cardGrid(l.map(x=>{const h=shopHave(x),cu=shopCanUse(x),own=ITEMS.find(i=>i.u===x.u&&i.k===k),qty=own?HM.inv[customHomeId(k,own)]|0:0;return{n:x.n,sub:!cu?L3('🔒 需原版「'+(x.origN||'')+'」','🔒 Needs “'+(x.origN||'original')+'”','🔒 „'+(x.origN||'Original')+'“ nötig'):h?(qty?T('库存 ×')+qty:OWN.has(x.id)?T('已买'):T('已有')):(x.remixOf?L3('免费 · 需原版','Free · needs original','Kostenlos · Original nötig'):'🐚 '+x.p)+' · '+(x.a||T('大家的'))+remixTag(x),lock:!h||!cu,svg:artSvg(x.u),f:()=>shopBuy(x),sx:x}})))});
   {const l=kinds.includes('e')?eligible.filter(x=>x.k==='e'):[];
    if(l.length){d.appendChild(el('div','shk',T('表情包')+' · '+l.length));
-    d.appendChild(cardGrid(l.map(x=>{const h=shopHave(x),s=pkParse(x.u)||[];return{n:x.n,sub:(h?'🏪 '+(x.m?T('我画的'):T('已买')):'🐚 '+x.p+' · '+(x.a||T('大家的')))+' · '+s.length+T(' 张'),lock:!h,svg:s[0]?pkSvg(s[0].u):'',tip:s.map(y=>y.l).join(' '),f:()=>shopBuy(x)}})))}}
+    d.appendChild(cardGrid(l.map(x=>{const h=shopHave(x),s=pkParse(x.u)||[];return{n:x.n,sub:(h?'🏪 '+(x.m?T('我画的'):OWN.has(x.id)?T('已买'):T('已有')):'🐚 '+x.p+' · '+(x.a||T('大家的')))+' · '+s.length+T(' 张'),lock:!h,svg:s[0]?pkSvg(s[0].u):'',tip:s.map(y=>y.l).join(' '),f:()=>shopBuy(x)}})))}}
   d.appendChild(el('div','note',T('价格是作者自己定的。点一下买断，贝壳全给作者；左上角 🎁 可以买下送朋友，或者打赏作者')))}
 let DSUB=store.get('clawd-dsub','base');if(!['base','acc','shop','mine'].includes(DSUB)){DSUB='base';store.set('clawd-dsub',DSUB)}
 function buildDress(){mobSyncArts();if(ctrlBusy($('dress')))return;wsCloseView();$('panel').classList.remove('ws-open');lastSize='';fit();if(wsCanvasObserver){wsCanvasObserver.disconnect();wsCanvasObserver=null}$('tDress').classList.toggle('on',tab==='dress');wsPack=null;wsLook=null;
