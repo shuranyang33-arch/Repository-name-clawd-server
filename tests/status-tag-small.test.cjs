@@ -14,3 +14,13 @@ test('说话气泡干净版：奶油底棕边圆角18小圆点尾巴弹出',()=>
   assert.match(d,/\.hflip #bub\{left:auto;right:calc\(/);assert.match(d,/\.hflip #bub::before\{left:auto;right:46px\}/);
   assert.match(d,/\.vflip #bub::before\{bottom:auto;top:-8px\}/);
 });
+test('说话气泡不和别人的重叠：朋友气泡/云朵让位，朋友说话藏云朵',()=>{
+  assert.match(d,/\.fr:has\(>\.fbub\.on\) \.frtag\{opacity:0!important;visibility:hidden/); /* 朋友说话藏它的状态云朵 */
+  assert.match(d,/说话气泡避让：自己的 #bub 不动/);
+  assert.match(d,/document\.querySelectorAll\('\.fr \.fbub\.on'\)/); /* 朋友说话气泡纳入避让 */
+  assert.match(d,/if\(speech\.some\(o=>area\(cur,o\)>4\)\)\{place\(cur,speech\)/); /* 状态云朵避开说话气泡 */
+  assert.match(d,/requestAnimationFrame\(\(\)=>bubAvoid\(true\)\);setTimeout\(\(\)=>bubAvoid\(true\),260\)/); /* 自己说话时重排 */
+  assert.match(d,/requestAnimationFrame\(\(\)=>\{b\.classList\.add\('on'\);bubAvoid\(true\)\}\)/); /* 朋友说话时重排 */
+  assert.match(d,/\.fr \.fbub\.fbub-wait\{opacity:0!important\}/); /* 放不下时朋友气泡等对方说完 */
+  assert.match(d,/e\.classList\.toggle\('fbub-wait',speech\.some\(o=>area\(it,o\)>4\)\)/);
+});

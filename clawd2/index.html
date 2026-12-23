@@ -171,7 +171,7 @@ body.beach-only #panel{visibility:hidden}body.beach-only #beachscene{visibility:
 .br-foot{padding:5px 10px;font-size:11px;opacity:.62;border-top:1px solid var(--line);text-align:center;letter-spacing:.02em}
 
 /* 状态云朵：makeCloud/attachCloud 形状颜色照参考，整体缩到约60%（真机太大） */
-.stbub{position:relative;display:block;width:36px;height:28px;flex:none;pointer-events:none;white-space:nowrap;--bs:1;animation:stFloat 2.6s ease-in-out infinite;transition:opacity .18s ease,width .25s ease}
+.stbub{position:relative;display:block;width:36px;height:28px;flex:none;pointer-events:none;white-space:nowrap;--bs:1;animation:stFloat 2.6s ease-in-out infinite;transition:opacity .18s ease,width .25s ease,translate .25s ease}
 @keyframes stFloat{0%,100%{transform:translateY(0) scale(var(--bs))}50%{transform:translateY(-3px) scale(var(--bs))}}
 .stbub>svg{display:block;overflow:visible;width:auto!important;height:28px!important;filter:none!important;animation:none!important}
 .stbub>svg.xq-wide{display:none!important}
@@ -474,7 +474,7 @@ textarea:focus{outline:2px solid var(--c);outline-offset:0}
 .more{align-self:center;font-size:13px;font-weight:600;background:var(--paper);color:var(--ink);border-radius:999px;padding:2px 8px;box-shadow:0 1px 4px rgba(0,0,0,.2)}
 .fr.out svg{opacity:.12;animation:none}
 .fr{width:calc(var(--pw)*.8);height:calc(var(--pw)*.55);cursor:pointer;position:relative}
-.fr .fbub{position:absolute;left:50%;bottom:calc(100% + 6px);transform:translateX(-50%);background:var(--paper);color:var(--ink);padding:3px 9px;border-radius:14px;width:max-content;max-width:150px;font-size:13px;line-height:1.35;box-shadow:0 2px 8px rgba(0,0,0,.2);white-space:pre-line;pointer-events:none;z-index:5;opacity:0;transition:opacity .2s}.fr .fbub.on{opacity:1}.vflip .fr .fbub{bottom:auto;top:calc(100% + 6px)}
+.fr .fbub{position:absolute;left:50%;bottom:calc(100% + 6px);transform:translateX(-50%);background:var(--paper);color:var(--ink);padding:3px 9px;border-radius:14px;width:max-content;max-width:150px;font-size:13px;line-height:1.35;box-shadow:0 2px 8px rgba(0,0,0,.2);white-space:pre-line;pointer-events:none;z-index:5;opacity:0;transition:opacity .2s,translate .25s ease}.fr .fbub.on{opacity:1}.fr:has(>.fbub.on) .frtag{opacity:0!important;visibility:hidden;pointer-events:none!important}.fr .fbub.fbub-wait{opacity:0!important} /* 小窗实在放不下两句时朋友气泡等自己说完再露，不硬叠 */ /* 朋友说话时藏它的状态云朵，和自己说话藏云朵一样，不叠气泡 */.vflip .fr .fbub{bottom:auto;top:calc(100% + 6px)}
 .fr svg{width:100%;height:100%;display:block;shape-rendering:crispEdges;overflow:visible;filter:drop-shadow(0 2px 2px rgba(0,0,0,.22));animation:bob 3s steps(2,end) infinite}
 /* 双胞胎小宝宝：贴在大螃蟹脚边跟着走、两只错开，永不挡点击（pointer-events:none，也不进点击捕获名单） */
 .baby{position:absolute;left:calc(10px + var(--pex,0px) + var(--pl,0px) + var(--pw)*.52);bottom:6px;z-index:2;pointer-events:none}
@@ -1506,7 +1506,8 @@ function say(t,ms=1800,opt){t=String(t??'').replaceAll('[object Object]','').rep
   const seq=++saySeq;
   clearTimeout(bt);bub.classList.remove('invite');delete bub.dataset.go; // 新的一句盖掉旧的：旧的「点我」状态也一起清掉，不会卡在可点击状态
   bub.textContent=t;tall(ms+250);bub.classList.add('on');wrap.classList.add('bubbling'); /* 有气泡就藏状态云朵 */
-  bt=setTimeout(()=>{bub.classList.remove('on');wrap.classList.remove('bubbling')},ms);
+  requestAnimationFrame(()=>bubAvoid(true));setTimeout(()=>bubAvoid(true),260); /* 弹出动画完再排一次，朋友气泡/云朵让开 */
+  bt=setTimeout(()=>{bub.classList.remove('on');wrap.classList.remove('bubbling');bubAvoid(true)},ms);
   if(opt?.ai&&!opt?.raw&&sayAiOK(t))sayAiSpecial(t,seq)} /* 只有特别的事（opt.ai）才实时生成 */
 
 /* ---------- 小纸条提醒：本地记、本地到点，不用 Google 日历 ----------
@@ -5159,7 +5160,6 @@ let BUB_AT=0; function bubAvoid(force){const now=Date.now();if(!force&&now-BUB_A
     .filter(e=>{if(MYST.hide&&(e.id==='petst'||e.closest('.bactor')?.dataset.k==='me'))return false;
       if(!(e.offsetParent!==null||e===document.getElementById('petst')))return false;
       const r=e.getBoundingClientRect();return r.right>-80&&r.left<innerWidth+80&&r.bottom>-80&&r.top<innerHeight+80});
-  if(!els.length)return;
   els.forEach(e=>e.classList.remove('stbub-left','stbub-mini','stbub-stack-hidden'));
   const items=els.map(e=>{const owner=e.id==='petst'?document.getElementById('pet'):e.closest('.fr,.bactor')||e.parentElement;
     const r=e.getBoundingClientRect(),o=owner.getBoundingClientRect();
@@ -5204,7 +5204,31 @@ let BUB_AT=0; function bubAvoid(force){const now=Date.now();if(!force&&now-BUB_A
     const oy=Math.min(a.y+a.dy+a.h,b.y+b.dy+b.h)-Math.max(a.y+a.dy,b.y+b.dy);
     if(ox>2&&oy>2){if(j%2){b.dy-=oy+3;b.dx+=Math.min(14,ox*.4)}else{b.dx+=ox+3;b.dy-=Math.min(12,oy*.5)}
       b.dx=Math.max(-16,Math.min(16,b.dx));b.dy=Math.max(-18,Math.min(0,b.dy))}}
-  items.forEach(it=>{it.e.style.translate=(it.dx||it.dy)?it.dx.toFixed(0)+'px '+it.dy.toFixed(0)+'px':''})}
+  items.forEach(it=>{it.e.style.translate=(it.dx||it.dy)?it.dx.toFixed(0)+'px '+it.dy.toFixed(0)+'px':''});
+  /* 说话气泡避让：自己的 #bub 不动（尾巴对着自己），朋友 .fbub 和状态云朵找空位让开，不互相盖住 */
+  const rectOf=e=>{const r=e.getBoundingClientRect(),cur=(e.style.translate||'').match(/(-?[\d.]+)px (-?[\d.]+)px/),dx=cur?+cur[1]:0,dy=cur?+cur[2]:0,w=e.offsetWidth||r.width,h=e.offsetHeight||r.height;
+    return{e,x:r.left-dx+r.width/2-w/2,y:r.bottom-dy-h,w,h,dx:0,dy:0}};
+  const area=(a,b)=>Math.max(0,Math.min(a.x+a.dx+a.w,b.x+b.dx+b.w)-Math.max(a.x+a.dx,b.x+b.dx))*Math.max(0,Math.min(a.y+a.dy+a.h,b.y+b.dy+b.h)-Math.max(a.y+a.dy,b.y+b.dy));
+  const place=(it,obs)=>{let best=null;
+    for(const dy of [0,-26,-52,-78,-104,20,40])for(const dx of [0,28,-28,56,-56,84,-84,112,-112,140,-140]){
+      it.dx=dx;it.dy=dy;let score=Math.abs(dx)*1.4+Math.abs(dy)*1.1+(dy>0?dy*1.5:0);
+      obs.forEach(o=>score+=area(it,o)*12);
+      const l=it.x+dx,t=it.y+dy;
+      score+=(Math.max(0,4-l)+Math.max(0,l+it.w-innerWidth+4))*it.h*2+(Math.max(0,4-t)+Math.max(0,t+it.h-innerHeight+4))*it.w*2;
+      if(!best||score<best.score)best={dx,dy,score}}
+    it.dx=best.dx;it.dy=best.dy;it.e.style.translate=(best.dx||best.dy)?best.dx+'px '+best.dy+'px':'';return it};
+  const speech=[],own=document.getElementById('bub');
+  if(own&&own.classList.contains('on'))speech.push(rectOf(own));
+  document.querySelectorAll('.fr .fbub.on').forEach(e=>{const it=rectOf(e);
+    if(speech.some(o=>area(it,o)>4))place(it,speech);else e.style.translate='';
+    e.classList.toggle('fbub-wait',speech.some(o=>area(it,o)>4)); /* 还叠着就先等对方说完，say 结束会重排露出来 */
+    speech.push(it)});
+  items.forEach(it=>{if(it.hidden&&!it.hover)return;
+    const cur={e:it.e,x:it.x+it.dx,y:it.y+it.dy,w:it.w,h:it.h,dx:0,dy:0};
+    if(speech.some(o=>area(cur,o)>4)){place(cur,speech);
+      const tx=Math.round(it.dx+cur.dx),ty=Math.round(it.dy+cur.dy);
+      it.e.style.translate=(tx||ty)?tx+'px '+ty+'px':'';
+      if(speech.some(o=>area(cur,o)>4))it.e.classList.add('stbub-stack-hidden')}})} /* 云朵让不开就先藏，不压说话气泡 */
  function stBubHTML(t){const label=String(t||'');if(!label)return'';
   return '<span class="stbub" title="'+esc(label)+'">'+stCloudInner(label)+'</span>'}
 const ST_PRESETS=[['🟢 在线','🟢 Online','🟢 Online'],['🔴 忙碌','🔴 Busy','🔴 Beschäftigt'],['⛔ 勿扰','⛔ Do not disturb','⛔ Nicht stören'],['🌙 离开','🌙 Away','🌙 Abwesend'],['🎻 练琴中','🎻 Practising violin','🎻 Übt Geige'],['🐟 摸鱼中','🐟 Slacking off','🐟 Macht Pause'],['📚 学习中','📚 Studying','📚 Lernt'],['🎮 游戏中','🎮 Gaming','🎮 Spielt'],['🍜 吃饭中','🍜 Eating','🍜 Isst'],['🔥 忙碌中','🔥 Busy','🔥 Beschäftigt'],['🍵 休息中','🍵 Resting','🍵 Ruht sich aus'],['🚶 出门了','🚶 Out','🚶 Unterwegs','🟢 Online','🔴 Beschäftigt','⛔ Nicht stören','🌙 Abwesend','🎵 Hört Musik','🎬 Schaut Video','🗨️ Chattet','🎥 Im Meeting','💻 Programmiert','✍️ Schreibt','🎨 Gestaltet','🌐 Surft']];
@@ -8145,7 +8169,7 @@ function pushG(m){if(!gIn)return;m.g=GRP.id;glog.push(m);glog=glog.slice(-120);s
   say((cleanName(m.pn)||T('小钳'))+T('：')+m.t.slice(0,40),3000,{raw:true})} /* 朋友消息原文不送 AI */
 function frSay(by,text){const el=frEls().find(e=>e._p?.by===by&&!e.classList.contains('out'));if(!el)return false;
   el.querySelector('.fbub')?.remove();const b=document.createElement('div');b.className='fbub';const s=String(text).trim();b.textContent=s.length>60?s.slice(0,60)+'…':s;el.appendChild(b);
-  const ms=Math.min(9000,2500+s.length*120);requestAnimationFrame(()=>b.classList.add('on'));tall(ms+300);setTimeout(()=>{b.classList.remove('on');setTimeout(()=>b.remove(),250)},ms);return true}
+  const ms=Math.min(9000,2500+s.length*120);requestAnimationFrame(()=>{b.classList.add('on');bubAvoid(true)});tall(ms+300);setTimeout(()=>{b.classList.remove('on');bubAvoid(true);setTimeout(()=>{b.remove();bubAvoid(true)},250)},ms);return true}
 /* ---------- @ 功能 ---------- */
 let atMap={};
 function atText(el,t,mine){const parts=t.split(/(@[^\s@，,。！？!?：:]+)/);parts.forEach(x=>{if(x.startsWith('@')&&x.length>1){const sp=document.createElement('span');sp.className='at'+(mine&&(x.slice(1)===PNAME||true)?'':'');sp.textContent=x;
