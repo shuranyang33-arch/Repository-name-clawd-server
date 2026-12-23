@@ -27,7 +27,7 @@ function desktopCtx() {
   ].join('\n');
   const ctx = vm.createContext({
     wsPack: false, wsSize: 'm', wsCustom: { w: 48, h: 40, mode: 'd' },
-    wsFr: [new Map()], wsFi: 0, wsSleepPix: new Map(), wsSleepMode: false,
+    wsFr: [new Map()], wsFi: 0, wsAltFr:[new Map()],wsAltFi:0,wsSleepSeed:null, wsSleepMode: false,
     wsPal: [], wsColor: 'R', wsPix: null, wsHist: [], wsRedoHist: [], wsTxn: null,
     wsSizeDrafts: {}, validSize: z => (['s', 'm', 'l'].includes(z) ? z : 'm'),
     wsCommit() {}, say() {}, openWS() {}, console

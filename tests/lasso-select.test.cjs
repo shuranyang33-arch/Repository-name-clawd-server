@@ -12,7 +12,7 @@ assert.ok(a > 0 && b > a, 'undo history block must exist');
 const get = (ctx, e) => vm.runInContext(e, ctx);
 function setup() {
   const ctx = vm.createContext({
-    wsFr: [], wsFi: 0, wsPal: [], wsColor: 'R', wsSleepPix: new Map(), wsSleepMode: false,
+    wsFr: [], wsFi: 0, wsPal: [], wsColor: 'R', wsAltFr:[new Map()],wsAltFi:0,wsSleepSeed:null, wsSleepMode: false,
     wsKey: (x, y) => x + ',' + y,
     wsTemplateDims: () => ({ w: 8, h: 6 }),
   });

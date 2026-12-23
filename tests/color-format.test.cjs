@@ -113,7 +113,7 @@ test('reopening a character keeps separate awake and sleep colors', () => {
   assert.ok(start >= 0 && end > start);
   const context = vm.createContext({ CUS: colors });
   vm.runInContext(`
-    let wsCrop, wsCropPos, wsSizeDrafts, wsSize, wsCustom, wsFr, wsFi, wsPix, wsSleepPix,
+    let wsCrop, wsCropPos, wsSizeDrafts, wsSize, wsCustom, wsFr, wsFi, wsPix, wsAltFr, wsAltFi, wsSleepSeed,
       wsSleepMode, wsPal, wsHist, wsRedoHist, wsTxn;
     const validSize = x => x, UOK = {test: () => true};
     const cxHeader = () => null;
@@ -125,7 +125,7 @@ test('reopening a character keeps separate awake and sleep colors', () => {
     const wsMap = u => wsFrameMap(cxFr(u)[0]);
     ${desktop.slice(start, end)}
     globalThis.load = wsLoad;
-    globalThis.result = () => ({frames: wsFr, sleep: wsSleepPix, palette: wsPal});
+    globalThis.result = () => ({frames: wsFr, sleep: wsAltFr[0], palette: wsPal});
   `, context);
 
   const palette = Array.from({ length: 12 }, (_, i) => (0x102030 + i).toString(16));

@@ -78,6 +78,15 @@ test('不安全的情况一律不动：未种子化、忙碌、同步中、坏�
   }
 });
 
+test('srvBusy 为 true 时对账返回 false，且不改 HM.coins、不写备份、不保存', () => {
+  const ctx = setup({ srvBusy: true });
+  assert.equal(ctx.api.gameCoinsReconcile(750, true), false);
+  assert.equal(ctx.HM.coins, 1000);
+  assert.equal(ctx.srvBase.data.home.coins, 1000);
+  assert.equal(ctx.stored['clawd-coins-backup'], undefined);
+  assert.equal(ctx.saved, undefined);
+});
+
 test('备份存不上就不改余额', () => {
   const ctx = setup({ backupOk: false });
   assert.equal(ctx.api.gameCoinsReconcile(750, true), false);
