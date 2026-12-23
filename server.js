@@ -2021,11 +2021,14 @@ wss.on('connection', (ws, req) => {
       if (c.mob && ['gameMail', 'gameMailAck'].includes(m.t)) return no('bad'); // 信箱只给电脑拉/确认，手机不能替电脑销账
       const oldK=String(m.oldK||''),oldU=String(m.oldU||''),k=String(m.k||''),u=String(m.u||''),n=btlName(m.n);
       if (!itemOK(oldK,oldU)||!itemOK(k,u)||!itemMetaOK(k,m)||!n||BAD.test(n.replace(/\s/g,''))) return no('bad');
-      const oldKey=seaKey(oldK,oldU);
-      const listed=SHOP.get(oldKey),pending=SUBQ.get(oldKey),v=listed||pending;
+      // 条目挂在首次上架时的 key 下，改过一次后 seaKey(oldK,oldU) 就对不上了：
+      // 先认客户端传的 id，再按内容找，不然第二次改必失败、商店停在旧版
+      const id2=String(m.id2||'');
+      const oldKey=(id2&&(SHOP.has(id2)||SUBQ.has(id2)))?id2:(SHOP.has(seaKey(oldK,oldU))||SUBQ.has(seaKey(oldK,oldU)))?seaKey(oldK,oldU):(shopFind(SHOP,oldK,oldU)||shopFind(SUBQ,oldK,oldU));
+      const listed=oldKey&&SHOP.get(oldKey),pending=oldKey&&SUBQ.get(oldKey),v=listed||pending;
       if(!v||v.by!==by)return no('bad');
       {const nk=seaKey(k,u),dupKey=[SHOP,SUBQ].map(c=>c.has(nk)?nk:shopFind(c,k,u)).find(x=>x&&x!==oldKey);if(dupKey)return no('dup')} // 改成已经上架/投稿过的同一作品：拒绝，免得出现两份
-      const nv={...v,n,k,u,z:m.z||'m',sleep:m.sleep,oldU:oldU,t:Date.now()};
+      const nv={...v,n,k,u,z:m.z||'m',sleep:m.sleep,oldU:v.u,t:Date.now()};
       if(listed)SHOP.set(oldKey,nv);else SUBQ.set(oldKey,nv);
       toRoom(room,{t:'msg',topic:'shopEdit',data:{id:oldKey,n,k,u,oldK,oldU,z:m.z||'m',sleep:m.sleep||''}},c);
       send(ws,{t:'res',id:m.id,ok:true,id2:oldKey});
@@ -2035,7 +2038,7 @@ wss.on('connection', (ws, req) => {
       if (c.mob && ['gameMail', 'gameMailAck'].includes(m.t)) return no('bad'); // 信箱只给电脑拉/确认，手机不能替电脑销账
       const k = String(m.k || ''), u = String(m.u || '');
       if (!itemOK(k, u) || !itemMetaOK(k, m)) return no('bad');
-      const key = seaKey(k, u), lk = SHOP.has(key) ? key : shopFind(SHOP, k, u), pk = SUBQ.has(key) ? key : shopFind(SUBQ, k, u); // 改过作品的条目还挂在旧 key 下，按内容也找一遍
+      const key = seaKey(k, u), id2 = String(m.id2 || ''), lk = (id2 && SHOP.has(id2)) ? id2 : SHOP.has(key) ? key : shopFind(SHOP, k, u), pk = (id2 && SUBQ.has(id2)) ? id2 : SUBQ.has(key) ? key : shopFind(SUBQ, k, u); // 改过作品的条目还挂在旧 key 下，先认 id，再按内容找
       const listed = lk && SHOP.get(lk), pending = pk && SUBQ.get(pk);
       if ((listed && listed.by !== by) || (pending && pending.by !== by)) return no('bad');
       if (!listed && !pending) return no('gone');
@@ -2082,7 +2085,7 @@ wss.on('connection', (ws, req) => {
       const nick = String((c.presence && c.presence.nick) || '').replace(/[\u0000-\u001f]/g, '').trim().slice(0, 20);
       if (SUBQ.has(key)) SUBQ.delete(key); // 旧审核队列里同一件：直接上架，不再排队
       SHOP.set(key, { n, k, u, z: m.z || 'm', sleep: m.sleep, by, nick, p: shopP({ p: m.p }), s: 0, t: Date.now() }); console.log('新投稿直接上架：', n);
-      send(ws, { t: 'res', id: m.id, ok: true });
+      send(ws, { t: 'res', id: m.id, ok: true, id2: key });
     } else if (m.t === 'pushReg') {
       // 手机登记推送：返回加密后的推送地址，同时记在内存里方便电脑来取
       const s = m.sub; if (!c.mob || !s || !okSub(s)) return send(ws, { t: 'res', id: m.id, ok: false, err: 'bad' });

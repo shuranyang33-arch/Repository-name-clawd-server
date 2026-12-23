@@ -23,7 +23,7 @@ test('shop preview frames the actual artwork, not a fixed big box', () => {
 });
 
 test('creator size/category edits sync to the shop listing', async () => {
-  const code = slice(html, 'function shopEditSync(it,oldK,oldU)', 'function fitPreviewLook');
+  const code = slice(html, 'function shopEntryFor(it)', 'function fitPreviewLook');
   const calls = [];
   const ctx = {
     SHOP: [{ id: 'art1', k: 'b', u: 'old-u', n: '白昼圣女', z: 'm' }],
