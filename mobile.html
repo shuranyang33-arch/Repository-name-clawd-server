@@ -405,7 +405,9 @@ const GLASSES={sun:()=>grid(["...KKKKKKKK...","...KKK..KKK..."],2),round:()=>gri
 const SCARF={red:()=>[...grid(["..RRRRRRRRRR.."],5),...grid(["R","r"],6,9)],stripe:()=>[...grid(["..WRWRWRWRWR.."],5),...grid(["W","R"],6,9)],green:()=>[...grid(["..LLLLLLLLLL.."],5),...grid(["L","l"],6,3)]};
 const GLOVES={white:()=>grid(["WW..........WW","WW..........WW"],3),box:()=>[...grid(["RRR","RRR","rrr"],2.5,-1),...grid(["RRR","RRR","rrr"],2.5,12)],mitten:()=>grid(["BB..........BB","bb..........bb"],3)};
 const SHOES={red:'R',boot:'N',white:'W',gold:'G'};
-const CUS='ACDEFHIJ'+Array.from({length:17273},(_,i)=>String.fromCharCode(0x4000+i)).join(''),cxHeader=u=>/^@([1-9]\d?)x([1-9]\d?)([de]):/.exec(u),cxFr=u=>u.replace(/^@[1-9]\d?x[1-9]\d?[de]:/,'').split('~')[0].split('^'),cxPx=u=>cxFr(u)[0],ASENT='a1fa00fa1a5e',ALPHA_HEX={70:'b3',40:'66',20:'33'},colAlpha=c=>{if(typeof c!=='string'||c.length!==9)return 100;const a=parseInt(c.slice(7),16);return a>=217?100:a>=140?70:a>=77?40:20},cxPal=u=>{const h=u.split('~')[1]||'',m={};let end=Math.ceil(h.length/6);for(let i=0;i+1<end;i++)if(h.slice(i*6,i*6+12)===ASENT){end=i;break}const t=h.slice(end*6+12);for(let i=0;i<CUS.length&&i<end;i++){const a=t.slice(i*2,i*2+2);const hx=h.slice(i*6,i*6+6);if(/^[0-9a-f]{6}$/i.test(hx))m[CUS[i]]='#'+hx+(/^[0-9a-f]{2}$/.test(a)&&a!=='ff'?a:'')}return m},cxCol=u=>{const p=cxPal(u);return ch=>PAL[ch]||p[ch]};
+/* 调色板/帧解析缓存：大画装扮的调色板可达上万色，pixels() 每 500ms 重绘时不能每次重解析 */
+const CXFR_C=new Map(),CXPAL_C=new Map();
+const CUS='ACDEFHIJ'+Array.from({length:17273},(_,i)=>String.fromCharCode(0x4000+i)).join(''),cxHeader=u=>/^@([1-9]\d?)x([1-9]\d?)([de]):/.exec(u),cxFr=u=>{let v=CXFR_C.get(u);if(!v){v=u.replace(/^@[1-9]\d?x[1-9]\d?[de]:/,'').split('~')[0].split('^');if(CXFR_C.size>128)CXFR_C.clear();CXFR_C.set(u,v)}return v},cxPx=u=>cxFr(u)[0],ASENT='a1fa00fa1a5e',ALPHA_HEX={70:'b3',40:'66',20:'33'},colAlpha=c=>{if(typeof c!=='string'||c.length!==9)return 100;const a=parseInt(c.slice(7),16);return a>=217?100:a>=140?70:a>=77?40:20},cxPal=u=>{const hit=CXPAL_C.get(u);if(hit)return hit;const h=u.split('~')[1]||'',m={};let end=Math.ceil(h.length/6);for(let i=0;i+1<end;i++)if(h.slice(i*6,i*6+12)===ASENT){end=i;break}const t=h.slice(end*6+12);for(let i=0;i<CUS.length&&i<end;i++){const a=t.slice(i*2,i*2+2);const hx=h.slice(i*6,i*6+6);if(/^[0-9a-f]{6}$/i.test(hx))m[CUS[i]]='#'+hx+(/^[0-9a-f]{2}$/.test(a)&&a!=='ff'?a:'')}if(CXPAL_C.size>128)CXPAL_C.clear();CXPAL_C.set(u,m);return m},cxCol=u=>{const p=cxPal(u);return ch=>PAL[ch]||p[ch]};
 const UOK={test(u){if(typeof u!=='string')return false;const m=/^@([1-9]\d?)x([1-9]\d?)([de]):/.exec(u);if(!m)return /^(?:[.WRrKGgPpBbNnSYLlACDEFHIJ\u4000-\u8378]{256}(?:\^[.WRrKGgPpBbNnSYLlACDEFHIJ\u4000-\u8378]{256}){0,23}|[.WRrKGgPpBbNnSYLlACDEFHIJ\u4000-\u8378]{480}(?:\^[.WRrKGgPpBbNnSYLlACDEFHIJ\u4000-\u8378]{480}){0,23}|[.WRrKGgPpBbNnSYLlACDEFHIJ\u4000-\u8378]{1920}(?:\^[.WRrKGgPpBbNnSYLlACDEFHIJ\u4000-\u8378]{1920}){0,23})(?:~(?:[0-9a-f]{6}){1,17281})?$/.test(u);const w=+m[1],h=+m[2];if(w>96||h>80)return false;const parts=u.slice(m[0].length).split('~');if(parts.length>2||(parts.length===2&&!/^(?:[0-9a-f]{6}){1,17281}$/.test(parts[1])))return false;const frames=parts[0].split('^');return frames.length<=24&&frames.every(f=>f.length===w*h&&/^[.WRrKGgPpBbNnSYLlACDEFHIJ\u4000-\u8378]+$/.test(f))}},cxDim=u=>{const m=cxHeader(u);if(m){const w=+m[1],h=+m[2],s=m[3]==='e'?.5:Math.min(24/w,20/h);return{w,x0:7-w*s/2,y0:-(h*s)/2,s}}return cxPx(u).length===1920?{w:48,x0:-5,y0:-10,s:.5}:cxPx(u).length===480?{w:24,x0:-5,y0:-10,s:1}:{w:16,x0:-1,y0:-6,s:1}},CXK=['f','g','s','x','h','u','v','b'],SIZE_FACTOR={s:.8,m:1,l:1.25},validSize=z=>Object.hasOwn(SIZE_FACTOR,z)?z:'m';
 const own=(o,k)=>typeof k==='string'&&Object.prototype.hasOwnProperty.call(o,k);
 const FIT_DEFAULT={crab:{scale:1,dx:0,dy:0},person:{scale:1,dx:0,dy:0}},FIT_K=['f','g','s','x','h','u','v'];
@@ -442,7 +444,10 @@ function drawPix(cv,p){if(cv.width!==17*CS){cv.width=cv.height=17*CS}const g=cv.
 /*/CRABFIT*/
 function crab(cv,look,sleep,f=0){drawPix(cv,pixels(look,sleep,f))}
 let MOBILE_LOOK=ls.get('lookOverride',null);
-const myLook=()=>cleanLook(MOBILE_LOOK||ME.look,ME.c);
+/* 自己的外观缓存：cleanLook 要对每件装扮跑 UOK 校验，主宠 500ms 重绘/每次 render 都重跑很贵。
+   外观变更处都是整对象替换（ME.look=/MOBILE_LOOK=），按源对象身份失效即可 */
+let myLookSrc=null,myLookC='',myLookOut=null;
+const myLook=()=>{const src=MOBILE_LOOK||ME.look;if(src!==myLookSrc||ME.c!==myLookC){myLookSrc=src;myLookC=ME.c;myLookOut=cleanLook(src,ME.c)}return myLookOut};
 /* 旧版本手机穿戴只存本机 lookOverride，会一直遮住电脑/云端的新样子。
    云存档和电脑 presence 都是同一只螃蟹的权威外观：和覆盖不一样就清掉覆盖，跟着电脑走。 */
 const lookEq=(a,b)=>JSON.stringify(cleanLook(a,ME.c))===JSON.stringify(cleanLook(b,ME.c));
@@ -482,11 +487,20 @@ function stkPix(id,base,E,look){const own=ownFace(look),eL=look?.e||E,eR=look?.e
   return o}
 function stkCv(id,look){const cv=el('canvas','stk');const a=(STK.find(x=>x[0]===id)||[])[1]||'';if(a)cv.classList.add(a);
   drawPix(cv,stkPix(id,pixels(look,id==='晚安',0),EYE,look));cv.setAttribute('role','img');cv.setAttribute('aria-label',T('贴纸：')+T(id));return cv}
+/* 动画贴纸共用一个 300ms 定时器：以前每张贴纸一个 setInterval，聊天里贴纸一多就叠。
+   页面隐藏或贴纸不在屏幕内（离屏/所在页签没打开）时不画，节点被移除后自动注销 */
+const PK_ANIM=new Set();let pkTimer=0,pkIO=null;
+function pkAnimAdd(cv,draw,frames){const it={cv,draw,frames,i:0,vis:true};PK_ANIM.add(it);
+  if(typeof IntersectionObserver!=='undefined'){if(!pkIO)pkIO=new IntersectionObserver(es=>es.forEach(e=>{if(e.target._pkIt)e.target._pkIt.vis=e.isIntersecting}));cv._pkIt=it;pkIO.observe(cv)}
+  if(!pkTimer)pkTimer=setInterval(()=>{if(document.hidden)return;
+    for(const it of PK_ANIM){if(!it.cv.isConnected){PK_ANIM.delete(it);if(pkIO)pkIO.unobserve(it.cv);continue}
+      if(!it.vis)continue;it.i=(it.i+1)%it.frames.length;it.draw(it.i)}
+    if(!PK_ANIM.size){clearInterval(pkTimer);pkTimer=0}},300)}
 /* 表情包贴纸：消息里带着作者画的整张图（24×20） */
 const EPU=/^[.WRrKGgPpBbNnSYLlACDEFHIJ\u4000-\u8378]{480}(?:\^[.WRrKGgPpBbNnSYLlACDEFHIJ\u4000-\u8378]{480}){0,23}(?:~(?:[0-9a-f]{6}){1,17281})?$/;
 const mE=e=>e&&typeof e==='object'&&typeof e.u==='string'&&EPU.test(e.u)&&/[^.]/.test(cxPx(e.u))?{u:e.u,l:String(e.l||'').replace(/[\u0000-\u001f]/g,'').slice(0,4)||'贴纸'}:undefined;
 function pkCv(e){const C=cxCol(e.u),frames=cxFr(e.u).map(x=>[...x]);let x0=99,y0=99,x1=-1,y1=-1;frames.forEach(P=>P.forEach((ch,i)=>{if(C(ch)){const x=i%24,y=i/24|0;x0=Math.min(x0,x);x1=Math.max(x1,x);y0=Math.min(y0,y);y1=Math.max(y1,y)}}));if(x1<0){x0=0;y0=0;x1=23;y1=19}const s=Math.max(x1-x0+1,y1-y0+1,12)+1,ox=(x0+x1+1)/2-s/2,oy=(y0+y1+1)/2-s/2;
-  const cv=el('canvas','stk pk');cv.width=cv.height=17*CS;const g=cv.getContext('2d'),k=17*CS/s,draw=i=>{g.setTransform(1,0,0,1,0,0);g.clearRect(0,0,cv.width,cv.height);g.setTransform(k,0,0,k,-ox*k,-oy*k);frames[i].forEach((ch,j)=>{const c=C(ch);if(c){g.fillStyle=c;g.fillRect(j%24,j/24|0,1.02,1.02)}})};draw(0);if(frames.length>1){let i=0;const timer=setInterval(()=>{if(!cv.isConnected){clearInterval(timer);return}i=(i+1)%frames.length;draw(i)},300)}cv.setAttribute('role','img');cv.setAttribute('aria-label',T('表情：')+e.l);return cv}
+  const cv=el('canvas','stk pk');cv.width=cv.height=17*CS;const g=cv.getContext('2d'),k=17*CS/s,draw=i=>{g.setTransform(1,0,0,1,0,0);g.clearRect(0,0,cv.width,cv.height);g.setTransform(k,0,0,k,-ox*k,-oy*k);frames[i].forEach((ch,j)=>{const c=C(ch);if(c){g.fillStyle=c;g.fillRect(j%24,j/24|0,1.02,1.02)}})};draw(0);if(frames.length>1)pkAnimAdd(cv,draw,frames);cv.setAttribute('role','img');cv.setAttribute('aria-label',T('表情：')+e.l);return cv}
 
 if(!ME){$('pair').hidden=false;$('app').remove();crab($('pc'),cleanLook(null),false);return}
 $('app').hidden=false;
@@ -652,7 +666,7 @@ function chatBars(){$('gcBar').hidden=!(tab==='ch'&&chatSub==='gc');$('dmBar').h
 function setChatSub(c){if(!CHAT_SUBS.includes(c))c='dm';chatSub=c;
   document.querySelectorAll('.seg button').forEach(b=>{b.classList.toggle('on',b.dataset.c===c);if(b.dataset.c===c)b.querySelector('i')?.remove()});
   document.querySelectorAll('.chatpane').forEach(x=>x.classList.toggle('on',x.id==='p-'+c));chatBars();
-  if(tab==='ch'){if(c==='gc'){renderLog();scrollLog()}else if(c==='dm')renderDM();else renderNotes()}}
+  if(tab==='ch'){if(c==='gc'){renderChips();renderLog();scrollLog()}else if(c==='dm')renderDM();else renderNotes()}}
 function setTab(t){if(CHAT_SUBS.includes(t))chatSub=t;tab=topTab(t);
   document.querySelectorAll('nav button').forEach(b=>{b.classList.toggle('on',b.dataset.t===tab);if(b.dataset.t===tab){badge[tab]=0;b.querySelector('i')?.remove()}});
   document.querySelectorAll('section').forEach(x=>x.classList.toggle('on',x.id==='s-'+tab));
@@ -672,7 +686,7 @@ const PET=['嘿嘿～','痒！','你在外面也想我啦？','我在家乖乖�
 const PET_LIVE=[T('电脑上的{0}蹭了蹭屏幕 ❤️',ME.p),T('它在电脑那边跳了一下！'),T('嘿嘿，电脑上的我感觉到了'),T('隔着手机也摸得到～')];
 let pf=0;const meCv=$('me');
 const deskAway=()=>{const d=deskPeer();return !okConn||!d||!!d.presence?.out};
-function drawMe(){const d=deskPeer();crab(meCv,myLook(),!d||!!d.presence?.zz,pf)}
+function drawMe(){if(document.hidden)return;const d=deskPeer();crab(meCv,myLook(),!d||!!d.presence?.zz,pf)}
 setInterval(()=>{pf++;drawMe();if(pf%20===0){try{if(pomoCleanM(SV.data.home.pomo).phase!=='idle')renderPomo();else pomoTickM()}catch(e){}}},500);
 /* 手机上摸它：电脑在线就让电脑上那只马上有反应；不在线（或出门了）就先攒着，等电脑上线一起补上 */
 const petQ=()=>{const q=ls.get('mpet',null);return q&&typeof q.n==='number'&&q.n>0?q:{n:0,at:0}};
@@ -704,7 +718,7 @@ const pending={};let reqN=0;
 function req(o,ms=10000){return new Promise((res,rej)=>{const id=++reqN;o.id=id;if(!send(o))return rej(new Error('offline'));pending[id]=res;setTimeout(()=>{if(pending[id]){delete pending[id];rej(new Error('timeout'))}},ms)})}
 const emit=(topic,data)=>send({t:'emit',topic,data});
 function presence(){send({t:'presence',data:{mob:1,vis:false,nick:ME.n,pn:ME.p,col:ME.c,gc:false,st:T('在手机上')}})}
-document.addEventListener('visibilitychange',()=>{if(!document.hidden&&(!ws||ws.readyState>1)){clearTimeout(retryT);retryT=null;connect()}if(!document.hidden){mCheck();if(okConn){if(SV.dirty)svFlush().catch(()=>{});else svPull().catch(()=>{})}}});
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)drawMe();if(!document.hidden&&(!ws||ws.readyState>1)){clearTimeout(retryT);retryT=null;connect()}if(!document.hidden){mCheck();if(okConn){if(SV.dirty)svFlush().catch(()=>{});else svPull().catch(()=>{})}}});
 /* 自动更新：回到前台时、之后每 10 分钟问一次服务器有没有新版。手头没在编辑就直接刷新；在画画或打字就先在顶上提示，点一下再刷新（不会把没保存的东西弄丢） */
 const MVER=document.querySelector('meta[name="m-ver"]')?.content||'';let mUpdBar=null;
 const mBusy=()=>{if(tab==='cr')return true;if($('inp')&&$('inp').value.trim())return true;const a=document.activeElement;return !!(a&&/^(INPUT|TEXTAREA)$/.test(a.tagName)&&a.type!=='range'&&String(a.value||'').trim())};
@@ -1652,7 +1666,17 @@ function renderInstall(){const c=$('installCard');if(!c)return;
   c.appendChild(a)}
 
 /* ---------- 画面 ---------- */
-function render(){$('myName').textContent=T('{0} 和 {1}',ME.n,ME.p);renderHome();renderDay();renderAllow();renderPomo();renderInstall();renderFr();renderPush();renderChips();renderNotes();if(tab==='ch'&&chatSub==='gc')renderLog();if(tab==='ch'&&chatSub==='dm')renderDM();if(tab==='mk')renderMk();drawMe()}
+/* 只重建当前页签看得见的区块：以前 peers 一有动静就把首页/好友/聊天/贝壳街全重建一遍，
+   手机上最卡的就是这个。切页签时 setTab 会再 render，藏着的页不会过期给人看。
+   突发多次 render 合并到下一帧只跑一次；页面隐藏时 rAF 不触发，回到前台自动补上 */
+let renderReq=0;
+function render(){if(renderReq)return;renderReq=requestAnimationFrame(()=>{renderReq=0;renderNow()})}
+function renderNow(){$('myName').textContent=T('{0} 和 {1}',ME.n,ME.p);
+  if(tab==='home'){renderHome();renderDay();renderAllow();renderPush();renderInstall()}
+  if(tab==='pomo')renderPomo();else pomoTickM();
+  if(tab==='fr')renderFr();
+  if(tab==='ch'){if(chatSub==='gc'){renderChips();renderLog()}else if(chatSub==='dm')renderDM();else renderNotes()}
+  if(tab==='mk')renderMk();drawMe()}
 function hereOf(p){const h=p?.presence?.here;return Array.isArray(h)?h.filter(x=>Array.isArray(x)&&typeof x[0]==='string').slice(0,6):[]}
 function homeStatus(){const d=deskPeer();
   if(!d)return L3('📱 '+ME.p+' 在手机里陪你','📱 '+ME.p+' is with you on your phone','📱 '+ME.p+' ist am Handy bei dir');

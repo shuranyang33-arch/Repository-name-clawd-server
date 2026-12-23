@@ -16,7 +16,8 @@ function load(src) {
   const full = line.slice(0, end) + 'const p=cxPal(u);return ch=>PAL[ch]||p[ch]};globalThis.cxPal=cxPal;globalThis.colAlpha=colAlpha;globalThis.cxCol=cxCol;globalThis.ASENT=ASENT;';
   const palLine = src.split('\n').find(l => /^const PAL=\{W:/.test(l));
   const ctx = vm.createContext({});
-  vm.runInContext(palLine + '\n' + full, ctx);
+  // mobile cxFr/cxPal use parse caches declared on the line above const CUS=
+  vm.runInContext(palLine + '\nconst CXFR_C=new Map(),CXPAL_C=new Map();\n' + full, ctx);
   return ctx;
 }
 const SENT = 'a1fa00fa1a5e';
