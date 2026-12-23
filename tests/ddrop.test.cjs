@@ -93,6 +93,20 @@ test('custom dropdown opens, stays open, picks once, closes on outside tap', () 
   list.children[2].onclick();
   assert.deepEqual(picked, ['outfit']);
   assert.equal(wrap.classList.contains('open'), false);
+  // button label and highlight follow the pick even when the panel is not rebuilt
+  // (作品显示方式: picking 范围更大 used to leave the button saying 更精细)
+  assert.equal(btn.children[0].textContent, '饰品');
+  assert.equal(list.children[2].className, 'on');
+  assert.equal(list.children[2].attrs['aria-selected'], 'true');
+  assert.equal(list.children[0].className, '');
+  // picking the now-current value again does not refire; picking back does
+  btn.onclick();
+  list.children[2].onclick();
+  assert.deepEqual(picked, ['outfit']);
+  btn.onclick();
+  list.children[1].onclick();
+  assert.deepEqual(picked, ['outfit', 'body']);
+  assert.equal(btn.children[0].textContent, '小人');
   // reopen, then tap outside: closes
   btn.onclick();
   assert.equal(wrap.classList.contains('open'), true);
