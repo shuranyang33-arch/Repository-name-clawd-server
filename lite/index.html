@@ -2335,7 +2335,7 @@ function playMenu(){return [
     {label:T('好友上线提醒'),type:'checkbox',checked:!!onlAlert,click:()=>{onlAlert=!onlAlert;store.set('clawd-onl',onlAlert)}}]}
 const xmasSeason=()=>{const d=new Date();return d.getMonth()===11&&d.getDate()<=26}; /* 圣诞项12月26日后自动隐藏 */
 function toggleXmas(sayIt){XMAS=!XMAS;store.set('clawd-xmas',XMAS);draw();renderFriends();if(sayIt)say(XMAS?L3('🎄 圣诞彩灯开啦','🎄 Christmas lights on','🎄 Weihnachtslichter an'):L3('🎄 圣诞彩灯关啦','🎄 Christmas lights off','🎄 Weihnachtslichter aus'),1800)}
-function popMenu(items){if(desktop?.Menu){(items||[]).forEach(it=>{if(it&&it.label&&it.click&&!it._fu){it._fu=1;const oc=it.click,label=String(it.label);it.click=(...a)=>{try{const f=allFeats().find(x=>x.n===label);featUse(f?f.k:'menu:/'+label)}catch(e){}return oc(...a)}}});desktop.Menu.popup(items).catch(()=>{})}else say(L3('这个设置在桌面版右键菜单里','This setting is in the desktop app right-click menu','Diese Einstellung steht im Rechtsklick-Menü der Desktop-App'),2600)}
+function popMenu(items){if(desktop?.Menu){(items||[]).forEach(it=>{if(it&&it.label&&it.click&&!it._fu){it._fu=1;const oc=it.click,label=String(it.label);it.click=(...a)=>{try{const c=featCore(label),f=allFeats().find(x=>featCore(x.n)===c);featUse(f?f.k:'menu:/'+label)}catch(e){}return oc(...a)}}});desktop.Menu.popup(items).catch(()=>{})}else say(L3('这个设置在桌面版右键菜单里','This setting is in the desktop app right-click menu','Diese Einstellung steht im Rechtsklick-Menü der Desktop-App'),2600)}
 function soundMenu(){return [3,2,1,0].map(l=>({label:T(SFXVN[l]),type:'radio',checked:SFXL===l,click:()=>setSfx(l)}))}
 function backupMenu(){return [{label:T('导出备份…'),click:()=>bkExport()},{label:T('从备份恢复…'),click:()=>bkImport()},{label:L3('找回被清理的作品','Recover cleaned-up artwork','Entfernte Werke zurückholen'),click:()=>{const n=typeof shopPruneRestore==='function'?shopPruneRestore():0;say(n?L3('找回了 '+n+' 件作品','Recovered '+n+' artworks',n+' Werke zurückgeholt'):L3('没有被清理的作品可以找回','No cleaned-up artwork to recover','Keine entfernten Werke zum Zurückholen'),3200);if(n&&tab==='dress'&&mode==='chat'&&!wsLook)buildDress()}},...(abkOK()?[{type:'separator'},{label:T('每天自动备份'),type:'checkbox',checked:ABK,click:()=>setAbk(!ABK)},{label:T('现在备份一次'),click:()=>abkRun(true)},{label:T('打开备份文件夹'),click:()=>abkOpen()}]:[])]}
 function visitMenu(){return [
@@ -2405,9 +2405,10 @@ function petMenuItems(){return [
     {type:'separator'},
     ...(LITE?[{label:L3('🫥 藏起来（Ctrl+Shift+H）','🫥 Hide (Ctrl+Shift+H)','🫥 Verstecken (Ctrl+Shift+H)'),click:()=>hideCrab()},
     {label:L3('🚪 退出 小钳','🚪 Quit Xiaoqian','🚪 Xiaoqian beenden'),click:()=>window.lite.invoke('quit')}]:[])]}
+/* 记常用必须用 allFeats 去重后留项的 k（如换装记 dress 不是 menu:/👒 换装），不然搜索常用永远对不上；按 featCore 对，带（已同步）这类后缀也对得上 */
 function menuUseWrap(items,path){(items||[]).forEach(it=>{if(!it||it.type==='separator'||!it.label)return;const label=String(it.label);
   if(it.submenu)menuUseWrap(it.submenu,[...path,label.replace(/^[^\p{L}\p{N}]+/u,'')]);
-  if(it.click&&!it._fu){it._fu=1;const oc=it.click;it.click=(...a)=>{try{featUse('menu:'+path.join('/')+'/'+label)}catch(e){}return oc(...a)}}});return items}
+  if(it.click&&!it._fu){it._fu=1;const oc=it.click;it.click=(...a)=>{try{const c=featCore(label),f=allFeats().find(x=>featCore(x.n)===c);featUse(f?f.k:'menu:'+path.join('/')+'/'+label)}catch(e){}return oc(...a)}}});return items}
 function petMenu(settingsOnly){if(!desktop?.Menu)return;if(settingsOnly){desktop.Menu.popup(menuUseWrap(settingsMenu(),[L3('⚙️ 设置','⚙️ Settings','⚙️ Einstellungen').replace(/^[^\p{L}\p{N}]+/u,'')])).catch(()=>{});return}if(store.get('clawd-rch',0)<99)store.set('clawd-rch',99);
   desktop.Menu.popup(menuUseWrap(petMenuItems(),[])).catch(()=>{})}
 pet.addEventListener('contextmenu',e=>{if(!desktop?.Menu)return;e.preventDefault();petMenu()});
