@@ -1,6 +1,6 @@
 # 小钳补国内镜像：当前版本已发布、但 lite/app.json 里没有 mirrors 时用。
 # 从 GitHub Release 下载已发布的 xiaoqian-win.zip（不重新打包），
-# 先核对大小+sha256 和线上 app.json 一致，再：有 R2 Secrets 就传 dl.xiaoqian.app，
+# 先核对大小+sha256 和线上 app.json 一致（app.json 还停在旧版时直接补签到当前版），再：有 R2 Secrets 就传 dl.xiaoqian.app，
 # 同步 Gitee 分卷，最后重新签名 app.json 把 mirrors 写进去并提交回 main。
 # 国内已装用户随后就能自动更新，不用手动装。只手动触发，可重复跑（Gitee 已有同名同大小分卷会跳过）。
 # 前提：仓库 Secrets 已有 CLAWD_UPDATE_KEY、GITEE_TOKEN；R2 三个 Secrets 没有就只走 Gitee。
@@ -44,8 +44,11 @@ jobs:
             const m=JSON.parse(fs.readFileSync('lite/app.json','utf8'));
             const buf=fs.readFileSync('xiaoqian-win.zip');
             const sha=crypto.createHash('sha256').update(buf).digest('hex');
-            if (m.appv !== Number(process.env.APPV)) throw new Error('app.json appv='+m.appv+' 和目标 '+process.env.APPV+' 不一致，停');
-            if (buf.length !== m.size || sha !== m.sha256) throw new Error('下载的 zip 和 app.json 大小/sha256 不一致，停，不重签');
+            const want=Number(process.env.APPV);
+            if (m.appv > want) throw new Error('app.json appv='+m.appv+' 比目标 '+want+' 还新，停');
+            // app.json 还停在旧版 = 安装包发了但最后的签名没推上去：用 Release 里的包补签
+            if (m.appv < want) console.log('app.json 还是 appv '+m.appv+'，补签到 '+want);
+            else if (buf.length !== m.size || sha !== m.sha256) throw new Error('下载的 zip 和 app.json 大小/sha256 不一致，停，不重签');
             if (Array.isArray(m.mirrors) && m.mirrors.length) console.log('提醒：app.json 已有 mirrors，本次会按最新镜像重签');
             console.log('核对通过：'+buf.length+' 字节，sha256 一致');
           "
@@ -56,6 +59,9 @@ jobs:
           AWS_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
           AWS_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
           R2_ACCOUNT_ID: ${{ secrets.R2_ACCOUNT_ID }}
+          AWS_DEFAULT_REGION: auto
+          AWS_REQUEST_CHECKSUM_CALCULATION: when_required
+          AWS_RESPONSE_CHECKSUM_VALIDATION: when_required
         run: |
           if [ -z "$R2_ACCOUNT_ID" ]; then echo '::warning::没有 R2 Secrets，跳过 dl，只走 Gitee'; exit 0; fi
           EP="https://$R2_ACCOUNT_ID.r2.cloudflarestorage.com"

@@ -73,11 +73,8 @@ jobs:
         timeout-minutes: 10
         run: |
           npm install --no-audit --no-fund
-          # 这三组测试对应 12-17 被回滚的功能（现在页面里没有对应代码，在 main 上本来就是红的），先隔离；
-          # 功能恢复或测试改好后，把名字从这里删掉
-          $skip = 'noncrab-lines', 'ui-heal', 'personality-proactive'
-          $files = Get-ChildItem tests -Filter *.test.cjs | Where-Object { $skip -notcontains ($_.BaseName -replace '\.test$','') } | ForEach-Object { "tests/$($_.Name)" }
-          Write-Host "跑 $($files.Count) 个测试文件（隔离 $($skip.Count) 个）"
+          $files = Get-ChildItem tests -Filter *.test.cjs | ForEach-Object { "tests/$($_.Name)" }
+          Write-Host "跑全部 $($files.Count) 个测试文件（不隔离）"
           node --test $files
           if ($LASTEXITCODE -ne 0) { throw '测试没过，不发布' }
 
@@ -196,6 +193,14 @@ jobs:
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
           git add lite/app.json
           git commit -m "Release $env:TAG auto-update (appv $env:APPV)"
-          git push origin main
+          if ($LASTEXITCODE -ne 0) { throw '提交 lite/app.json 失败' }
+          # 发布期间 main 可能被 Mac 发布 / 页面签名推过：先接上再推，被抢先就重试
+          $ok = $false
+          foreach ($i in 1..5) {
+            git pull --rebase origin main
+            if ($LASTEXITCODE -eq 0) { git push origin main; if ($LASTEXITCODE -eq 0) { $ok = $true; break } }
+            Start-Sleep -Seconds 5
+          }
+          if (-not $ok) { throw '推送 lite/app.json 失败，旧版收不到自动更新，去跑 fix-mirrors 补' }
         env:
           CLAWD_UPDATE_KEY: ${{ secrets.CLAWD_UPDATE_KEY }}
