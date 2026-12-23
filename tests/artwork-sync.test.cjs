@@ -69,7 +69,7 @@ test('author edit broadcast does not give the item to non-buyers', () => {
   assert.equal(context.ITEMS.length, 1, '没买的不进衣柜（本地只有朋友送的那件）');
   assert.equal(context.ITEMS[0].u, 'gift-old');
   assert.equal(context.SHOP[0].u, 'new', '商店卡片照常更新');
-  assert.match(html, /const shopHave=x=>!!x\.m\|\|OWN\.has\(x\.id\)/);
+  assert.match(html, /const shopHave=x=>!!x\.m\|\|OWN\.has\(x\.id\)\|\|shopLocalHave\(x\)/);
   // 本地同图（兑换码换的/朋友送的同 k+oldU）不算买过：不更新、不写 shopId，免得被清理误删
   context.ITEMS[0].u = 'old';
   listeners.shopEdit({ data: { id: 'art1', k: 'h', u: 'new2', oldK: 'h', oldU: 'old', n: '别人的画' } });
