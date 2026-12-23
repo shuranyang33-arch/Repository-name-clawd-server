@@ -436,12 +436,17 @@ function pixels(look,sleep,fr){const cb=look.cx?.b,customSleep=sleep&&look.cxSle
   if(bodyArt){const D=cxDim(bodyArt),C=cxCol(bodyArt),F=cxFr(bodyArt),b=customSleep?0:sleep?.6:F.length>1?0:(fr%8<4?0:-.25);[...F[sleep?0:fr%F.length]].forEach((ch,i)=>{const c=C(ch);if(c)out.push([(i%D.w)*D.s+D.x0,(i/D.w|0)*D.s+D.y0+b,c,D.s,D.s])})}
   else{BODY.forEach((r,j)=>[...r].forEach((ch,i)=>{if(ch==='.')return;out.push([i,j+dy,ch==='E'&&!sleep?((i>=7&&look.e2)||look.e||EYE):bodyC(look,j)])}));
     if(sleep)out.push([4,4.5,look.e||EYE,.4],[9,4.5,look.e2||look.e||EYE,.4]);
-    const legs=sleep||!(fr%2)?LA:LB;legs.forEach((r,j)=>[...r].forEach((ch,i)=>{if(ch==='X')out.push([i,j+7,bodyC(look,j+7)])}));
-    if(look.h==='none'&&!(look.cx&&Object.values(look.cx).some(u=>/[^.]/.test(cxPx(u).slice(0,cxDim(u).w*Math.ceil(-cxDim(u).y0/cxDim(u).s)))))){const s=fr%2?.25:0,y=v=>v+dy;out.push([0,0,col,0,0,'M7 '+y(.3)+' C7 '+y(-1.4)+' '+(7.4+s)+' '+y(-2.6)+' '+(8.5+s)+' '+y(-2.5)+' S'+(9.6+s)+' '+y(-1.5)+' '+(8.9+s)+' '+y(-1.2)])}}
+    const legs=sleep||!(fr%2)?LA:LB;legs.forEach((r,j)=>[...r].forEach((ch,i)=>{if(ch==='X')out.push([i,j+7,bodyC(look,j+7)])}))}
   const legs=sleep||!(fr%2)?LA:LB,adapt=(k,x,y,w=1,h=1)=>fitPoint(look,k,x,y,w,h);
-  const sh=SHOES[look.f];if(sh)[...legs[1]].forEach((ch,i)=>{if(ch==='X'){const a=adapt('f',i-.25,8.55,.55,1.5);out.push([a[0],a[1],PAL[sh],a[2],a[3]])}});
-  for(const [k,T] of [['x',GLASSES],['s',SCARF],['g',GLOVES],['h',HATS]]){const f=T[look[k]];if(f)f().forEach(([x,y,c])=>{const a=adapt(k,x,y+(cb&&(k==='h'||k==='x')?dy:0));out.push([a[0],a[1],c,a[2],a[3]])})}
-  if(look.cx)CXK.filter(k=>k!=='b').forEach(k=>{const u=look.cx[k];if(u){const D=cxDim(u),C=cxCol(u),F=cxFr(u);[...F[sleep?0:fr%F.length]].forEach((ch,i)=>{const c=C(ch);if(c){const a=adapt(k,(i%D.w)*D.s+D.x0,(i/D.w|0)*D.s+D.y0+dy,D.s,D.s);out.push([a[0],a[1],c,a[2],a[3]])}})}});
+  /* 统一图层顺序（与桌面一致，从下到上）：妆/其他 u → 鞋 f → 手套 g → 围巾 s → 眼镜 x → 呆毛 → 帽子 h → 特效 v */
+  const official=k=>{
+    if(k==='f'){const sh=SHOES[look.f];if(sh)[...legs[1]].forEach((ch,i)=>{if(ch==='X'){const a=adapt('f',i-.25,8.55,.55,1.5);out.push([a[0],a[1],PAL[sh],a[2],a[3]])}});return}
+    const T={x:GLASSES,s:SCARF,g:GLOVES,h:HATS}[k];if(!T)return;const f=T[look[k]];if(f)f().forEach(([x,y,c])=>{const a=adapt(k,x,y+(cb&&(k==='h'||k==='x')?dy:0));out.push([a[0],a[1],c,a[2],a[3]])})};
+  for(const k of ['u','f','g','s','x','h','v']){
+    if(k==='h'&&!cb&&look.h==='none'&&!(look.cx&&Object.values(look.cx).some(u=>/[^.]/.test(cxPx(u).slice(0,cxDim(u).w*Math.ceil(-cxDim(u).y0/cxDim(u).s)))))){const s=fr%2?.25:0,y=v=>v+dy;out.push([0,0,col,0,0,'M7 '+y(.3)+' C7 '+y(-1.4)+' '+(7.4+s)+' '+y(-2.6)+' '+(8.5+s)+' '+y(-2.5)+' S'+(9.6+s)+' '+y(-1.5)+' '+(8.9+s)+' '+y(-1.2)])}
+    if(!(k==='h'&&look.cx?.h))official(k);
+    const u=look.cx?.[k];if(u){const D=cxDim(u),C=cxCol(u),F=cxFr(u);[...F[sleep?0:fr%F.length]].forEach((ch,i)=>{const c=C(ch);if(c){const a=adapt(k,(i%D.w)*D.s+D.x0,(i/D.w|0)*D.s+D.y0+dy,D.s,D.s);out.push([a[0],a[1],c,a[2],a[3]])}})}
+  }
   return out}
 /* 画布默认和电脑上的头像一样取景（-1.5,-6.5 起，17×17 格），放大 8 倍画，曲线才平滑；
    自绘小人/大装扮超出默认取景时像桌面 avatarViewBox 一样扩取景整只装下，不裁边（普通螃蟹取景不变、不变小） */
