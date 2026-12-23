@@ -3217,12 +3217,15 @@ function pomoMusicBlk(box,p,rerender){const open=p.plOpen===true;
   const curKind=pomoKind(p.playlist);
   if(p.playlist&&emb){const f=document.createElement('iframe');f.src=emb.src;f.height=emb.h;f.loading='lazy';
     f.setAttribute('allow','autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture');
-    f.title=L3('歌单播放器','Playlist player','Playlist-Player');body.appendChild(f);
-    const ob=el('button','hb pomo-openbtn',L3('↗ 打开完整版','↗ Open full version','↗ Vollversion öffnen'));ob.type='button';
+    f.setAttribute('sandbox','allow-scripts allow-same-origin allow-popups allow-popups-to-escape-sandbox allow-presentation'); /* 不给 allow-modals：网易云播不了时会在框里 alert「资源加载失败」，弹窗标题还是小钳，吓人又没用；禁掉它，播不了就看下面提示点完整版 */
+    f.title=L3('歌单播放器','Playlist player','Playlist-Player');
+    const ld=el('div','pomo-note',L3('🎵 播放器加载中…一直不出来就点下面「打开完整版」。','🎵 Player loading… if it never appears, tap “Open full version” below.','🎵 Player lädt… kommt er nicht, unten „Vollversion öffnen“ tippen.'));
+    f.onload=()=>ld.remove();body.append(f,ld);
+    const ob=el('button','hb go pomo-openbtn',L3('↗ 打开完整版','↗ Open full version','↗ Vollversion öffnen'));ob.type='button';
     ob.onclick=()=>{danceAutoPlay(p.playlist);pomoOpen(p.playlist)};body.appendChild(ob);
-    body.appendChild(el('div','pomo-note',L3('这个平台能在这里播完整版。开始专注时小钳会试着让它自己播；浏览器拦住自动播放的话，点一下播放键就好。',
-      'This platform plays in full right here. Xiaoqian tries to start it with your focus; if autoplay is blocked, tap play once.',
-      'Diese Plattform spielt hier die Vollversion. Xiaoqian versucht, sie mit dem Fokus zu starten; ist Autoplay blockiert, einmal Play tippen.')))}
+    body.appendChild(el('div','pomo-note',L3('这个平台能在这里播完整版。开始专注时小钳会试着让它自己播；浏览器拦住自动播放的话，点一下播放键就好。要是播不了、一直转圈，多半是那首歌有版权/VIP/地区限制，点上面「打开完整版」去原平台听。',
+      'This platform plays in full right here. Xiaoqian tries to start it with your focus; if autoplay is blocked, tap play once. If a song will not play or keeps loading, it is usually a copyright/VIP/region limit—tap “Open full version” above.',
+      'Diese Plattform spielt hier die Vollversion. Xiaoqian versucht, sie mit dem Fokus zu starten; ist Autoplay blockiert, einmal Play tippen. Läuft ein Song nicht oder lädt ewig, ist es meist eine Copyright-/VIP-/Regionssperre—oben „Vollversion öffnen“ tippen.')))}
   else if(p.playlist){const plat={spotify:'Spotify',qq:L3('QQ音乐','QQ Music','QQ Music'),apple:'Apple Music'}[curKind]||'';
     const ob=el('button','hb go pomo-openbtn',L3('▶ 打开 '+plat+' 播完整版','▶ Open in '+plat+' for full playback','▶ In '+plat+' öffnen (Vollversion)'));ob.type='button';
     ob.onclick=()=>{danceAutoPlay(p.playlist);pomoOpen(p.playlist)};body.appendChild(ob);
