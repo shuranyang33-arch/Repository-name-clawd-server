@@ -47,6 +47,15 @@ test('panel find: every right-click menu item is indexed from petMenuItems',()=>
   assert.ok(mf.includes('act:it.click'));
   assert.ok(html.includes('allFeats().filter'));
 });
+test('panel find: right-click use records retained allFeats key via featCore, not menu path',()=>{
+  const wrap=html.slice(html.indexOf('function menuUseWrap'),html.indexOf('function petMenu('));
+  assert.ok(wrap.includes('const c=featCore(label),f=allFeats().find(x=>featCore(x.n)===c)'),'menuUseWrap must resolve via featCore');
+  assert.ok(wrap.includes("featUse(f?f.k:'menu:'+path.join('/')+'/'+label)"),'record retained k, menu path only as fallback');
+  assert.ok(!wrap.includes("try{featUse('menu:'"),'must not record menu path directly');
+  const pop=html.slice(html.indexOf('function popMenu'),html.indexOf('function soundMenu'));
+  assert.ok(pop.includes('const c=featCore(label),f=allFeats().find(x=>featCore(x.n)===c)'),'popMenu same resolution');
+  assert.ok(!pop.includes('x.n===label'),'exact-name match misses labels with (synced)-style suffixes');
+});
 test('panel find: list closes on Tab, focus loss and window blur',()=>{
   const find=html.slice(html.indexOf("const q=$('featq')"),html.indexOf('const setNavLabels'));
   assert.ok(find.includes("e.key==='Tab'"));
