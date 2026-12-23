@@ -4491,11 +4491,32 @@ function itemBtns(row,k){ITEMS.filter(it=>it.k===k).forEach(it=>{const w=el('spa
     row.appendChild(w)})}
 function artSvg(u){const D=cxDim(u),C=cxCol(u),p=cxPx(u);const list=[];let x0=99,y0=99,x1=-99,y1=-99;[...p].forEach((ch,i)=>{const c=C(ch);if(!c)return;const x=(i%D.w)*D.s+D.x0,y=(i/D.w|0)*D.s+D.y0;list.push([x,y,c,D.s,D.s]);x0=Math.min(x0,x);y0=Math.min(y0,y);x1=Math.max(x1,x+D.s);y1=Math.max(y1,y+D.s)});const o=rects(list);if(x1<x0)return'<svg viewBox="-5 -10 24 20" preserveAspectRatio="xMidYMid meet" style="image-rendering:pixelated"></svg>';return'<svg style="--aw:'+w+'px" viewBox="'+x0+' '+y0+' '+(x1-x0)+' '+(y1-y0)+'" preserveAspectRatio="xMidYMid meet" style="image-rendering:pixelated" aria-hidden="true">'+o+'</svg>'}
 function artEl(u,cls='he'){const d=el('span',cls);d.innerHTML=artSvg(u);return d}
-/* 创作者改了已上架作品（画布设置/大小/类别）：同步到商店，买过的人不用重新买 */
-function shopEditSync(it,oldK,oldU){const listed=SHOP.find(x=>x.u===oldU&&x.k===oldK);if(!listed)return Promise.resolve(null);
+/* 创作者改了已上架作品（画布设置/大小/类别）：同步到商店，买过的人不用重新买。
+   条目认 shopId，不只认内容：改过一次后商店条目挂在旧 key 下、内容也变了，只按 u 找会找不到，
+   状态就变成「未分享」但商店里明明有（江月的白昼就是这么对不上的） */
+function shopEntryFor(it){if(!it)return null;return SHOP.find(x=>it.shopId&&x.id===it.shopId)||SHOP.find(x=>x.u===it.u&&x.k===it.k)||SHOP.find(x=>x.m&&x.k===it.k&&x.oldU&&x.oldU===it.u)||null}
+/* 对账：自己上架的条目（x.m）和本地作品对上号，补 shopId。
+   之前同步失败对不上号的（本地已改新版、商店还停旧版），按类别+名字唯一对上才认，
+   对上后把本地最新版同步过去，状态和商店就一致了 */
+let shopHealing=false;
+function shopHealOwn(){const mine=ITEMS.filter(x=>x.mine);let linked=false;const diverged=[];
+  SHOP.filter(x=>x.m).forEach(x=>{
+    let it=mine.find(i=>i.shopId===x.id)||mine.find(i=>i.k===x.k&&(i.u===x.u||(x.oldU&&i.u===x.oldU)));
+    if(!it){const cands=mine.filter(i=>i.sub&&i.k===x.k&&!SHOP.some(y=>y.m&&y!==x&&(y.id===i.shopId||y.u===i.u||(y.oldU&&y.oldU===i.u)))&&(i.n===x.n||x.n.startsWith(i.n)||i.n.startsWith(x.n)));
+      const rivals=SHOP.filter(y=>y.m&&y!==x&&y.k===x.k&&cands.some(i=>i.n===y.n||y.n.startsWith(i.n)||i.n.startsWith(y.n)));
+      if(cands.length===1&&!rivals.length)it=cands[0]}
+    if(!it)return;
+    if(it.shopId!==x.id||!it.sub){it.shopId=x.id;it.sub=1;linked=true}
+    if(x.u!==it.u||x.k!==it.k||x.n!==it.n||validSize(x.z)!==validSize(it.z))diverged.push([it,x])});
+  if(linked)store.set('clawd-items',ITEMS);
+  if(diverged.length&&!shopHealing){shopHealing=true;diverged.forEach(([it,x])=>shopEditSync(it,x.k,x.u));shopHealing=false}
+  return linked}
+async function shopEditSync(it,oldK,oldU){let listed=SHOP.find(x=>it.shopId&&x.id===it.shopId)||SHOP.find(x=>x.u===oldU&&x.k===oldK)||SHOP.find(x=>x.m&&x.k===oldK&&x.oldU&&x.oldU===oldU);
+  if(!listed&&(it.sub||it.shopId)){await shopSync();listed=shopEntryFor(it)}
+  if(!listed)return null;
   const fail=()=>{say(T('作品已保存，但商店同步失败，等会儿再试'),3000);return false};
-  if(!btlOK())return Promise.resolve(fail());
-  return room._request({t:'shopEdit',id2:listed.id,oldK,oldU,n:it.n,k:it.k,u:it.u,z:validSize(it.z),sleep:it.sleep||''},8000).then(r=>{if(!r?.ok)return fail();listed.n=it.n;listed.k=it.k;listed.u=it.u;listed.z=validSize(it.z);listed.sleep=it.sleep||'';store.set('clawd-shop',SHOP);shopSync();return true}).catch(fail)}
+  if(!btlOK())return fail();
+  return room._request({t:'shopEdit',id2:listed.id,oldK:listed.k,oldU:listed.u,n:it.n,k:it.k,u:it.u,z:validSize(it.z),sleep:it.sleep||''},8000).then(r=>{if(!r?.ok)return fail();listed.n=it.n;listed.k=it.k;listed.oldU=listed.u;listed.u=it.u;listed.z=validSize(it.z);listed.sleep=it.sleep||'';it.shopId=listed.id;it.sub=1;store.set('clawd-shop',SHOP);store.set('clawd-items',ITEMS);shopSync();return true}).catch(fail)}
 function adaptItemSize(it,next){next=validSize(next);const old=validSize(it.z);if(next===old)return;const worn=CXK.includes(it.k)&&LOOK.cx?.[it.k]===it.u;it.z=next;it.code=longCode(it.n,it.u,it.k,it.z,it.sleep);store.set('clawd-items',ITEMS);cloudSave();shopEditSync(it,it.k,it.u);if(worn)wear(it);else buildDress()}
 function fitPreviewLook(it,fit,role){const base=role==='person'?TPL_LOOK():{c:LOOK.c,h:'none',x:'none',s:'none',g:'none',f:'none'};
   const cx={...(base.cx||{}),[it.k]:it.u},cxZ={...(base.cxZ||{}),[it.k]:validSize(it.z)},cxFit={[it.k]:fit};
@@ -4556,7 +4577,7 @@ function buildMine(d){const mine=ITEMS.filter(x=>x.mine);d.appendChild(el('h4',n
   const crown=el('button',CROWN_HIDDEN?'':'on',CROWN_HIDDEN?T('👑 最佳作者皇冠：隐藏'):T('👑 最佳作者皇冠：显示'));crown.type='button';crown.setAttribute('aria-pressed',String(!CROWN_HIDDEN));crown.title=L3('皇冠显示在名字旁；隐藏设置会同步给新版小钳','The crown appears by your name; updated clients receive your visibility setting','Die Krone steht neben deinem Namen; aktualisierte Clients erhalten deine Einstellung');crown.onclick=()=>{CROWN_HIDDEN=!CROWN_HIDDEN;store.set('clawd-crown-hidden',CROWN_HIDDEN);crown.classList.toggle('on',!CROWN_HIDDEN);crown.textContent=CROWN_HIDDEN?T('👑 最佳作者皇冠：隐藏'):T('👑 最佳作者皇冠：显示');crown.setAttribute('aria-pressed',String(!CROWN_HIDDEN));crownMe();pushMe()};const cw=el('div','wsb');cw.appendChild(crown);d.appendChild(cw);
   if(!mine.length){d.appendChild(el('div','note',L3('还没有作品，点上面的「开始创作」画一个吧 👇 画好后可以投稿或装进漂流瓶。','No works yet. Tap “Start creating” above to make one 👇 Then submit it or send it in a message bottle.','Noch keine Werke. Tippe oben auf „Jetzt kreativ werden“ 👇 Danach kannst du es einreichen oder in eine Flaschenpost legen.')));return}
   d.appendChild(el('div','note',T('点「🍾 扔漂流瓶」，别的小螃蟹赶海时可能捡到你画的')));
-  const box=el('div','mine');mine.forEach(it=>{const key=String(it.id||it.u),onShop=SHOP.find(x=>x.u===it.u&&x.k===it.k),row=el('details','fold mine-item');row.open=MINE_OPEN.has(key);row.ontoggle=()=>{if(row.open)MINE_OPEN.add(key);else MINE_OPEN.delete(key)};
+  const box=el('div','mine');mine.forEach(it=>{const key=String(it.id||it.u),onShop=shopEntryFor(it),row=el('details','fold mine-item');row.open=MINE_OPEN.has(key);row.ontoggle=()=>{if(row.open)MINE_OPEN.add(key);else MINE_OPEN.delete(key)};
     const summary=el('summary','mi');if(CXK.includes(it.k))summary.appendChild(avatar({c:LOOK.c,h:'none',x:'none',s:'none',g:'none',f:'none',cx:{[it.k]:it.u},cxZ:{[it.k]:it.z},cxSleep:it.sleep?{b:it.sleep}:undefined}));else{const av=el('div','av');av.innerHTML=artSvg(it.u);summary.appendChild(av)}
     const status=onShop?L3('已上架','Listed','Im Shop'):it.sub?L3('已投稿','Submitted','Eingereicht'):it.sea?L3('漂流中','In a bottle','In einer Flaschenpost'):L3('未分享','Not shared','Nicht geteilt'),copy=el('span','mi-copy');copy.append(el('span','mn',it.n),el('span','mi-status',status));summary.append(copy,el('span','mi-kind',CXN[it.k]||L3('作品','Work','Werk')));row.appendChild(summary);
     const body=el('div','mi-body'),slotpick=el('div','mi-category');slotpick.setAttribute('aria-label',T('「')+it.n+T('」作品部位'));slotpick.appendChild(el('span',null,L3('类别','Type','Typ')));
@@ -4912,7 +4933,7 @@ function openPack(pk){wsCloseView();$('panel').classList.remove('ws-open');if(ws
   if(!PACKS.includes(pk))return;
   const bar=el('div','mine');const row=el('div','mi');
   const sb=el('button','sea'+(pk.sea?' on':''),pk.sea?T('🌊 漂着呢 · 收回'):T('🍾 扔漂流瓶'));sb.type='button';sb.title=pk.sea?T('在海里漂着（点一下收回来）'):T('装进漂流瓶扔进大海，别人赶海时可能捡到');sb.onclick=()=>pk.sea?fromSeaPk(pk):toSeaPk(pk);
-  const onShop=SHOP.find(x=>x.k==='e'&&x.u===pkStr(pk));const up=el('button','sea'+(onShop||pk.sub?' on':''),onShop?T('🏪 已上架')+' · 🐚'+onShop.p:pk.sub?L3('📮 已投稿','📮 Submitted','📮 Eingereicht'):T('📮 投稿'));up.type='button';up.title=onShop?T('点一下改价'):L3('投稿到商店，自己定价、不用审核直接上架，卖出的贝壳归你','Submit to the shop: your price, listed right away, sales shells are yours','In den Shop: dein Preis, sofort drin, Verkaufsmuscheln gehören dir');up.onclick=()=>onShop?shopReprice(onShop):shopSubmit({n:pk.n||T('我的表情包'),k:'e',u:pkStr(pk),_pk:pk});
+  const onShop=SHOP.find(x=>x.k==='e'&&(x.id===pk.shopId||x.u===pkStr(pk)||(x.m&&x.oldU&&x.oldU===pkStr(pk))));const up=el('button','sea'+(onShop||pk.sub?' on':''),onShop?T('🏪 已上架')+' · 🐚'+onShop.p:pk.sub?L3('📮 已投稿','📮 Submitted','📮 Eingereicht'):T('📮 投稿'));up.type='button';up.title=onShop?T('点一下改价'):L3('投稿到商店，自己定价、不用审核直接上架，卖出的贝壳归你','Submit to the shop: your price, listed right away, sales shells are yours','In den Shop: dein Preis, sofort drin, Verkaufsmuscheln gehören dir');up.onclick=()=>onShop?shopReprice(onShop):shopSubmit({n:pk.n||T('我的表情包'),k:'e',u:pkStr(pk),_pk:pk});
   const off=onShop||pk.sub?shopOffButton({k:'e',u:pkStr(pk),_pk:pk},onShop):null;
   const del=el('button',null,T('🗑 删掉这套'));del.type='button';del.onclick=()=>{if(!del.dataset.ok){del.dataset.ok=1;del.textContent=T('确定删掉？');setTimeout(()=>{if(del.isConnected){delete del.dataset.ok;del.textContent=T('🗑 删掉这套')}},2500);return}
     if(pk.sea)seaReq({t:'seaDel',k:'e',u:pk.su||pkStr(pk)}).catch(()=>{});PACKS=PACKS.filter(x=>x!==pk);pkSave();buildDress()};
@@ -6764,11 +6785,11 @@ let SHOP=arrStore('clawd-shop').filter(okShop); // 大家投稿、直接上架�
 let OWN=new Set(arrStore('clawd-own').filter(x=>typeof x==='string')); // 我买断的（服务器也记着一份，换电脑也在）
 const shopHave=x=>x.m||OWN.has(x.id)||(x.k==='e'?PACKS.some(p=>pkStr(p)===x.u):ITEMS.some(i=>i.u===x.u&&i.k===x.k));
 async function shopSync(){if(!btlOK())return;try{const r=await room._request({t:'shopList',canvas2:1},8000);if(!r?.ok||!Array.isArray(r.l))return;
-  SHOP= r.l.filter(okShop).map(x=>({id:String(x.id||'').slice(0,40),n:cleanName(x.n)||T('无名装扮'),k:x.k,u:x.u,oldU:typeof x.oldU==='string'?x.oldU:'',z:validSize(x.z),sleep:typeof x.sleep==='string'&&UOK.test(x.sleep)?x.sleep:'',a:cleanName(x.a)||'',p:Number.isSafeInteger(x.p)&&x.p>=0?x.p:10,m:!!x.m})).slice(0,500);store.set('clawd-shop',SHOP);
+  SHOP= r.l.filter(okShop).map(x=>({id:String(x.id||'').slice(0,40),n:cleanName(x.n)||T('无名装扮'),k:x.k,u:x.u,oldU:typeof x.oldU==='string'?x.oldU:'',z:validSize(x.z),sleep:typeof x.sleep==='string'&&UOK.test(x.sleep)?x.sleep:'',a:cleanName(x.a)||'',p:Number.isSafeInteger(x.p)&&x.p>=0?x.p:10,m:!!x.m})).slice(0,500);store.set('clawd-shop',SHOP);shopHealOwn();
   if(typeof r.king==='string')setKing(r.king);
   /* 投稿结果：服务器告诉我还有哪些在排队。标着「审核中」、却既不在队里也没上架的，就是没通过或被撤回了 */
   if(Array.isArray(r.q)){const pend=new Set(r.q.map(x=>x.k+':'+x.u)),gone=[];
-    const chk=(o,k,u,name)=>{if(!o.sub||pend.has(k+':'+u)||SHOP.some(x=>x.k===k&&x.u===u))return;o.sub=0;gone.push(name)};
+    const chk=(o,k,u,name)=>{if(!o.sub||pend.has(k+':'+u)||SHOP.some(x=>(o.shopId&&x.id===o.shopId)||(x.k===k&&(x.u===u||(x.m&&x.oldU===u)))))return;if(SHOP.some(x=>x.m&&x.k===k))return;/* 自己还有同类条目在商店里，多半是改版对不上号，别误报没通过 */o.sub=0;gone.push(name)};
     ITEMS.forEach(it=>chk(it,it.k,it.u,it.n));PACKS.forEach(pk=>chk(pk,'e',pkStr(pk),pk.n));
     if(gone.length){store.set('clawd-items',ITEMS);pkSave();setTimeout(()=>say(T('你投稿的「')+cleanName(gone[0])+T('」')+(gone.length>1?T(' 等 ')+gone.length+T(' 件'):'')+T('这次没通过，可以改一改再投'),6000),2500)}}
   if(Array.isArray(r.o)){OWN=new Set(r.o.filter(x=>typeof x==='string').slice(0,500));store.set('clawd-own',[...OWN]);SHOP.filter(x=>OWN.has(x.id)).forEach(ensureShopOwned)}
@@ -6927,20 +6948,20 @@ async function shopReprice(x){if(!btlOK()){say(T('要连着联机服务器才能
   const p=await askPrice(L3('「'+x.n+'」现在卖 🐚'+x.p+'，改成多少？随便填，0 也行','“'+x.n+'” is 🐚'+x.p+' now. New price? Any amount, 0 works','„'+x.n+'“ kostet 🐚'+x.p+'. Neuer Preis? Beliebig, auch 0'),x.p,T('改价'),Infinity);if(p==null||p===x.p)return;
   try{const r=await room._request({t:'shopPrice',id2:x.id,p},8000);if(!r?.ok){say(T('没改成，等会儿再试'),2400);return}
     x.p=Number.isSafeInteger(r.p)&&r.p>=0?r.p:p;store.set('clawd-shop',SHOP);sfx('pop');say(T('「')+x.n+T('」现在卖 🐚')+x.p,2400);const pk=x.k==='e'&&PACKS.find(q=>pkStr(q)===x.u);if(pk)openPack(pk);else buildDress()}catch(e){say(T('连不上服务器…等会儿再试'),2400)}}
-async function shopWithdraw(it){if(!btlOK()){say(T('要连着联机服务器才能下架或撤回'),2400);return}
-  try{const r=await room._request({t:'shopWithdraw',k:it.k,u:it.u},8000);if(!r?.ok){say(r?.err==='gone'?T('作品已经不在投稿或商店里了'):T('没能撤回，等会儿再试'),2600);shopSync();return}
-    SHOP=SHOP.filter(x=>x.k!==it.k||x.u!==it.u);store.set('clawd-shop',SHOP);
-    if(it._pk){delete it._pk.sub;pkSave();openPack(it._pk)}else{delete it.sub;store.set('clawd-items',ITEMS);buildDress()}
+async function shopWithdraw(it,onShop){if(!btlOK()){say(T('要连着联机服务器才能下架或撤回'),2400);return}
+  try{const r=await room._request({t:'shopWithdraw',id2:onShop?.id||it.shopId||'',k:it.k,u:it.u},8000);if(!r?.ok){say(r?.err==='gone'?T('作品已经不在投稿或商店里了'):T('没能撤回，等会儿再试'),2600);shopSync();return}
+    SHOP=SHOP.filter(x=>x.id!==(onShop?.id||it.shopId)&&(x.k!==it.k||x.u!==it.u));store.set('clawd-shop',SHOP);
+    if(it._pk){delete it._pk.sub;delete it._pk.shopId;pkSave();openPack(it._pk)}else{delete it.sub;delete it.shopId;store.set('clawd-items',ITEMS);buildDress()}
     shopSync();sfx('pop');say(r.where==='shop'?T('作品已从商店下架'):T('投稿已撤回'),2400)}catch(e){say(T('连不上服务器…等会儿再试'),2400)}}
-function shopOffButton(it,onShop){const b=el('button','ghost',onShop?T('下架作品'):T('撤回投稿'));b.type='button';b.title=onShop?T('从商店下架，不会影响已经买到的人'):T('从审核队列撤回这次投稿');b.onclick=()=>{if(!b.dataset.ok){b.dataset.ok='1';b.textContent=T('确定？');setTimeout(()=>{if(b.isConnected){delete b.dataset.ok;b.textContent=onShop?T('下架作品'):T('撤回投稿')}},2500);return}shopWithdraw(it)};return b}
+function shopOffButton(it,onShop){const b=el('button','ghost',onShop?T('下架作品'):T('撤回投稿'));b.type='button';b.title=onShop?T('从商店下架，不会影响已经买到的人'):T('从审核队列撤回这次投稿');b.onclick=()=>{if(!b.dataset.ok){b.dataset.ok='1';b.textContent=T('确定？');setTimeout(()=>{if(b.isConnected){delete b.dataset.ok;b.textContent=onShop?T('下架作品'):T('撤回投稿')}},2500);return}shopWithdraw(it,onShop)};return b}
 async function shopReport(x){const v=await choose(L3('举报「'+x.n+'」？','Report “'+x.n+'”?','„'+x.n+'“ melden?'),[{label:T('算了'),value:null},{label:L3('像现成角色/IP','Looks like an existing character/IP','Bekannte Figur/IP'),value:'ip'},{label:L3('不合适','Inappropriate','Unpassend'),value:'bad'},{label:L3('其他','Other','Sonstiges'),value:'other'}]);if(!v)return;
   try{const r=await room._request({t:'shopRep',id2:x.id,why:v},8000);if(r?.ok){say(L3('举报收到啦，谢谢你。两个人举报就会先下架','Report received, thank you. Two reports hide it','Meldung erhalten, danke. Zwei Meldungen blenden es aus'),3600);if(r.hidden){SHOP=SHOP.filter(y=>y.id!==x.id);store.set('clawd-shop',SHOP);buildHome()}}else say(T('没报出去，等会儿再试'),2400)}catch(e){say(T('连不上服务器…等会儿再试'),2400)}}
 async function shopSubmit(it){if(!btlOK()){say(T('要连着联机服务器才能投稿'),2400);return}
-  if(SHOP.some(x=>x.u===it.u&&x.k===it.k)){say(T('这件已经上架啦'),2000);return}
+  if(shopEntryFor(it)){say(T('这件已经上架啦'),2000);return}
   const p=await askPrice(L3('把「'+it.n+'」投稿到商店？你自己定价：填卖多少贝壳，随便填、0 也行。不用审核、直接上架，会写上你的名字，别人买一次，贝壳全给你','Submit “'+it.n+'” to the shop? Set your price in shells, any amount, 0 works. No review — it lists right away with your name, and every sale pays you','„'+it.n+'“ in den Shop stellen? Preis in Muscheln, beliebig, auch 0. Keine Prüfung — sofort im Shop, mit deinem Namen, jeder Kauf zahlt an dich'),10,T('📮 投稿'),Infinity);if(p==null)return;
   try{const r=await room._request({t:'shopSub',n:it.n,k:it.k,u:it.u,z:it.z,sleep:it.sleep||undefined,p},8000);
-    if(!r?.ok){say(r?.err==='dup'?T('这件已经上架啦'):r?.err==='word'?T('名字里有不太好的词，换个名字再投'):r?.err==='full'?L3('商店装满啦，等会儿再投','The shop is full, try again later','Der Shop ist voll, versuch es später'):T('没投出去，等会儿再试'),2600);return}
-    if(it._pk){it._pk.sub=1;pkSave()}else{it.sub=1;store.set('clawd-items',ITEMS)}hop();sfx('pop');say(L3('📮 投稿成功！已经上架商店啦','📮 Submitted! It is in the shop now','📮 Eingereicht! Jetzt im Shop'),3200);shopSync();if(it._pk)openPack(it._pk);else buildDress()}catch(e){say(T('连不上服务器…等会儿再试'),2400)}}
+    if(!r?.ok){if(r?.err==='dup')shopSync();say(r?.err==='dup'?T('这件已经上架啦'):r?.err==='word'?T('名字里有不太好的词，换个名字再投'):r?.err==='full'?L3('商店装满啦，等会儿再投','The shop is full, try again later','Der Shop ist voll, versuch es später'):T('没投出去，等会儿再试'),2600);return}
+    if(it._pk){it._pk.sub=1;if(r.id2)it._pk.shopId=r.id2;pkSave()}else{it.sub=1;if(r.id2)it.shopId=r.id2;store.set('clawd-items',ITEMS)}hop();sfx('pop');say(L3('📮 投稿成功！已经上架商店啦','📮 Submitted! It is in the shop now','📮 Eingereicht! Jetzt im Shop'),3200);shopSync();if(it._pk)openPack(it._pk);else buildDress()}catch(e){say(T('连不上服务器…等会儿再试'),2400)}}
 let BTLN=store.get('clawd-btln',0)|0,BTLLAST=store.get('clawd-btllast',null); // 还在海上漂的个数 / 上一个扔的瓶子（一键再扔用）
 function btlDone(r,text,gift,allowRes){if(gift.sh){HM.coins-=gift.sh;saveHome()}
   BTLM[r.bid]=text.slice(0,40);const ks=Object.keys(BTLM);if(ks.length>60)delete BTLM[ks[0]];store.set('clawd-btlm',BTLM);
