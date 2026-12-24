@@ -10,6 +10,14 @@ test('desktop panel has no native select left, all four dropdowns are custom', (
   assert.equal((src.match(/=ddrop\(/g) || []).length, 4);
 });
 
+test('artwork type dropdown always offers sticker pack, even when editing an existing item', () => {
+  // 江月打开已有小人再想存成表情包，下拉里却没有「表情包」：旧代码编辑已有作品时把 pack 滤掉了。
+  assert.match(src, /\['pack','😆 表情包'\]/);
+  assert.doesNotMatch(src, /wsEditItem\|\|x\[0\]!=='pack'/);
+  // 选表情包保存是新建一套，不改原作品
+  assert.match(src, /wsOutputType==='pack'&&!wsProp\?savePackFromCanvas\(\)/);
+});
+
 test('rebuilds pause while a dropdown is open or a control is focused', () => {
   assert.match(src, /function buildDress\(\)\{mobSyncArts\(\);if\(ctrlBusy\(\$\('dress'\)\)\)return;/);
   assert.match(src, /function buildBeachPage\(\)\{const box=\$\('home'\);if\(ctrlBusy\(box\)\)return;/);
