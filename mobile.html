@@ -1258,7 +1258,7 @@ function renderMk(){const box=$('mkv');if(!box)return;if(GS.scratchDown)return;b
       body.appendChild(el('div','sub',L3('⚡ 连刮汇总：'+bt.count+' 张中了 '+wins+' 张，花了 🐚'+fmtN(bt.totalCost)+'，中奖 🐚'+fmtN(bt.totalPay)+'，'+pnlTextM(net),
         '⚡ Bulk summary: '+wins+' of '+bt.count+' cards won, cost 🐚'+fmtN(bt.totalCost)+', won 🐚'+fmtN(bt.totalPay)+', '+pnlTextM(net),
         '⚡ Paket-Ergebnis: '+wins+' von '+bt.count+' Losen gewonnen, 🐚'+fmtN(bt.totalCost)+' Einsatz, 🐚'+fmtN(bt.totalPay)+' gewonnen, '+pnlTextM(net))));
-      bt.results.forEach((x,i)=>body.appendChild(el('div','sub',(i+1)+'. '+(x.cells||[]).join('')+' '+(x.pay>0?L3('三个 '+x.win+'，中奖 🐚'+fmtN(x.pay),'Three '+x.win+', won 🐚'+fmtN(x.pay),'Drei '+x.win+', 🐚'+fmtN(x.pay)):L3('没中','No win','Kein Treffer')))))}
+      const list=el('div','sub');list.style.whiteSpace='pre-line';list.textContent=bt.results.map((x,i)=>(i+1)+'. '+(x.cells||[]).join('')+' '+(x.pay>0?L3('三个 '+x.win+'，中奖 🐚'+fmtN(x.pay),'Three '+x.win+', won 🐚'+fmtN(x.pay),'Drei '+x.win+', 🐚'+fmtN(x.pay)):L3('没中','No win','Kein Treffer'))).join('\n');body.appendChild(list)}
     if(!sc){const a=el('div','acts'),b=el('button','btn pri',L3('买一张 🐚50','Buy 🐚50','Kaufen 🐚50'));
       b.disabled=GS.busy||!okConn;
       b.onclick=()=>gameActM(async()=>{const r=await gameReqM({t:'scratchBuy'});

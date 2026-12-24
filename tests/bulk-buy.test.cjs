@@ -24,7 +24,7 @@ function setup() {
     const ADMSTAT = new PMap();
     ${clean}
     ${game}
-    globalThis.api = { GAME, GAME_SESS, GAME_MAIL, LOTTO, ADMSTAT, MKT_NEWS,
+    globalThis.api = { GAME, GAME_SESS, GAME_MAIL, LOTTO, ADMSTAT, MKT_NEWS, SAVE,
       lottoBuy, lottoBuyMany, lottoPublic, lottoNumsOK, scratchBuy, scratchBuyMany,
       LOTTO_SEED, LOTTO_MAX_TICKETS };
   `, ctx);
@@ -93,6 +93,8 @@ test('scratch bulk: settles all at once, summary totals, one payout, all-or-noth
   if (sum > 0) assert.equal(pays[0].c, sum);
   // 每日次数按张数记
   assert.equal(g.GAME.get(A).betN, 20);
+  // 整批当场结算不建已完成会话，免得 20 条无用记录刷盘拖慢
+  assert.equal(g.GAME_SESS.size, 0);
   // 有没刮完的单张时整批拒绝
   g.setCoins(B, 100000);
   assert.equal(g.scratchBuy(B, '乙').ok, true);
@@ -109,6 +111,16 @@ test('scratch bulk: settles all at once, summary totals, one payout, all-or-noth
   assert.equal(rm.ok, true);
   const mail = (g.GAME_MAIL.get(C) || []).filter(x => x.kind === 'deduct');
   assert.equal(mail.length, 1); assert.equal(mail[0].amt, 250); assert.equal(mail[0].what, 'scratch');
+  // 种子化云存档只按净额结算一次（rev 只升 1），不走礼物派彩
+  const D = 'dave0004';
+  g.SAVE.set(D, { rev: 7, updatedAt: 0, device: 'desktop', backups: [],
+    data: { fromDesktop: 1, home: { coins: 100000 }, life: {}, profile: {} } });
+  g.setCoins(D, 100000);
+  const rs = g.scratchBuyMany(D, 20, '丁');
+  assert.equal(rs.ok, true);
+  assert.equal(g.SAVE.get(D).rev, rs.totalPay === rs.totalCost ? 7 : 8);
+  assert.equal(g.SAVE.get(D).data.home.coins, 100000 - rs.totalCost + rs.totalPay);
+  assert.equal(g.gifts.filter(x => x.to === D).length, 0);
 });
 
 test('bulk UI: desktop + mobile buttons, trilingual, summary, danger zone untouched', () => {

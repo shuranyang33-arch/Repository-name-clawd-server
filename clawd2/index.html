@@ -3989,7 +3989,7 @@ function gameScratchView(b){const sc=GAMEUI.scratch;
   b.append(el('div','game-sub',L3('⚡ 连刮汇总：'+bt.count+' 张中了 '+wins+' 张，花了 🐚'+gameFmt(bt.totalCost)+'，中奖 🐚'+gameFmt(bt.totalPay)+'，'+(net>0?'净赚 🐚'+gameFmt(net):net<0?'净亏 🐚'+gameFmt(-net):'不赚不亏'),
    '⚡ Bulk summary: '+wins+' of '+bt.count+' cards won, cost 🐚'+gameFmt(bt.totalCost)+', won 🐚'+gameFmt(bt.totalPay)+', '+(net>0?'net +🐚'+gameFmt(net):net<0?'net -🐚'+gameFmt(-net):'broke even'),
    '⚡ Paket-Ergebnis: '+wins+' von '+bt.count+' Losen gewonnen, 🐚'+gameFmt(bt.totalCost)+' Einsatz, 🐚'+gameFmt(bt.totalPay)+' gewonnen, '+(net>0?'netto +🐚'+gameFmt(net):net<0?'netto -🐚'+gameFmt(-net):'±0'))));
-  bt.results.forEach((x,i)=>b.append(el('div','game-sub',(i+1)+'. '+(x.cells||[]).join('')+' '+(x.pay>0?L3('三个 '+x.win+'，中奖 🐚'+gameFmt(x.pay),'Three '+x.win+', won 🐚'+gameFmt(x.pay),'Drei '+x.win+', 🐚'+gameFmt(x.pay)):L3('没中','No win','Kein Treffer')))))}
+  const list=el('div','game-sub');list.style.whiteSpace='pre-line';list.textContent=bt.results.map((x,i)=>(i+1)+'. '+(x.cells||[]).join('')+' '+(x.pay>0?L3('三个 '+x.win+'，中奖 🐚'+gameFmt(x.pay),'Three '+x.win+', won 🐚'+gameFmt(x.pay),'Drei '+x.win+', 🐚'+gameFmt(x.pay)):L3('没中','No win','Kein Treffer'))).join('\n');b.append(list)}
  const row=el('div','game-row');
  const btn=el('button','hb go',sc&&sc.done?L3('🎫 再来一张 🐚50','🎫 Another card 🐚50','🎫 Noch ein Los 🐚50'):L3('🎫 买一张 🐚50','🎫 Buy a card 🐚50','🎫 Los kaufen 🐚50'));
  btn.disabled=GAMEUI.busy||!!(sc&&!sc.done);

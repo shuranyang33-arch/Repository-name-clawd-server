@@ -525,17 +525,18 @@ function scratchBuyMany(by, count, name, now = Date.now(), mob = false) {
   const coins = gameCoins(by), totalCost = SCRATCH_COST * count;
   if (coins == null) return { ok: false, err: 'unknown' };
   if (coins < totalCost) return { ok: false, err: 'broke' };
-  r.betN += count; GAME.set(by, r); gameShadow(by, -totalCost); if (mob) gameDeductMail(by, totalCost, 'scratch');
+  r.betN += count; GAME.set(by, r);
   const results = []; let totalPay = 0;
   for (let i = 0; i < count; i++) {
     const { cells, win, pay } = scratchRoll();
-    const sess = { sid: crypto.randomBytes(8).toString('hex'), by, kind: 'scratch', bet: SCRATCH_COST, cells, win, pay,
-      name: name || '', done: 1, at: now, exp: now + GAME_SESS_MS };
-    GAME_SESS.set(sess.sid, sess);
+    /* 整批当场结算，不给每张建已完成会话：20 张就是 20 条无用落盘记录，刷盘时拖慢服务器 */
     if (pay >= SCRATCH_NEWS_MIN) gameNews('scratch', name || '', pay, 0, { sym: win });
     totalPay += pay; results.push({ cells, win, pay });
   }
-  gamePay(by, totalPay);
+  /* 种子化云存档只按净额结算一次：原来扣款、派彩各克隆整份存档+落盘+广播，
+     客户端还要拉两次全量存档合并，连刮 20 张明显卡。未种子化仍走影子余额+礼物派彩。 */
+  if (saveSeeded(by)) gameShadow(by, totalPay - totalCost);
+  else { gameShadow(by, -totalCost); if (mob) gameDeductMail(by, totalCost, 'scratch'); gamePay(by, totalPay); }
   return { ok: true, count, totalCost, totalPay, results };
 }
 function scratchClaim(by, sid, name, now = Date.now()) {
