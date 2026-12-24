@@ -386,7 +386,7 @@ html.lite .head{app-region:no-drag;cursor:grab}html.lite .head:active{cursor:gra
 /* 三个把手：hf/hn = 离螃蟹远/近的那一侧，vf/vn = 远/近的那一边（vn 在螃蟹头顶那条边上） */
 .pgrip.hf{right:0}.pgrip.hn{left:0}.hflip .pgrip.hf{right:auto;left:0}.hflip .pgrip.hn{left:auto;right:0}
 .pgrip.vf{top:0}.vflip .pgrip.vf{top:auto;bottom:0}.pgrip.vn{bottom:calc(var(--ph) + 9px + var(--hat,0px))}.vflip .pgrip.vn{bottom:auto;top:calc(var(--top,0px) + var(--ph) + 9px)}
-.pgrip.hf.vf,.vflip.hflip .pgrip.hf.vf,.hflip .pgrip.hn.vf,.vflip .pgrip.hn.vf{cursor:nesw-resize}.vflip .pgrip.hf.vf,.hflip .pgrip.hf.vf,.pgrip.hn.vf,.vflip.hflip .pgrip.hn.vf{cursor:nwse-resize}.pgrip.vn,.vflip.hflip .pgrip.vn{cursor:nwse-resize}.vflip .pgrip.vn,.hflip .pgrip.vn{cursor:nesw-resize}
+.pgrip.hf.vf,.vflip.hflip .pgrip.hf.vf,.hflip .pgrip.hn.vf,.vflip .pgrip.hn.vf,.pgrip.hn.vn,.vflip.hflip .pgrip.hn.vn{cursor:nesw-resize}.vflip .pgrip.hf.vf,.hflip .pgrip.hf.vf,.pgrip.hn.vf,.vflip.hflip .pgrip.hn.vf,.vflip .pgrip.hn.vn,.hflip .pgrip.hn.vn{cursor:nwse-resize}.pgrip.vn,.vflip.hflip .pgrip.vn{cursor:nwse-resize}.vflip .pgrip.vn,.hflip .pgrip.vn{cursor:nesw-resize}
 /* 边把手：左右边拖宽、远边拖高，比角把手好发现（江月问这块能不能调大小） */
 .pgrip.hf.mid,.pgrip.hn.mid{top:50%;margin-top:-34px;width:16px;height:68px;cursor:ew-resize}
 .pgrip.mid.vf{left:50%;margin-left:-34px;width:68px;height:16px;cursor:ns-resize}
@@ -1094,6 +1094,14 @@ svg.px{width:1.2em;height:1.2em;display:inline-block;vertical-align:-.22em}
 #featbar{display:none}#panel.finding #featbar{display:block}
 #pcard{position:absolute;left:10px;right:10px;top:52px;z-index:20;max-height:70%;overflow:auto;padding:8px;background:var(--paper);border:1px solid var(--line);border-radius:14px;box-shadow:0 16px 40px -8px rgba(40,25,15,.3)}#pcard[hidden]{display:none}
 .idcopy{display:block;margin:0 0 8px auto} #panel .dress .dsub:not(.beach-sw){gap:2px;padding:3px;background:var(--soft);border-radius:11px}#panel .dress .dsub:not(.beach-sw) button{border:0;border-radius:8px;background:transparent;color:var(--ink);opacity:.65}#panel .dress .dsub:not(.beach-sw) button.on{background:var(--paper);opacity:1;font-weight:600;box-shadow:0 1px 4px rgba(50,30,15,.12)}
+/* 把手平时藏起来，鼠标移上去才露出一段小弧线 */
+.pgrip::before,.pgrip::after,.pgrip:hover::before,.pgrip.on::before{background:transparent;box-shadow:none;border:0}.pgrip::after{display:none}
+.pgrip:not(.mid)::before{inset:5px;border:solid transparent;border-width:2.5px 0 0 2.5px;border-radius:11px 0 0 0}
+.pgrip:not(.mid):hover::before,.pgrip:not(.mid).on::before{border:solid var(--c);border-width:2.5px 0 0 2.5px}
+.pgrip.hf.vf::before,.hflip .pgrip.hn.vf::before{transform:rotate(90deg)}.pgrip.hn.vf::before,.hflip .pgrip.hf.vf::before{transform:none}
+.pgrip.hf.vn::before,.hflip .pgrip.hn.vn::before,.vflip .pgrip.hf.vf::before,.vflip.hflip .pgrip.hn.vf::before{transform:rotate(180deg)}.pgrip.hn.vn::before,.hflip .pgrip.hf.vn::before,.vflip .pgrip.hn.vf::before,.vflip.hflip .pgrip.hf.vf::before{transform:rotate(270deg)}
+.vflip .pgrip.hf.vn::before,.vflip.hflip .pgrip.hn.vn::before{transform:rotate(90deg)}.vflip .pgrip.hn.vn::before,.vflip.hflip .pgrip.hf.vn::before{transform:none}
+.pgrip.mid.vf::before{inset:6px 18px}.pgrip.mid:not(.vf)::before{inset:18px 6px}.pgrip.mid:hover::before,.pgrip.mid.on::before{background:var(--c);opacity:.7}
 </style>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=ZCOOL+KuaiLe&display=swap">
 </head><body>
@@ -2069,9 +2077,9 @@ if(LITE){const hd=document.querySelector('#panel .head');hd?.addEventListener('p
   const up=()=>{if(!hdrag)return;hdrag=false;cancelAnimationFrame(rq);rq=0;hd.removeEventListener('pointermove',mv);removeEventListener('pointerup',up,true);removeEventListener('blur',up);hd.removeEventListener('lostpointercapture',up);savePos()};
   const mv=ev=>{if(!hdrag)return;hdragT=Date.now();if(!(ev.buttons&1)){up();return}if(rq)return;rq=requestAnimationFrame(()=>{rq=0;if(!hdrag)return;P={x:s0.p.x+ev.screenX-s0.x,y:s0.p.y+ev.screenY-s0.y};fit()})};
   hd.addEventListener('pointermove',mv);addEventListener('pointerup',up,true);addEventListener('blur',up);hd.addEventListener('lostpointercapture',up)})}
-/* 面板三个角上的把手（螃蟹那个角没有）：拖着改大小，松手记住；双击把手恢复默认
+/* 面板四个角和三条边上的把手：拖着改大小，松手记住；双击把手恢复默认
    hf 离螃蟹远的一侧：改宽；hn 螃蟹这一侧：往螃蟹外面伸（PSZ.l）；vf 远的那条边：改高；vn 螃蟹头顶那条边：改宽也改高（螃蟹跟着挪）。往一边拉高地方不够时，会把螃蟹往另一头推 */
-for(const k of ['hf vf','hn vf','hf vn','hf mid','hn mid','mid vf']){const gp=document.createElement('div');gp.className='pgrip '+k;gp.title=T('拖我改大小（双击恢复）');wrap.appendChild(gp);
+for(const k of ['hf vf','hn vf','hf vn','hn vn','hf mid','hn mid','mid vf']){const gp=document.createElement('div');gp.className='pgrip '+k;gp.title=T('拖我改大小（双击恢复）');wrap.appendChild(gp);
   const H=k.split(' ')[0],V=k.split(' ')[1];
   gp.addEventListener('dblclick',e=>{e.stopPropagation();resetPanelSize()});
   gp.addEventListener('pointerdown',e=>{if(e.button!==0||mode!=='chat'||!want||gripping)return;e.preventDefault();e.stopPropagation();
