@@ -1344,7 +1344,13 @@ const rects=list=>{let o='',run=null;const flush=()=>{if(!run)return;o+=`<rect x
   flush();return o};
 /* 这一帧和上一帧一样就不重建（innerHTML 要重新解析整张图，大尺寸小人每秒好几次会卡） */
 let petSvgLast='';
-function paintPet(){const s=rects(pixels(sleeping,mouth||(busy&&frame%2),LOOK,frame,true));if(s!==petSvgLast){petSvgLast=s;g.innerHTML=s}}
+/* 自己画的高清小人一张有上千个格子：以前每 0.3 秒都整张重算一遍再比较，一分钟白白分配几百 MB。现在按影响画面的状态记住拼好的结果，状态没见过才重算 */
+const petSvgMemo=new Map();
+function petSvg(){const mo=mouth||(busy&&frame%2),cx=LOOK.cx||{},sa=sleeping&&LOOK.cxSleep?.b;let an='';for(const k in cx){const u=cx[k];if(typeof u==='string'&&u.includes('^'))an+=animIx(cxFr(u).length,LOOK.cxFps?.[k])+'.'}if(sa&&sa.includes('^'))an+=animIx(cxFr(sa).length,LOOK.cxFps?.b);
+  const key=[!!sleeping,!!mo,frame%8<4,!!blink,happy>Date.now(),an,JSON.stringify(LOOK)].join('|');let s=petSvgMemo.get(key);
+  if(s===undefined){s=rects(pixels(sleeping,mo,LOOK,frame,true));if(petSvgMemo.size>=24)petSvgMemo.delete(petSvgMemo.keys().next().value);petSvgMemo.set(key,s)}
+  return s}
+function paintPet(){const s=petSvg();if(s!==petSvgLast){petSvgLast=s;g.innerHTML=s}}
 /* ---------- 小钳贴纸（表情包）：用发的人自己的样子画；消息里只传「[贴纸:开心]」，旧版本看到的就是这几个字 ---------- */
 const STK=[['开心','hop'],['哭哭','sob'],['生气','mad'],['爱你','beat'],['晚安','zz'],['疑问','tilt'],['好耶','hop'],['震惊','mad']];
 const STKRE=/^\[贴纸:([^\]]{1,4})\]$/;
