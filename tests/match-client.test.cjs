@@ -8,7 +8,7 @@ const source = fs.readFileSync(path.join(__dirname, '..', 'clawd2', 'index.html'
 const start = source.indexOf('let MATCH=null,matchSent=');
 const end = source.indexOf('\nfunction refreshYard()', start);
 const hereStart = source.indexOf('const hereList=()=>');
-const hereEnd = source.indexOf(';', hereStart) + 1;
+const hereEnd = source.indexOf('\nlet hereKey', hereStart);
 assert.ok(start >= 0 && end > start);
 assert.ok(hereStart >= 0 && hereEnd > hereStart);
 function createClient() {
@@ -16,6 +16,7 @@ function createClient() {
   vm.runInContext(`
     let allFriends=[],friends=[],eligible=[],myPeer='host',visOn=true,BLOCK={},FRIENDS={},VMODE='auto',FOF=1,HOSTP={},hereKey='',hereT=null,room=null,OUT=null,tab='',mode='',requestData=null;
     const settleJump=()=>{},rawName=p=>'public-'+p.by,isFriend=p=>!!p.friend,wantHere=()=>true,pushMe=()=>{},petName=p=>'pet',nameOf=p=>p.by;
+    const whereIs=p=>p.presence?.atOther?{peer:'other'}:null;
     const refreshYard=()=>{},buildHome=()=>{},say=()=>{},L3=x=>x,villPeer=()=>null;
     ${source.slice(start,end)}
     ${source.slice(hereStart,hereEnd)}
@@ -167,8 +168,35 @@ test('a room member stays visible while presence is briefly gone or reconnects w
   const reconnected = { ...friend, peer: 'p1-new' };
   c.setPeers([reconnected]); // new connection, matchRoom broadcast with the new peer has not arrived yet
   assert.deepEqual(Array.from(c.pick()), ['p1-new']);
-  c.setMatch({ host: 'host', members: [{ peer: 'host', by: 'host00000001' }] }); // really left: server removes the member
-  assert.deepEqual(Array.from(c.pick()), []);
+  c.setMatch({ host: 'host', members: [{ peer: 'host', by: 'host00000001' }] }); // really left the room, but still online
+  assert.deepEqual(Array.from(c.pick()), ['p1-new'], 'leaving the room does not make an online friend invisible in the yard');
+});
+
+test('an online friend is visible in the yard even when automatic gathering has not brought them into the room', () => {
+  const solo = createClient(), friend = peer(1, true);
+  solo.enableHome();
+  solo.setPeers([friend]);
+  solo.apply({ active: true, host: 'host', members: [{ peer: 'host', by: 'host00000001' }] });
+  assert.deepEqual(Array.from(solo.pick()), ['p1'], 'solo host: online friend must not vanish just because they are not a room member yet');
+  assert.equal(solo.here().length, 0, 'fallback visibility must not broadcast the friend as already at my home');
+
+  const noRoom = createClient();
+  noRoom.enableHome();
+  noRoom.setPeers([friend]);
+  noRoom.apply({ active: false, reason: 'closed' });
+  assert.deepEqual(Array.from(noRoom.pick()), ['p1'], 'homeReady with no room must not suppress online friends forever');
+
+  const elsewhere = createClient(), visiting = peer(2, true);
+  visiting.presence.atOther = true;
+  elsewhere.enableHome();
+  elsewhere.setPeers([visiting]);
+  elsewhere.apply({ active: true, host: 'host', members: [{ peer: 'host', by: 'host00000001' }] });
+  assert.deepEqual(Array.from(elsewhere.pick()), [], 'a friend visiting someone else is not pulled into my yard');
+
+  const closed = createClient();
+  closed.configure('auto', false);
+  closed.setPeers([friend]);
+  assert.deepEqual(Array.from(closed.pick()), [], 'door closed still hides visitors');
 });
 
 test('own brief disconnect does not clear the room from the yard during the grace period', () => {

@@ -7633,7 +7633,7 @@ async function setHost(p,v){if(!p?.by)return;if(v&&!visOn){say(T('先打开「�
     HOSTP[p.by]='in';store.set('clawd-hostp',HOSTP);try{const data=matchData(),r=await room._request({t:'matchUpdate',...data},8000);if(!r?.ok)throw new Error(r?.err||'offline');matchSent=JSON.stringify(data);await room.emit('poke',{to:p.peer,fr:'inv'});say(L3('邀请发出啦，等朋友答应','Invitation sent; waiting for your friend','Einladung gesendet'),2500)}catch(e){console.warn('邀请失败：',e);say(T('发不出去，可能没有互动权限'),2400)}return}
   if(v)HOSTP[p.by]='in';else delete HOSTP[p.by];store.set('clawd-hostp',HOSTP);if(!v)matchQueue();if(v&&room)room.emit('poke',{to:p.peer,fr:'inv'}).catch(()=>{});refreshYard();if(tab==='rel'&&mode==='chat')buildRel();say(petName(p)+T(v?'来玩啦 🏠':'回家啦 👋'),2000)}
 function setVMode(m){VMODE=m;store.set('clawd-vmode',m);refreshYard();if(m==='auto')setTimeout(matchGather,500);say(MATCH?(m==='auto'?L3('好友上线后可以自动聚会','Friends can gather automatically when online','Freunde können sich online automatisch treffen'):L3('只有你允许的好友可以来','Only allowed friends can visit','Nur erlaubte Freunde können dich besuchen')):m==='auto'?T('好，以后好友上线就自动来串门'):T('好，想见谁就去「好友」里请 TA 来玩'),2600)}
-const hereList=()=>homeReady&&MATCH?.host!==myPeer?[]:friends.filter(p=>!p.isMe&&isFriend(p)&&!BLOCK[p.by]).slice(0,6).map(p=>[petName(p).slice(0,12),rawName(p).slice(0,20),String(p.by||'').slice(0,40)]);
+const hereList=()=>{if(homeReady&&MATCH?.host!==myPeer)return[];const inRoom=MATCH?new Set(MATCH.members.map(x=>x.by)):null;return friends.filter(p=>!p.isMe&&isFriend(p)&&!BLOCK[p.by]&&(!inRoom||inRoom.has(p.by))).slice(0,6).map(p=>[petName(p).slice(0,12),rawName(p).slice(0,20),String(p.by||'').slice(0,40)])}; /* 院子里露面兜底的在线好友还没真进房间，不能广播成「在我家」 */
 let hereKey='',hereT=null;const myBy=()=>room?.peers?.().find(x=>x.sameTab)?.by||'';
 /* 串门现场：只靠大家广播的「我家现在有谁」推出某位朋友在哪个家；推不出来就当 TA 在自己家 */
 async function inviteFromHome(p){if(MATCH&&MATCH.host!==myPeer)await matchExit(true);if(!MATCH||MATCH.host===myPeer)setHost(p,true)}
@@ -7711,10 +7711,17 @@ function pickFriends(){const regular=regularVisitors(),now=Date.now();
         if(c&&!BLOCK[c.p.by]){if(!c.missingSince)c.missingSince=now;if(now-c.missingSince<=35000)p=c.p}}
       if(p&&!used.has(p.peer)){used.add(p.peer);out.push(p)}}
     return out};
+  /* 自动聚会没凑上（对方挑人模式/没互相允许/房间刚失效）时，在线好友不能就此从院子消失：
+     自己在家还没客人、或房间暂时没了，就让守规矩的在线好友先露面（regularVisitors 已挡关门和没邀请的），
+     真进房间后仍以房间名单为准；在别人家做客的好友不抢过来显示。 */
+  const fallback=()=>OUT?[]:regular.filter(p=>p.isMe||typeof whereIs!=='function'||!whereIs(p));
   if(!MATCH){const grace=matchGoneAt&&now-matchGoneAt<=35000&&lastMatchMembers.length>1?roomMembers(lastMatchMembers):null;
-    eligible=grace&&grace.length?grace:(homeReady?[]:regular);friends=eligible.slice(0,grace&&grace.length?10:6)}
+    eligible=grace&&grace.length?grace:fallback();friends=eligible.slice(0,grace&&grace.length?10:6)}
   else{eligible=roomMembers(MATCH.members); // 房间里的先后顺序：所有人看到的左右顺序一致（房主在最前，然后是进来的先后）
-    friends=eligible.slice(0,10);matchQueue()}
+    if(MATCH.host===myPeer&&MATCH.members.length<=1){const seen=new Set(eligible.map(p=>p.by||p.peer));
+      eligible=[...eligible,...fallback().filter(p=>!seen.has(p.by||p.peer))];friends=eligible.slice(0,6)}
+    else friends=eligible.slice(0,10);
+    matchQueue()}
   {const vp=villPeer();if(vp){eligible=[...eligible,vp];friends=[...friends,vp].slice(0,10)}}
   const hk=JSON.stringify(hereList());if(hk!==hereKey){hereKey=hk;clearTimeout(hereT);hereT=setTimeout(()=>pushMe(),800)}}
 function refreshYard(){pickFriends();renderFriends()}
