@@ -2787,6 +2787,7 @@ function runTower(base,ups,opt={}){if(TOWER||!base||!ups.length)return false;con
 const twGuests=()=>frEls().filter(el=>el._st&&el._p&&!frZz(el)&&!frFly.has(el)&&!el.classList.contains('out'));
 /* 我发起：我的螃蟹当底座，院子里的客人往上爬 */
 function stackUp(force,climb){const now=Date.now();if(TOWER||OUT||meeting||asking||d||mode!=='pet'||(sleeping&&!force))return false;if(!force&&now-stkLast<3*60e3)return false;
+  if(PLAY){if(!force)return false;playStop()} // 玩着别的玩法时不自动叠，手动点叠罗汉就先收场
   const g=twGuests();if(!g.length)return false;stkLast=now;
   const base=climb?g[0]:pet,ups=climb?[...g.slice(1,TOWER_MAX),pet]:g.slice(0,TOWER_MAX);
   const fall=false; // 塔要站稳了给弹弓打
