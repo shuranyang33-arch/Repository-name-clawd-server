@@ -15,7 +15,7 @@ function createClient(king, by, hidden) {
   const context = vm.createContext({ king, by, hidden });
   vm.runInContext(`
     let KING=king, CROWN_HIDDEN=hidden, PNAME='小钳';
-    const elements={ttl:{},cSolo:{}};
+    const elements={ttl:{},cSolo:{},sChat:{}};
     const $=id=>elements[id], myBy=()=>by, petName=p=>p.presence.pn;
     const dmBadge=()=>{}, pet={setAttribute(){}}, LITE=true, T=x=>x;
     ${source.slice(start, end)}

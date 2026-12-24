@@ -68,7 +68,7 @@ test('pomo: danger zone counts unchanged',()=>{
     assert.equal(html.split(p).length-1,n,p)});
 test('pomo: focus entry on top bar desktop, own section mobile',()=>{
   const d=fs.readFileSync('clawd2/index.html','utf8'),m=fs.readFileSync('mobile.html','utf8');
-  assert.equal((d.match(/<div class="tabs">.*?<\/div>/s)[0].match(/<button/g)||[]).length,6);assert.match(d,/<div class="tabs">[\s\S]*?id="tPomo"/);
+  assert.equal((d.match(/<div class="tabs">.*?<\/div>/s)[0].match(/<button/g)||[]).length,5);assert.match(d,/<div class="tabs">[\s\S]*?id="tPomo"/);
   assert.match(d,/id="tPomo">🍅 专注</);assert.match(d,/🍅 专注（番茄钟）/);assert.match(d,/id="pomoPage"/);assert.doesNotMatch(d,/foldBlock\('pomo'/);
   assert.match(m,/data-t="pomo">🍅 专注/);assert.match(m,/id="s-pomo"/);
 });

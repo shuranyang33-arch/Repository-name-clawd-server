@@ -1,8 +1,8 @@
 const test=require('node:test');const assert=require('node:assert/strict');const fs=require('node:fs');const path=require('node:path');
 const html=fs.readFileSync(path.join(__dirname,'..','clawd2','index.html'),'utf8');
-test('six top tabs in one row, focus on top',()=>{
+test('five top tabs in one row, focus on top',()=>{
   const tabs=html.match(/<div class="tabs">.*?<\/div>/s)[0];
-  assert.deepEqual([...tabs.matchAll(/id="(\w+)"/g)].map(m=>m[1]),['cSolo','tChat','tDress','tHome','tRel','tPomo']);
+  assert.deepEqual([...tabs.matchAll(/id="(\w+)"/g)].map(m=>m[1]),['cSolo','tDress','tHome','tRel','tPomo']);
   for(const n of ['💬 聊天','👒 换装','🏖️ 沙滩','♥ 好友','💬 Chat','🏖️ Beach','🏖️ Strand','♥ Freunde'])assert.ok(html.includes(n),n);
   assert.doesNotMatch(html,/id="tCreator"/);
 });

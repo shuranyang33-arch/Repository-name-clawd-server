@@ -19,7 +19,7 @@ test('panel find: empty search lists common personality/reminder/outfits/screen 
 });
 test('panel move: personality/screen/life in myhome, friends only friends, help in settings',()=>{
   const my=html.slice(html.indexOf('function buildMyHomePage'),html.indexOf('/* ---------- 手机网页版'));
-  for(const k of ['myCardBlock()','cardLifeBlock()','screenBlock()','dayBlock()','fondBlock()'])assert.ok(my.includes(k),k);
+  for(const k of ['myCardBlock()','cardLifeBlock()','screenBlock()','function openCard','dayBlock()','fondBlock()'])assert.ok(my.includes(k),k);
   assert.ok(!my.includes('helpBlock()'),'help must leave myhome');
   const rel=html.slice(html.indexOf('function buildRel0'),html.indexOf('/*SAVEMERGE*/'));
   for(const k of ['我的卡片','名片与生活','小钳的一天'])assert.ok(!rel.includes(k),'rel should not contain '+k);
@@ -66,7 +66,7 @@ test('panel find: list closes on Tab, focus loss and window blur',()=>{
 });
 test('myhome: itself then settings; home blocks live on the beach page, screen its own block',()=>{
   const my=html.slice(html.indexOf('function buildMyHomePage'),html.indexOf('/* ---------- 手机网页版'));
-  const order=['它自己','myCardBlock()','cardLifeBlock()','screenBlock()','dayBlock()','fondBlock()',"'status'",'设置','settingsList(castle)','function houseBlocks',"'allow'",'沙堡',"'out'",'漂流瓶'];
+  const order=['它自己','myCardBlock()','cardLifeBlock()','screenBlock()',"'status'",'设置','settingsList(castle)','function houseBlocks',"'out'","'allow'",'沙堡','漂流瓶'];
   let at=-1;for(const k of order){const i=my.indexOf(k,at+1);assert.ok(i>at,k+' out of order');at=i}
   assert.ok(html.includes("foldBlock('screen'"));
   const prof=html.slice(html.indexOf('function buildProf'),html.indexOf('let SCREEN='));
@@ -74,7 +74,7 @@ test('myhome: itself then settings; home blocks live on the beach page, screen i
 });
 
 test('panel: group chat tab, beach/market switch, pals open, name in myhome',()=>{
-  assert.ok(html.includes("L3('👥 群聊','👥 Group chat','👥 Gruppenchat')"));
+  assert.ok(html.includes('id="cGroup">👥 大厅'));
   assert.ok(!html.includes("$('tChat').textContent=L3('💬 聊天'"));
   assert.ok(html.includes('clawd-beachview'));assert.ok(html.includes('data-bview')||html.includes('dataset.bview'));
   assert.ok(html.includes('pals:true'));assert.ok(html.includes('➕ 加好友'));

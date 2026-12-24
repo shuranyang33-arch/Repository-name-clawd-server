@@ -45,6 +45,6 @@ test('known crab lines are branched, not bare (own lines only; residents keep th
   assert.match(html, /'🐌 hiding in its shell, snacking','😾 sulking','🍪 hiding away, snacking',/);
   assert.match(html, /'🐌 versteckt sich in der Schale','😾 schmollt','🍪 versteckt sich und nascht',/);
   // tab icon follows look and refreshes on wear/unwear
-  assert.match(html, /\$\('cSolo'\)\.textContent=\(\(typeof isNonCrab==='function'&&isNonCrab\(\)\)\?'✨ ':'🦀 '\)\+PNAME/);
+  assert.match(html, /b\.textContent=\(\(typeof isNonCrab==='function'&&isNonCrab\(\)\)\?'✨ ':'🦀 '\)\+PNAME/);
   assert.ok((html.match(/showAff\(\);showName\(\);draw\(\)/g) || []).length >= 2); // wear + unwear refresh tab icon
 });
