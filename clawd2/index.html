@@ -2454,7 +2454,7 @@ function askStack(climb){
 function petMenuItems(){return [
     ...(mode==='chat'?[{label:noAI()?L3('📋 收起面板','📋 Close panel','📋 Panel schließen'):L3('💬 收起聊天','💬 Close chat','💬 Chat schließen'),click:()=>setChat(false)}]:[{label:L3('📋 打开面板','📋 Open panel','📋 Panel öffnen'),click:()=>setChat(true)}]),
     {label:L3('📝 提醒我','📝 Remind me','📝 Erinnere mich'),click:()=>remOpen()},
-    {label:L3('🎈 桌面玩法','🎈 Desktop games','🎈 Desktop-Spiele'),submenu:[...PLAY_LIST().map(([k,n])=>({label:n,click:()=>playStart(k)})),...(PLAY?[{type:'separator'},{label:L3('结束玩耍','Stop playing','Spiel beenden'),click:()=>playStop()}]:[])]},
+    {label:L3('🎈 桌面玩法','🎈 Desktop games','🎈 Desktop-Spiele'),submenu:[...PLAY_LIST().map(([k,n])=>({label:n,click:()=>playStart(k)})),{type:'separator'},{label:L3('偶尔邀请我玩','Invite me to play now and then','Ab und zu zum Spielen einladen'),type:'checkbox',checked:playAskOn(),click:()=>{store.set('clawd-playask',!playAskOn());playAskDrop()}},...(PLAY?[{type:'separator'},{label:L3('结束玩耍','Stop playing','Spiel beenden'),click:()=>playStop()}]:[])]},
     {label:L3('🎭 做个动作','🎭 Do a move','🎭 Mach was'),submenu:[...Object.entries(EMOS).map(([k,n])=>({label:n,click:()=>emote(k)})),{label:T('叠罗汉 🏯'),click:()=>askStack(false)},{label:L3('叠罗汉（我爬上去）','Crab tower (I climb)','Krabbenturm (ich klettere)'),click:()=>askStack(true)},...(noAI()?[]:[{type:'separator'},{label:T('找我聊聊 💬'),click:()=>invite()}])]},
     ...(LITE&&window.lite?.onUpdate?[{label:L3('🔄 检查更新','🔄 Check for updates','🔄 Nach Updates suchen'),click:()=>liteCheck(true)}]:[]),
     {label:L3('⚙️ 设置','⚙️ Settings','⚙️ Einstellungen'),submenu:settingsMenu()},
@@ -7956,7 +7956,16 @@ function focusCompanion(){let p;try{p=pomoState()}catch(e){return}
     if(FOCUS_C){const e=FOCUS_C.e;FOCUS_C=null;setTimeout(()=>e.remove(),ok?12000:2400)}
     if(mode==='pet')say(ok?L3('沙堡盖好啦！🏰','The castle is finished! 🏰','Die Burg ist fertig! 🏰'):L3('呜，沙堡塌了一角…下次盖完它','Aw, the castle crumbled…','Oh, die Burg ist eingestürzt…'),2800);return}
   drop()}
-(function focusLoop(){setTimeout(focusLoop,1000);focusCompanion()})();
+/* 偶尔邀请一起玩：就用小钳说话的云朵，点云朵才开始。开机至少 10 分钟后，两次之间隔 45~90 分钟，几秒不点就收 */
+let askAt=Date.now()+10*60e3;
+const playAskOn=()=>store.get('clawd-playask',true)!==false;
+function playAskDrop(){if(String(bub.dataset.go||'').startsWith('play:')){bub.classList.remove('invite','on');delete bub.dataset.go;wrap.classList.remove('bubbling')}}
+function playAsk(force){if(!force&&(!playAskOn()||Date.now()<askAt))return;
+  if(mode!=='pet'||PLAY||TOWER||OUT||meeting||asking||sleeping||d||walking||frFly.size||FOCUS_C||document.hidden||bub.classList.contains('on'))return;
+  askAt=Date.now()+(45+Math.random()*45)*60e3;
+  const [kind,text]=[['bubble',L3('想吹泡泡啦，一起吗？🫧\n（点我开始）','Bubbles with me? 🫧\n(tap me)','Seifenblasen mit mir? 🫧\n(tipp mich an)')],['hide',L3('我们玩躲猫猫吧 🙈\n（点我开始）','Hide and seek? 🙈\n(tap me)','Verstecken spielen? 🙈\n(tipp mich an)')],['fish',L3('想去钓鱼啦 🎣\n（点我开始）','Let’s go fishing 🎣\n(tap me)','Gehen wir angeln? 🎣\n(tipp mich an)')]][Math.random()*3|0];
+  say(text,9000,{raw:true});bub.classList.add('invite');bub.dataset.go='play:'+kind}
+(function focusLoop(){setTimeout(focusLoop,1000);focusCompanion();try{playAsk()}catch(e){}})();
 const PLAY_LIST=()=>[['bubble',L3('🫧 吹泡泡','🫧 Bubbles','🫧 Seifenblasen')],['hide',L3('🙈 躲猫猫','🙈 Hide and seek','🙈 Verstecken')],['fish',L3('🎣 钓鱼','🎣 Fishing','🎣 Angeln')],['snow',L3('⛄ 下雪堆雪人','⛄ Snowman','⛄ Schneemann')],['volley',L3('🏐 沙滩排球','🏐 Beach volley','🏐 Strandball')]];
 
 /* ---------- 手机网页版：扫码在手机上打开 ---------- */
@@ -8751,6 +8760,7 @@ async function askNick(first){const L=window.claudeLite;
   if(!L){const t=await ask(T('改个昵称（朋友们会看到）'),true,[T('算了'),T('改好了')]);if(typeof t!=='string')return;const v=cleanName(t);store.set('clawd-nick',v);myName=v||profName||T('朋友');pushMe();say(T('你好呀，')+myName+T('！'),2200);return}const t=await ask(first?T('先告诉我你叫什么吧（朋友们会看到）'):T('改个昵称（朋友们会看到）'),true,first?[T('以后再说'),T('就叫这个')]:[T('算了'),T('改好了')]);if(!t)return;L.setNick(cleanName(t)||T('朋友'));myName=L.getNick();pushMe();say(T('你好呀，')+myName+T('！'),2200)}
 function invite(){if(!proCanSend())return;inviteLine=checkLine();wake();stopWalk();hop();queueProactive('miss',inviteLine,{preview:true,clickable:true});setTimeout(()=>bub.classList.remove('invite'),15000)}
 bub.addEventListener('click',()=>{if(!bub.classList.contains('invite'))return;bub.classList.remove('invite','on');
+  if(String(bub.dataset.go||'').startsWith('play:')){const k=bub.dataset.go.slice(5);delete bub.dataset.go;wrap.classList.remove('bubbling');playStart(k);return}
   if(bub.dataset.go==='group'){delete bub.dataset.go;setChat(true);if(room)setTab('group');return}
   setChat(true);setTab('solo')});
 setInterval(()=>{if(Date.now()<nextCheck||mode!=='pet'||asking||d)return;nextCheck=Date.now()+(25+Math.random()*25)*60000;if(sleeping&&Math.random()<.5)return;invite()},30000);
