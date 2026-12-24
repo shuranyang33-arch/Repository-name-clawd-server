@@ -1117,7 +1117,7 @@ svg.px{width:1.2em;height:1.2em;display:inline-block;vertical-align:-.22em}
 .sling-tip{position:fixed;width:150px;box-sizing:border-box;text-align:center;z-index:44;pointer-events:none;background:rgba(255,251,245,.96);color:#6a4430;border:1px solid #ecd9bd;border-radius:999px;padding:4px 8px;font-size:11px;letter-spacing:.3px;box-shadow:0 4px 12px rgba(60,35,20,.25);animation:slingTip 1.6s ease-in-out infinite}@keyframes slingTip{50%{translate:0 -4px}}.sling{position:fixed;width:90px;height:112px;z-index:42;cursor:grab;touch-action:none;pointer-events:auto}.sling svg{width:100%;height:100%;display:block}.sling-lay{position:fixed;left:0;top:0;width:100vw;height:100vh;z-index:43;pointer-events:none;overflow:visible}
 /* 桌面玩法 */
 .play-art,.play-bubble,.play-peek,.play-ballsnow,.play-score,.play-end,.play-shade{position:fixed;z-index:44;pointer-events:none;user-select:none}
-.play-art svg{display:block;width:100%;height:auto;overflow:visible}.play-bubble .play-art{position:static}.play-hit{pointer-events:auto!important;cursor:pointer;touch-action:none}.play-lay{position:fixed;left:0;top:0;width:100vw;height:100vh;pointer-events:none;z-index:43}
+.play-art svg{display:block;width:100%;height:auto;overflow:visible}.play-bubble .play-art{position:static}.fr.play-foe{position:fixed;z-index:43;margin:0}.fr.play-foe.fly{pointer-events:none!important}.play-foe .play-name{position:absolute;left:50%;top:100%;transform:translateX(-50%);font-size:11px;font-weight:700;color:#4a2f22;background:#fbf6ee;border-radius:8px;padding:0 6px;white-space:nowrap}.play-foe.gone-foe .play-name{display:none}.play-hit{pointer-events:auto!important;cursor:pointer;touch-action:none}.play-lay{position:fixed;left:0;top:0;width:100vw;height:100vh;pointer-events:none;z-index:43}
 .play-end{border:0;background:rgba(74,47,34,.82);color:#fff8ee;border-radius:999px;padding:5px 13px;font:inherit;font-size:11.5px;letter-spacing:.5px;box-shadow:0 4px 12px rgba(60,35,20,.25);opacity:.78;transition:opacity .15s,transform .15s}.play-end:hover{opacity:1;transform:translateY(-1px)}
 .play-score{background:linear-gradient(#fffdf8,#f7ead6);color:#4a2f22;border:1.5px solid #e2c9a4;border-radius:999px;padding:3px 13px;font-size:12px;font-weight:700;white-space:nowrap;box-shadow:0 3px 10px rgba(60,35,20,.2)}
 .play-bubble{animation:playPop .3s}.play-bubble .play-art{position:absolute;left:0;top:0;opacity:.95}.play-bubble{display:flex;align-items:center;justify-content:center}.play-bubble>.play-art~.play-art{position:static}.play-bubble.popping{transform:scale(1.6);opacity:0;transition:.22s}
@@ -2454,7 +2454,7 @@ function askStack(climb){
 function petMenuItems(){return [
     ...(mode==='chat'?[{label:noAI()?L3('📋 收起面板','📋 Close panel','📋 Panel schließen'):L3('💬 收起聊天','💬 Close chat','💬 Chat schließen'),click:()=>setChat(false)}]:[{label:L3('📋 打开面板','📋 Open panel','📋 Panel öffnen'),click:()=>setChat(true)}]),
     {label:L3('📝 提醒我','📝 Remind me','📝 Erinnere mich'),click:()=>remOpen()},
-    {label:L3('🎈 桌面玩法','🎈 Desktop games','🎈 Desktop-Spiele'),submenu:[...PLAY_LIST().map(([k,n])=>({label:n,click:()=>playStart(k)})),{type:'separator'},{label:L3('偶尔邀请我玩','Invite me to play now and then','Ab und zu zum Spielen einladen'),type:'checkbox',checked:playAskOn(),click:()=>{store.set('clawd-playask',!playAskOn());playAskDrop()}},...(PLAY?[{type:'separator'},{label:L3('结束玩耍','Stop playing','Spiel beenden'),click:()=>playStop()}]:[])]},
+    {label:L3('🎈 桌面玩法','🎈 Desktop games','🎈 Desktop-Spiele'),submenu:[...PLAY_LIST().map(([k,n])=>({label:n,click:()=>playStart(k)})),{type:'separator'},...(duelFriends().length?duelFriends().slice(0,6).map(p=>({label:L3('❄️ 和 '+petName(p)+' 打雪仗','❄️ Snowball fight with '+petName(p),'❄️ Schneeballschlacht mit '+petName(p)),click:()=>duelInvite(p)})):[{label:L3('❄️ 打雪仗：好友都不在线','❄️ Snowball fight: no friend online','❄️ Schneeballschlacht: niemand online'),enabled:false}]),{type:'separator'},{label:L3('偶尔邀请我玩','Invite me to play now and then','Ab und zu zum Spielen einladen'),type:'checkbox',checked:playAskOn(),click:()=>{store.set('clawd-playask',!playAskOn());playAskDrop()}},...(PLAY?[{type:'separator'},{label:L3('结束玩耍','Stop playing','Spiel beenden'),click:()=>playStop()}]:[])]},
     {label:L3('🎭 做个动作','🎭 Do a move','🎭 Mach was'),submenu:[...Object.entries(EMOS).map(([k,n])=>({label:n,click:()=>emote(k)})),{label:T('叠罗汉 🏯'),click:()=>askStack(false)},{label:L3('叠罗汉（我爬上去）','Crab tower (I climb)','Krabbenturm (ich klettere)'),click:()=>askStack(true)},...(noAI()?[]:[{type:'separator'},{label:T('找我聊聊 💬'),click:()=>invite()}])]},
     ...(LITE&&window.lite?.onUpdate?[{label:L3('🔄 检查更新','🔄 Check for updates','🔄 Nach Updates suchen'),click:()=>liteCheck(true)}]:[]),
     {label:L3('⚙️ 设置','⚙️ Settings','⚙️ Einstellungen'),submenu:settingsMenu()},
@@ -5625,6 +5625,7 @@ function buildRel0(){const box=$('rel');const top=box.scrollTop;box.innerHTML=''
     top.onclick=()=>{relOpen=relOpen===k?null:k;buildRel();if(relOpen)setTimeout(()=>$('rel').querySelector('.rr.open')?.scrollIntoView({block:'nearest',behavior:'smooth'}),30)};r.appendChild(top);
     if(isF&&!p?.isMe){const qa=el('div','ra quick');const QB=(txt,fn,off)=>{const x=el('button','hostb',txt);x.type='button';if(off){x.disabled=true;x.title=off;x.style.opacity='.45'}x.onclick=fn;qa.appendChild(x)};
       QB(T('💌 私聊'),()=>dmOpen(by));if(p)QB(L3('👉 戳一戳','👉 Poke','👉 Stupsen'),()=>poke(p));
+      if(p)QB(L3('❄️ 打雪仗','❄️ Snowball fight','❄️ Schneeballschlacht'),()=>duelInvite(p));
       QB(L3('🌊 邀请一起赶海','🌊 Invite to beach','🌊 Zum Strand einladen'),()=>inviteBeach(p),p?'':L3('TA 现在不在线，上线了就能邀请赶海 🌊','They are offline; invite them when they are back 🌊','Offline – Einladung geht, wenn sie wieder da sind 🌊'));
       QB(L3('🏠 去 TA 家','🏠 Visit','🏠 Besuchen'),p?()=>matchVisit(p):()=>say(L3('TA 现在不在线，等 TA 上线就能去串门啦 🏠','They are offline; visit when they are back 🏠','Offline – Besuch geht, wenn sie wieder da sind 🏠'),2600));
       r.appendChild(qa)}
@@ -7827,7 +7828,7 @@ function playStop(){const p=PLAY;if(!p)return;PLAY=null;p.dead=true;p.timers.for
 function playStart(kind){
   if(OUT||meeting||asking||TOWER||frFly.size){say(L3('现在玩不了，等会儿再试','Can’t play right now, try again later','Gerade nicht möglich, versuch es später'),1800);return false}
   playStop();if(mode==='chat')setChat(false);wake();stopWalk();
-  const c={kind,dead:false,els:[],timers:[],ends:[]};PLAY=c;
+  const c={kind,dead:false,els:[],timers:[],ends:[],duel:kind==='duel'?DUEL:null};PLAY=c;
   c.add=(e,hit)=>{if(hit)e.classList.add('play-hit');document.body.appendChild(e);c.els.push(e);return e};
   c.after=(ms,fn)=>{const id=setTimeout(()=>{if(!c.dead)fn()},ms);c.timers.push(id);return id};
   c.every=(ms,fn)=>{const run=()=>{fn();c.after(ms,run)};c.after(ms,run)};
@@ -7861,7 +7862,8 @@ const PLAY_GAMES={
       const r=Math.random(),kind=r<.18?'bottle':r<.45?'shell':'fish',got=c.add(playArt(kind,46));playPut(got,bx-23,by-30);got.animate?.([{translate:'0 0'},{translate:(hx-bx)/2+'px -110px'},{translate:(hx-bx)+'px -20px'}],{duration:900,fill:'forwards'});c.after(1100,()=>got.remove());
       say((kind==='bottle'?L3('钓到一个漂流瓶！里面写着“今天也要开心”','A bottle! It says “be happy today”','Eine Flasche: „Sei heute froh“'):kind==='shell'?L3('钓到一个大贝壳！','A big shell!','Eine große Muschel!'):L3('钓到一条鱼！','A fish!','Ein Fisch!'))+playGot(kind==='shell'?4:kind==='fish'?2:1),2600);wait()};
     say(L3('坐下来钓会儿鱼 🎣','Let us fish 🎣','Angeln wir 🎣'),1800);wait()},
-  snow(c,b){const cv=c.add(el('canvas','play-lay'));cv.width=innerWidth;cv.height=innerHeight;const g=cv.getContext('2d');const L=Math.max(0,b.cx-330),R=Math.min(innerWidth,b.cx+330);
+  duel(c,b){PLAY_GAMES.snow(c,b,c.duel)},
+  snow(c,b,duel){const cv=c.add(el('canvas','play-lay'));cv.width=innerWidth;cv.height=innerHeight;const g=cv.getContext('2d');const L=duel?0:Math.max(0,b.cx-330),R=duel?innerWidth:Math.min(innerWidth,b.cx+330);
     const flakes=Array.from({length:110},()=>({x:L+Math.random()*(R-L),y:Math.random()*b.gy,v:22+Math.random()*40,r:1.5+Math.random()*2.5,p:Math.random()*7}));let depth=0;
     c.frame((dt,now)=>{g.clearRect(0,0,cv.width,cv.height);depth=Math.min(16,depth+dt*.7);g.lineWidth=1;g.strokeStyle='rgba(120,160,200,.55)';
       flakes.forEach(f=>{f.y+=f.v*dt;f.x+=Math.sin(now/700+f.p)*10*dt;if(f.y>b.gy-depth*.5){f.y=Math.max(0,b.gy-360);f.x=L+Math.random()*(R-L)}
@@ -7869,7 +7871,8 @@ const PLAY_GAMES={
       for(let x=L;x<R;x+=10){const t=Math.round(depth*(.55+.45*Math.sin(x/47)*Math.sin(x/19))*Math.min(1,(x-L)/60,(R-x)/60)/5)*5||(depth>3?5:0);if(t<=0)continue;g.fillStyle='#fbfdff';g.fillRect(x,b.gy+2-t,10,t);g.fillStyle='#cfe2f2';g.fillRect(x,b.gy-1,10,3)}});
     const fr0=twGuests().map(paintRect),dir=b.side,U=4;
     const sx=Math.max(60,Math.min(innerWidth-60,dir>0?Math.max(b.cx+b.w/2+170,...fr0.map(r=>r.right+130)):Math.min(b.cx-b.w/2-170,...fr0.map(r=>r.left-130))));
-    let man=null,ready=false,hits=0,cool=0;
+    let man=null,ready=false,hits=0,cool=0,foe=null,gotAt=0;
+    const squad=()=>duel?[pet,foe]:[pet,...twGuests()];
     const ease=p=>p*p*(3-2*p),run=(ms,step,end)=>flyRun(ms,p=>{if(!c.dead)step(p)}).then(()=>{if(!c.dead&&end)end()});
     /* 雪砖：纯色方块，右边和底边压一点暗 */
     const block=(n,m)=>pixSvg(Array.from({length:m},(_,y)=>y===m-1?'z'.repeat(n):'w'.repeat(n-1)+'z'));
@@ -7895,7 +7898,7 @@ const PLAY_GAMES={
     const HP=4,hp=new Map(),bars=new Map(),out=new Set();
     const drawBar=who=>{let bar=bars.get(who);if(!bar){bar=c.add(el('div','play-hp'));const heartEl=el('b');heartEl.innerHTML=pixSvg(['.rr.rr.','rwrrrrr','rrrrrrr','.rrrrr.','..rrr..','...r...']);const track=el('span');for(let i=0;i<HP;i++)track.appendChild(el('i'));bar.append(heartEl,track);bars.set(who,bar)}
       const n=hp.get(who)??HP;[...bar.lastChild.children].forEach((x,i)=>x.className=i<n?(n<=1?'low':''):'gone');const r=paintRect(who);playPut(bar,r.left+r.width/2-27,r.top-15);bar.style.visibility=out.has(who)?'hidden':''};
-    const showBars=()=>{const first=!bars.size;[pet,...twGuests()].forEach(drawBar);if(first)c.every(120,()=>bars.forEach((v,who)=>drawBar(who)))};
+    const showBars=()=>{const first=!bars.size;squad().forEach(drawBar);if(first)c.every(120,()=>bars.forEach((v,who)=>drawBar(who)))};
     const back=who=>{out.delete(who);hp.set(who,HP);drawBar(who)};
     let streak=0,banner=null;
     const cheer=()=>{banner?.remove();const king=streak>=5;banner=c.add(el('div','play-combo'+(king?' king':'')));
@@ -7904,12 +7907,14 @@ const PLAY_GAMES={
       sfx(king?'back':'pop');if(king)heart(4);const mine=banner;c.after(king?3200:1800,()=>mine.remove())};
     const knock=who=>{out.add(who);drawBar(who);const d=paintRect(who).left>innerWidth/2?1:-1;
       say(who===pet?L3('啊——我被打飞啦！','Aaah, I got knocked away!','Aaah, weggeschleudert!'):L3(petName(who._p)+'被打飞啦！',petName(who._p)+' got knocked away!',petName(who._p)+' ist weggeflogen!'),1800);sfx('back');
-      if(who!==pet){const x=who._st?.jx||0;frFly.add(who);who.classList.add('fly');who.style.translate=(x+d*90)+'px -30px';frThrow(who,x+d*90,-30,d,'plane').then(()=>{if(!c.dead)back(who)});return}
+      if(who!==pet){const x=who._st?.jx||0;if(who===foe)who.classList.add('gone-foe');frFly.add(who);who.classList.add('fly');who.style.translate=(x+d*90)+'px -30px';frThrow(who,x+d*90,-30,d,'plane').then(()=>{if(!c.dead){who.classList.remove('gone-foe');back(who)}});return}
       /* 小钳自己：转着圈飞出屏幕，再踩着云落回来 */
       const set=(x,y,r)=>{pet.style.translate=x+'px '+y+'px';pet.style.rotate=r+'deg'},reset=()=>{pet.style.translate='';pet.style.rotate=''};c.ends.push(reset);
       const r=paintRect(pet),far=d>0?innerWidth-r.left+80:-(r.right+80);
       run(800,p=>set(far*p*p,-220*4*p*(1-p*.6),d*p*900),()=>c.after(700,()=>{const cloud=c.add(flyArt('cloud',r.width*1.7));cloud.style.position='fixed';cloud.style.zIndex='44';
         run(2600,p=>{const q=1-(1-p)*(1-p),y=-(r.top+80)*(1-q),x=Math.sin(p*Math.PI*4)*40*(1-p);set(x,y,0);playPut(cloud,r.left+x+r.width/2,r.bottom+y+cloud.offsetHeight/2-19)},()=>{reset();cloud.remove();cls(pet,'squish',500);back(pet)})}))};
+    /* 联机：扔过去只发个消息，掉不掉血由挨打那一方说了算 */
+    const throwFoe=()=>{if(Date.now()<cool||out.has(foe)||out.has(pet))return;cool=Date.now()+600;duelSend(duel,'hit');lob(pet,foe,()=>{if(!out.has(foe)){cls(foe,'squish',420);fxAt(foe,'emo','❄️')}})};
     /* 点谁就给谁扔一个：别的螃蟹出手；雪人挨 4 下会塌，再重新滚一个 */
     const pelt=(to,mine)=>{if(Date.now()<cool||out.has(to)||(to===man&&!ready))return;cool=Date.now()+220;const others=[pet,...twGuests()].filter(x=>x!==to&&!out.has(x)),from=others.length?others[Math.random()*others.length|0]:to;
       lob(from,to,()=>{if(to!==man){if(out.has(to))return;cls(to,'squish',420);fxAt(to,'emo','❄️');const n=(hp.get(to)??HP)-1;hp.set(to,n);showBars();cls(bars.get(to),'play-shake',420);if(n<=0){knock(to);if(to===pet)streak=0;else if(mine){streak++;if(streak>=2)cheer()}}return}
@@ -7930,8 +7935,17 @@ const PLAY_GAMES={
       old.remove();sfx('poke');for(let i=0;i<14;i++)all.push(bit(m.left+m.width*Math.random(),m.top+m.height*Math.random(),3+Math.random()*4));
       const hat=all.filter(x=>x.classList.contains('play-art')).pop();fling(all,m.left+m.width/2,1,e=>e===hat)};
     let fighting=false;const fightLoop=()=>{if(fighting)return;fighting=true;c.every(3200,()=>{const fr=twGuests();if(!ready||!fr.length)return;const who=[pet,...fr],from=who[Math.random()*who.length|0],to=who.filter(x=>x!==from)[Math.random()*(who.length-1)|0];pelt(to)})};
-    const tap=e=>{const fr=e.target.closest?.('.fr'),me=pet.contains(e.target);if(!fr&&!me)return;e.preventDefault();e.stopImmediatePropagation();if(e.type==='pointerdown'&&e.button===0)pelt(fr||pet,true)};
+    const tap=e=>{const fr=e.target.closest?.('.fr'),me=pet.contains(e.target);if(!fr&&!me)return;e.preventDefault();e.stopImmediatePropagation();if(e.type==='pointerdown'&&e.button===0){if(!duel)pelt(fr||pet,true);else if(fr===foe)throwFoe()}};
     ['pointerdown','click','dblclick'].forEach(t=>document.addEventListener(t,tap,true));c.ends.push(()=>['pointerdown','click','dblclick'].forEach(t=>document.removeEventListener(t,tap,true)));
+    if(duel){const p=duel.p,w=Math.max(60,paintRect(pet).width*.9);
+      foe=c.add(el('div','fr play-foe'),true);foe._p=p;foe._st={jx:0,walk:0,key:''};foe.innerHTML='<svg viewBox="0 0 14 10"><g></g></svg>';foe.querySelector('g').innerHTML=rects(pixels(false,false,lookOf(p),0,true));
+      foe.appendChild(el('span','play-name',petName(p)));foe.style.width=w+'px';foe.style.height=w*.6875+'px';playPut(foe,Math.max(8,Math.min(innerWidth-w-24,dir>0?Math.max(innerWidth*.68,b.cx+360):Math.min(innerWidth*.32,b.cx-360))),b.gy-w*.6875);
+      showBars();
+      c.onmsg=x=>{if(x.s==='hit'){if(out.has(pet)||Date.now()-gotAt<300)return;gotAt=Date.now();lob(foe,pet,()=>{if(out.has(pet))return;cls(pet,'squish',420);fxAt(pet,'emo','❄️');const n=(hp.get(pet)??HP)-1;hp.set(pet,n);showBars();cls(bars.get(pet),'play-shake',420);duelSend(duel,'hp',{hp:n});if(n<=0){streak=0;knock(pet)}})}
+        else if(x.s==='hp'&&Number.isInteger(x.hp)&&x.hp>=0&&x.hp<HP&&!out.has(foe)){hp.set(foe,x.hp);showBars();cls(bars.get(foe),'play-shake',420);if(!x.hp){knock(foe);streak++;if(streak>=2)cheer()}}};
+      c.every(3000,()=>{if(!room?.peers?.().some(q=>q.peer===duel.peer)){duel.ended=true;say(L3('对方掉线了，雪仗结束','Your friend went offline','Dein Freund ist offline'),2600);playStop()}});
+      c.ends.push(()=>{if(!duel.ended){duel.ended=true;duelSend(duel,'end')}});
+      say(L3('开战！点 '+petName(p)+' 扔雪球 ❄️','Snowball fight! Click '+petName(p)+' ❄️','Schneeballschlacht! Klick '+petName(p)+' an ❄️'),2600);return}
     say(twGuests().length?L3('下雪啦！一起推雪砖 ⛄','Snow! Let us build ⛄','Schnee! Bauen wir zusammen ⛄'):L3('下雪啦！看我堆个雪人 ⛄','Snow! Watch me build a snowman ⛄','Schnee! Ich baue einen Schneemann ⛄'),2400);c.after(1200,build);
     c.after(7500,()=>say(L3('点哪只螃蟹，雪球就砸它 ❄️','Click a crab to pelt it ❄️','Klick eine Krabbe an ❄️'),2400))},
   volley(c,b){const d=45,L=Math.max(0,b.cx-340),R=Math.min(innerWidth,b.cx+340);const ball=c.add(playArt('ball',d),true),shade=c.add(el('div','play-shade'));const score=c.add(el('div','play-score','0'));let s=store.get('clawd-play',null),best=s?.best|0,n=0,x=b.cx+b.side*90,y=b.gy-b.h-190,vx=-b.side*40,vy=0,rot=0,cool=0;
@@ -7966,6 +7980,28 @@ function playAsk(force){if(!force&&(!playAskOn()||Date.now()<askAt))return;
   const [kind,text]=[['bubble',L3('想吹泡泡啦，一起吗？🫧\n（点我开始）','Bubbles with me? 🫧\n(tap me)','Seifenblasen mit mir? 🫧\n(tipp mich an)')],['hide',L3('我们玩躲猫猫吧 🙈\n（点我开始）','Hide and seek? 🙈\n(tap me)','Verstecken spielen? 🙈\n(tipp mich an)')],['fish',L3('想去钓鱼啦 🎣\n（点我开始）','Let’s go fishing 🎣\n(tap me)','Gehen wir angeln? 🎣\n(tipp mich an)')]][Math.random()*3|0];
   say(text,9000,{raw:true});bub.classList.add('invite');bub.dataset.go='play:'+kind}
 (function focusLoop(){setTimeout(focusLoop,1000);focusCompanion();try{playAsk()}catch(e){}})();
+/* ---------- 联机打雪仗：走好友消息（poke + fr:'snow'），服务器不用改 ---------- */
+let DUEL_ASK=null;
+const duelSend=(d,s,more)=>{try{room?.emit('poke',{to:d.peer,fr:'snow',s,id:d.id,...more})?.catch?.(()=>{})}catch(e){}};
+const duelFriends=()=>{const seen=new Set();return allFriends.filter(p=>p.by&&!p.isMe&&isFriend(p)&&!BLOCK[p.by]&&!p.presence?.mob&&!seen.has(p.by)&&seen.add(p.by))};
+function duelStart(d){if(PLAY&&PLAY.kind==='duel')playStop();DUEL=d;const ok=playStart('duel');DUEL=null;if(ok)PLAY.duel=d;return ok}
+function duelInvite(p){if(!room||!p?.by){say(L3('现在连不上朋友','Friends are unreachable right now','Freunde sind gerade nicht erreichbar'),2200);return}
+  const d={peer:p.peer,by:p.by,id:Math.random().toString(36).slice(2,10),p};DUEL_ASK=d;duelSend(d,'ask');
+  say(L3('雪仗邀请发给 '+petName(p)+' 啦，等 TA 接受 ❄️','Snowball invite sent to '+petName(p)+' ❄️','Einladung an '+petName(p)+' gesendet ❄️'),3200);
+  setTimeout(()=>{if(DUEL_ASK===d){DUEL_ASK=null;say(L3('TA 没回应，可能不在电脑前，或还没更新','No reply: away, or not updated yet','Keine Antwort: abwesend oder noch nicht aktualisiert'),3600)}},25000)}
+async function duelMsg(m,p){const x=m.data;if(!p?.by||!FRIENDS[p.by]||typeof x.id!=='string')return;const id=x.id.slice(0,12);
+  if(x.s==='ask'){const d={peer:m.peer,by:p.by,id,p};
+    if(isDnd()){duelSend(d,'no');return}if(OUT||TOWER||asking||meeting||frFly.size||(PLAY&&PLAY.kind==='duel')){duelSend(d,'busy');return}
+    wake();hop();sfx('msg');const v=await choose(petName(p)+T('（')+nameOf(p)+T('家的）')+L3('找你打雪仗 ❄️',' wants a snowball fight ❄️',' will eine Schneeballschlacht ❄️'),[{label:L3('下次吧','Not now','Später'),value:0},{label:L3('开打！','Let’s go!','Los!'),value:1,go:true}],false,20000);
+    if(v!==1){duelSend(d,'no');return}duelSend(d,duelStart(d)?'yes':'busy');return}
+  if(DUEL_ASK&&DUEL_ASK.id===id&&DUEL_ASK.peer===m.peer){const d=DUEL_ASK;
+    if(x.s==='yes'){DUEL_ASK=null;if(!duelStart(d))duelSend(d,'end')}
+    else if(x.s==='no'||x.s==='busy'){DUEL_ASK=null;say(x.s==='no'?L3('TA 说下次吧','They said not now','Heute nicht'):L3('TA 正忙着呢，等会儿再约','They are busy right now','Gerade beschäftigt'),2600)}
+    return}
+  const d=PLAY?.kind==='duel'&&PLAY.duel;if(!d||d.id!==id||d.peer!==m.peer)return;
+  if(x.s==='end'){d.ended=true;playStop();say(L3('对方结束了雪仗','Your friend ended the fight','Dein Freund hat aufgehört'),2600);return}
+  PLAY.onmsg?.(x)}
+var DUEL=null;
 const PLAY_LIST=()=>[['bubble',L3('🫧 吹泡泡','🫧 Bubbles','🫧 Seifenblasen')],['hide',L3('🙈 躲猫猫','🙈 Hide and seek','🙈 Verstecken')],['fish',L3('🎣 钓鱼','🎣 Fishing','🎣 Angeln')],['snow',L3('⛄ 下雪堆雪人','⛄ Snowman','⛄ Schneemann')],['volley',L3('🏐 沙滩排球','🏐 Beach volley','🏐 Strandball')]];
 
 /* ---------- 手机网页版：扫码在手机上打开 ---------- */
@@ -8728,7 +8764,7 @@ async function startRoom(){
   setTimeout(syncWornFits,5000);
   room.on('poke',m=>{if(m.sameTab||BLOCK[m.by])return;const p=peerBy(m);
     if(m.data?.to==='*'){if(m.data?.tw){towerFrom(p,m.data.tw);return}if(EMOS[m.data?.emo])emoteEl(frEl(p),m.data.emo);return}
-    if(m.data?.to!==myPeer)return;if(m.data?.gf){if(m.data.gf===3){gameMailFetch()}else if(m.data.gf===2){wake();hop();sfx('msg');say('🍾 '+petName(p)+T('（')+nameOf(p)+T('）往海里扔了一个只给你的瓶子，去沙堡里捞捞看'),5000)}else giftGet();return}if(m.data?.fr){onFriendMsg(m,p);return}const act=ACTS[m.data?.act]?m.data.act:'poke';wake();
+    if(m.data?.to!==myPeer)return;if(m.data?.gf){if(m.data.gf===3){gameMailFetch()}else if(m.data.gf===2){wake();hop();sfx('msg');say('🍾 '+petName(p)+T('（')+nameOf(p)+T('）往海里扔了一个只给你的瓶子，去沙堡里捞捞看'),5000)}else giftGet();return}if(m.data?.fr==='snow'){duelMsg(m,p);return}if(m.data?.fr){onFriendMsg(m,p);return}const act=ACTS[m.data?.act]?m.data.act:'poke';wake();
     /* 朋友戳/抱我的小钳，加的是我和这位朋友之间的好感（bump），不能再加到「我和我的小钳」的好感上：不然朋友连戳就能把我的好感刷满 */const react=()=>{happy=Date.now()+1500;heart(1);bump(p,1);if(act==='hug')momentOnce('got'+fkey(p),T('被 ')+petName(p)+T(' 抱了一下 🤗'));say(petName(p)+T('（')+nameOf(p)+T('）')+ACTS[act].them,2400)};
     if(frEl(p)&&mode==='pet')meet(p,act,false,react);else{hop();react()}});
   room.on('dmt',m=>{if(m.sameTab||!m.by||!FRIENDS[m.by]||BLOCK[m.by]||m.data?.to!==myPeer)return;dmTyping[m.by]=Date.now();dmTypeShow();setTimeout(dmTypeShow,5200)});
