@@ -2427,10 +2427,16 @@ function phoneMenu(){return [
       {label:T('人在电脑前也推'),type:'checkbox',checked:pushAll,enabled:!!PUSH,click:()=>{pushAll=!pushAll;store.set('clawd-pushall',pushAll)}},
       {label:T('发条测试'),enabled:!!PUSH,click:()=>sendPush(T('🦀 测试一下～')).then(()=>say(T('发好啦，看看手机 📱'),2500)).catch(e=>say(T('没发出去：')+errText(e),5000))}]}
 
+function askStack(climb){
+  if(!frEls().length)return say(L3('院子里还没有客人，请朋友来玩就能叠啦 🏯','No guests in the yard yet — invite a friend to stack 🏯','Noch keine Gäste im Hof — lade Freunde zum Stapeln ein 🏯'),2600);
+  if(!twGuests().length)return say(L3('客人们在睡觉或出门了，等会儿再叠','Your guests are asleep or away, try later','Deine Gäste schlafen oder sind weg, versuch es später'),2600);
+  const go=()=>{if(!stackUp(true,climb))say(T('现在叠不了，等会儿再试'),1800)};
+  if(mode==='chat'){setChat(false);setTimeout(go,450)}else go()}
+
 function petMenuItems(){return [
     ...(mode==='chat'?[{label:noAI()?L3('📋 收起面板','📋 Close panel','📋 Panel schließen'):L3('💬 收起聊天','💬 Close chat','💬 Chat schließen'),click:()=>setChat(false)}]:[{label:L3('📋 打开面板','📋 Open panel','📋 Panel öffnen'),click:()=>setChat(true)}]),
     {label:L3('📝 提醒我','📝 Remind me','📝 Erinnere mich'),click:()=>remOpen()},
-    {label:L3('🎭 做个动作','🎭 Do a move','🎭 Mach was'),submenu:[...Object.entries(EMOS).map(([k,n])=>({label:n,click:()=>emote(k)})),{label:T('叠罗汉 🏯'),click:()=>{if(!twGuests().length)say(L3('院子里还没有客人，请朋友来玩就能叠啦 🏯','No guests in the yard yet — invite a friend to stack 🏯','Noch keine Gäste im Hof — lade Freunde zum Stapeln ein 🏯'),2600);else if(!stackUp(true))say(T('现在叠不了，等会儿再试'),1800)}},...(noAI()?[]:[{type:'separator'},{label:T('找我聊聊 💬'),click:()=>invite()}])]},
+    {label:L3('🎭 做个动作','🎭 Do a move','🎭 Mach was'),submenu:[...Object.entries(EMOS).map(([k,n])=>({label:n,click:()=>emote(k)})),{label:T('叠罗汉 🏯'),click:()=>askStack(false)},{label:L3('叠罗汉（我爬上去）','Crab tower (I climb)','Krabbenturm (ich klettere)'),click:()=>askStack(true)},...(noAI()?[]:[{type:'separator'},{label:T('找我聊聊 💬'),click:()=>invite()}])]},
     ...(LITE&&window.lite?.onUpdate?[{label:L3('🔄 检查更新','🔄 Check for updates','🔄 Nach Updates suchen'),click:()=>liteCheck(true)}]:[]),
     {label:L3('⚙️ 设置','⚙️ Settings','⚙️ Einstellungen'),submenu:settingsMenu()},
     {type:'separator'},
@@ -2472,13 +2478,14 @@ function lookOf(p){const src=p.presence?.look;if(src&&typeof src==='object'){let
 function tinted(p){return rects(pixels(false,false,lookOf(p),0))}
 let peersUIT=0;const schedulePeersUI=()=>{if(peersUIT)return;peersUIT=setTimeout(()=>{peersUIT=0;try{renderFriends()}catch(e){}},120)}; /* presence 频繁变化时合并重建，别一帧刷好几次 */
 function renderFriends(){
+  if(typeof TOWER!=='undefined'&&TOWER){towerDirty=true;return}
   const box=$('friends');box.innerHTML='';
   const oi=p=>{const i=yardOrder.indexOf(p.peer);return i<0?1e9:i};const row=MATCH&&!meeting?friends.slice():friends.map((p,k)=>[p,k]).sort((a,b)=>oi(a[0])-oi(b[0])||a[1]-b[1]).map(x=>x[0]);yardOrder=row.map(p=>p.peer);
   row.forEach(p=>{const el=document.createElement('div');el.className='fr';el.dataset.peer=p.peer;el.setAttribute('aria-label',petName(p)+T('（')+nameOf(p)+T(' 的）· 单击戳，右键发纸条'));
     el.innerHTML='<svg viewBox="0 0 14 10"><g></g></svg>';{const tg=document.createElement('span');tg.className='frtag stbub';el.appendChild(tg);stBubSet(tg,frStatusText(p))}const st=frState[p.peer]||(frState[p.peer]={ox:0,tx:null,f:0,walk:0,key:''});st.key='';el._st=st;el._p=p;if(st.jx){el.style.translate=st.jx+'px 0';el._jx=1}{const m=frPad(p);el.style.margin=m?'0 '+m+'px':''}drawFr(el);
     const hit=()=>{const q=frNow(el)||p;if(q.presence?.out){say(petName(q)+(q.presence.out==='work'?T(' 去打工了，一会儿回来'):T(' 去赶海了，一会儿回来')),2000);return}poke(p)};
     /* 按下去就戳，不等松开：螃蟹在走动时，按下和松开之间它已经挪走了，浏览器就不算一次点击，所以老是「按了没反应」。click 只留给键盘 / 读屏 */
-    el.onpointerdown=e=>{if(e.button!==0)return;el._pd=Date.now();hit()};el.onclick=()=>{if(Date.now()-(el._pd||0)<700)return;hit()};el.oncontextmenu=e=>{e.preventDefault();e.stopPropagation();friendMenu(p)};
+    el.onpointerdown=e=>{if(e.button!==0)return;el._pd=Date.now();if(TOWER){towerTopple();return}hit()};el.onclick=()=>{if(Date.now()-(el._pd||0)<700)return;hit()};el.oncontextmenu=e=>{e.preventDefault();e.stopPropagation();friendMenu(p)};
     el.onpointerenter=()=>hoverSay('fr:'+p.peer,()=>{if(mode!=='pet'||meeting)return;say(petName(p)+(persOf(p)?'·'+PERS[persOf(p)].n:'')+T('（')+nameOf(p)+T('）♥ ')+fond(p)+(typeof p.presence?.st==='string'?'\n'+stView(p.presence.st,LANG).slice(0,30):''),2000);return true},500);el.onpointerleave=()=>hoverCancel('fr:'+p.peer);box.appendChild(el)});
   if(castleOn())box.appendChild(castleEl());
   const uniq=eligible.length;
@@ -2639,7 +2646,8 @@ function bumpInto(){const els=frEls();if(!els.length)return;const el=ySide>0?els
 /* 叠罗汉：一只螃蟹当底座，别的螃蟹一只只爬上去叠成小塔，一起晃一晃，再从上往下一只只跳下来。
    发起的人把「谁当底座、谁按什么顺序爬」广播出去（poke to:'*' tw），朋友那边用自己院子里的螃蟹照着演一遍——
    名单里有 TA 自己的螃蟹，TA 的螃蟹也会真的爬上去。动画用 style.translate / style.rotate，不碰原来的 transform。 */
-var TOWER=0,stkLast=0;
+var TOWER=0,stkLast=0,towerDirty=false,towerTopple=()=>{};
+const TOWER_MAX=5;
 const twCur=el=>{const m=String(el.style.translate||'').match(/-?[\d.]+/g);return m?[+m[0]||0,+(m[1]||0)||0]:[0,0]};
 function twMove(el,to,dur,arc,tok,done){const from=twCur(el),t0=performance.now(),dir=Math.sign(to[0]-from[0]),fr=el._st;let fin=false;
   const step=now=>{if(fin||TOWER!==tok)return;const p=Math.min(1,Math.max(0,(now-t0)/dur)),e=p<.5?2*p*p:1-Math.pow(-2*p+2,2)/2;
@@ -2647,40 +2655,53 @@ function twMove(el,to,dur,arc,tok,done){const from=twCur(el),t0=performance.now(
     el.style.rotate=p<1&&dir?(-dir*9*(1-2*p)).toFixed(1)+'deg':'';if(fr){fr.walk=Date.now()+150;if(dir)fr.dir=dir}
     if(p>=1){fin=true;if(fr){fr.dir=0;fr.key=''}cls(el,'land',270);done&&done();return}requestAnimationFrame(step)};
   requestAnimationFrame(step);setTimeout(()=>step(performance.now()),dur+250)} // 窗口看不见时逐帧会停，到点也要落地
-function runTower(base,ups,opt={}){if(TOWER||!base||!ups.length)return false;const tok=Date.now();TOWER=tok;stopWalk();tall(14000);
+function runTower(base,ups,opt={}){if(TOWER||!base||!ups.length)return false;const tok=Date.now();TOWER=tok;stopWalk();tall(22000);
   /* 按真正画出来的轮廓算（paintRect）：自己画的小人会画到方块外面，只看方块会显得很大、踩错头顶 */
-  const br=paintRect(base),bc=(br.left+br.right)/2;let h=br.height-3,offAcc=0;
-  /* 叠层错开：每往上一层相对下面那只左右交替挪身体宽 17%，下面脸露出来；脚底对齐下面头顶最高点，只压 3px 不挡眼睛；越往上越小，画得比底座还宽的再缩到不宽过底座，绝不变大 */
-  const plan=ups.slice(0,3).map((el,i)=>{const r=paintRect(el),c=twCur(el),cx=(r.left+r.right)/2-c[0],bot=r.bottom-c[1];
+  const br=paintRect(base),bc=(br.left+br.right)/2;let h=Math.round(br.height*.84),offAcc=0;
+  /* 叠层错开：每往上一层相对下面那只左右交替挪身体宽 17%，下面脸露出来；脚踩进下面那只头顶约 16%（触角那一截），不挡眼睛；越往上越小，画得比底座还宽的再缩到不宽过底座，绝不变大 */
+  const home=new Map([base,...ups].map(el=>[el,twCur(el)]));
+  const plan=ups.slice(0,TOWER_MAX).map((el,i)=>{const r=paintRect(el),c=twCur(el),cx=(r.left+r.right)/2-c[0],bot=r.bottom-c[1];
     offAcc+=(i%2?1:-1)*Math.round(br.width*.17);const off=offAcc;
-    const sc=Math.min([.94,.87,.8][i]||.8,r.width>0?br.width/r.width:1);
-    const o={el,x:Math.round(bc+off-cx),y:Math.round(br.bottom-h-bot),lvl:i+1,sc,off};h+=r.height*sc-3;return o});
+    const sc=Math.min([.94,.87,.8,.75,.7][i]||.7,r.width>0?br.width/r.width:1);
+    const o={el,x:Math.round(bc+off-cx),y:Math.round(br.bottom-h-bot),lvl:i+1,sc,off};h+=r.height*sc*.84;return o});
   const all=[base,...ups];let wob=0;
-  const end=()=>{if(TOWER!==tok)return;TOWER=0;clearInterval(wob);all.forEach(el=>{el.style.translate='';el.style.rotate='';el.style.scale='';el.style.transformOrigin='';el.style.zIndex='';el.classList.remove('tower');el.style.removeProperty('--twx')})};
-  const down=i=>{if(TOWER!==tok)return;if(i<0){end();opt.after&&opt.after(plan.length+1);return}const o=plan[i];o.el.style.rotate='';twMove(o.el,[0,0],560,Math.max(14,o.el.offsetHeight*.55),tok,()=>setTimeout(()=>down(i-1),140))};
-  const wobble=()=>{if(TOWER!==tok)return;if(base===pet)hop();else hopEl(base);sfx('back');const top=plan[plan.length-1].el;setTimeout(()=>fxAt(top,'emo','✨'),400);setTimeout(()=>fxAt(top,'emo',['🏯','🦀','👏'][Math.random()*3|0]),900);
-    wob=setInterval(()=>{const k=Math.sin(performance.now()/260);base.style.rotate=(k*.7).toFixed(1)+'deg';plan.forEach(o=>{o.el.style.rotate=(k*(.8+o.lvl*.9)).toFixed(1)+'deg'})},30);
-    setTimeout(()=>{clearInterval(wob);down(plan.length-1)},2600)};
+  const end=()=>{if(TOWER!==tok)return;TOWER=0;clearInterval(wob);all.forEach(el=>{const hm=home.get(el)||[0,0];el.style.translate=hm[0]||hm[1]?hm[0]+'px '+hm[1]+'px':'';el.style.rotate='';el.style.scale='';el.style.transformOrigin='';el.style.zIndex='';el.classList.remove('tower');el.style.removeProperty('--twx')});towerTopple=()=>{};if(towerDirty){towerDirty=false;renderFriends()}};
+  const down=i=>{if(TOWER!==tok)return;if(i<0){end();opt.after&&opt.after(plan.length+1);return}const o=plan[i];o.el.style.rotate='';twMove(o.el,home.get(o.el),560,Math.max(14,o.el.offsetHeight*.55),tok,()=>setTimeout(()=>down(i-1),140))};
+  let fallen=false;const fall=()=>{if(TOWER!==tok||fallen)return;fallen=true;clearInterval(wob);base.style.rotate='';
+    say(L3('哇啊啊，倒啦！💥','Whoaaa, it fell! 💥','Uaaah, umgekippt! 💥'),1800);sfx('pop');fxAt(base,'emo','💥');cls(base,'squish',500);
+    const side=plan.length%2?1:-1;
+    plan.forEach((o,i)=>{const hm=home.get(o.el),dx=(i%2?-side:side)*br.width*Math.min(1.7,.7+i*.3);o.el.style.rotate='';
+      twMove(o.el,[hm[0]+dx,hm[1]],520+i*60,30+i*14,tok,()=>{fxAt(o.el,'emo','💫');setTimeout(()=>twMove(o.el,hm,620,12,tok,null),750)})});
+    setTimeout(()=>{end();opt.fell&&opt.fell(plan.length+1)},2500)};
+  towerTopple=()=>{if(k>=plan.length)fall()};
+  const wobble=()=>{if(TOWER!==tok||fallen)return;if(base===pet)hop();else hopEl(base);sfx('back');const top=plan[plan.length-1].el;setTimeout(()=>fxAt(top,'emo','✨'),400);setTimeout(()=>fxAt(top,'emo',['🏯','🦀','👏'][Math.random()*3|0]),900);
+    const amp=1+Math.max(0,plan.length-2)*.45;wob=setInterval(()=>{const k=Math.sin(performance.now()/260)*amp;base.style.rotate=(k*.7).toFixed(1)+'deg';plan.forEach(o=>{o.el.style.rotate=(k*(.8+o.lvl*.9)).toFixed(1)+'deg'})},30);
+    setTimeout(()=>{if(fallen||TOWER!==tok)return;if(opt.fall){fall();return}clearInterval(wob);down(plan.length-1)},2600)};
   base.classList.add('tower');base.style.setProperty('--twx',(-Math.round(base.offsetWidth*.55))+'px');
   let k=0;const next=()=>{if(TOWER!==tok)return;if(k>=plan.length){wobble();return}const o=plan[k++];o.el.style.transformOrigin='50% 100%';o.el.style.zIndex=String(20+o.lvl);
     o.el.classList.add('tower');o.el.style.scale=String(o.sc);o.el.style.setProperty('--twx',(o.off>0?Math.round(o.el.offsetWidth*.55):-Math.round(o.el.offsetWidth*.55))+'px');
-    twMove(o.el,[o.x,o.y],640,Math.max(14,o.el.offsetHeight*.55),tok,()=>{sfx('pop');cls(o.lvl>1?plan[o.lvl-2].el:base,'squish',500);bubAvoid(true);setTimeout(next,260)})};
-  setTimeout(next,opt.delay??600);setTimeout(end,22000); // 兜底：中途有螃蟹走了也不会卡住
+    cls(o.el,'squish',220);setTimeout(()=>twMove(o.el,[o.x,o.y],560,Math.max(18,o.el.offsetHeight*.75),tok,()=>{sfx('pop');
+      [base,...plan.slice(0,o.lvl-1).map(p=>p.el)].reverse().forEach((el,i)=>setTimeout(()=>{if(TOWER===tok)cls(el,'squish',500)},i*70));bubAvoid(true);setTimeout(next,240)}),180)};
+  setTimeout(next,opt.delay??600);setTimeout(end,30000); // 兜底：中途有螃蟹走了也不会卡住
   return true}
 const twGuests=()=>frEls().filter(el=>el._st&&el._p&&!frZz(el)&&!el.classList.contains('out'));
 /* 我发起：我的螃蟹当底座，院子里的客人往上爬 */
-function stackUp(force){const now=Date.now();if(TOWER||OUT||meeting||asking||d||mode!=='pet'||(sleeping&&!force))return false;if(!force&&now-stkLast<3*60e3)return false;
-  const ups=twGuests().slice(0,3);if(!ups.length)return false;stkLast=now;
-  const ok=runTower(pet,ups,{after:n=>say(T('叠起来啦！')+n+T(' 层 🏯'),1800)});if(!ok)return false;
+function stackUp(force,climb){const now=Date.now();if(TOWER||OUT||meeting||asking||d||mode!=='pet'||(sleeping&&!force))return false;if(!force&&now-stkLast<3*60e3)return false;
+  const g=twGuests();if(!g.length)return false;stkLast=now;
+  const base=climb?g[0]:pet,ups=climb?[...g.slice(1,TOWER_MAX),pet]:g.slice(0,TOWER_MAX);
+  const fall=ups.length>=4&&Math.random()<.6;
+  const ok=runTower(base,ups,{fall,after:n=>say(T('叠起来啦！')+n+T(' 层 🏯'),1800)});if(!ok)return false;
   say([T('叠罗汉！上来上来'),T('我在最下面，稳住！'),SL(T('来，踩我头上 🦀'),L3('来，踩我头上 ✨','Come on, stand on my head ✨','Komm, stell dich auf meinen Kopf ✨'))][Math.random()*3|0],1100);
-  const me=myBy();if(room&&me)room.emit('poke',{to:'*',tw:{b:me,u:ups.map(el=>el._p.by).filter(Boolean).slice(0,3)}}).catch(()=>{});
+  const me=myBy();const who=el=>el===pet?me:el._p.by;
+  if(room&&me)room.emit('poke',{to:'*',tw:{b:who(base),u:ups.map(who).filter(Boolean).slice(0,TOWER_MAX),f:fall?1:0}}).catch(()=>{});
   return true}
 /* 朋友发起的：在我这边照着演。底座是 TA 来我家串门的那只；名单里有我，我的螃蟹也爬上去 */
 function towerFrom(p,tw){if(TOWER||!tw||typeof tw.b!=='string'||!Array.isArray(tw.u))return;
-  const g=twGuests(),base=g.find(el=>el._p.by===tw.b);if(!base)return;const me=myBy();let mine=false;
-  const ups=tw.u.filter(x=>typeof x==='string').slice(0,3).map(by=>{if(by===me){if(OUT||d||asking||mode!=='pet')return null;mine=true;return pet}return g.find(el=>el._p.by===by&&el!==base)||null}).filter(Boolean);
-  if(!ups.length)return;if(mine)wake();
-  runTower(base,ups,{delay:400,after:n=>{if(mine)say(T('刚刚爬到 ')+petName(base._p)+T(' 头上叠罗汉啦 🏯'),2000)}})}
+  const g=twGuests(),me=myBy(),baseMine=tw.b===me;if(baseMine&&(OUT||d||asking||mode!=='pet'))return;
+  const base=baseMine?pet:g.find(el=>el._p.by===tw.b);if(!base)return;let mine=false;
+  const ups=tw.u.filter(x=>typeof x==='string').slice(0,TOWER_MAX).map(by=>{if(by===me){if(OUT||d||asking||mode!=='pet')return null;mine=true;return pet}return g.find(el=>el._p.by===by&&el!==base)||null}).filter(Boolean);
+  if(!ups.length)return;if(mine||baseMine)wake();
+  runTower(base,ups,{delay:400,fall:!!tw.f,after:n=>{if(mine)say(T('刚刚爬到 ')+petName(base._p)+T(' 头上叠罗汉啦 🏯'),2000)}})}
 /* 来串门的小螃蟹自己找事做 */
 function guestLife(){const els=frEls();if(!els.length||meeting||asking||TOWER)return;if(mode==='pet'&&!walking&&!d&&Math.random()<.1&&stackUp())return;const el=els[Math.random()*els.length|0],st=el._st;if(!st||st.tx!=null||frZz(el)||el.classList.contains('out'))return;
   const r=Math.random(),R=Math.max(2,GAP()/2-3);
@@ -6759,7 +6780,7 @@ function giftShow(){if(giftSeen()||document.querySelector('.br-photo.gift'))retu
     '<div class="row"><button type="button" class="gift-claim" style="background:#e07856;border-color:#e07856;color:#fff;font-weight:700"></button>'+
     '<button type="button" class="gift-later"></button></div></div>';
   d.querySelector('.card div:nth-child(2)').textContent=L3('圣诞礼物到啦！','A Christmas gift for you!','Ein Weihnachtsgeschenk für dich!');
-  d.querySelector('.gift-body').textContent=L3('送你 666 个贝壳 🐚，还有一顶超级圣诞帽，已经放进衣柜啦，去「换装」里选戴吧 🎄','666 shells 🐚 and a Super Santa hat, already in your wardrobe — wear it from Outfits 🎄','666 Muscheln 🐚 und eine Super-Nikolausmütze, schon in deiner Garderobe — bei Outfits anziehen 🎄');
+  d.querySelector('.gift-body').textContent=L3('送你 666 个贝壳 🐚，还有一顶超级圣诞帽，已经放进衣柜啦，去「装扮」里选戴吧 🎄','666 shells 🐚 and a Super Santa hat, already in your wardrobe — wear it from Outfits 🎄','666 Muscheln 🐚 und eine Super-Nikolausmütze, schon in deiner Garderobe — bei Outfits anziehen 🎄');
   const c=d.querySelector('.gift-claim');c.textContent=L3('🎁 领取礼物','🎁 Claim gift','🎁 Geschenk annehmen');c.onclick=giftClaim;
   const l=d.querySelector('.gift-later');l.textContent=L3('关掉','Close','Schließen');l.onclick=giftDismiss;
   document.body.appendChild(d);
