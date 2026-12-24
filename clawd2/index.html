@@ -1113,7 +1113,7 @@ svg.px{width:1.2em;height:1.2em;display:inline-block;vertical-align:-.22em}
 .fr{touch-action:none}.fr.fly{z-index:40;overflow:visible}.fr.fly .frtag{display:none}
 .flyart{position:absolute;left:50%;transform:translateX(-50%);pointer-events:none;z-index:41}.flyart svg{display:block;width:100%;height:auto}
 .fr .flyart svg,.flyart svg{animation:none}
-.flyart.cloud{top:74%}.flyart.rocket{top:72%}.flyart.plane{top:70%}.flyart.plane.left svg{transform:scaleX(-1)}
+.fr .flyart{z-index:-1}.flyart.cloud{top:80%}.flyart.rocket{top:90%}.flyart.plane{top:68%}.flyart.plane.left svg{transform:scaleX(-1)}
 .sling-tip{position:fixed;width:150px;box-sizing:border-box;text-align:center;z-index:44;pointer-events:none;background:rgba(255,251,245,.96);color:#6a4430;border:1px solid #ecd9bd;border-radius:999px;padding:4px 8px;font-size:11px;letter-spacing:.3px;box-shadow:0 4px 12px rgba(60,35,20,.25);animation:slingTip 1.6s ease-in-out infinite}@keyframes slingTip{50%{translate:0 -4px}}.sling{position:fixed;width:90px;height:112px;z-index:42;cursor:grab;touch-action:none;pointer-events:auto}.sling svg{width:100%;height:100%;display:block}.sling-lay{position:fixed;left:0;top:0;width:100vw;height:100vh;z-index:43;pointer-events:none;overflow:visible}
 /* 桌面玩法 */
 .play-art,.play-bubble,.play-peek,.play-ballsnow,.play-score,.play-end,.play-shade{position:fixed;z-index:44;pointer-events:none;user-select:none}
@@ -7909,7 +7909,7 @@ const PLAY_GAMES={
       const set=(x,y,r)=>{pet.style.translate=x+'px '+y+'px';pet.style.rotate=r+'deg'},reset=()=>{pet.style.translate='';pet.style.rotate=''};c.ends.push(reset);
       const r=paintRect(pet),far=d>0?innerWidth-r.left+80:-(r.right+80);
       run(800,p=>set(far*p*p,-220*4*p*(1-p*.6),d*p*900),()=>c.after(700,()=>{const cloud=c.add(flyArt('cloud',r.width*1.7));cloud.style.position='fixed';cloud.style.zIndex='44';
-        run(2600,p=>{const q=1-(1-p)*(1-p),y=-(r.top+80)*(1-q),x=Math.sin(p*Math.PI*4)*40*(1-p);set(x,y,0);playPut(cloud,r.left+x+r.width/2,r.bottom+y-8)},()=>{reset();cloud.remove();cls(pet,'squish',500);back(pet)})}))};
+        run(2600,p=>{const q=1-(1-p)*(1-p),y=-(r.top+80)*(1-q),x=Math.sin(p*Math.PI*4)*40*(1-p);set(x,y,0);playPut(cloud,r.left+x+r.width/2,r.bottom+y+cloud.offsetHeight/2-19)},()=>{reset();cloud.remove();cls(pet,'squish',500);back(pet)})}))};
     /* 点谁就给谁扔一个：别的螃蟹出手；雪人挨 4 下会塌，再重新滚一个 */
     const pelt=(to,mine)=>{if(Date.now()<cool||out.has(to)||(to===man&&!ready))return;cool=Date.now()+220;const others=[pet,...twGuests()].filter(x=>x!==to&&!out.has(x)),from=others.length?others[Math.random()*others.length|0]:to;
       lob(from,to,()=>{if(to!==man){if(out.has(to))return;cls(to,'squish',420);fxAt(to,'emo','❄️');const n=(hp.get(to)??HP)-1;hp.set(to,n);showBars();cls(bars.get(to),'play-shake',420);if(n<=0){knock(to);if(to===pet)streak=0;else if(mine){streak++;if(streak>=2)cheer()}}return}
