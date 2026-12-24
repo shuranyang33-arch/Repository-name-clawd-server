@@ -1125,7 +1125,7 @@ svg.px{width:1.2em;height:1.2em;display:inline-block;vertical-align:-.22em}
 .play-water{z-index:42}.play-water .rip{animation:playRip 2.4s ease-in-out infinite}@keyframes playRip{50%{opacity:.3}}.play-bobber{z-index:45}.play-bobber.bite{animation:playWig .35s infinite}
 .play-ballsnow{width:10px;height:10px;background:#fbfdff;box-shadow:3px 3px 0 #cfe2f2}
 .play-shade{width:40px;height:5px;background:rgba(60,35,20,.45);z-index:42}
-.play-squash{animation:playSquash .4s;transform-origin:bottom}@keyframes playSquash{40%{scale:1.14 .86}70%{scale:.95 1.05}}.play-man .play-art{position:absolute;filter:none}.play-shake{animation:playShake .4s}@keyframes playShake{25%{rotate:-7deg}60%{rotate:6deg}}.play-pop{animation:playPop .45s}@keyframes playPop{0%{scale:.3}70%{scale:1.12}100%{scale:1}}.play-crumble{animation:playCrumble 2.4s forwards;transform-origin:bottom}@keyframes playCrumble{20%{rotate:-4deg}40%{rotate:3deg}100%{scale:1.1 .25;opacity:0}}
+.play-squash{animation:playSquash .4s;transform-origin:bottom}@keyframes playSquash{40%{scale:1.14 .86}70%{scale:.95 1.05}}.play-man .play-art{position:absolute;filter:none}.play-man,.play-cube{filter:drop-shadow(0 0 1px #6f8fae)}.play-shake{animation:playShake .4s}@keyframes playShake{25%{rotate:-7deg}60%{rotate:6deg}}.play-pop{animation:playPop .45s}@keyframes playPop{0%{scale:.3}70%{scale:1.12}100%{scale:1}}.play-crumble{animation:playCrumble 2.4s forwards;transform-origin:bottom}@keyframes playCrumble{20%{rotate:-4deg}40%{rotate:3deg}100%{scale:1.1 .25;opacity:0}}
 #panel .play-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:0 0 10px}#panel .play-grid button{border:1px solid var(--line);border-radius:12px;background:var(--paper);color:var(--ink);font:inherit;font-size:12.5px;min-height:40px;cursor:pointer}
 </style>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=ZCOOL+KuaiLe&display=swap">
@@ -2514,7 +2514,7 @@ function renderFriends(){
 }
 /* ---------- 抓起朋友的螃蟹：拖远了松手会掉出屏幕，再坐滑翔伞 / 火箭 / 飞机回来（只在自己这边看得到） ---------- */
 var frFly=new Set();
-const PIX={L:'#9fbbd4',q:'#ef8b3a',k:'#2b1c16',w:'#fbf6ee',s:'#ded3c6',o:'#da7758',b:'#86bbdd',B:'#5b90b8',y:'#f2c14e',G:'#8e857d',p:'#efa7b1',P:'#d47f8f',n:'#8c5f3a',N:'#a9784b',c:'#fbfdff',C:'#cfe2f2',t:'#ecca8b',T:'#d2a764',r:'#d9594c'};
+const PIX={z:'#cfdfec',L:'#9fbbd4',q:'#ef8b3a',k:'#2b1c16',w:'#fbf6ee',s:'#ded3c6',o:'#da7758',b:'#86bbdd',B:'#5b90b8',y:'#f2c14e',G:'#8e857d',p:'#efa7b1',P:'#d47f8f',n:'#8c5f3a',N:'#a9784b',c:'#fbfdff',C:'#cfe2f2',t:'#ecca8b',T:'#d2a764',r:'#d9594c'};
 /* 纯色像素画：一行一串字母，同色连着的格子并成一个矩形 */
 function pixSvg(rows){let s='';rows.forEach((row,y)=>{for(let x=0;x<row.length;){const c=row[x];let n=1;while(row[x+n]===c)n++;if(PIX[c])s+='<rect x="'+x+'" y="'+y+'" width="'+n+'" height="1" fill="'+PIX[c]+'"/>';x+=n}});
   return '<svg viewBox="0 0 '+rows[0].length+' '+rows.length+'" shape-rendering="crispEdges">'+s+'</svg>'}
@@ -7805,14 +7805,13 @@ const PLAY_ART={
   c2:['..................','..................','..................','..................','..................','..................','..t.t.t....t.t.t..','..ttttt....ttttt..','..ttttt....ttttt..','..tttTt....tTttt..','..ttttttttttttTT..','.tttttttttttttttT.','tttttttttttttttttT','TTTTTTTTTTTTTTTTTT'],
   c3:['..................','..................','..................','......t.tt.t......','......tttttt......','......ttNNtt......','t.t.t.tttttt.t.t.t','ttttt.ttttTT.ttttt','ttNtt.tttttT.ttNtt','ttttttttttttttttTT','tttttttNNNNtttttTT','ttttttNNNNNNttttTT','ttttttNNNNNNttttTT','TTTTTTTTTTTTTTTTTT'],
   c4:['........orrr......','........orrrr.....','........o.........','......t.tt.t......','......tttttt......','......ttNNtt......','t.t.t.tttttt.t.t.t','ttttt.ttttTT.ttttt','ttNtt.tttttT.ttNtt','ttttttttttttttttTT','tttttttNNNNtttttTT','ttttttNNNNNNttttTT','ttttttNNNNNNttttTT','TTTTTTTTTTTTTTTTTT'],
-  eyes:['kk...kk','kk...kk'],
-  nose:['qqqq','qq..'],
-  mouth:['k....k','.kkkk.'],
-  scarf:['rrrrrrrrrrr','rrrrrrrrrrr','.......rr..','.......rr..','.......rr..'],
-  buttons:['kk','..','..','kk','..','..','kk'],
-  armL:['n..n.','.n.n.','..nn.','...nn'],
-  armR:['.n..n','.n.n.','.nn..','nn...'],
-  hat:['..kkkkkk..','..kkkkkk..','..kkkkkk..','..rrrrrr..','kkkkkkkkkk'],
+  eyes:['k....k','k....k'],
+  nose:['qqqqq'],
+  scarf:['rrrrrrrrrr','.......rr.'],
+  buttons:['k','.','k'],
+  armL:['n.','.n'],
+  armR:['.n','n.'],
+  hat:['..kkkkkk..','..kkkkkk..','kkkkkkkkkk'],
   ball:['...rrr...','..wrrrbb.','.wwwrbbbb','yywwwbbbb','yyyywwwww','yyyywwrrr','.yyrrrrr.','..wrrrr..','...www...'],
   bubble:['...bbbbb...','..b.....b..','.b.ww....b.','b..w......b','b.........b','b.........b','b.........b','b.........b','.b.......b.','..b.....b..','...bbbbb...'],
   shell:['..pppp..','pPppppPp','pPpPPpPp','.pPPPPp.','..pppp..','..PPPP..'],
@@ -7871,24 +7870,24 @@ const PLAY_GAMES={
     const sx=Math.max(60,Math.min(innerWidth-60,dir>0?Math.max(b.cx+b.w/2+170,...fr0.map(r=>r.right+130)):Math.min(b.cx-b.w/2-170,...fr0.map(r=>r.left-130))));
     let man=null,ready=false,hits=0,cool=0;
     const ease=p=>p*p*(3-2*p),run=(ms,step,end)=>flyRun(ms,p=>{if(!c.dead)step(p)}).then(()=>{if(!c.dead&&end)end()});
-    /* 圆雪球：浅蓝描边，右下角压一点暗，几颗小点让滚动看得出来 */
-    const disc=n=>pixSvg(Array.from({length:n},(_,y)=>Array.from({length:n},(_,x)=>{const m=(n-1)/2,inside=(a,z)=>Math.hypot(a-m,z-m)<=n/2-.15;
-      if(!inside(x,y))return '.';if(!inside(x-1,y)||!inside(x+1,y)||!inside(x,y-1)||!inside(x,y+1))return 'L';return (x-m)+(y-m)>n*.3||(x*7+y*13)%29===0?'s':'w'}).join('')));
-    /* 最靠外的那只螃蟹踢一脚，雪球自己滚出去，越滚越大 */
+    /* 雪砖：纯色方块，右边和底边压一点暗 */
+    const block=(n,m)=>pixSvg(Array.from({length:m},(_,y)=>y===m-1?'z'.repeat(n):'w'.repeat(n-1)+'z'));
+    /* 最靠外的那只螃蟹踢一脚，雪块自己一格一格翻出去、越翻越大，停下拍成砖 */
     const kicker=()=>[pet,...twGuests()].reduce((a,z)=>{const x=paintRect(a),y=paintRect(z);return dir*(y.left+y.width/2)>dir*(x.left+x.width/2)?z:a});
-    const push=(n,endX,done)=>{const size=n*U,who=kicker(),r=paintRect(who),startX=r.left+r.width/2+dir*(r.width/2+10),d=endX>startX?1:-1;cls(who,'squish',420);hopEl(who);sfx('poke');
-      const ball=c.add(el('div','play-art'));ball.innerHTML=disc(n);ball.style.width=size*.3+'px';playPut(ball,startX-size*.15,b.gy-size*.3);
-      run(2200,p=>{const q=1-(1-p)*(1-p),s=size*(.3+.7*q),x=startX+(endX-startX)*q;ball.style.width=s+'px';playPut(ball,x-s/2,b.gy-s);ball.style.rotate=(d*q*720)+'deg'},()=>{ball.style.rotate='';cls(ball,'play-squash',420);sfx('pop');c.after(450,()=>done(ball,size))})};
+    const push=(n,m,endX,done)=>{const size=n*5,who=kicker(),r=paintRect(who),startX=r.left+r.width/2+dir*(r.width/2+10),d=endX>startX?1:-1,FLIPS=4;cls(who,'squish',420);hopEl(who);sfx('poke');
+      const cube=c.add(el('div','play-art play-cube'));cube.innerHTML=block(n,n);cube.style.width=size*.3+'px';playPut(cube,startX-size*.15,b.gy-size*.3);let landed=0;
+      run(2200,p=>{const k=Math.min(FLIPS-.0001,p*FLIPS),i=Math.floor(k),f=ease(k-i),s=size*(.3+.7*(i+f)/FLIPS),x=startX+(endX-startX)*(i+f)/FLIPS;cube.style.width=s+'px';playPut(cube,x-s/2,b.gy-s-Math.sin(f*Math.PI)*s*.28);cube.style.rotate=(d*90*f)+'deg';if(i>landed){landed=i;sfx('poke')}},
+        ()=>{cube.style.rotate='';cube.innerHTML=block(n,m);cube.style.width=size+'px';playPut(cube,endX-size/2,b.gy-m*5);cls(cube,'play-squash',420);sfx('pop');c.after(450,()=>done(cube,size,m*5))})};
     const part=(name,x,y,cells)=>{const e=playArt(name,cells*U,'play-pop');e.style.left=x+'px';e.style.top=y+'px';return e};
-    const DECOR=[['eyes',37,30,7],['nose',48,40,4],['mouth',39,48,6],['scarf',26,56,11],['buttons',46,78,2],['armL',5,62,5],['armR',75,62,5],['hat',28,0,10]];
+    const DECOR=[['eyes',20,20,6],['nose',30,30,5],['scarf',10,35,10],['buttons',30,45,1],['armL',0,40,2],['armR',60,40,2],['hat',10,0,10]];
     const dress=i=>{if(i>=DECOR.length){ready=true;hop();heart(3);say(L3('雪人堆好啦！⛄','Snowman done! ⛄','Schneemann fertig! ⛄')+playGot(5),2600);c.after(2600,fightLoop);return}
       const [name,x,y,cells]=DECOR[i],who=[pet,...twGuests()],from=who[i%who.length],r=paintRect(from),m=man.getBoundingClientRect(),fly=playArt(name,cells*U),x0=r.left+r.width/2-cells*U/2,y0=r.top,x1=m.left+x,y1=m.top+y;
       c.add(fly);hopEl(from);run(430,p=>{playPut(fly,x0+(x1-x0)*p,y0+(y1-y0)*p-90*Math.sin(p*Math.PI));fly.style.rotate=((1-p)*360)+'deg'},()=>{fly.remove();man.appendChild(part(name,x,y,cells));cls(man,'play-squash',420);sfx('pop');c.after(220,()=>dress(i+1))})};
     const build=()=>{ready=false;
-      push(15,sx,(base,bs)=>{man=c.add(el('div','play-art play-man'),true);man.style.width='96px';man.style.height='112px';playPut(man,sx-48,b.gy-112);man.onpointerdown=ev=>{ev.preventDefault();pelt(man)};
-        base.style.left='18px';base.style.top=(112-bs)+'px';man.appendChild(base);
-        push(11,sx-dir*56,(head,hs)=>{const x0=parseFloat(head.style.left),y0=parseFloat(head.style.top),x1=sx-hs/2,y1=b.gy-112+16;
-          run(560,p=>playPut(head,x0+(x1-x0)*p,y0+(y1-y0)*p-70*Math.sin(p*Math.PI)),()=>{head.style.left='26px';head.style.top='16px';man.appendChild(head);cls(man,'play-squash',420);sfx('pop');c.after(350,()=>dress(0))})})})};
+      push(10,6,sx,base=>{man=c.add(el('div','play-art play-man'),true);man.style.width='70px';man.style.height='70px';playPut(man,sx-35,b.gy-70);man.onpointerdown=ev=>{ev.preventDefault();pelt(man)};
+        base.style.left='10px';base.style.top='40px';man.appendChild(base);
+        push(8,5,sx-dir*52,(head,hw,hh)=>{const x0=parseFloat(head.style.left),y0=parseFloat(head.style.top),x1=sx-20,y1=b.gy-55;
+          run(560,p=>playPut(head,x0+(x1-x0)*p,y0+(y1-y0)*p-60*Math.sin(p*Math.PI)),()=>{head.style.left='15px';head.style.top='15px';man.appendChild(head);cls(man,'play-squash',420);sfx('pop');c.after(350,()=>dress(0))})})})};
     const lob=(from,to,hit)=>{const r=paintRect(from),z=paintRect(to),x0=r.left+r.width/2,y0=r.top+6,x1=z.left+z.width/2,y1=z.top+z.height*.45,s=c.add(el('div','play-ballsnow'));hopEl(from);
       run(560,p=>playPut(s,x0+(x1-x0)*p,y0+(y1-y0)*p-70*Math.sin(p*Math.PI)),()=>{s.remove();sfx('pop');hit()})};
     /* 点谁就给谁扔一个：别的螃蟹出手；雪人挨 4 下会塌，再重新滚一个 */
@@ -7899,7 +7898,7 @@ const PLAY_GAMES={
     let fighting=false;const fightLoop=()=>{if(fighting)return;fighting=true;c.every(3200,()=>{const fr=twGuests();if(!ready||!fr.length)return;const who=[pet,...fr],from=who[Math.random()*who.length|0],to=who.filter(x=>x!==from)[Math.random()*(who.length-1)|0];pelt(to)})};
     const tap=e=>{const fr=e.target.closest?.('.fr'),me=pet.contains(e.target);if(!fr&&!me)return;e.preventDefault();e.stopImmediatePropagation();if(e.type==='pointerdown'&&e.button===0)pelt(fr||pet)};
     ['pointerdown','click','dblclick'].forEach(t=>document.addEventListener(t,tap,true));c.ends.push(()=>['pointerdown','click','dblclick'].forEach(t=>document.removeEventListener(t,tap,true)));
-    say(twGuests().length?L3('下雪啦！一起滚雪球 ⛄','Snow! Let us roll snowballs ⛄','Schnee! Rollen wir Kugeln ⛄'):L3('下雪啦！看我滚个雪人 ⛄','Snow! Watch me roll a snowman ⛄','Schnee! Ich rolle einen Schneemann ⛄'),2400);c.after(1200,build);
+    say(twGuests().length?L3('下雪啦！一起推雪砖 ⛄','Snow! Let us build ⛄','Schnee! Bauen wir zusammen ⛄'):L3('下雪啦！看我堆个雪人 ⛄','Snow! Watch me build a snowman ⛄','Schnee! Ich baue einen Schneemann ⛄'),2400);c.after(1200,build);
     c.after(7500,()=>say(L3('点哪只螃蟹，雪球就砸它 ❄️','Click a crab to pelt it ❄️','Klick eine Krabbe an ❄️'),2400))},
   volley(c,b){const d=45,L=Math.max(0,b.cx-340),R=Math.min(innerWidth,b.cx+340);const ball=c.add(playArt('ball',d),true),shade=c.add(el('div','play-shade'));const score=c.add(el('div','play-score','0'));let s=store.get('clawd-play',null),best=s?.best|0,n=0,x=b.cx+b.side*90,y=b.gy-b.h-190,vx=-b.side*40,vy=0,rot=0,cool=0;
     playPut(score,b.cx-30,b.gy-b.h-110);const show=()=>{score.textContent=n+' · '+L3('最高 ','best ','Rekord ')+best};show();
