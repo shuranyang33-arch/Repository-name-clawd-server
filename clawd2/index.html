@@ -1109,6 +1109,12 @@ svg.px{width:1.2em;height:1.2em;display:inline-block;vertical-align:-.22em}
 #panel .blk{border-radius:14px;margin-bottom:10px}#panel .blk input,#panel .blk select{border-radius:12px}
 #panel .lotto-grid{gap:8px}#panel .lotto-num{min-height:40px;border-radius:12px;background:var(--paper)}#panel .lotto-num.on{background:var(--c);box-shadow:0 2px 8px color-mix(in srgb,var(--c) 45%,transparent)}
 #panel .cards{gap:10px;padding:2px 12px 12px}#panel .cards button{border-radius:12px}
+/* 抓起来的朋友和它的交通工具 */
+.fr{touch-action:none}.fr.fly{z-index:40;overflow:visible}.fr.fly .frtag{display:none}
+.flyart{position:absolute;left:50%;transform:translateX(-50%);pointer-events:none;z-index:41}.flyart svg{display:block;width:100%;height:auto}
+.fr .flyart svg,.flyart svg{animation:none}
+.flyart.chute{bottom:88%}.flyart.rocket{top:72%}.flyart.plane{top:70%}.flyart.plane.left svg{transform:scaleX(-1)}
+.sling{position:fixed;width:70px;height:92px;z-index:42;cursor:grab;touch-action:none;pointer-events:auto}.sling svg{width:100%;height:100%;display:block}.sling-lay{position:fixed;left:0;top:0;width:100vw;height:100vh;z-index:43;pointer-events:none;overflow:visible}
 </style>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=ZCOOL+KuaiLe&display=swap">
 </head><body>
@@ -1896,7 +1902,7 @@ function walkLoop(step){const L={on:true,last:performance.now(),acc:0};
   L.iv=setInterval(()=>{const n=performance.now();if(n-L.last>200)go(n)},250);return L}
 function walkStop(L){if(!L)return;L.on=false;clearInterval(L.iv)}
 let bumped=false;
-function startWalk(ms){if(!P||OUT||walking||meeting||TOWER||mode!=='pet'||d||asking||sleeping)return;settleJump(); const a=WA();
+function startWalk(ms){if(!P||OUT||walking||meeting||TOWER||frFly.size||mode!=='pet'||d||asking||sleeping)return;settleJump(); const a=WA();
   walking=true;bumped=false;dayInc('walk');pet.classList.remove('bob');
   let tx=null,ty=null;
   if(RANGE.mode!=='edge'){rangeClampP();const b=rangeBounds();walkEnd=Date.now()+Math.max(ms,9000);
@@ -1957,8 +1963,8 @@ function setThrough(v){if(v&&isPicking())v=false;if(!overlayOK||!desktop?.window
      页面这边 through 还是 false，不重发面板就会一直点不动。重发的是同一个值，开销很小 */
   if(v===through&&!(v===false&&Date.now()-thruSentAt>1000))return;
   through=v;thruSentAt=Date.now();try{if(window.__dgAdd&&window.__dgThru!==v){window.__dgThru=v;window.__dgAdd('setThrough '+v)}}catch(_){}const seq=++thruSeq;desktop.window.setIgnoreMouseEvents(v,v?{forward:true}:undefined).catch(e=>{console.error('切换鼠标穿透失败',e);if(typeof window!=='undefined')window.__dgFail=(window.__dgFail|0)+1;if(seq===thruSeq){through=null;thruRetryAt=Date.now()+1000}})}
-function hitAt(x,y){const el=document.elementFromPoint(x,y);if(!el)return false;return pet.contains(el)||!!el.closest('#ask,.fr,.more,.castle,#bub.invite,#ground,.pgrip,#rangeDraw,.br-photo,#petst,#stmenu,#remnote')||(mode==='chat'&&$('panel').contains(el))}
-document.addEventListener('mousemove',e=>{if(!d&&!dragOS)setThrough(!hitAt(e.clientX,e.clientY))});
+function hitAt(x,y){const el=document.elementFromPoint(x,y);if(!el)return false;return !!el.closest('.sling')||pet.contains(el)||!!el.closest('#ask,.fr,.more,.castle,#bub.invite,#ground,.pgrip,#rangeDraw,.br-photo,#petst,#stmenu,#remnote')||(mode==='chat'&&$('panel').contains(el))}
+document.addEventListener('mousemove',e=>{if(!d&&!dragOS&&!hdrag)setThrough(!hitAt(e.clientX,e.clientY))});
 async function poll(force){
   if(d&&Date.now()-(d.t||0)>30000)d=null;
   if(!desktop?.window||!overlayOK)return;
@@ -2478,14 +2484,14 @@ function lookOf(p){const src=p.presence?.look;if(src&&typeof src==='object'){let
 function tinted(p){return rects(pixels(false,false,lookOf(p),0))}
 let peersUIT=0;const schedulePeersUI=()=>{if(peersUIT)return;peersUIT=setTimeout(()=>{peersUIT=0;try{renderFriends()}catch(e){}},120)}; /* presence 频繁变化时合并重建，别一帧刷好几次 */
 function renderFriends(){
-  if(typeof TOWER!=='undefined'&&TOWER){towerDirty=true;return}
+  if(typeof TOWER!=='undefined'&&(TOWER||frFly.size)){towerDirty=true;return}
   const box=$('friends');box.innerHTML='';
   const oi=p=>{const i=yardOrder.indexOf(p.peer);return i<0?1e9:i};const row=MATCH&&!meeting?friends.slice():friends.map((p,k)=>[p,k]).sort((a,b)=>oi(a[0])-oi(b[0])||a[1]-b[1]).map(x=>x[0]);yardOrder=row.map(p=>p.peer);
   row.forEach(p=>{const el=document.createElement('div');el.className='fr';el.dataset.peer=p.peer;el.setAttribute('aria-label',petName(p)+T('（')+nameOf(p)+T(' 的）· 单击戳，右键发纸条'));
     el.innerHTML='<svg viewBox="0 0 14 10"><g></g></svg>';{const tg=document.createElement('span');tg.className='frtag stbub';el.appendChild(tg);stBubSet(tg,frStatusText(p))}const st=frState[p.peer]||(frState[p.peer]={ox:0,tx:null,f:0,walk:0,key:''});st.key='';el._st=st;el._p=p;if(st.jx){el.style.translate=st.jx+'px 0';el._jx=1}{const m=frPad(p);el.style.margin=m?'0 '+m+'px':''}drawFr(el);
     const hit=()=>{const q=frNow(el)||p;if(q.presence?.out){say(petName(q)+(q.presence.out==='work'?T(' 去打工了，一会儿回来'):T(' 去赶海了，一会儿回来')),2000);return}poke(p)};
     /* 按下去就戳，不等松开：螃蟹在走动时，按下和松开之间它已经挪走了，浏览器就不算一次点击，所以老是「按了没反应」。click 只留给键盘 / 读屏 */
-    el.onpointerdown=e=>{if(e.button!==0)return;el._pd=Date.now();if(TOWER){towerTopple();return}hit()};el.onclick=()=>{if(Date.now()-(el._pd||0)<700)return;hit()};el.oncontextmenu=e=>{e.preventDefault();e.stopPropagation();friendMenu(p)};
+    el.onpointerdown=e=>{if(e.button!==0)return;el._pd=Date.now();if(TOWER){towerTopple();return}if(frFly.has(el))return;if(frNow(el)?.presence?.out){hit();return}frGrab(el,e,()=>{el._pd=Date.now();hit()})};el.onclick=()=>{if(Date.now()-(el._pd||0)<700)return;hit()};el.oncontextmenu=e=>{e.preventDefault();e.stopPropagation();friendMenu(p)};
     el.onpointerenter=()=>hoverSay('fr:'+p.peer,()=>{if(mode!=='pet'||meeting)return;say(petName(p)+(persOf(p)?'·'+PERS[persOf(p)].n:'')+T('（')+nameOf(p)+T('）♥ ')+fond(p)+(typeof p.presence?.st==='string'?'\n'+stView(p.presence.st,LANG).slice(0,30):''),2000);return true},500);el.onpointerleave=()=>hoverCancel('fr:'+p.peer);box.appendChild(el)});
   if(castleOn())box.appendChild(castleEl());
   const uniq=eligible.length;
@@ -2493,6 +2499,68 @@ function renderFriends(){
   renderFriendTitles();grpLabel()
   lastSize='';fit();
 }
+/* ---------- 抓起朋友的螃蟹：拖远了松手会掉出屏幕，再坐滑翔伞 / 火箭 / 飞机回来（只在自己这边看得到） ---------- */
+var frFly=new Set();
+const FLY_PAL={r:'#d8504a',y:'#f2bc42',w:'#fffaf2',b:'#3f86b8',l:'#a9d6e8',k:'#9c918a',o:'#2b1c16'};
+const FLY_ART={
+  chute:['.....rrrrrr.....','..rrwwwrrwwwrr..','.rwwwwrrrrwwwwr.','rrwwwrrrrrrwwwrr','r..r..r..r..r..r','.k....k..k....k.','..k...k..k...k..','...k..k..k..k...','....k.k..k.k....'],
+  rocket:['...wwwwwwwwww...','..wwwwbbbbwwww..','..wwwwbllbwwww..','..wwwwbbbbwwww..','.rwwwwwwwwwwwwr.','rrwwwwwwwwwwwwrr','rrr.kkkkkkkk.rrr','.....yyyyyy.....','......yrry......','.......yy.......'],
+  plane:['r...............','rr..............','rrrwwwwwwwwwww..','wwwwwlwlwlwwwwwo','.wwwwwwwwwwwwwwo','..wwwbbbbbbwww.o','.....bbbbbb.....','......bbbb......']};
+function flyArt(name,px){const rows=FLY_ART[name];let s='';rows.forEach((row,y)=>[...row].forEach((c,x)=>{if(FLY_PAL[c])s+='<rect x="'+x+'" y="'+y+'" width="1.03" height="1.03" fill="'+FLY_PAL[c]+'"/>'}));
+  const e=document.createElement('div');e.className='flyart '+name;e.style.width=px+'px';e.innerHTML='<svg viewBox="0 0 16 '+rows.length+'" shape-rendering="crispEdges">'+s+'</svg>';return e}
+function flyRun(dur,step){return new Promise(res=>{const t0=performance.now();let fin=false;const run=now=>{if(fin)return;const p=Math.min(1,Math.max(0,(now-t0)/dur));step(p);if(p>=1){fin=true;res();return}requestAnimationFrame(run)};
+  requestAnimationFrame(run);setTimeout(()=>run(performance.now()+dur),dur+300)})} // 窗口看不见时逐帧会停，到点也要走完
+function flyDone(el){frFly.delete(el);el.classList.remove('fly');el.style.rotate='';const j=el._st?.jx;el.style.translate=j?j+'px 0':'';
+  if(el._st){el._st.walk=0;el._st.key=''}if(!frFly.size&&towerDirty&&!TOWER){towerDirty=false;renderFriends()}}
+async function frThrow(el,x,y,vx,how){const at=(X,Y,r)=>{el.style.translate=X.toFixed(1)+'px '+Y.toFixed(1)+'px';el.style.rotate=r?r.toFixed(1)+'deg':''};
+  const r=el.getBoundingClientRect(),homeTop=r.top-y,homeLeft=r.left-x,w=r.width;
+  const below=innerHeight-homeTop+40,who=petName(el._p);
+  if(Math.hypot(x,y)<70&&!(y>18)){await flyRun(380,p=>at(x*(1-p),y*(1-p)-30*4*p*(1-p),0));cls(el,'squish',500);return flyDone(el)}
+  /* 拽的方向决定怎么回来：往下 → 掉下去再骑火箭冲上来；往上 → 当场开伞飘下来；往两边 → 甩出去再坐飞机回来 */
+  const dx=Math.abs(x-(el._st?.jx||0)),way=how||(y>18&&y>=dx*.35?'rocket':y<0&&-y>=dx?'chute':'plane');
+  say([who+L3('：啊啊啊——',': Aaaah!',': Aaaah!'),who+L3('：救命呀！',': Help!',': Hilfe!')][Math.random()*2|0],1400);sfx('back');
+  if(way==='rocket'){await flyRun(Math.max(500,(below-y)*1.1),p=>at(x+vx*p*120,y+(below-y)*p*p,(vx<0?-1:1)*p*540));await new Promise(res=>setTimeout(res,700))}
+  else if(way==='plane'){const dir=x<(el._st?.jx||0)?-1:1,out=dir>0?innerWidth-homeLeft+80:-(homeLeft+w+80);await flyRun(800,p=>at(x+(out-x)*p*p,y-70*4*p*(1-p)+90*p*p,dir*p*720));await new Promise(res=>setTimeout(res,700))}
+  if(way==='chute'){const art=flyArt('chute',w*1.5);el.appendChild(art);const top=Math.min(y,-160);say(who+L3('：我飘回来啦 🪂',': Floating back 🪂',': Ich schwebe zurück 🪂'),2200);
+    await flyRun(350,p=>at(x,y+(top-y)*p,0));await flyRun(3600,p=>{const k=Math.sin(p*Math.PI*5)*(1-p);at(x*(1-p)+k*60,top*(1-p),k*14)});art.remove()}
+  else if(way==='rocket'){const art=flyArt('rocket',w*1.15);el.appendChild(art);say(who+L3('：发射！🚀',': Lift off! 🚀',': Start! 🚀'),1800);sfx('pop');
+    const peak=-Math.min(260,homeTop-10);await flyRun(1500,p=>{const e=p*p*(3-2*p);at(Math.sin(p*60)*3*(1-p),below+(peak-below)*e,0)});
+    await flyRun(900,p=>at(0,peak*(1-p*p*(3-2*p)),Math.sin(p*Math.PI*3)*6*(1-p)));art.remove()}
+  else{const side=x<(el._st?.jx||0)?-1:1,sx=side>0?innerWidth-homeLeft+60:-(homeLeft+w+60),high=-Math.min(220,homeTop-10);
+    const art=flyArt('plane',w*1.7);if(side>0)art.classList.add('left');el.appendChild(art);say(who+L3('：坐飞机回来咯 ✈️',': Flying home ✈️',': Ich fliege heim ✈️'),2200);
+    await flyRun(2400,p=>{const e=1-(1-p)*(1-p);at(sx*(1-e),high+Math.sin(p*Math.PI*4)*8,side*-4*(1-p))});
+    art.remove();const gone=flyArt('plane',w*1.7);if(side>0)gone.classList.add('left');document.body.appendChild(gone);
+    const g=el.getBoundingClientRect(),gx=g.left+g.width/2-w*.85,gy=g.bottom-6;gone.style.cssText+=';position:fixed;left:'+gx+'px;top:'+gy+'px;bottom:auto;margin:0';
+    flyRun(1400,p=>{gone.style.translate=(-side*p*p*(innerWidth*.7))+'px '+(-p*p*120)+'px'}).then(()=>gone.remove());
+    await flyRun(620,p=>at(0,high*(1-p*p),side*-360*p))}
+  sfx('pop');cls(el,'squish',500);fxAt(el,'emo','✨');flyDone(el)}
+/* 叠叠乐旁边的弹弓：按住往后拉，松手把小石子射出去，打中哪层，那层和上面的就飞出去。返回收掉弹弓的函数 */
+function slingShow(members,onHit){const bb=members[0].getBoundingClientRect();let sx=bb.left+bb.width/2+250;if(sx>innerWidth-50)sx=Math.max(50,bb.left+bb.width/2-250);const sy=bb.bottom;
+  const NS='http://www.w3.org/2000/svg',make=(t,a)=>{const e=document.createElementNS(NS,t);for(const k in a)e.setAttribute(k,a[k]);return e};
+  const box=document.createElement('div');box.className='sling';box.title=L3('往后拉，松手发射','Pull back and let go','Zurückziehen und loslassen');box.style.left=(sx-35)+'px';box.style.top=(sy-84)+'px';
+  box.innerHTML='<svg viewBox="0 0 10 12" shape-rendering="crispEdges"><path fill="#8b5e3c" d="M1 1h2v4h1v1h2V5h1V1h2v5H8v1H6v5H4V7H2V6H1z"/><path fill="#2b1c16" d="M1 1h2v1H1zM7 1h2v1H7z"/></svg>';
+  const lay=make('svg',{class:'sling-lay'}),band=make('polyline',{fill:'none',stroke:'#d8504a','stroke-width':4}),dots=make('g',{fill:'#8b5e3c'}),stone=make('circle',{r:8,fill:'#9c918a',stroke:'#2b1c16','stroke-width':2});lay.append(dots,band,stone);document.body.append(box,lay);
+  const ox=sx,oy=sy-70,G=900,K=9;let pull=null,flying=false,gone=false;
+  const rest=()=>{stone.setAttribute('cx',ox);stone.setAttribute('cy',oy);band.setAttribute('points',(ox-21)+','+oy+' '+ox+','+oy+' '+(ox+21)+','+oy);dots.textContent=''};rest();
+  const shoot=(vx,vy)=>{flying=true;sfx('pop');band.setAttribute('points',(ox-21)+','+oy+' '+(ox+21)+','+oy);dots.textContent='';const t0=performance.now();
+    const step=now=>{if(gone)return;const t=(now-t0)/1000,x=ox+vx*t,y=oy+vy*t+G*t*t/2;stone.setAttribute('cx',x);stone.setAttribute('cy',y);
+      const i=members.findIndex(el=>{const r=paintRect(el);return x>r.left&&x<r.right&&y>r.top&&y<r.bottom});
+      if(i>=0){flying=false;onHit(i,Math.sign(vx)||1);return}
+      if(x<-20||x>innerWidth+20||y>innerHeight+20||t>4){flying=false;rest();return}requestAnimationFrame(step)};requestAnimationFrame(step)};
+  box.onpointerdown=e=>{if(e.button!==0||flying)return;e.preventDefault();try{box.setPointerCapture(e.pointerId)}catch(_){}pull={x:0,y:0,px:e.clientX,py:e.clientY};hdrag=true;hdragT=+new Date;setThrough(false)};
+  box.onpointermove=e=>{if(!pull)return;hdragT=+new Date;let x=e.clientX-pull.px,y=e.clientY-pull.py;const d=Math.hypot(x,y),m=110;if(d>m){x*=m/d;y*=m/d}pull.x=x;pull.y=y;
+    stone.setAttribute('cx',ox+x);stone.setAttribute('cy',oy+y);band.setAttribute('points',(ox-21)+','+oy+' '+(ox+x)+','+(oy+y)+' '+(ox+21)+','+oy);dots.textContent='';
+    for(let i=1;i<=7;i++){const t=i*.07;dots.appendChild(make('circle',{r:3.5-i*.3,cx:ox-x*K*t,cy:oy-y*K*t+G*t*t/2}))}};
+  box.onpointerup=box.onpointercancel=box.onlostpointercapture=()=>{if(!pull)return;const p=pull;pull=null;hdrag=false;if(Math.hypot(p.x,p.y)<15){rest();return}shoot(-p.x*K,-p.y*K)};
+  return()=>{if(gone)return;gone=true;if(pull){pull=null;hdrag=false}box.remove();lay.remove()}}
+/* 按下：原地松手算戳一下，挪开了就是抓起来 */
+function frGrab(el,e,hit){const st=el._st,sx=e.clientX,sy=e.clientY,bx=st?.jx||0;let held=false,x=bx,y=0,lx=sx,vx=0,over=false;
+  try{el.setPointerCapture(e.pointerId)}catch(_){}
+  const move=ev=>{const dx=ev.clientX-sx,dy=ev.clientY-sy;if(!held){if(Math.hypot(dx,dy)<8)return;held=true;frFly.add(el);el.classList.add('fly');stopWalk();hdrag=true;setThrough(false);if(st){st.tx=null;st.done=null}sfx('poke')}
+    hdragT=Date.now();vx=(ev.clientX-lx)/16;lx=ev.clientX;x=bx+dx;y=dy;el.style.translate=x+'px '+y+'px';el.style.rotate=Math.max(-25,Math.min(25,vx*20))+'deg'};
+  const up=ev=>{if(over)return;over=true;el.removeEventListener('pointermove',move);el.removeEventListener('pointerup',up);el.removeEventListener('pointercancel',up);el.removeEventListener('lostpointercapture',up);
+    if(!held){if(ev.type==='pointerup')hit();return}hdrag=false;frThrow(el,x,y,Math.max(-1,Math.min(1,vx)))};
+  el.addEventListener('pointermove',move);el.addEventListener('pointerup',up);el.addEventListener('pointercancel',up);el.addEventListener('lostpointercapture',up)}
 /* ---------- 串门的小螃蟹：自己走动、互动 ---------- */
 const FRW=()=>Math.round(PW*.8),GAP=()=>Math.round(PW*.25);
 const frPad=p=>Math.round(cxWide(lookOf(p))*PW*.055),petPad=()=>Math.round(cxWide(LOOK)*PW/14);
@@ -2538,7 +2606,7 @@ setInterval(()=>{const n=performance.now();if(n-frT0>200)frTick(n)},250); // 看
 /* 兜底：互动都结束了、朋友们也都站定了（没人在走 / 跳 / 叠罗汉），但有人还偏离自己的格子（和别人叠在一起不分开）：
    等 2.5 秒确认真的是静止的，再让 TA 们回到各自的格子。连着戳两个人、或者朋友同时戳我，两边的走位互相打断时会留下这种偏移 */
 var yardIdleT=0;
-function yardSettle(){const els=frEls();if(meeting||TOWER||!els.length){yardIdleT=0;return}
+function yardSettle(){const els=frEls();if(meeting||TOWER||(typeof frFly!=='undefined'&&frFly.size)||!els.length){yardIdleT=0;return}
   const now=Date.now();if(els.some(el=>{const q=el._st;return !q||q.tx!=null||q.stk||q.walk>now})){yardIdleT=0;return}
   if(!yardIdleT){yardIdleT=now;return}if(now-yardIdleT<2500)return;yardIdleT=0;
   els.forEach(el=>{const q=el._st;if(q&&(Math.abs(q.ox||0)>1||Math.abs(q.oy||0)>1||q.jump!=null)){q.jump=null;q.sp=2.2;q.tx=0;q.done=null}})}
@@ -2664,8 +2732,8 @@ function runTower(base,ups,opt={}){if(TOWER||!base||!ups.length)return false;con
     offAcc+=(i%2?1:-1)*Math.round(br.width*.17);const off=offAcc;
     const sc=Math.min([.94,.87,.8,.75,.7][i]||.7,r.width>0?br.width/r.width:1);
     const o={el,x:Math.round(bc+off-cx),y:Math.round(br.bottom-h-bot),lvl:i+1,sc,off};h+=r.height*sc*.84;return o});
-  const all=[base,...ups];let wob=0;
-  const end=()=>{if(TOWER!==tok)return;TOWER=0;clearInterval(wob);all.forEach(el=>{const hm=home.get(el)||[0,0];el.style.translate=hm[0]||hm[1]?hm[0]+'px '+hm[1]+'px':'';el.style.rotate='';el.style.scale='';el.style.transformOrigin='';el.style.zIndex='';el.classList.remove('tower');el.style.removeProperty('--twx')});towerTopple=()=>{};if(towerDirty){towerDirty=false;renderFriends()}};
+  const all=[base,...ups];let wob=0,unsling=()=>{};
+  const end=()=>{if(TOWER!==tok)return;TOWER=0;clearInterval(wob);unsling();all.forEach(el=>{if(typeof frFly!=='undefined'&&frFly.has(el))return;const hm=home.get(el)||[0,0];el.style.translate=hm[0]||hm[1]?hm[0]+'px '+hm[1]+'px':'';el.style.rotate='';el.style.scale='';el.style.transformOrigin='';el.style.zIndex='';el.classList.remove('tower');el.style.removeProperty('--twx')});towerTopple=()=>{};if(towerDirty){towerDirty=false;renderFriends()}};
   const down=i=>{if(TOWER!==tok)return;if(i<0){end();opt.after&&opt.after(plan.length+1);return}const o=plan[i];o.el.style.rotate='';twMove(o.el,home.get(o.el),560,Math.max(14,o.el.offsetHeight*.55),tok,()=>setTimeout(()=>down(i-1),140))};
   let fallen=false;const fall=()=>{if(TOWER!==tok||fallen)return;fallen=true;clearInterval(wob);base.style.rotate='';
     say(L3('哇啊啊，倒啦！💥','Whoaaa, it fell! 💥','Uaaah, umgekippt! 💥'),1800);sfx('pop');fxAt(base,'emo','💥');cls(base,'squish',500);
@@ -2676,7 +2744,16 @@ function runTower(base,ups,opt={}){if(TOWER||!base||!ups.length)return false;con
   towerTopple=()=>{if(k>=plan.length)fall()};
   const wobble=()=>{if(TOWER!==tok||fallen)return;if(base===pet)hop();else hopEl(base);sfx('back');const top=plan[plan.length-1].el;setTimeout(()=>fxAt(top,'emo','✨'),400);setTimeout(()=>fxAt(top,'emo',['🏯','🦀','👏'][Math.random()*3|0]),900);
     const amp=1+Math.max(0,plan.length-2)*.45;wob=setInterval(()=>{const k=Math.sin(performance.now()/260)*amp;base.style.rotate=(k*.7).toFixed(1)+'deg';plan.forEach(o=>{o.el.style.rotate=(k*(.8+o.lvl*.9)).toFixed(1)+'deg'})},30);
-    setTimeout(()=>{if(fallen||TOWER!==tok)return;if(opt.fall){fall();return}clearInterval(wob);down(plan.length-1)},2600)};
+    if(typeof slingShow!=='function'){setTimeout(()=>{if(fallen||TOWER!==tok)return;clearInterval(wob);down(plan.length-1)},2600);return}
+    const members=[base,...plan.map(o=>o.el)];
+    unsling=slingShow(members,(hitAtLvl,dir)=>{if(TOWER!==tok||fallen)return;fallen=true;clearInterval(wob);unsling();sfx('poke');
+      const from=Math.max(1,hitAtLvl);say(L3('打中啦！🎯','Bullseye! 🎯','Volltreffer! 🎯'),1800);fxAt(members[hitAtLvl],'emo','💥');
+      members.forEach((el,i)=>{el.style.rotate='';const c=twCur(el),hm=home.get(el),hit=i>=from;
+        if(hit&&el!==pet){frFly.add(el);el.classList.remove('tower');el.classList.add('fly');el.style.scale='';el.style.transformOrigin='';el.style.zIndex='';
+          frThrow(el,c[0],c[1],dir*.8,i%2?'rocket':'plane')}
+        else if(c[0]!==hm[0]||c[1]!==hm[1])twMove(el,hm,650,hit?90:24,tok,null)});
+      setTimeout(end,800)});
+    setTimeout(()=>{if(fallen||TOWER!==tok)return;unsling();clearInterval(wob);down(plan.length-1)},20000)};
   base.classList.add('tower');base.style.setProperty('--twx',(-Math.round(base.offsetWidth*.55))+'px');
   let k=0;const next=()=>{if(TOWER!==tok)return;if(k>=plan.length){wobble();return}const o=plan[k++];o.el.style.transformOrigin='50% 100%';o.el.style.zIndex=String(20+o.lvl);
     o.el.classList.add('tower');o.el.style.scale=String(o.sc);o.el.style.setProperty('--twx',(o.off>0?Math.round(o.el.offsetWidth*.55):-Math.round(o.el.offsetWidth*.55))+'px');
@@ -2684,12 +2761,12 @@ function runTower(base,ups,opt={}){if(TOWER||!base||!ups.length)return false;con
       [base,...plan.slice(0,o.lvl-1).map(p=>p.el)].reverse().forEach((el,i)=>setTimeout(()=>{if(TOWER===tok)cls(el,'squish',500)},i*70));bubAvoid(true);setTimeout(next,240)}),180)};
   setTimeout(next,opt.delay??600);setTimeout(end,30000); // 兜底：中途有螃蟹走了也不会卡住
   return true}
-const twGuests=()=>frEls().filter(el=>el._st&&el._p&&!frZz(el)&&!el.classList.contains('out'));
+const twGuests=()=>frEls().filter(el=>el._st&&el._p&&!frZz(el)&&!frFly.has(el)&&!el.classList.contains('out'));
 /* 我发起：我的螃蟹当底座，院子里的客人往上爬 */
 function stackUp(force,climb){const now=Date.now();if(TOWER||OUT||meeting||asking||d||mode!=='pet'||(sleeping&&!force))return false;if(!force&&now-stkLast<3*60e3)return false;
   const g=twGuests();if(!g.length)return false;stkLast=now;
   const base=climb?g[0]:pet,ups=climb?[...g.slice(1,TOWER_MAX),pet]:g.slice(0,TOWER_MAX);
-  const fall=ups.length>=4&&Math.random()<.6;
+  const fall=false; // 塔要站稳了给弹弓打
   const ok=runTower(base,ups,{fall,after:n=>say(T('叠起来啦！')+n+T(' 层 🏯'),1800)});if(!ok)return false;
   say([T('叠罗汉！上来上来'),T('我在最下面，稳住！'),SL(T('来，踩我头上 🦀'),L3('来，踩我头上 ✨','Come on, stand on my head ✨','Komm, stell dich auf meinen Kopf ✨'))][Math.random()*3|0],1100);
   const me=myBy();const who=el=>el===pet?me:el._p.by;
@@ -2703,7 +2780,7 @@ function towerFrom(p,tw){if(TOWER||!tw||typeof tw.b!=='string'||!Array.isArray(t
   if(!ups.length)return;if(mine||baseMine)wake();
   runTower(base,ups,{delay:400,fall:!!tw.f,after:n=>{if(mine)say(T('刚刚爬到 ')+petName(base._p)+T(' 头上叠罗汉啦 🏯'),2000)}})}
 /* 来串门的小螃蟹自己找事做 */
-function guestLife(){const els=frEls();if(!els.length||meeting||asking||TOWER)return;if(mode==='pet'&&!walking&&!d&&Math.random()<.1&&stackUp())return;const el=els[Math.random()*els.length|0],st=el._st;if(!st||st.tx!=null||frZz(el)||el.classList.contains('out'))return;
+function guestLife(){const els=frEls();if(!els.length||meeting||asking||TOWER||frFly.size)return;if(mode==='pet'&&!walking&&!d&&Math.random()<.1&&stackUp())return;const el=els[Math.random()*els.length|0],st=el._st;if(!st||st.tx!=null||frZz(el)||el.classList.contains('out'))return;
   const r=Math.random(),R=Math.max(2,GAP()/2-3);
   if(r<.35){st.tx=Math.round((Math.random()*2-1)*R)}                                   // 溜达两步
   else if(r<.5){const e=Object.keys(EMOS);emoteEl(el,e[Math.random()*e.length|0])}   // 自己做个动作
