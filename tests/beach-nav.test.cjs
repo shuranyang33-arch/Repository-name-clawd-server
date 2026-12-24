@@ -14,10 +14,10 @@ test('beach page: big go button reuses goComb, outing views beach',()=>{
   assert.match(html,/buildView\('market'\)/);
 });
 test('castle content moved to my home sub tab, nothing dropped',()=>{
-  assert.match(html,/id="solosub"[\s\S]*?id="sChat"[\s\S]*?id="sHome">🏠 小钳的家/);
+  assert.match(html,/\['house',L3\('🏠 它的家'/);
   assert.match(html,/function buildMyHomePage/);
   for(const f of ["foldBlock('status'","foldBlock('allow'","foldBlock('castle'","foldBlock('out'","foldBlock('bottle'"])assert.ok(html.includes(f),f);
-  assert.match(html,/setTab\('myhome'\)/);
+  assert.match(html,/store\.set\('clawd-beachview','house'\)/);
   assert.doesNotMatch(html,/\[\['castle',T\('🏰 沙堡'\)\],\['market'/);
 });
 test('danger zone counts unchanged',()=>{

@@ -64,9 +64,9 @@ test('panel find: list closes on Tab, focus loss and window blur',()=>{
   assert.ok(find.includes("window.addEventListener('blur',close)"));
   assert.ok(find.includes("e.key==='Escape'&&list.classList.contains('on')"));
 });
-test('myhome: itself/home groups in order, screen its own block',()=>{
+test('myhome: itself then settings; home blocks live on the beach page, screen its own block',()=>{
   const my=html.slice(html.indexOf('function buildMyHomePage'),html.indexOf('/* ---------- 手机网页版'));
-  const order=['它自己','myCardBlock()','cardLifeBlock()','screenBlock()','dayBlock()','fondBlock()',"'status'",'它的家',"'allow'",'沙堡',"'out'",'漂流瓶'];
+  const order=['它自己','myCardBlock()','cardLifeBlock()','screenBlock()','dayBlock()','fondBlock()',"'status'",'设置','settingsList(castle)','function houseBlocks',"'allow'",'沙堡',"'out'",'漂流瓶'];
   let at=-1;for(const k of order){const i=my.indexOf(k,at+1);assert.ok(i>at,k+' out of order');at=i}
   assert.ok(html.includes("foldBlock('screen'"));
   const prof=html.slice(html.indexOf('function buildProf'),html.indexOf('let SCREEN='));
