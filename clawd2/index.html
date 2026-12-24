@@ -1125,7 +1125,7 @@ svg.px{width:1.2em;height:1.2em;display:inline-block;vertical-align:-.22em}
 .play-water{z-index:42}.play-water .rip{animation:playRip 2.4s ease-in-out infinite}@keyframes playRip{50%{opacity:.3}}.play-bobber{z-index:45}.play-bobber.bite{animation:playWig .35s infinite}
 .play-ballsnow{width:10px;height:10px;background:#fbfdff;box-shadow:3px 3px 0 #cfe2f2}
 .play-shade{width:40px;height:5px;background:rgba(60,35,20,.45);z-index:42}
-.play-squash{animation:playSquash .4s;transform-origin:bottom}@keyframes playSquash{40%{scale:1.14 .86}70%{scale:.95 1.05}}.play-man .play-art{position:absolute;filter:none}.play-man,.play-cube{filter:drop-shadow(0 0 1px #6f8fae)}.play-shake{animation:playShake .4s}@keyframes playShake{25%{rotate:-7deg}60%{rotate:6deg}}.play-pop{animation:playPop .45s}@keyframes playPop{0%{scale:.3}70%{scale:1.12}100%{scale:1}}.play-crumble{animation:playCrumble 2.4s forwards;transform-origin:bottom}@keyframes playCrumble{20%{rotate:-4deg}40%{rotate:3deg}100%{scale:1.1 .25;opacity:0}}
+.play-squash{animation:playSquash .4s;transform-origin:bottom}@keyframes playSquash{40%{scale:1.14 .86}70%{scale:.95 1.05}}.play-man .play-art{position:absolute;filter:none}.play-man,.play-cube{filter:drop-shadow(0 0 1px #6f8fae)}.play-chip{position:fixed;z-index:44;pointer-events:none;background:#fff;box-shadow:inset -2px -2px 0 #cfdfec,0 0 1px #6f8fae}.play-shake{animation:playShake .4s}@keyframes playShake{25%{rotate:-7deg}60%{rotate:6deg}}.play-pop{animation:playPop .45s}@keyframes playPop{0%{scale:.3}70%{scale:1.12}100%{scale:1}}.play-crumble{animation:playCrumble 2.4s forwards;transform-origin:bottom}@keyframes playCrumble{20%{rotate:-4deg}40%{rotate:3deg}100%{scale:1.1 .25;opacity:0}}
 #panel .play-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:0 0 10px}#panel .play-grid button{border:1px solid var(--line);border-radius:12px;background:var(--paper);color:var(--ink);font:inherit;font-size:12.5px;min-height:40px;cursor:pointer}
 </style>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=ZCOOL+KuaiLe&display=swap">
@@ -7879,7 +7879,7 @@ const PLAY_GAMES={
       run(2200,p=>{const k=Math.min(FLIPS-.0001,p*FLIPS),i=Math.floor(k),f=ease(k-i),s=size*(.3+.7*(i+f)/FLIPS),x=startX+(endX-startX)*(i+f)/FLIPS;cube.style.width=s+'px';playPut(cube,x-s/2,b.gy-s-Math.sin(f*Math.PI)*s*.28);cube.style.rotate=(d*90*f)+'deg';if(i>landed){landed=i;sfx('poke')}},
         ()=>{cube.style.rotate='';cube.innerHTML=block(n,m);cube.style.width=size+'px';playPut(cube,endX-size/2,b.gy-m*5);cls(cube,'play-squash',420);sfx('pop');c.after(450,()=>done(cube,size,m*5))})};
     const part=(name,x,y,cells)=>{const e=playArt(name,cells*U,'play-pop');e.style.left=x+'px';e.style.top=y+'px';return e};
-    const DECOR=[['eyes',20,20,6],['nose',30,30,5],['scarf',10,35,10],['buttons',30,45,1],['armL',0,40,2],['armR',60,40,2],['hat',10,0,10]];
+    const DECOR=[['eyes',20,20,6],['nose',30,30,5],['scarf',10,35,10],['buttons',30,45,1],['armL',0,40,2],['armR',60,40,2],['hat',10,5,10]];
     const dress=i=>{if(i>=DECOR.length){ready=true;hop();heart(3);say(L3('雪人堆好啦！⛄','Snowman done! ⛄','Schneemann fertig! ⛄')+playGot(5),2600);c.after(2600,fightLoop);return}
       const [name,x,y,cells]=DECOR[i],who=[pet,...twGuests()],from=who[i%who.length],r=paintRect(from),m=man.getBoundingClientRect(),fly=playArt(name,cells*U),x0=r.left+r.width/2-cells*U/2,y0=r.top,x1=m.left+x,y1=m.top+y;
       c.add(fly);hopEl(from);run(430,p=>{playPut(fly,x0+(x1-x0)*p,y0+(y1-y0)*p-90*Math.sin(p*Math.PI));fly.style.rotate=((1-p)*360)+'deg'},()=>{fly.remove();man.appendChild(part(name,x,y,cells));cls(man,'play-squash',420);sfx('pop');c.after(220,()=>dress(i+1))})};
@@ -7893,8 +7893,22 @@ const PLAY_GAMES={
     /* 点谁就给谁扔一个：别的螃蟹出手；雪人挨 4 下会塌，再重新滚一个 */
     const pelt=to=>{if(Date.now()<cool||(to===man&&!ready))return;cool=Date.now()+220;const others=[pet,...twGuests()].filter(x=>x!==to),from=others.length?others[Math.random()*others.length|0]:to;
       lob(from,to,()=>{if(to!==man){cls(to,'squish',420);fxAt(to,'emo','❄️');return}
-        if(!ready)return;cls(man,'play-shake',420);if(++hits<4)return;hits=0;ready=false;const old=man;old.classList.remove('play-hit');old.classList.add('play-crumble');
-        say(L3('雪人塌啦！再堆一个 ⛄','It fell! Let us rebuild ⛄','Umgefallen! Noch einer ⛄'),2200);c.after(2400,()=>{old.remove();man=null;build()})})};
+        if(!ready)return;cls(man,'play-shake',420);const z=man.getBoundingClientRect();
+        if(++hits<4){fling(Array.from({length:3+hits},()=>bit(z.left+z.width*(.25+Math.random()*.5),z.top+z.height*(.3+Math.random()*.4),4+Math.random()*4)),z.left+z.width/2,1);return}
+        hits=0;ready=false;shatter();say(L3('哗啦！雪人散架啦 ⛄','Crash! The snowman fell apart ⛄','Krach! Zerfallen ⛄'),2000);c.after(2600,build)})};
+    /* 碎雪和零件：抛起来、落地弹两下、转着圈停下再淡掉 */
+    const bit=(x,y,s)=>{const e=c.add(el('div','play-chip'));e.style.width=e.style.height=s+'px';playPut(e,x-s/2,y-s/2);return e};
+    const fling=(els,cx,power,lift)=>{const parts=els.map(e=>{const r=e.getBoundingClientRect(),x=parseFloat(e.style.left),y=parseFloat(e.style.top),up=lift&&lift(e);
+        return{e,x,y,h:r.height,vx:(x+r.width/2-cx)*4*power+(Math.random()-.5)*150*power,vy:up?-520:-(90+Math.random()*240)*power,w:(Math.random()-.5)*(up?900:600),a:0}});let last=0;
+      run(1700,p=>{const t=p*1.7,dt=Math.min(.05,t-last);last=t;parts.forEach(q=>{q.vy+=1100*dt;q.x+=q.vx*dt;q.y+=q.vy*dt;q.a+=q.w*dt;
+          if(q.y+q.h>b.gy&&q.vy>0){q.y=b.gy-q.h;q.vy*=-.38;q.vx*=.6;q.w*=.4;if(Math.abs(q.vy)<60){q.vy=0;q.w=0;q.a=Math.round(q.a/90)*90}}
+          playPut(q.e,q.x,q.y);q.e.style.rotate=q.a+'deg';if(p>.7)q.e.style.opacity=(1-p)/.3})},()=>els.forEach(e=>e.remove()))};
+    const shatter=()=>{const old=man;man=null;const m=old.getBoundingClientRect(),all=[];
+      [...old.children].forEach(x=>{const r=x.getBoundingClientRect(),left=m.left+(parseFloat(x.style.left)||0),top=m.top+(parseFloat(x.style.top)||0);
+        if(x.classList.contains('play-cube')){const w=Math.round(r.width/10),ht=Math.round(r.height/10);for(let i=0;i<w;i++)for(let j=0;j<ht;j++)all.push(bit(left+i*10+5,top+j*10+5,10))}
+        else{document.body.appendChild(x);c.els.push(x);x.classList.remove('play-pop');x.style.position='fixed';playPut(x,left,top);all.push(x)}});
+      old.remove();sfx('poke');for(let i=0;i<14;i++)all.push(bit(m.left+m.width*Math.random(),m.top+m.height*Math.random(),3+Math.random()*4));
+      const hat=all.filter(x=>x.classList.contains('play-art')).pop();fling(all,m.left+m.width/2,1,e=>e===hat)};
     let fighting=false;const fightLoop=()=>{if(fighting)return;fighting=true;c.every(3200,()=>{const fr=twGuests();if(!ready||!fr.length)return;const who=[pet,...fr],from=who[Math.random()*who.length|0],to=who.filter(x=>x!==from)[Math.random()*(who.length-1)|0];pelt(to)})};
     const tap=e=>{const fr=e.target.closest?.('.fr'),me=pet.contains(e.target);if(!fr&&!me)return;e.preventDefault();e.stopImmediatePropagation();if(e.type==='pointerdown'&&e.button===0)pelt(fr||pet)};
     ['pointerdown','click','dblclick'].forEach(t=>document.addEventListener(t,tap,true));c.ends.push(()=>['pointerdown','click','dblclick'].forEach(t=>document.removeEventListener(t,tap,true)));
