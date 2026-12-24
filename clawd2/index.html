@@ -7824,7 +7824,7 @@ const playPut=(e,x,y)=>{e.style.left=x+'px';e.style.top=y+'px'};
 function playBase(){const r=paintRect(pet);return{cx:r.left+r.width/2,gy:r.bottom,w:r.width,h:r.height,side:r.left+r.width/2>innerWidth/2?-1:1}}
 function playStop(){const p=PLAY;if(!p)return;PLAY=null;p.dead=true;p.timers.forEach(clearTimeout);p.els.forEach(e=>e.remove());p.ends.forEach(f=>f())}
 function playStart(kind){
-  if(OUT||meeting||asking||TOWER||frFly.size){say(T('现在叠不了，等会儿再试').replace('叠','玩'),1800);return false}
+  if(OUT||meeting||asking||TOWER||frFly.size){say(L3('现在玩不了，等会儿再试','Can’t play right now, try again later','Gerade nicht möglich, versuch es später'),1800);return false}
   playStop();if(mode==='chat')setChat(false);wake();stopWalk();
   const c={kind,dead:false,els:[],timers:[],ends:[]};PLAY=c;
   c.add=(e,hit)=>{if(hit)e.classList.add('play-hit');document.body.appendChild(e);c.els.push(e);return e};
