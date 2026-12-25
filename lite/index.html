@@ -365,6 +365,29 @@ html.lite .head{app-region:no-drag;cursor:grab}html.lite .head:active{cursor:gra
 .gfly{position:fixed;left:0;top:0;width:34px;height:34px;border-radius:50%;display:grid;place-items:center;font-size:17px;z-index:9999;pointer-events:none;background:radial-gradient(circle at 32% 28%,#fff 0 12%,#ffffffb0 22%,#d8f0ff66 60%,#9fd6ef55 100%);border:1.5px solid #ffffffd9;box-shadow:0 3px 10px rgba(0,0,0,.18),inset 0 0 7px #9fd6efaa}.gfly svg{width:24px;height:24px;shape-rendering:crispEdges;overflow:visible}
 .gpop{position:fixed;z-index:9999;pointer-events:none;font-size:17px;animation:up 1.2s ease-out forwards}.fr.gotg>svg{animation:gotg .6s ease-out}@keyframes gotg{30%{transform:translateY(-8px) scale(1.08)}}
 @media (prefers-reduced-motion:reduce){.gfly{display:none}}
+.br-photo .xsg-card{position:relative;padding:0 0 12px;overflow:hidden;color:#5b4632;border-radius:20px}
+.xsg-stage{position:relative;height:184px;background:#1d2a52;overflow:hidden}
+.xsg-stage>svg{position:absolute;shape-rendering:crispEdges}
+.xsg-sky{inset:0;width:100%;height:100%}
+.xsg-star{animation:xsgTw 2.6s ease-in-out infinite}.xsg-star.b{animation-delay:-1.3s}@keyframes xsgTw{50%{opacity:.25}}
+.xsg-lit{animation:xsgLit 1.6s steps(1) infinite}.xsg-lit.b{animation-delay:-.8s}@keyframes xsgLit{50%{opacity:.35}}
+.xsg-fl{position:absolute;top:-6px;width:4px;height:4px;background:#fff;opacity:.85;pointer-events:none;animation:xsgFl linear infinite}@keyframes xsgFl{to{transform:translate(14px,196px)}}
+.xsg-ray{overflow:visible;left:50%;bottom:58px;width:240px;height:150px;margin-left:-120px;opacity:0;transform-origin:50% 100%}
+.xsg-card.lit .xsg-ray{opacity:1;transition:opacity .35s;animation:xsgRay 2.2s ease-in-out infinite}@keyframes xsgRay{50%{opacity:.7}}
+.xsg-box{left:50%;bottom:16px;width:112px;height:104px;margin-left:-56px;overflow:visible;cursor:pointer;transform-origin:50% 100%;animation:xsgIdle 2.4s ease-in-out infinite}
+.xsg-card.open .xsg-box{animation:none;cursor:default}
+.xsg-pal{left:20px;bottom:18px;width:63px;height:45px;overflow:visible}
+@keyframes xsgIdle{0%,70%,100%{transform:none}76%{transform:rotate(-5deg)}82%{transform:rotate(5deg)}88%{transform:rotate(-3deg)}94%{transform:rotate(2deg)}}
+.xsg-t{font-size:20px;font-weight:700;margin:13px 16px 0}.xsg-b{font-size:13.5px;line-height:1.45;color:#7d6a58;margin:3px 18px 0;min-height:2.9em}.xsg-card.zh .xsg-b{min-height:0}
+.xsg-rows{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:7px;margin:8px 14px 0}
+.xsg-r{display:flex;flex-direction:column;align-items:center;gap:3px;padding:9px 2px 7px;border-radius:13px;background:#f8efdf;transition:background .25s}
+.xsg-r svg{width:32px;height:32px;shape-rendering:crispEdges;opacity:.4;filter:grayscale(.7);transition:opacity .25s,filter .25s}
+.xsg-r span{font-size:11.5px;line-height:1.2;min-height:2.4em;display:flex;align-items:center;text-align:center;overflow-wrap:anywhere}
+.xsg-r b{font-size:19px;line-height:1;font-variant-numeric:tabular-nums;color:#cbb99e}.xsg-r.in{background:#ffe9bd}.xsg-r.in svg{opacity:1;filter:none}.xsg-r.in b{color:#c4502f}
+.xsg-c{position:absolute;left:0;top:0;width:44px;height:36px;z-index:3;pointer-events:none;shape-rendering:crispEdges}
+.xsg-card .row{margin:10px 14px 0}.xsg-card .row[hidden]{display:flex;visibility:hidden}
+.xsg-p{position:absolute;left:0;top:0;width:6px;height:6px;z-index:2;pointer-events:none}
+@media(prefers-reduced-motion:reduce){.xsg-box,.xsg-star,.xsg-lit,.xsg-card.lit .xsg-ray{animation:none}.xsg-fl{display:none}}
 .heart{color:#e2556b;font-size:16px}
 .z{font-size:15px;animation-duration:2.4s}
 @keyframes up{from{opacity:0;transform:translateY(0) scale(.6)}20%{opacity:1;transform:translateY(-6px)}to{opacity:0;transform:translate(6px,-40px)}}
@@ -375,7 +398,16 @@ html.lite .head{app-region:no-drag;cursor:grab}html.lite .head:active{cursor:gra
 #ask input{width:100%;font:inherit;font-size:14px;min-height:36px;padding:6px 10px;margin:0 0 8px;border-radius:14px;border:1px solid var(--line);background:light-dark(#fff,#1f1b25);color:var(--ink);user-select:text}#ask input[hidden]{display:none}
 #ask .szr{display:flex;align-items:center;gap:10px;margin:4px 0 10px}#ask .szr input{flex:1;width:auto;min-height:0;margin:0;padding:0;border:0;background:none;accent-color:var(--c)}#ask .szr b{min-width:42px;text-align:right}
 #ask .row{display:flex;gap:8px}#ask .row.many{display:grid;grid-template-columns:1fr 1fr;gap:6px}#ask .row.many button{min-height:32px;padding:4px 6px;font-size:12.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#ask button{flex:1;min-height:34px;border-radius:14px;border:0;font:inherit;cursor:pointer;background:var(--soft);color:var(--ink)}#ask button.go{background:var(--c);color:#fff}
-#panel>*{zoom:.9} /* 聊天框统一小一点，不再有大小档位 */
+#panel>*{zoom:var(--fz,1)} /* 字号：小 .9 / 中 1 / 大 1.15，面板默认宽高跟着等比变 */
+.fsz{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:2px 0 12px;padding:9px 9px 9px 14px;border-radius:16px;background:color-mix(in srgb,var(--soft) 55%,var(--paper));box-shadow:var(--sh1)}
+.fsz>span{font-size:14px;font-weight:600}
+.fsz-seg{position:relative;display:grid;grid-template-columns:repeat(3,54px);padding:3px;border-radius:999px;background:var(--soft)}
+.fsz-seg::before{content:"";position:absolute;left:3px;top:3px;bottom:3px;width:54px;border-radius:999px;background:var(--paper);box-shadow:0 1px 4px rgba(58,46,38,.16);transform:translateX(calc(var(--i)*54px));transition:transform .24s cubic-bezier(.3,1.3,.5,1)}
+.fsz-seg button{position:relative;height:32px;padding:0;border:0;border-radius:999px;background:none!important;box-shadow:none!important;color:var(--ink);opacity:.6;font:inherit;line-height:32px;cursor:pointer}
+.fsz-seg button[aria-checked=true]{opacity:1;color:var(--c);font-weight:700}
+.fsz-seg button:focus-visible{outline:2px solid var(--c);outline-offset:-2px}
+.fsz-seg button:nth-child(1){font-size:12px}.fsz-seg button:nth-child(2){font-size:15px}.fsz-seg button:nth-child(3){font-size:19px}
+@media(prefers-reduced-motion:reduce){.fsz-seg::before{transition:none}}
 #panel{position:absolute;inset:8px 8px calc(var(--ph) + 20px + var(--hat,0px)) 8px;background:var(--paper);border-radius:22px;box-shadow:0 8px 24px rgba(0,0,0,.25);display:none;flex-direction:column;overflow:hidden;border:1px solid var(--line);user-select:none;min-height:0}
 .web #panel{overflow:auto}
 .chat #panel{display:flex}
@@ -1410,7 +1442,15 @@ function WA(){if(DISPU)return DISPU;const sc=window.screen;return {x:sc.availLef
 const topped=l=>l.h!=='none'||(!!l.cx&&Object.values(l.cx).some(u=>/[^.]/.test(cxTop(u))));
 function hatPx(){return Math.round(PW/14*(topped(LOOK)?Math.max(6,cxHigh(LOOK)):3))}
 function clampP(){const a=WA(),ph=Math.round(PW*.6875),hp=hatPx();P.x=Math.min(Math.max(P.x,a.x+4),a.x+a.w-PW-4);P.y=Math.min(Math.max(P.y,a.y+hp+8),a.y+a.h-ph-8)}
-/* 聊天框统一小一点（旧「小一点」档：342×423、内容 zoom .9），全部设置里不再有大小选项，旧档位存档不再读 */
+/* 字号三档（12-25 加回来）：小＝之前统一的 342×423、zoom .9；默认中。没拖过大小的面板按字号等比放大，拖过的保持主人拖的大小 */
+const FSZ_Z={s:.9,m:1,l:1.15};let FSZ=(v=>FSZ_Z[v]?v:'m')(store.get('clawd-fsz','m'));
+const fszK=()=>FSZ_Z[FSZ]/.9;document.documentElement.style.setProperty('--fz',FSZ_Z[FSZ]);
+function setFsz(k){if(!FSZ_Z[k])return;FSZ=k;store.set('clawd-fsz',k);document.documentElement.style.setProperty('--fz',FSZ_Z[k]);tall(1)}
+function fszRow(){const w=el('div','fsz'),g=el('div','fsz-seg'),ks=['s','m','l'],nm={s:L3('小','Small','Klein'),m:L3('中','Medium','Mittel'),l:L3('大','Large','Groß')};
+  g.setAttribute('role','radiogroup');g.setAttribute('aria-label',L3('字号','Text size','Schriftgröße'));
+  const paint=()=>{g.style.setProperty('--i',ks.indexOf(FSZ));[...g.children].forEach((b,i)=>b.setAttribute('aria-checked',ks[i]===FSZ))};
+  ks.forEach(k=>{const b=el('button',null,LANG==='zh'?nm[k]:'A');b.type='button';b.title=nm[k];b.setAttribute('role','radio');b.setAttribute('aria-label',nm[k]);b.onclick=()=>{setFsz(k);paint()};g.appendChild(b)});
+  paint();w.append(el('span',null,L3('字号','Text size','Schriftgröße')),g);return w}
 /* 拖角改大小：面板的宽和高（窗口像素），存在 clawd-psz；双击把手清掉恢复统一大小 */
 var panL=0;let PSZ=store.get('clawd-psz',null);if(!(PSZ&&PSZ.w>0&&PSZ.h>0))PSZ=null;else PSZ.l=Math.max(0,+PSZ.l||0);let gripping=false;
 function resetPanelSize(){PSZ=null;store.set('clawd-psz',null);lastSize='';fit()}
@@ -1446,11 +1486,11 @@ function fit(){syncFocus();pwClamp();
   const anyHat=hp||friends.some(p=>topped(lookOf(p)))||castleOn()?Math.max(hp,Math.round(PW/14*Math.max(6,...friends.map(p=>cxHigh(lookOf(p)))))):0;
   const yard=fw>0;
   let w=PW+20+2*petPad()+(yard?yGap+fw:0),extra=0;
-  if(mode==='chat'){const a0=WA();w=Math.max(w,Math.min(PSZ?PSZ.w:342,a0.w-8));let up=P.y+ph+8-a0.y,dn=a0.y+a0.h-(P.y-anyHat-8);
+  if(mode==='chat'){const a0=WA();w=Math.max(w,Math.min(PSZ?PSZ.w:Math.round(342*fszK()),a0.w-8));let up=P.y+ph+8-a0.y,dn=a0.y+a0.h-(P.y-anyHat-8);
     if(gripping&&PSZ){const need=PSZ.h+ph+16+anyHat+4,room=vflip?dn:up;if(need>room){const d=Math.min(need-room,vflip?P.y-anyHat-8-a0.y:a0.y+a0.h-(P.y+ph+8));if(d>0){P.y+=vflip?-d:d;up=P.y+ph+8-a0.y;dn=a0.y+a0.h-(P.y-anyHat-8)}}}
-    const rm=(gripping?(vflip?dn:up):Math.max(up,dn))-(ph+16+anyHat)-4;extra=Math.max(Math.min(PSZ?220:300,rm),Math.min(PSZ?PSZ.h:423,rm))}
+    const rm=(gripping?(vflip?dn:up):Math.max(up,dn))-(ph+16+anyHat)-4;extra=Math.max(Math.min(PSZ?220:300,rm),Math.min(PSZ?PSZ.h:Math.round(423*fszK()),rm))}
   else if(asking){w=Math.max(w,290);extra=Math.max(asking==='in'?230:130,askX)}
-  else if(PHOTO){w=Math.max(w,400);extra=400}
+  else if(PHOTO||document.querySelector('.br-photo.gift,.br-photo.xsg')){w=Math.max(w,400);extra=430} /* 礼物弹窗也要把桌面小窗口撑大，不然只露出一角 */
   else if(ST_MENU||tallUntil>Date.now()||wrap.classList.contains('dragging')){w=Math.max(w,ST_MENU?238:190);extra=ST_MENU?184:56}
   const h=ph+16+anyHat+extra,a=WA();
   clampP();
@@ -6871,7 +6911,7 @@ function giftSeen(){return store.get('clawd-gift-xmas2026',0)===1||HM.giftXmas20
 function giftMark(){store.set('clawd-gift-xmas2026',1);HM.giftXmas2026=1}
 function giftClose(){document.querySelector('.br-photo.gift')?.remove();clearTimeout(giftTimer);
   document.removeEventListener('keydown',giftEsc,true);document.removeEventListener('pointerdown',giftOut,true);
-  dispatchEvent(new Event('focus'))}
+  tall(1);dispatchEvent(new Event('focus'))}
 function giftDismiss(){if(!giftSeen()){giftMark();saveHome()}giftClose()}
 function giftEsc(e){if(e.key==='Escape'){e.preventDefault();giftDismiss()}}
 function giftOut(e){if(!e.target.closest('.br-photo.gift'))giftDismiss()}
@@ -6892,10 +6932,99 @@ function giftShow(){if(giftSeen()||document.querySelector('.br-photo.gift'))retu
   d.querySelector('.gift-body').textContent=L3('送你 666 个贝壳 🐚，还有一顶超级圣诞帽，已经放进衣柜啦，去「装扮」里选戴吧 🎄','666 shells 🐚 and a Super Santa hat, already in your wardrobe — wear it from Outfits 🎄','666 Muscheln 🐚 und eine Super-Nikolausmütze, schon in deiner Garderobe — bei Outfits anziehen 🎄');
   const c=d.querySelector('.gift-claim');c.textContent=L3('🎁 领取礼物','🎁 Claim gift','🎁 Geschenk annehmen');c.onclick=giftClaim;
   const l=d.querySelector('.gift-later');l.textContent=L3('关掉','Close','Schließen');l.onclick=giftDismiss;
-  document.body.appendChild(d);
+  document.body.appendChild(d);tall(1);
   document.addEventListener('keydown',giftEsc,true);document.addEventListener('pointerdown',giftOut,true);
   clearTimeout(giftTimer);giftTimer=setTimeout(giftDismiss,60000)}
 setTimeout(giftShow,3000);
+/*XSTOCK*/
+/* 圣诞股票礼物：一共 100 股，随机分给在市的每只股票（每只至少 1 股）。
+   等云存档同步完才弹（另一台设备领过就不再弹）；点领取立刻入账，动画只负责演，中途关掉也不会丢。
+   「稍后」/Esc/放着不管都不算领，下次打开还在；2027-01-06 之后不再弹。 */
+const XSG_TOTAL=100,XSG_END=new Date(2027,0,7).getTime(),XSG_COL={kelp:'#5f9e57',pearl:'#7fb6cf',coral:'#ef8a72',mail:'#4f7fd9',xq:'#d97757'};
+let xsgTimer=0;
+function xsgSeen(){return HM.giftStock2026===1||store.get('clawd-gift-stock2026',0)===1}
+function xsgSplit(ids,total,rnd=Math.random){const out={};if(!ids.length)return out;ids.forEach(id=>out[id]=1);
+  for(let i=ids.length;i<total;i++)out[ids[Math.min(ids.length-1,Math.floor(rnd()*ids.length))]]++;return out}
+function xsgIds(s){return LIFE_STOCKS.map(x=>x[0]).filter(id=>lifeStockState(id,s).phase==='ok')} /* 快破产/已退市的不送 */
+/* 入账：成本按当时市价记，领到时浮盈亏是 0，卖出也不会被当成暴赚登小报 */
+function xsgGrant(){if(xsgSeen())return null;lifeMarketEnsure();lifeMarketTick(false);const s=Math.floor(Date.now()/LIFE_SLOT),ids=xsgIds(s);if(!ids.length)return null;
+  const got=xsgSplit(ids,XSG_TOTAL);
+  ids.forEach(id=>{const pos=LIFE.market.pos[id],p=LIFE.market.p[id];pos.n+=got[id];pos.c=Math.round((pos.c+p*got[id])*100)/100;pos.g=lifeStockState(id,s).gen});
+  HM.giftStock2026=1;store.set('clawd-gift-stock2026',1);saveHome();saveLife();
+  try{homeRefresh();lifeRefreshMarketUI();marketToPhones()}catch(e){}
+  moment(L3('🎁 拆开圣诞礼物：一共 100 股股票','🎁 Opened the Christmas gift: 100 shares','🎁 Weihnachtsgeschenk geöffnet: 100 Aktien'),'trade');
+  return got}
+function xsgClose(){document.querySelector('.br-photo.xsg')?.remove();clearTimeout(xsgTimer);document.removeEventListener('keydown',xsgEsc,true);tall(1)}
+function xsgEsc(e){if(e.key==='Escape'){e.preventDefault();xsgClose()}}
+const xsgRect=(x,y,w,h,c)=>'<rect x="'+x+'" y="'+y+'" width="'+w+'" height="'+h+'" fill="'+c+'"/>';
+function xsgBoxSvg(){const R=xsgRect;return'<svg class="xsg-box" viewBox="0 0 28 26" aria-hidden="true">'+
+  '<g>'+R(4,11,20,3,'#5c1622')+R(5,12,18,2,'#ffcf5a')+R(4,13,20,12,'#dd3f3f')+R(4,13,20,1,'#f0665c')+R(4,24,20,1,'#8f2028')+R(21,14,3,10,'#b52d33')+R(12,13,4,12,'#f7c94f')+R(15,13,1,12,'#cf9a2a')+R(12,13,1,12,'#ffe596')+
+  [[6,16],[9,20],[18,17],[7,22],[19,22]].map(a=>R(a[0],a[1],1,1,'#ffd9cf')).join('')+'</g>'+
+  '<g class="lid">'+R(2,8,24,5,'#ee4f49')+R(2,8,24,1,'#ff8478')+R(2,12,24,1,'#a5262f')+R(23,9,3,3,'#c93a3c')+R(12,8,4,5,'#f7c94f')+R(12,8,1,5,'#ffe596')+R(15,8,1,5,'#cf9a2a')+
+  R(6,2,5,1,'#ffe596')+R(5,3,2,4,'#f7c94f')+R(7,6,5,2,'#cf9a2a')+R(10,3,2,3,'#f7c94f')+R(17,2,5,1,'#ffe596')+R(21,3,2,4,'#f7c94f')+R(16,6,5,2,'#cf9a2a')+R(16,3,2,3,'#f7c94f')+R(12,4,4,4,'#ffe596')+R(15,5,1,3,'#cf9a2a')+'</g></svg>'}
+/* 雪夜背景：月亮、星星、两棵挂灯的圣诞树、雪地 */
+function xsgSky(){const R=xsgRect,tree=(x,y,k)=>{let o=R(x+5,y+20,3,3,'#5d3b2a');[[5,0,3],[4,2,5],[3,4,7],[4,6,5],[3,8,7],[2,10,9],[3,12,7],[2,14,9],[1,16,11],[0,18,13]].forEach(([a,b,w])=>{o+=R(x+a,y+b,w,2,'#2f7a58')+R(x+a,y+b,Math.ceil(w/3),2,'#419a6d')});
+    [[3,4,2],[2,10,3],[0,18,3],[8,14,2]].forEach(([a,b,w])=>o+=R(x+a,y+b,w,1,'#eef5ff'));o+=R(x+6,y-2,1,2,'#ffe27a')+R(x+5,y-1,3,1,'#ffe27a');
+    [[6,5,'#ff7a6e'],[4,9,'#ffd76a'],[8,11,'#8fd0ff'],[5,14,'#ff9fc4'],[3,17,'#ffd76a'],[9,18,'#ff7a6e']].forEach((q,i)=>o+='<g class="xsg-lit'+((i+k)%2?' b':'')+'">'+R(x+q[0],y+q[1],1,1,q[2])+'</g>');return o};
+  let o=R(0,0,96,46,'#1d2a52')+R(0,14,96,32,'#26376a')+R(0,25,96,21,'#334a82');
+  o+=R(77,5,6,8,'#fff3c4')+R(76,6,8,6,'#fff3c4')+R(79,7,2,2,'#ecd99a')+R(77,10,1,1,'#ecd99a');
+  [[6,5],[15,11],[25,4],[34,9],[45,3],[58,7],[66,3],[70,14],[89,17],[91,4],[10,18]].forEach((a,i)=>o+='<g class="xsg-star'+(i%2?' b':'')+'">'+R(a[0],a[1],1,1,i%3?'#dfe8ff':'#ffe9a8')+'</g>');
+  o+=R(0,33,30,4,'#5b76ae')+R(8,31,14,2,'#5b76ae')+R(60,32,36,5,'#5b76ae')+R(70,30,16,2,'#5b76ae');
+  o+=tree(66,14,0)+tree(81,17,1)+R(0,37,96,9,'#e6eefb')+R(0,36,22,1,'#e6eefb')+R(40,36,26,1,'#e6eefb')+R(74,36,22,1,'#e6eefb')+R(0,41,96,5,'#cfdcf2')+R(32,41,32,2,'#b3c4e2');
+  return'<svg class="xsg-sky" viewBox="0 0 96 46" preserveAspectRatio="xMidYMax slice" aria-hidden="true">'+o+'</svg>'}
+const xsgRays=()=>'<svg class="xsg-ray" viewBox="0 0 60 38" aria-hidden="true">'+[[26,8],[20,20],[13,34],[5,50]].map(([x,w],i)=>'<path d="M24 38h12L'+(x+w)+' -12H'+x+'z" fill="#ffdf85" opacity=".17"/>').join('')+'</svg>';
+/* 每只股票的小图标，8×8 像素 */
+const XSG_ICO={kelp:['...GG...','.g..GG..','gg.GG..g','.ggGG.gg','..gGGgg.','.ggGGg..','..gGGg..','.SSSSSS.'],pearl:['..PPPP..','.PPPPPP.','PPpPPpPP','PP.WW.PP','.PWWwWP.','PpWwwwpP','.PPPPPP.','..pppp..'],coral:['.C..C..C','.C..C.CC','.CC.C.C.','..CCCCC.','C..CC...','CC.CC.C.','.CCCCCC.','..cccc..'],mail:['........','BBBBBBBB','BbWWWWbB','BWbWWbWB','BWWbbWWB','BWWRRWWB','BBBBBBBB','........'],xq:['........','.OOOOOO.','.OKOOKO.','OOKOOKOO','OOOOOOOO','.OOOOOO.','.O.OO.O.','.O.OO.O.']};
+const XSG_PAL={G:'#4f9a55',g:'#7cc47c',S:'#e0c48f',P:'#b79ae0',p:'#8d70bd',W:'#ffffff',w:'#dfe9f5',C:'#ef7f6b',c:'#c65a4b',B:'#4f7fd9',b:'#3a5fa8',R:'#e24a45',O:'#d97757',K:'#2c2430'};
+const xsgIco=(id,x=0,y=0)=>(XSG_ICO[id]||XSG_ICO.xq).map((r,j)=>[...r].map((c,i)=>XSG_PAL[c]?xsgRect(x+i,y+j,1,1,XSG_PAL[c]):'').join('')).join('');
+/* 飞出来的小股票：奶油纸、自家颜色的边、中间是图标 */
+function xsgPaper(id){const R=xsgRect,c=XSG_COL[id];return R(0,0,16,13,c)+R(1,1,14,11,'#fffdf7')+xsgIco(id,4,2)}
+function xsgPlay(card,got){const calm=matchMedia('(prefers-reduced-motion:reduce)').matches,rows=[...card.querySelectorAll('.xsg-r')],title=card.querySelector('.xsg-t'),body=card.querySelector('.xsg-b');
+  card.classList.add('open');
+  const done=()=>{if(!card.isConnected)return;title.textContent=L3('100 股到手啦！','100 shares are yours!','100 Aktien gehören dir!');
+    body.textContent=L3('已经放进贝壳街，要拿着还是要卖，你说了算。','They’re on Shell Street now. Hold or sell, it’s up to you.','Sie liegen jetzt in der Muschelstraße. Halten oder verkaufen, du entscheidest.');
+    card.querySelector('.row').hidden=false;hop();heart(3);sfx('upd')};
+  const fill=(r,n)=>{r.classList.add('in');r.querySelector('b').textContent='+'+n};
+  if(calm){card.classList.add('lit');card.querySelector('.lid').style.opacity=0;rows.forEach(r=>fill(r,got[r.dataset.id]|0));done();return}
+  const box=card.querySelector('.xsg-box'),lid=box.querySelector('.lid'),cr=()=>card.getBoundingClientRect();
+  box.animate([0,-7,7,-9,9,-11,11,0].map(a=>({transform:'rotate('+a+'deg)'})),{duration:620,easing:'ease-in-out'});
+  const pal=card.querySelector('.xsg-pal'),palHop=n=>pal?.animate([{transform:'none'},{transform:'translateY(-17px)',easing:'ease-in'},{transform:'none'},{transform:'scale(1.06,.9) translateY(2px)'},{transform:'none'}],{duration:430,iterations:n,easing:'ease-out'});
+  const later=(f,ms)=>setTimeout(()=>{if(card.isConnected)f()},ms);
+  const burst=(x,y,n,sp)=>{const cs=['#e23b3b','#ffd36b','#3fae5a','#5fa8c9','#f28ab2'];for(let i=0;i<n;i++){const p=el('i','xsg-p');p.style.background=cs[i%5];card.appendChild(p);
+    const a=Math.PI*(1.08+.84*Math.random()),v=sp*(.5+Math.random()*.7),dx=Math.cos(a)*v,dy=Math.sin(a)*v;
+    p.animate([{transform:'translate('+x+'px,'+y+'px)',opacity:1},{transform:'translate('+(x+dx)+'px,'+(y+dy)+'px) rotate(180deg)',opacity:1,offset:.45,easing:'ease-in'},{transform:'translate('+(x+dx*1.5)+'px,'+(y+dy+150)+'px) rotate(420deg)',opacity:0}],{duration:1300+Math.random()*500,easing:'cubic-bezier(.15,.7,.4,1)',fill:'forwards'}).onfinish=()=>p.remove()}};
+  const mouth=()=>{const c=cr(),b=box.getBoundingClientRect();const z=c.width/card.offsetWidth||1;return[(b.left-c.left+b.width/2)/z,(b.top-c.top+b.height*.48)/z]};
+  later(()=>{lid.style.transformBox='fill-box';lid.style.transformOrigin='50% 100%';
+    lid.animate([{transform:'none',opacity:1},{transform:'translate(5px,-9px) rotate(28deg)',opacity:1,offset:.45},{transform:'translate(13px,5px) rotate(100deg)',opacity:0}],{duration:760,easing:'cubic-bezier(.2,.7,.4,1)',fill:'forwards'});
+    card.classList.add('lit');const m=mouth();burst(m[0],m[1],22,105);sfx('pop');palHop(2)},600);
+  rows.forEach((r,i)=>later(()=>{const n=got[r.dataset.id]|0,c=cr(),q=r.getBoundingClientRect(),m=mouth(),svg=document.createElementNS('http://www.w3.org/2000/svg','svg');
+    svg.setAttribute('viewBox','0 0 16 13');svg.setAttribute('class','xsg-c');svg.innerHTML=xsgPaper(r.dataset.id);card.appendChild(svg);
+    const x0=m[0]-22,y0=m[1]-10,z=c.width/card.offsetWidth||1,x1=(q.left-c.left+q.width/2)/z-22,y1=(q.top-c.top)/z+6,side=i%2?1:-1,px=x0+side*(44+i*9),py=Math.max(6,y0-62);
+    const kf=[];for(let k=0;k<=24;k++){const t=k/24,u=1-t,bx=u*u*u*x0+3*u*u*t*px+3*u*t*t*(px+(x1-px)*.5)+t*t*t*x1,by=u*u*u*y0+3*u*u*t*py+3*u*t*t*py+t*t*t*y1;
+      kf.push({transform:'translate('+bx.toFixed(1)+'px,'+by.toFixed(1)+'px) rotate('+(side*Math.sin(t*Math.PI)*16).toFixed(1)+'deg) scale('+(t<.25?.35+t*3.4:1.2-(t-.25)*.7).toFixed(2)+')'})}
+    svg.animate(kf,{duration:820,easing:'cubic-bezier(.35,.1,.5,1)',fill:'forwards'}).onfinish=()=>{svg.remove();if(!card.isConnected)return;
+      sfx('coin');r.classList.add('in');r.animate([{transform:'scale(1)'},{transform:'scale(1.09)'},{transform:'scale(1)'}],{duration:300});
+      const b=r.querySelector('b'),t0=performance.now();b.textContent='+1';(function tick(){if(!r.isConnected)return;const k=Math.min(1,(performance.now()-t0)/420);b.textContent='+'+Math.max(1,Math.round(n*(1-Math.pow(1-k,3))));if(k<1)requestAnimationFrame(tick);else fill(r,n)})()}},1050+i*430));
+  later(()=>{const m=mouth();burst(m[0],m[1],34,125);palHop(3);done()},1050+rows.length*430+900)}
+function xsgClaim(card){clearTimeout(xsgTimer);if(card.classList.contains('open'))return;const got=xsgGrant();if(!got){xsgClose();return}
+  const row=card.querySelector('.row'),go=row.querySelector('.go'),no=row.querySelector('.no');
+  go.textContent=L3('去贝壳街看看','See Shell Street','Ansehen');go.onclick=()=>{xsgClose();store.set('clawd-beachview','market');setChat(true);setTab('home')};
+  no.textContent=L3('收好啦','Done','Fertig');row.hidden=true;xsgPlay(card,got)}
+function xsgShow(){if(document.querySelector('.br-photo.xsg'))return;const s=Math.floor(Date.now()/LIFE_SLOT),ids=xsgIds(s);if(!ids.length)return;
+  const d=el('div','br-photo xsg'),card=el('div','card xsg-card'+(LANG==='zh'?' zh':''));d.setAttribute('role','dialog');d.appendChild(card);
+  const st=el('div','xsg-stage');let snow='';for(let i=0;i<16;i++)snow+='<i class="xsg-fl" style="left:'+(i*6.3+Math.random()*4).toFixed(1)+'%;animation-duration:'+(5+Math.random()*4).toFixed(1)+'s;animation-delay:-'+(Math.random()*9).toFixed(1)+'s'+(i%3?'':';width:6px;height:6px')+'"></i>';
+  /* 旁边站的是主人自己的小钳，现在穿什么就是什么 */
+  const me=($('g')?.innerHTML||'').replace(/\sid="[^"]*"/g,'');
+  st.innerHTML=xsgSky()+xsgRays()+(me?'<svg class="xsg-pal" viewBox="0 0 14 10" aria-hidden="true">'+me+'</svg>':'')+xsgBoxSvg()+snow;st.querySelector('.xsg-box').onclick=()=>xsgClaim(card);
+  card.append(st,el('div','xsg-t',L3('圣诞礼物：100 股股票','Christmas gift: 100 shares','Weihnachtsgeschenk: 100 Aktien')),el('div','xsg-b',L3('每只股票分到多少全看运气，拆开才知道。','How many you get of each is pure luck. Open it to find out.','Wie viele du von jeder bekommst, ist Glückssache. Mach es auf!')));
+  const rows=el('div','xsg-rows');ids.forEach(id=>{const r=el('div','xsg-r');r.dataset.id=id;r.innerHTML='<svg viewBox="0 0 8 8" aria-hidden="true">'+xsgIco(id)+'</svg>';r.append(el('span',null,L3(...lifeStockName(id,s))),el('b',null,'?'));rows.appendChild(r)});card.appendChild(rows);
+  const row=el('div','row'),go=el('button','c go',L3('拆礼物','Open it','Auspacken')),no=el('button','no',L3('稍后','Later','Später'));go.type=no.type='button';go.onclick=()=>xsgClaim(card);no.onclick=xsgClose;row.append(go,no);card.appendChild(row);
+  document.body.appendChild(d);document.addEventListener('keydown',xsgEsc,true);tall(1);clearTimeout(xsgTimer);xsgTimer=setTimeout(xsgClose,90000)}
+/* 排队：云存档没同步完、别的弹窗开着、在聊天/画画时先等着 */
+function xsgWait(){if(xsgSeen()||Date.now()>=XSG_END)return;
+  if(!srvReady||document.querySelector('.br-photo')||asking||mode==='chat'||sleeping){setTimeout(xsgWait,4000);return}xsgShow()}
+setTimeout(xsgWait,5000);
+/*/XSTOCK*/
 /*ALLOWANCE*/
 /* 零花钱：主人从贝壳余额里发给小钳，进它自己的零花钱袋（HM.pocket，随 clawd-home 一起存）。
    小钳不定期自己花（消耗型，花掉就没了），回来讲给主人听；打工/赶海偶尔带回收获给主人。
@@ -7540,7 +7669,9 @@ function buildBtl(box){const sec=el('div','btl');
   if(BTLN>0)sec.appendChild(el('div','sub',T('🌊 你有 ')+BTLN+T(' 个瓶子还在海上漂（下线也不会丢，被人捞走才没了）')));
   else if(Object.keys(BTLM).length)sec.appendChild(el('div','sub',T('你扔的瓶子都被捞走啦，再扔一个？')));
   if(BTLMINE.length){sec.appendChild(el('h4',null,L3('📤 我扔的瓶子','📤 Bottles I threw','📤 Meine Flaschen')));
-    BTLMINE.slice(0,10).forEach(x=>{const d=el('div','bi');d.append(el('div',null,'「'+(x.text||L3('（太旧了，记不清写了什么）','(too old to remember)','(zu alt)'))+'」'),
+    const oldN=BTLMINE.filter(x=>!x.text).length; /* 12-25 以前被捡走的瓶子没存内容，合成一行，不刷屏 */
+    if(oldN)sec.appendChild(el('div','bs',L3('✅ 还有 '+oldN+' 个以前的瓶子也被捡走啦，那时候没存内容','✅ '+oldN+' older bottles were picked up too; their text wasn’t saved back then','✅ '+oldN+' ältere Flaschen wurden auch gefunden; der Text wurde damals nicht gespeichert')));
+    BTLMINE.filter(x=>x.text).slice(0,10).forEach(x=>{const d=el('div','bi');d.append(el('div',null,'「'+(x.text||L3('（太旧了，记不清写了什么）','(too old to remember)','(zu alt)'))+'」'),
       el('div','sub',(x.gift?btlGiftText(x.gift)+' · ':'')+(x.st==='picked'?L3('✅ 已被捡','✅ Picked up','✅ Gefunden')+(x.byNick?' · '+x.byNick:''):L3('🌊 还在海上漂','🌊 Still floating','🌊 Treibt noch'))+' · '+ago(x.t||Date.now())));
       if(x.st==='picked'&&x.text&&x.gift){const w=el('div');const rb=el('button','hb',L3('🔁 再扔一次','🔁 Throw again','🔁 Nochmal werfen'));rb.type='button';rb.onclick=()=>btlRethrow(x);w.appendChild(rb);d.appendChild(w)}
       sec.appendChild(d)})}
@@ -7764,7 +7895,7 @@ function buildBeachPage(){const box=$('home');if(ctrlBusy(box))return;const top=
   {const hv=el('div','home-view');box.appendChild(hv);houseBlocks(hv,view)}
   box.scrollTop=top}
 function buildMyHomePage(){const box=$('home');if(ctrlBusy(box))return;const top=box.scrollTop;box.innerHTML='';
-  const castle=el('div','home-view');box.appendChild(castle);
+  const castle=el('div','home-view');box.appendChild(castle);castle.appendChild(fszRow());
   const grp=t=>castle.appendChild(el('div','home-grp',t));
   grp(L3('🦀 它自己','🦀 Itself','🦀 Es selbst'));
   castle.append(myCardBlock(),cardLifeBlock(),screenBlock());
@@ -8412,6 +8543,7 @@ const FEATS=[
  {k:'music',n:L3('🎵 音乐 / 歌单','🎵 Music / playlists','🎵 Musik / Playlists'),w:'音乐 歌单 听歌 spotify 网易云 qq音乐 music playlist',tab:'pomo',blk:'music',where:L3('专注页','Focus tab','Fokus')},
  {k:'sound',n:L3('🔔 音效','🔔 Sounds','🔔 Töne'),w:'音效 声音 静音 音量 sound mute volume ton lautlos',act:()=>popMenu(soundMenu()),where:L3('设置','Settings','Einstellungen')},
  {k:'nick',n:L3('🏷️ 我的昵称…','🏷️ My nickname…','🏷️ Mein Spitzname…'),w:'昵称 名字 改名 nickname name spitzname',act:()=>askNick(),where:L3('设置 → 通用','Settings → General','Einstellungen → Allgemein')},
+ {k:'fsz',n:L3('🔤 字号','🔤 Text size','🔤 Schriftgröße'),w:'字号 字体 字 大小 小 中 大 看不清 font text size schrift größe',tab:'myhome',where:L3('☰ 设置页最上面','Top of ☰ Settings','Ganz oben in ☰ Einstellungen')},
  {k:'size',n:SL(T('螃蟹大小'),L3('它的大小','Its size','Seine Größe')),w:'大小 尺寸 size größe',act:()=>popMenu(sizeMenu()),where:L3('设置 → 外观和大小','Settings → Looks & size','Einstellungen → Aussehen & Größe')},
  {k:'range',n:L3('活动范围','Roaming area','Aktionsbereich'),w:'活动范围 位置 区域 画框 全屏 桌面边 roaming area position',act:()=>popMenu(rangeMenu()),where:L3('设置 → 玩法','Settings → Play','Einstellungen → Spiel')},
  {k:'update',n:L3('🔄 检查更新','🔄 Check for updates','🔄 Nach Updates suchen'),w:'更新 检查更新 新版本 update',act:()=>liteCheck(true),where:L3('右键菜单','Right-click menu','Rechtsklick-Menü')},
