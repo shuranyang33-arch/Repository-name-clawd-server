@@ -2530,7 +2530,7 @@ function askStack(climb){
 function petMenuItems(){return [
     ...(mode==='chat'?[{label:noAI()?L3('📋 收起面板','📋 Close panel','📋 Panel schließen'):L3('💬 收起聊天','💬 Close chat','💬 Chat schließen'),click:()=>setChat(false)}]:[{label:L3('📋 打开面板','📋 Open panel','📋 Panel öffnen'),click:()=>setChat(true)}]),
     {label:L3('📝 提醒我','📝 Remind me','📝 Erinnere mich'),click:()=>remOpen()},
-    {label:L3('🎈 桌面玩法','🎈 Desktop games','🎈 Desktop-Spiele'),submenu:[...PLAY_LIST().map(([k,n])=>({label:n,click:()=>playStart(k)})),{type:'separator'},...(duelHere().length>1?[{label:L3('❄️ 邀请在场所有人打雪仗（'+duelHere().length+' 位）','❄️ Snowball fight with everyone here ('+duelHere().length+')','❄️ Schneeballschlacht mit allen hier ('+duelHere().length+')'),click:()=>duelInvite(duelHere())}]:[]),...(duelFriends().length?duelFriends().slice(0,6).map(p=>({label:L3('❄️ 和 '+petName(p)+' 打雪仗','❄️ Snowball fight with '+petName(p),'❄️ Schneeballschlacht mit '+petName(p)),click:()=>duelInvite(p)})):[{label:L3('❄️ 打雪仗：好友都不在线','❄️ Snowball fight: no friend online','❄️ Schneeballschlacht: niemand online'),enabled:false}]),{type:'separator'},{label:L3('偶尔邀请我玩','Invite me to play now and then','Ab und zu zum Spielen einladen'),type:'checkbox',checked:playAskOn(),click:()=>{store.set('clawd-playask',!playAskOn());playAskDrop()}},...(PLAY?[{type:'separator'},{label:L3('结束玩耍','Stop playing','Spiel beenden'),click:()=>playStop()}]:[])]},
+    {label:L3('🎈 桌面玩法','🎈 Desktop games','🎈 Desktop-Spiele'),submenu:[...PLAY_LIST().map(([k,n])=>({label:n,click:()=>playStart(k)})),{type:'separator'},...(duelHere().length>1?[{label:L3('❄️ 邀请在场所有人打雪仗（'+duelHere().length+' 位）','❄️ Snowball fight with everyone here ('+duelHere().length+')','❄️ Schneeballschlacht mit allen hier ('+duelHere().length+')'),click:()=>duelInvite(duelHere())}]:[]),...(duelFriends().length?duelFriends().slice(0,6).map(p=>({label:L3('❄️ 和 '+petName(p)+' 打雪仗','❄️ Snowball fight with '+petName(p),'❄️ Schneeballschlacht mit '+petName(p)),click:()=>duelInvite(p)})):[{label:L3('❄️ 打雪仗：好友都不在线','❄️ Snowball fight: no friend online','❄️ Schneeballschlacht: niemand online'),enabled:false}]),{label:L3('🦀 和沙滩居民打雪仗（AI 角色，没人在也能玩）','🦀 Snowball fight with beach residents (AI, works alone)','🦀 Schneeballschlacht mit Strand-Bewohnern (KI, auch allein)'),click:()=>gangCome(true)},GANG?{label:L3('👋 送沙滩居民回去','👋 Send the residents home','👋 Bewohner nach Hause schicken'),click:()=>{if(PLAY?.kind==='snow')playStop();gangGo()}}:{label:L3('🦀 叫 3 只沙滩居民来玩（AI 角色）','🦀 Invite 3 beach residents (AI)','🦀 3 Strand-Bewohner einladen (KI)'),click:()=>gangCome(false)},{type:'separator'},{label:L3('偶尔邀请我玩','Invite me to play now and then','Ab und zu zum Spielen einladen'),type:'checkbox',checked:playAskOn(),click:()=>{store.set('clawd-playask',!playAskOn());playAskDrop()}},...(PLAY?[{type:'separator'},{label:L3('结束玩耍','Stop playing','Spiel beenden'),click:()=>playStop()}]:[])]},
     {label:L3('🎭 做个动作','🎭 Do a move','🎭 Mach was'),submenu:[...Object.entries(EMOS).map(([k,n])=>({label:n,click:()=>emote(k)})),{label:T('叠罗汉 🏯'),click:()=>askStack(false)},{label:L3('叠罗汉（我爬上去）','Crab tower (I climb)','Krabbenturm (ich klettere)'),click:()=>askStack(true)},...(noAI()?[]:[{type:'separator'},{label:T('找我聊聊 💬'),click:()=>invite()}])]},
     ...(LITE&&window.lite?.onUpdate?[{label:L3('🔄 检查更新','🔄 Check for updates','🔄 Nach Updates suchen'),click:()=>liteCheck(true)}]:[]),
     {label:L3('⚙️ 设置','⚙️ Settings','⚙️ Einstellungen'),submenu:settingsMenu()},
@@ -7700,7 +7700,19 @@ async function villMenu(p){const k='v:'+RESIDENTS[p.ri].id,o=FOND[k]||{};
   else if(sparkKey()===k&&(o.n|0)>=80&&!loverOf('crel'))opts.push({label:L3('💞 让它们在一起','💞 Let them be together','💞 Zusammenbringen'),value:'together'});
   opts.push({label:L3('送 TA 回沙滩','Send back to the beach','Zurück zum Strand schicken'),value:'go'},{label:T('算了'),value:null,go:true});
   const v=await choose(petName(p)+L3('（沙滩居民 · AI 角色）',' (plaza resident · AI character)',' (Strand-Bewohner · KI-Figur)')+'\n♥ '+villLevelName(vs(p.ri).aff)+' · '+vs(p.ri).aff+'/100',opts);
-  if(v==='go')villLeave('sent');else if(v==='together')villTogether(k);else if(v==='break')villBreak(k)}
+  if(v==='go'){if(VISIT?.i===p.ri)villLeave('sent');else gangGo(p.ri)}else if(v==='together')villTogether(k);else if(v==='break')villBreak(k)}
+/* 没人在线的时候叫几只沙滩居民来陪玩：只在自己屏幕上，不广播、不算在线人数，名字旁边写明是 AI 角色，不冒充真人 */
+let GANG=null,gangT=0;
+function gangPeers(){if(!GANG||OUT||(MATCH&&(MATCH.host!==myPeer||MATCH.members.length>1)))return[];return GANG.ids.filter(i=>VISIT?.i!==i).map(villPeerOf)}
+function gangCome(snow){if(OUT){say(L3('先等小钳回家再招待客人','Wait until your crab is home','Warte, bis deine Krabbe zu Hause ist'),2400);return false}
+  if(MATCH&&(MATCH.host!==myPeer||MATCH.members.length>1)){say(L3('家里已经有朋友啦，先陪朋友玩','A friend is already here, play with them first','Es ist schon Besuch da, spiel erst mit ihm'),2600);return false}
+  if(!GANG){const pool=RESIDENTS.map((r,i)=>i).filter(i=>VISIT?.i!==i),ids=[];while(ids.length<3&&pool.length)ids.push(pool.splice(Math.random()*pool.length|0,1)[0]);
+    GANG={ids};wake();sfx('msg');refreshYard();
+    say(L3(ids.map(villName).join('、')+' 来陪你玩啦 🦀（沙滩居民，AI 角色）',ids.map(villName).join(', ')+' came to play 🦀 (beach residents, AI characters)',ids.map(villName).join(', ')+' sind da 🦀 (Strand-Bewohner, KI-Figuren)'),3400)}
+  clearTimeout(gangT);gangT=setTimeout(()=>gangGo(),40*60000);
+  if(snow)setTimeout(()=>{if(GANG&&!PLAY)playStart('snow')},1600);return true}
+function gangGo(one){if(!GANG)return;if(one==null)GANG=null;else{GANG.ids=GANG.ids.filter(i=>i!==one);if(!GANG.ids.length)GANG=null}
+  if(!GANG){clearTimeout(gangT);say(L3('玩得很开心，我们回沙滩啦～','That was fun! Back to the beach~','Das hat Spaß gemacht! Zurück zum Strand~'),2400)}refreshYard()}
 function toggleAIV(){AIV=!AIV;store.set('clawd-aivisit',AIV);if(!AIV&&VISIT)villLeave('off');say(AIV?L3('好，AI 居民可以来串门啦','OK, AI residents may visit','OK, KI-Bewohner dürfen zu Besuch kommen'):L3('好，不会有 AI 居民来串门了','OK, no AI residents will visit','OK, es kommen keine KI-Bewohner zu Besuch'),2400);homeRefresh()}
 function buildVillCard(){const c=el('div','plaza-entry'),copy=el('div','plaza-copy');
   if(VISIT){const left=Math.max(1,Math.round((VISIT.until-Date.now())/60000)),n=villName(VISIT.i);copy.append(el('b',null,L3('🦀 '+n+' 在家里做客','🦀 '+n+' is visiting','🦀 '+n+' ist zu Besuch')),el('span','sub',L3('一起挂机中 · 还会待约 '+left+' 分钟 · 好感 ♥'+vs(VISIT.i).aff,'Idling together · about '+left+' min left · affinity ♥'+vs(VISIT.i).aff,'Gemeinsam chillen · noch ca. '+left+' Min. · Sympathie ♥'+vs(VISIT.i).aff)));
@@ -8232,7 +8244,7 @@ const duelAll=(d,s,more)=>d.mates.forEach((p,peer)=>duelTo(peer,d.id,s,more));
 const duelOK=p=>p.by&&!p.isMe&&isFriend(p)&&!BLOCK[p.by]&&!p.presence?.mob;
 const duelUniq=l=>{const seen=new Set();return l.filter(p=>duelOK(p)&&!seen.has(p.by)&&seen.add(p.by))};
 const duelFriends=()=>duelUniq(allFriends);
-const duelHere=()=>duelUniq(friends); // 现在在我院子里的朋友
+const duelHere=()=>duelUniq(friends.filter(p=>!p.isVillager)); // 现在在我院子里的朋友
 const duelMine=()=>PLAY?.kind==='duel'?PLAY.duel:null;
 function duelStart(d){if(duelMine())playStop();DUEL=d;const ok=playStart('duel');DUEL=null;return ok}
 /* 房主把名单发给每个人：名单里是除收件人以外的所有参战者 */
@@ -8376,6 +8388,7 @@ function pickFriends(){const regular=regularVisitors(),now=Date.now();
     else friends=eligible.slice(0,10);
     matchQueue()}
   {const vp=villPeer();if(vp){eligible=[...eligible,vp];friends=[...friends,vp].slice(0,10)}}
+  if(typeof gangPeers==='function'){const gp=gangPeers();if(gp.length){eligible=[...eligible,...gp];friends=[...friends,...gp].slice(0,10)}}
   const hk=JSON.stringify(hereList());if(hk!==hereKey){hereKey=hk;clearTimeout(hereT);hereT=setTimeout(()=>pushMe(),800)}}
 function refreshYard(){pickFriends();renderFriends()}
 function saveFriends(){store.set('clawd-friends',FRIENDS)}
