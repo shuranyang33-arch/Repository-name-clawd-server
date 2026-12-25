@@ -104,7 +104,7 @@ test('鼠标位置请求超时后，迟到的结果不会干扰新的查询', as
     desktop: { window: { virtual: true }, screen: { getCursorScreenPoint: () => new Promise(resolve => pending.push(resolve)) } },
     WA: () => ({ x: 0, y: 0 }), hitAt: () => true, setThrough: v => calls.push(v), console,
   });
-  vm.runInContext(src.slice(start, end), ctx);
+  vm.runInContext('var hotRect=()=>typeof want==="undefined"?null:want;' + src.slice(start, end), ctx);
   const old = vm.runInContext('poll()', ctx);
   vm.runInContext('pollSeq++;polling=false', ctx);
   const current = vm.runInContext('poll()', ctx);
@@ -143,7 +143,7 @@ test('页面 hidden 时强制轮询仍会按鼠标位置更新穿透', async () 
     desktop: { window: { virtual: true }, screen: { getCursorScreenPoint: async () => ({ x: 10, y: 10 }) } },
     WA: () => ({ x: 0, y: 0 }), hitAt: () => true, setThrough: v => calls.push(v), console,
   });
-  vm.runInContext(src.slice(start, end), ctx);
+  vm.runInContext('var hotRect=()=>typeof want==="undefined"?null:want;' + src.slice(start, end), ctx);
   await vm.runInContext('poll()', ctx);
   assert.deepEqual(calls, [], '普通轮询在 hidden 时不查');
   await vm.runInContext('poll(true)', ctx);

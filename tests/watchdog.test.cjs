@@ -65,8 +65,8 @@ test('心跳走已有 cursor IPC，不新增通道', () => {
   assert.match(shim, /getCursorScreenPoint: st => inv\('cursor', st\)/);
   assert.equal(/ipcMain\.handle\(/.test(main.replace(main.split('\n').find(l => l.trimStart().startsWith('const h = (ch, fn) =>')), '')), false);
   // 页面 poll 带上拖动状态和可交互区域
-  assert.match(page, /getCursorScreenPoint\(\{through,drag:false,rect:want\}\)/);
-  assert.match(page, /getCursorScreenPoint\(\{through,drag:!!\(d\|\|hdrag\|\|dragOS\),rect:want\}\)/);
+  assert.match(page, /getCursorScreenPoint\(\{through,drag:false,rect:hotRect\(\)\}\)/);
+  assert.match(page, /getCursorScreenPoint\(\{through,drag:!!\(d\|\|hdrag\|\|dragOS\),rect:hotRect\(\)\}\)/);
 });
 
 test('页面：不穿透状态最长 1 秒重发，和外壳强制穿透重新对齐', () => {
