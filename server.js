@@ -308,7 +308,7 @@ function saveCoinsOf(by) { const r = saveRecord(by); return r && Number.isSafeIn
    - 结果（炸弹在哪、彩票开什么号）全由服务器定，客户端改不了；
    - 赢的钱只由服务器经礼物通道发（giftPush）；
    - 余额口径用 admStat 上报值，服务器每次结算顺手调整影子余额，防同一分钟反复刷；
-   - 次数/金额/押注全在服务器限额。改客户端不扣本地贝壳仍是本地存档的老问题，这里不假装能根治。 */
+   - 单次张数/金额/押注在服务器限额（刮刮乐/彩票总次数不限，单次滑条 1–100 张）。改客户端不扣本地贝壳仍是本地存档的老问题，这里不假装能根治。 */
 const GAME = new PMap('game'), GAME_SESS = new PMap('gamesess'), GAME_MAIL = new PMap('gamemail');
 const GAME_DUEL = new PMap('gameduel'); // 已下架对赌的旧数据，只用来退款清理
 const LOTTO = new PMap('lotto');
@@ -327,7 +327,8 @@ function gameOnce(by, type, rid, fn, now = Date.now()) {
 }
 const ROUL_MULT = [1.25, 1.65, 2.3, 3.45, 5.75, 11.5, 32]; // 开 1..7 个安全贝壳的倍数（各档期望约 96~97%，全开 89%）
 const LOTTO_MS = 2 * 3600e3; // 每 2 小时开一次奖
-const LOTTO_COST = 50, LOTTO_SEED = 25000, LOTTO_CAP = 1000000, LOTTO_MAX_TICKETS = 20; // 票价 / 奖池种子（不足时系统补到这个数）/ 每人每期最多买
+const LOTTO_COST = 50, LOTTO_SEED = 25000, LOTTO_CAP = 1000000; // 票价 / 奖池种子（不足时系统补到这个数）/ 奖池封顶；每人每期张数不限
+const GAME_BULK_MAX = 100; // 刮刮乐/彩票滑条单次最多 100 张，买完可以再买，总次数不限
 const LOTTO_PRIZES = { 3: 150, 4: 1500, 5: 15000 }; // 中 3/4/5 个的固定奖；6 个全中分奖池大奖（封顶 LOTTO_CAP）
 const SCRATCH_COST = 50; // 刮刮乐一张 🐚50
 /* 经典刮刮乐：9 格刮出三个一样图案中奖，当场派彩。档位 [图案, 奖金, 万分比概率]，
@@ -501,35 +502,30 @@ function scratchBuy(by, name, now = Date.now(), mob = false) {
   gameRetire(now);
   lottoEnsure(now); // 顺手把过期彩票开奖了（全服通告照常）
   if (scratchActive(by, now)) return { ok: false, err: 'active' };
-  const r = gameRec(by, now);
-  if (r.betN >= 50) return { ok: false, err: 'limit' };
-  const coins = gameCoins(by);
+  const coins = gameCoins(by); // 刮刮乐次数不限，不记每日 betN（轮盘的每日上限不受影响）
   if (coins == null) return { ok: false, err: 'unknown' };
   if (coins < SCRATCH_COST) return { ok: false, err: 'broke' };
-  r.betN++; GAME.set(by, r); gameShadow(by, -SCRATCH_COST); if (mob) gameDeductMail(by, SCRATCH_COST, 'scratch');
+  gameShadow(by, -SCRATCH_COST); if (mob) gameDeductMail(by, SCRATCH_COST, 'scratch');
   const { cells, win, pay } = scratchRoll();
   const sess = { sid: crypto.randomBytes(8).toString('hex'), by, kind: 'scratch', bet: SCRATCH_COST, cells, win, pay,
     name: name || '', done: 0, at: now, exp: now + GAME_SESS_MS };
   GAME_SESS.set(sess.sid, sess);
   return { ok: true, scratch: scratchPublic(sess) };
 }
-/* 一键连刮 5/10/20 张：整批先校验（余额/每日次数/有没有没刮完的），一次扣款，
+/* 一键连刮（滑条选 1–100 张，可反复连刮、总次数不限）：整批先校验（余额/有没有没刮完的），一次扣款，
    服务器逐张定结果并当场结算，总奖金只发一次；大奖仍逐张上小报。 */
 function scratchBuyMany(by, count, name, now = Date.now(), mob = false) {
   gameRetire(now);
   lottoEnsure(now);
-  if (![5, 10, 20].includes(count)) return { ok: false, err: 'bad' };
+  if (!Number.isSafeInteger(count) || count < 1 || count > GAME_BULK_MAX) return { ok: false, err: 'bad' };
   if (scratchActive(by, now)) return { ok: false, err: 'active' };
-  const r = gameRec(by, now);
-  if (r.betN + count > 50) return { ok: false, err: 'limit' };
   const coins = gameCoins(by), totalCost = SCRATCH_COST * count;
-  if (coins == null) return { ok: false, err: 'unknown' };
-  if (coins < totalCost) return { ok: false, err: 'broke' };
-  r.betN += count; GAME.set(by, r);
+  if (coins == null) return { ok: false, err: 'unknown', count, cost: totalCost };
+  if (coins < totalCost) return { ok: false, err: 'broke', count, cost: totalCost, coins };
   const results = []; let totalPay = 0;
   for (let i = 0; i < count; i++) {
     const { cells, win, pay } = scratchRoll();
-    /* 整批当场结算，不给每张建已完成会话：20 张就是 20 条无用落盘记录，刷盘时拖慢服务器 */
+    /* 整批当场结算，不给每张建已完成会话：100 张就是 100 条无用落盘记录，刷盘时拖慢服务器 */
     if (pay >= SCRATCH_NEWS_MIN) gameNews('scratch', name || '', pay, 0, { sym: win });
     totalPay += pay; results.push({ cells, win, pay });
   }
@@ -612,9 +608,10 @@ function lottoEnsure(now = Date.now()) {
 }
 function lottoPublic(by, now = Date.now()) {
   const st = lottoEnsure(now);
+  const mine = st.tickets.filter(t => t.by === by);
   return { period: st.period, drawAt: (st.period + 1) * LOTTO_MS, pool: st.pool, cost: LOTTO_COST,
-    prizes: LOTTO_PRIZES, cap: LOTTO_CAP, maxTickets: LOTTO_MAX_TICKETS,
-    ticketN: st.tickets.length, myTickets: st.tickets.filter(t => t.by === by).map(t => t.nums),
+    prizes: LOTTO_PRIZES, cap: LOTTO_CAP,
+    ticketN: st.tickets.length, myCount: mine.length, myTickets: mine.slice(-50).map(t => t.nums), // 张数不限，只回最近 50 张号码免得页面爆炸
     last: st.last ? { period: st.last.period, nums: st.last.nums, at: st.last.at, pool: st.last.pool,
       winners: (st.last.winners || []).map(w => ({ name: w.name, match: w.match, amt: w.amt })) } : null };
 }
@@ -623,31 +620,29 @@ function lottoBuy(by, nums, name, now = Date.now(), mob = false) {
   const st = lottoEnsure(now);
   const pick = nums == null ? lottoDrawNums() : (Array.isArray(nums) ? nums.map(n => Math.floor(Number(n))).sort((a, b) => a - b) : null);
   if (!lottoNumsOK(pick)) return { ok: false, err: 'nums' };
-  const mine = st.tickets.filter(t => t.by === by).length;
-  if (mine >= LOTTO_MAX_TICKETS) return { ok: false, err: 'lottoLimit', mine, maxTickets: LOTTO_MAX_TICKETS, remaining: 0, count: 1 };
-  if (st.tickets.length >= 10000) return { ok: false, err: 'limit' };
+  const mine = st.tickets.filter(t => t.by === by).length; // 每人每期张数不限
+  if (st.tickets.length >= 10000) return { ok: false, err: 'lottoFull', mine, count: 1 }; // 全服安全上限，防票据记录无限膨胀
   const coins = gameCoins(by);
-  if (coins == null) return { ok: false, err: 'unknown', mine, maxTickets: LOTTO_MAX_TICKETS, remaining: LOTTO_MAX_TICKETS - mine, count: 1, cost: LOTTO_COST };
-  if (coins < LOTTO_COST) return { ok: false, err: 'broke', mine, maxTickets: LOTTO_MAX_TICKETS, remaining: LOTTO_MAX_TICKETS - mine, count: 1, cost: LOTTO_COST, coins };
+  if (coins == null) return { ok: false, err: 'unknown', mine, count: 1, cost: LOTTO_COST };
+  if (coins < LOTTO_COST) return { ok: false, err: 'broke', mine, count: 1, cost: LOTTO_COST, coins };
   gameShadow(by, -LOTTO_COST); if (mob) gameDeductMail(by, LOTTO_COST, 'lotto');
   st.pool += LOTTO_COST;
   st.tickets.push({ by, name: name || '', nums: pick, at: now });
   LOTTO.set('state', st);
   return { ok: true, nums: pick, lotto: lottoPublic(by, now) };
 }
-/* 一键机选买 5/10/20 张：整批先校验（本期剩余张数/余额/全服上限），一次扣款，
-   号码全由服务器机选，票钱全进奖池；不够买满整批就一张不买，不半途失败。 */
+/* 一键机选买（滑条选 1–100 张，可反复买、总张数不限）：整批先校验（余额/全服安全上限），一次扣款，
+   号码全由服务器机选，票钱全进奖池；余额不够整批就一张不买，不半途失败。 */
 function lottoBuyMany(by, count, name, now = Date.now(), mob = false) {
   gameRetire(now);
   const st = lottoEnsure(now);
-  if (![5, 10, 20].includes(count)) return { ok: false, err: 'bad' };
+  if (!Number.isSafeInteger(count) || count < 1 || count > GAME_BULK_MAX) return { ok: false, err: 'bad' };
   const mine = st.tickets.filter(t => t.by === by).length;
-  // 失败要带清原因：已买几张/还能买几张/要花多少/服务器看到的余额，客户端别只说「买满/不够」
-  if (mine + count > LOTTO_MAX_TICKETS) return { ok: false, err: 'lottoLimit', mine, maxTickets: LOTTO_MAX_TICKETS, remaining: Math.max(0, LOTTO_MAX_TICKETS - mine), count, cost: LOTTO_COST * count };
-  if (st.tickets.length + count > 10000) return { ok: false, err: 'limit' };
+  // 失败要带清原因：已买几张/要花多少/服务器看到的余额，客户端别只说「不够」
+  if (st.tickets.length + count > 10000) return { ok: false, err: 'lottoFull', mine, count, cost: LOTTO_COST * count };
   const coins = gameCoins(by), totalCost = LOTTO_COST * count;
-  if (coins == null) return { ok: false, err: 'unknown', mine, maxTickets: LOTTO_MAX_TICKETS, remaining: LOTTO_MAX_TICKETS - mine, count, cost: totalCost };
-  if (coins < totalCost) return { ok: false, err: 'broke', mine, maxTickets: LOTTO_MAX_TICKETS, remaining: LOTTO_MAX_TICKETS - mine, count, cost: totalCost, coins };
+  if (coins == null) return { ok: false, err: 'unknown', mine, count, cost: totalCost };
+  if (coins < totalCost) return { ok: false, err: 'broke', mine, count, cost: totalCost, coins };
   gameShadow(by, -totalCost); if (mob) gameDeductMail(by, totalCost, 'lotto');
   const numsList = [];
   for (let i = 0; i < count; i++) { const nums = lottoDrawNums(); numsList.push(nums);
@@ -658,7 +653,7 @@ function lottoBuyMany(by, count, name, now = Date.now(), mob = false) {
 }
 /* 赶海特别战利品（免费赠送，不花贝壳）：刮刮乐/彩票由服务器发一张。
    防刷：每人每天最多领 3 次（赶海本身有体力/时长限制，这里再兜一层）；
-   已有没刮完的刮刮乐、本期彩票买满时拒绝，客户端改给贝壳，不吞惊喜。 */
+   已有没刮完的刮刮乐时拒绝，客户端改给贝壳，不吞惊喜。 */
 function beachGift(by, kind, name, now = Date.now()) {
   gameRetire(now); lottoEnsure(now);
   const r = gameRec(by, now);
@@ -674,9 +669,7 @@ function beachGift(by, kind, name, now = Date.now()) {
   }
   if (kind === 'lotto') {
     const st = lottoState(now);
-    const mine = st.tickets.filter(t => t.by === by).length;
-    if (mine >= LOTTO_MAX_TICKETS) return { ok: false, err: 'lottoLimit', mine, maxTickets: LOTTO_MAX_TICKETS };
-    if (st.tickets.length >= 10000) return { ok: false, err: 'limit' };
+    if (st.tickets.length >= 10000) return { ok: false, err: 'lottoFull' };
     const nums = lottoDrawNums();
     st.tickets.push({ by, name: name || '', nums, at: now }); // 赠票不进奖池（没花钱），中奖照常派
     LOTTO.set('state', st);
@@ -884,14 +877,15 @@ function btlClaim(by, m) {
   BTL.set(id, v);
   return { entry: [id, v], fresh: true };
 }
-function btlAckSafe(by, bid) {
+function btlAckSafe(by, bid, meta = {}) {
   const pending = BTL_ACKS.get(bid);
   if (pending) return pending.by === by ? pending.result : Promise.reject(new Error('瓶子属于其他人'));
   const bottle = BTL.get(bid), previous = BTL_P.get(bid);
   if (bottle && bottle.heldBy !== by || previous && previous.f !== by) return Promise.reject(new Error('瓶子属于其他人'));
   if (!bottle && !previous) return Promise.reject(new Error('找不到漂流瓶记录'));
   const result = (async () => {
-    if (!previous) BTL_P.set(bid, { by: bottle.by, f: by, t: Date.now() });
+    if (!previous) BTL_P.set(bid, { by: bottle.by, f: by, t: Date.now(), text: bottle.text, gift: bottle.gift, thrownAt: bottle.t, fnick: meta.nick || '', fpn: meta.pn || '' });
+    else if (!previous.text && bottle) BTL_P.set(bid, { ...previous, text: bottle.text, gift: bottle.gift, thrownAt: bottle.t, fnick: previous.fnick || meta.nick || '', fpn: previous.fpn || meta.pn || '' });
     await persistRecord('btlp', bid);
     if (bottle) {
       BTL.delete(bid);
@@ -902,6 +896,16 @@ function btlAckSafe(by, bid) {
   })().finally(() => BTL_ACKS.delete(bid));
   BTL_ACKS.set(bid, { by, result });
   return result;
+}
+function btlMineList(by) {
+  const gift = g => g && typeof g === 'object' ? { ...g } : null;
+  const floating = [...BTL.entries()].filter(([, v]) => v.by === by)
+    .map(([id, v]) => ({ id, text: v.text || '', gift: gift(v.gift), t: v.t || 0, st: 'float', held: !!v.heldBy, to: !!v.to, fast: !!v.fast }))
+    .sort((a, b) => b.t - a.t).slice(0, 30);
+  const picked = [...BTL_P.entries()].filter(([, v]) => v.by === by)
+    .map(([id, v]) => ({ id, text: v.text || '', gift: gift(v.gift), t: v.t || 0, thrownAt: v.thrownAt || 0, st: 'picked', byNick: v.fnick || '', byPn: v.fpn || '', re: !!v.re }))
+    .sort((a, b) => b.t - a.t).slice(0, 30);
+  return [...floating, ...picked];
 }
 const btlTxt = v => String(v || '').replace(/[\u0000-\u0008\u000b-\u001f]/g, '').trim().slice(0, 120);
 const btlName = v => String(v || '').replace(/[\u0000-\u001f]/g, '').trim().slice(0, 12);
@@ -1890,14 +1894,14 @@ wss.on('connection', (ws, req) => {
         if (!list.length) return send(ws, { t: 'res', id: m.id, ok: true, it: null });
         rr.get++;
         const [id, v] = list[Math.floor(Math.random() * list.length)]; BTL.delete(id);
-        BTL_P.set(id, { by: v.by, f: by, t: Date.now() }); while (BTL_P.size > 20000) BTL_P.delete(BTL_P.keys().next().value);
+        BTL_P.set(id, { by: v.by, f: by, t: Date.now(), text: v.text, gift: v.gift, thrownAt: v.t, fnick: nick, fpn: btlName(m.pn) }); while (BTL_P.size > 20000) BTL_P.delete(BTL_P.keys().next().value);
         return send(ws, { t: 'res', id: m.id, ok: true, it: { id, text: v.text, gift: v.gift, nick: v.nick, pn: v.pn, t: v.t, to: v.to ? 1 : undefined } });
       }
       const bid = String(m.bid || '').replace(/[^a-f0-9]/g, '').slice(0, 12);
       if (m.t === 'btlAck') {
         if (!/^[a-f0-9]{12}$/.test(bid)) return no('bad');
         if (!dbReady) return no('storage');
-        return btlAckSafe(by, bid).then(() => send(ws, { t: 'res', id: m.id, ok: true }))
+        return btlAckSafe(by, bid, { nick, pn: btlName(m.pn) }).then(() => send(ws, { t: 'res', id: m.id, ok: true }))
           .catch(e => { console.warn('保存漂流瓶确认失败：', e.message); no('storage'); });
       } else if (m.t === 'btlRe') {
         const text = btlTxt(m.text), pk = BTL_P.get(bid);
@@ -1910,7 +1914,7 @@ wss.on('connection', (ws, req) => {
       }
       if (m.t === 'btlMine') {
         const l = BTL_R.get(by) || []; if (l.length) BTL_R.delete(by);
-        return send(ws, { t: 'res', id: m.id, ok: true, l, n: [...BTL.values()].filter(v => v.by === by).length });
+        return send(ws, { t: 'res', id: m.id, ok: true, l, mine: btlMineList(by), n: [...BTL.values()].filter(v => v.by === by).length });
       }
       // btlRep：捞到的人举报；被 2 个不同的人举报，这个人就不能再扔瓶子
       const pk = BTL_P.get(bid);

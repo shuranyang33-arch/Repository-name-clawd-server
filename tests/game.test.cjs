@@ -134,8 +134,9 @@ test('lotto: buy validation, auto pick, pool grows, per-user cap, balance', () =
   g.setCoins(B, 49);
   assert.equal(g.lottoBuy(B, [1, 2, 3, 4, 5, 6], '乙').err, 'broke');
   assert.equal(g.lottoBuy(C, [1, 2, 3, 4, 5, 6], '丙').err, 'unknown'); // 没上报余额不能买
-  for (let i = 0; i < 18; i++) assert.equal(g.lottoBuy(A, null, '甲').ok, true);
-  assert.equal(g.lottoBuy(A, null, '甲').err, 'lottoLimit'); // 每人每期 20 张封顶
+  for (let i = 0; i < 48; i++) assert.equal(g.lottoBuy(A, null, '甲').ok, true);
+  assert.equal(g.lottoPublic(A).myCount, 50); // 每人每期张数不限，买过旧上限 20 照常能买
+  assert.equal(g.lottoBuy(A, null, '甲').ok, true);
 });
 
 test('lotto settle: match 3/4/5 fixed prizes, mailbox, rollover with seed top-up', () => {

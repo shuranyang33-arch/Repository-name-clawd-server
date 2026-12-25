@@ -8,7 +8,7 @@ const server = fs.readFileSync(path.join(root, 'server.js'), 'utf8');
 const page = fs.readFileSync(path.join(root, 'clawd2/index.html'), 'utf8');
 const mobile = fs.readFileSync(path.join(root, 'mobile.html'), 'utf8');
 
-/* 服务器：同一 rid 重发只扣一次、结果一样、betN 只加一次；换 rid 才是新单 */
+/* 服务器：同一 rid 重发只扣一次、结果一样；换 rid 才是新单。刮刮乐次数不限，不记 betN */
 function setup() {
   const clean = server.slice(server.indexOf('const MKT_NEWS'), server.indexOf('function mktNewsList'));
   const game = server.slice(server.indexOf('/*SAVE*/'), server.indexOf('/*/GAME*/'));
@@ -37,19 +37,17 @@ test('rid 去重：同一 rid 连发两次 scratchBuyMany 只扣一次', () => {
   const buy = rid => g.gameOnce(A, 'scratchBuyMany', rid, () => g.scratchBuyMany(A, 5, '甲'));
   const r1 = buy('rid-test-0001');
   assert.equal(r1.ok, true);
-  const coinsAfter = g.ADMSTAT.get(A).coins, betAfter = g.GAME.get(A).betN;
+  const coinsAfter = g.ADMSTAT.get(A).coins;
   const r2 = buy('rid-test-0001'); // 回包丢了，用同一 rid 重发
   assert.deepEqual(JSON.parse(JSON.stringify(r2.results)), JSON.parse(JSON.stringify(r1.results)));
   assert.equal(r2.totalCost, r1.totalCost); assert.equal(r2.totalPay, r1.totalPay);
   assert.equal(g.ADMSTAT.get(A).coins, coinsAfter); // 没再扣
-  assert.equal(g.GAME.get(A).betN, betAfter); // 次数没再记
   const r3 = buy('rid-test-0002'); // 换新 rid 才是新单
   assert.equal(r3.ok, true);
-  assert.equal(g.GAME.get(A).betN, betAfter + 5);
   // 没带 rid / rid 不合规：照常执行，不去重（老版本客户端）
   const r4 = g.gameOnce(A, 'scratchBuyMany', undefined, () => g.scratchBuyMany(A, 5, '甲'));
   assert.equal(r4.ok, true);
-  assert.equal(g.GAME.get(A).betN, betAfter + 10);
+  assert.equal(g.GAME.get(A), undefined); // 刮刮乐不记每日次数，次数不限
 });
 
 /* 桌面客户端：超时用同一 rid 重发；gameAct 分网络错/代码错 */
