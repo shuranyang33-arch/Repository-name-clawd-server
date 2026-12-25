@@ -366,20 +366,29 @@ html.lite .head{app-region:no-drag;cursor:grab}html.lite .head:active{cursor:gra
 .gfly{position:fixed;left:0;top:0;width:34px;height:34px;border-radius:50%;display:grid;place-items:center;font-size:17px;z-index:9999;pointer-events:none;background:radial-gradient(circle at 32% 28%,#fff 0 12%,#ffffffb0 22%,#d8f0ff66 60%,#9fd6ef55 100%);border:1.5px solid #ffffffd9;box-shadow:0 3px 10px rgba(0,0,0,.18),inset 0 0 7px #9fd6efaa}.gfly svg{width:24px;height:24px;shape-rendering:crispEdges;overflow:visible}
 .gpop{position:fixed;z-index:9999;pointer-events:none;font-size:17px;animation:up 1.2s ease-out forwards}.fr.gotg>svg{animation:gotg .6s ease-out}@keyframes gotg{30%{transform:translateY(-8px) scale(1.08)}}
 @media (prefers-reduced-motion:reduce){.gfly{display:none}}
-.xsg-card{position:relative;padding:18px 18px 12px!important;overflow:hidden!important;color:#5b4632}
-.xsg-t{font-size:20px;font-weight:700}.xsg-b{font-size:13.5px;line-height:1.5;color:#7d6a58;margin-top:2px;min-height:2.9em}
-.xsg-stage{position:relative;height:112px;display:grid;place-items:end center}
-.xsg-box{width:112px;height:104px;overflow:visible;shape-rendering:crispEdges;cursor:pointer;transform-origin:50% 100%;animation:xsgIdle 2.4s ease-in-out infinite}
+.br-photo .xsg-card{position:relative;padding:0 0 12px;overflow:hidden;color:#5b4632;border-radius:20px}
+.xsg-stage{position:relative;height:184px;background:#1d2a52;overflow:hidden}
+.xsg-stage>svg{position:absolute;shape-rendering:crispEdges}
+.xsg-sky{inset:0;width:100%;height:100%}
+.xsg-star{animation:xsgTw 2.6s ease-in-out infinite}.xsg-star.b{animation-delay:-1.3s}@keyframes xsgTw{50%{opacity:.25}}
+.xsg-lit{animation:xsgLit 1.6s steps(1) infinite}.xsg-lit.b{animation-delay:-.8s}@keyframes xsgLit{50%{opacity:.35}}
+.xsg-fl{position:absolute;top:-6px;width:4px;height:4px;background:#fff;opacity:.85;pointer-events:none;animation:xsgFl linear infinite}@keyframes xsgFl{to{transform:translate(14px,196px)}}
+.xsg-ray{overflow:visible;left:50%;bottom:58px;width:240px;height:150px;margin-left:-120px;opacity:0;transform-origin:50% 100%}
+.xsg-card.lit .xsg-ray{opacity:1;transition:opacity .35s;animation:xsgRay 2.2s ease-in-out infinite}@keyframes xsgRay{50%{opacity:.7}}
+.xsg-box{left:50%;bottom:16px;width:112px;height:104px;margin-left:-56px;overflow:visible;cursor:pointer;transform-origin:50% 100%;animation:xsgIdle 2.4s ease-in-out infinite}
 .xsg-card.open .xsg-box{animation:none;cursor:default}
+.xsg-pal{left:20px;bottom:18px;width:63px;height:45px;overflow:visible}
 @keyframes xsgIdle{0%,70%,100%{transform:none}76%{transform:rotate(-5deg)}82%{transform:rotate(5deg)}88%{transform:rotate(-3deg)}94%{transform:rotate(2deg)}}
-.xsg-rows{display:grid;gap:4px;margin-top:10px;text-align:left}
-.xsg-r{display:grid;grid-template-columns:22px 1fr auto;gap:8px;align-items:center;height:29px;padding:0 10px;border-radius:9px;background:#f6ecd9;font-size:14px}
-.xsg-r i{width:16px;height:12px;border-radius:2px;background:var(--k)}.xsg-r span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.xsg-r b{font-variant-numeric:tabular-nums;color:#b9a68c}.xsg-r.in b{color:#c4502f}
-.xsg-c{position:absolute;left:0;top:0;width:44px;height:31px;z-index:3;pointer-events:none;shape-rendering:crispEdges}
-.xsg-card .row[hidden]{display:flex;visibility:hidden}
+.xsg-t{font-size:20px;font-weight:700;margin:13px 16px 0}.xsg-b{font-size:13.5px;line-height:1.45;color:#7d6a58;margin:3px 18px 0;min-height:2.9em}.xsg-card.zh .xsg-b{min-height:0}
+.xsg-rows{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:7px;margin:8px 14px 0}
+.xsg-r{display:flex;flex-direction:column;align-items:center;gap:3px;padding:9px 2px 7px;border-radius:13px;background:#f8efdf;transition:background .25s}
+.xsg-r svg{width:32px;height:32px;shape-rendering:crispEdges;opacity:.4;filter:grayscale(.7);transition:opacity .25s,filter .25s}
+.xsg-r span{font-size:11.5px;line-height:1.2;min-height:2.4em;display:flex;align-items:center;text-align:center;overflow-wrap:anywhere}
+.xsg-r b{font-size:19px;line-height:1;font-variant-numeric:tabular-nums;color:#cbb99e}.xsg-r.in{background:#ffe9bd}.xsg-r.in svg{opacity:1;filter:none}.xsg-r.in b{color:#c4502f}
+.xsg-c{position:absolute;left:0;top:0;width:44px;height:36px;z-index:3;pointer-events:none;shape-rendering:crispEdges}
+.xsg-card .row{margin:10px 14px 0}.xsg-card .row[hidden]{display:flex;visibility:hidden}
 .xsg-p{position:absolute;left:0;top:0;width:6px;height:6px;z-index:2;pointer-events:none}
-@media(prefers-reduced-motion:reduce){.xsg-box{animation:none}}
+@media(prefers-reduced-motion:reduce){.xsg-box,.xsg-star,.xsg-lit,.xsg-card.lit .xsg-ray{animation:none}.xsg-fl{display:none}}
 .heart{color:#e2556b;font-size:16px}
 .z{font-size:15px;animation-duration:2.4s}
 @keyframes up{from{opacity:0;transform:translateY(0) scale(.6)}20%{opacity:1;transform:translateY(-6px)}to{opacity:0;transform:translate(6px,-40px)}}
@@ -6933,46 +6942,66 @@ function xsgClose(){document.querySelector('.br-photo.xsg')?.remove();clearTimeo
 function xsgEsc(e){if(e.key==='Escape'){e.preventDefault();xsgClose()}}
 const xsgRect=(x,y,w,h,c)=>'<rect x="'+x+'" y="'+y+'" width="'+w+'" height="'+h+'" fill="'+c+'"/>';
 function xsgBoxSvg(){const R=xsgRect;return'<svg class="xsg-box" viewBox="0 0 28 26" aria-hidden="true">'+
-  '<g>'+R(4,13,20,12,'#d63a3a')+R(4,23,20,2,'#a92a2a')+R(22,13,2,12,'#a92a2a')+R(12,13,4,12,'#f2c14e')+R(15,13,1,12,'#c99a24')+R(6,15,2,2,'#ef7a6a')+'</g>'+
-  '<g class="lid">'+R(2,8,24,5,'#e24a45')+R(2,12,24,1,'#a92a2a')+R(12,8,4,5,'#f2c14e')+R(15,8,1,5,'#c99a24')+
-  R(7,3,5,2,'#f2c14e')+R(6,4,2,3,'#f2c14e')+R(8,6,5,2,'#c99a24')+R(16,3,5,2,'#f2c14e')+R(20,4,2,3,'#f2c14e')+R(15,6,5,2,'#c99a24')+R(12,4,4,4,'#ffe58a')+'</g></svg>'}
-/* 小股票：奶油纸 + 自家颜色的边和走势线 */
-function xsgPaper(c){const R=xsgRect;return R(0,0,20,14,c)+R(1,1,18,12,'#fffdf7')+R(3,3,7,1,'#cdbb9c')+R(3,9,2,2,c)+R(6,7,2,4,c)+R(9,8,2,3,c)+R(12,5,2,6,c)+R(15,3,2,8,c)}
+  '<g>'+R(4,11,20,3,'#5c1622')+R(5,12,18,2,'#ffcf5a')+R(4,13,20,12,'#dd3f3f')+R(4,13,20,1,'#f0665c')+R(4,24,20,1,'#8f2028')+R(21,14,3,10,'#b52d33')+R(12,13,4,12,'#f7c94f')+R(15,13,1,12,'#cf9a2a')+R(12,13,1,12,'#ffe596')+
+  [[6,16],[9,20],[18,17],[7,22],[19,22]].map(a=>R(a[0],a[1],1,1,'#ffd9cf')).join('')+'</g>'+
+  '<g class="lid">'+R(2,8,24,5,'#ee4f49')+R(2,8,24,1,'#ff8478')+R(2,12,24,1,'#a5262f')+R(23,9,3,3,'#c93a3c')+R(12,8,4,5,'#f7c94f')+R(12,8,1,5,'#ffe596')+R(15,8,1,5,'#cf9a2a')+
+  R(6,2,5,1,'#ffe596')+R(5,3,2,4,'#f7c94f')+R(7,6,5,2,'#cf9a2a')+R(10,3,2,3,'#f7c94f')+R(17,2,5,1,'#ffe596')+R(21,3,2,4,'#f7c94f')+R(16,6,5,2,'#cf9a2a')+R(16,3,2,3,'#f7c94f')+R(12,4,4,4,'#ffe596')+R(15,5,1,3,'#cf9a2a')+'</g></svg>'}
+/* 雪夜背景：月亮、星星、两棵挂灯的圣诞树、雪地 */
+function xsgSky(){const R=xsgRect,tree=(x,y,k)=>{let o=R(x+5,y+20,3,3,'#5d3b2a');[[5,0,3],[4,2,5],[3,4,7],[4,6,5],[3,8,7],[2,10,9],[3,12,7],[2,14,9],[1,16,11],[0,18,13]].forEach(([a,b,w])=>{o+=R(x+a,y+b,w,2,'#2f7a58')+R(x+a,y+b,Math.ceil(w/3),2,'#419a6d')});
+    [[3,4,2],[2,10,3],[0,18,3],[8,14,2]].forEach(([a,b,w])=>o+=R(x+a,y+b,w,1,'#eef5ff'));o+=R(x+6,y-2,1,2,'#ffe27a')+R(x+5,y-1,3,1,'#ffe27a');
+    [[6,5,'#ff7a6e'],[4,9,'#ffd76a'],[8,11,'#8fd0ff'],[5,14,'#ff9fc4'],[3,17,'#ffd76a'],[9,18,'#ff7a6e']].forEach((q,i)=>o+='<g class="xsg-lit'+((i+k)%2?' b':'')+'">'+R(x+q[0],y+q[1],1,1,q[2])+'</g>');return o};
+  let o=R(0,0,96,46,'#1d2a52')+R(0,14,96,32,'#26376a')+R(0,25,96,21,'#334a82');
+  o+=R(77,5,6,8,'#fff3c4')+R(76,6,8,6,'#fff3c4')+R(79,7,2,2,'#ecd99a')+R(77,10,1,1,'#ecd99a');
+  [[6,5],[15,11],[25,4],[34,9],[45,3],[58,7],[66,3],[70,14],[89,17],[91,4],[10,18]].forEach((a,i)=>o+='<g class="xsg-star'+(i%2?' b':'')+'">'+R(a[0],a[1],1,1,i%3?'#dfe8ff':'#ffe9a8')+'</g>');
+  o+=R(0,33,30,4,'#5b76ae')+R(8,31,14,2,'#5b76ae')+R(60,32,36,5,'#5b76ae')+R(70,30,16,2,'#5b76ae');
+  o+=tree(66,14,0)+tree(81,17,1)+R(0,37,96,9,'#e6eefb')+R(0,36,22,1,'#e6eefb')+R(40,36,26,1,'#e6eefb')+R(74,36,22,1,'#e6eefb')+R(0,41,96,5,'#cfdcf2')+R(32,41,32,2,'#b3c4e2');
+  return'<svg class="xsg-sky" viewBox="0 0 96 46" preserveAspectRatio="xMidYMax slice" aria-hidden="true">'+o+'</svg>'}
+const xsgRays=()=>'<svg class="xsg-ray" viewBox="0 0 60 38" aria-hidden="true">'+[[26,8],[20,20],[13,34],[5,50]].map(([x,w],i)=>'<path d="M24 38h12L'+(x+w)+' -12H'+x+'z" fill="#ffdf85" opacity=".17"/>').join('')+'</svg>';
+/* 每只股票的小图标，8×8 像素 */
+const XSG_ICO={kelp:['...GG...','.g..GG..','gg.GG..g','.ggGG.gg','..gGGgg.','.ggGGg..','..gGGg..','.SSSSSS.'],pearl:['..PPPP..','.PPPPPP.','PPpPPpPP','PP.WW.PP','.PWWwWP.','PpWwwwpP','.PPPPPP.','..pppp..'],coral:['.C..C..C','.C..C.CC','.CC.C.C.','..CCCCC.','C..CC...','CC.CC.C.','.CCCCCC.','..cccc..'],mail:['........','BBBBBBBB','BbWWWWbB','BWbWWbWB','BWWbbWWB','BWWRRWWB','BBBBBBBB','........'],xq:['........','.OOOOOO.','.OKOOKO.','OOKOOKOO','OOOOOOOO','.OOOOOO.','.O.OO.O.','.O.OO.O.']};
+const XSG_PAL={G:'#4f9a55',g:'#7cc47c',S:'#e0c48f',P:'#b79ae0',p:'#8d70bd',W:'#ffffff',w:'#dfe9f5',C:'#ef7f6b',c:'#c65a4b',B:'#4f7fd9',b:'#3a5fa8',R:'#e24a45',O:'#d97757',K:'#2c2430'};
+const xsgIco=(id,x=0,y=0)=>(XSG_ICO[id]||XSG_ICO.xq).map((r,j)=>[...r].map((c,i)=>XSG_PAL[c]?xsgRect(x+i,y+j,1,1,XSG_PAL[c]):'').join('')).join('');
+/* 飞出来的小股票：奶油纸、自家颜色的边、中间是图标 */
+function xsgPaper(id){const R=xsgRect,c=XSG_COL[id];return R(0,0,16,13,c)+R(1,1,14,11,'#fffdf7')+xsgIco(id,4,2)}
 function xsgPlay(card,got){const calm=matchMedia('(prefers-reduced-motion:reduce)').matches,rows=[...card.querySelectorAll('.xsg-r')],title=card.querySelector('.xsg-t'),body=card.querySelector('.xsg-b');
   card.classList.add('open');
   const done=()=>{if(!card.isConnected)return;title.textContent=L3('100 股到手啦！','100 shares are yours!','100 Aktien gehören dir!');
     body.textContent=L3('已经放进贝壳街，要拿着还是要卖，你说了算。','They’re on Shell Street now. Hold or sell, it’s up to you.','Sie liegen jetzt in der Muschelstraße. Halten oder verkaufen, du entscheidest.');
     card.querySelector('.row').hidden=false;hop();heart(3);sfx('upd')};
   const fill=(r,n)=>{r.classList.add('in');r.querySelector('b').textContent='+'+n};
-  if(calm){rows.forEach(r=>fill(r,got[r.dataset.id]|0));done();return}
+  if(calm){card.classList.add('lit');card.querySelector('.lid').style.opacity=0;rows.forEach(r=>fill(r,got[r.dataset.id]|0));done();return}
   const box=card.querySelector('.xsg-box'),lid=box.querySelector('.lid'),cr=()=>card.getBoundingClientRect();
   box.animate([0,-7,7,-9,9,-11,11,0].map(a=>({transform:'rotate('+a+'deg)'})),{duration:620,easing:'ease-in-out'});
+  const pal=card.querySelector('.xsg-pal'),palHop=n=>pal?.animate([{transform:'none'},{transform:'translateY(-17px)',easing:'ease-in'},{transform:'none'},{transform:'scale(1.06,.9) translateY(2px)'},{transform:'none'}],{duration:430,iterations:n,easing:'ease-out'});
   const later=(f,ms)=>setTimeout(()=>{if(card.isConnected)f()},ms);
   const burst=(x,y,n,sp)=>{const cs=['#e23b3b','#ffd36b','#3fae5a','#5fa8c9','#f28ab2'];for(let i=0;i<n;i++){const p=el('i','xsg-p');p.style.background=cs[i%5];card.appendChild(p);
     const a=Math.PI*(1.08+.84*Math.random()),v=sp*(.5+Math.random()*.7),dx=Math.cos(a)*v,dy=Math.sin(a)*v;
     p.animate([{transform:'translate('+x+'px,'+y+'px)',opacity:1},{transform:'translate('+(x+dx)+'px,'+(y+dy)+'px) rotate(180deg)',opacity:1,offset:.45,easing:'ease-in'},{transform:'translate('+(x+dx*1.5)+'px,'+(y+dy+150)+'px) rotate(420deg)',opacity:0}],{duration:1300+Math.random()*500,easing:'cubic-bezier(.15,.7,.4,1)',fill:'forwards'}).onfinish=()=>p.remove()}};
-  const mouth=()=>{const c=cr(),b=box.getBoundingClientRect();return[b.left-c.left+b.width/2,b.top-c.top+b.height*.48]};
+  const mouth=()=>{const c=cr(),b=box.getBoundingClientRect();const z=c.width/card.offsetWidth||1;return[(b.left-c.left+b.width/2)/z,(b.top-c.top+b.height*.48)/z]};
   later(()=>{lid.style.transformBox='fill-box';lid.style.transformOrigin='50% 100%';
     lid.animate([{transform:'none',opacity:1},{transform:'translate(5px,-9px) rotate(28deg)',opacity:1,offset:.45},{transform:'translate(13px,5px) rotate(100deg)',opacity:0}],{duration:760,easing:'cubic-bezier(.2,.7,.4,1)',fill:'forwards'});
-    const m=mouth();burst(m[0],m[1],22,105);sfx('pop')},600);
+    card.classList.add('lit');const m=mouth();burst(m[0],m[1],22,105);sfx('pop');palHop(2)},600);
   rows.forEach((r,i)=>later(()=>{const n=got[r.dataset.id]|0,c=cr(),q=r.getBoundingClientRect(),m=mouth(),svg=document.createElementNS('http://www.w3.org/2000/svg','svg');
-    svg.setAttribute('viewBox','0 0 20 14');svg.setAttribute('class','xsg-c');svg.innerHTML=xsgPaper(XSG_COL[r.dataset.id]);card.appendChild(svg);
-    const x0=m[0]-22,y0=m[1]-10,x1=q.left-c.left+q.width-62,y1=q.top-c.top+q.height/2-15,side=i%2?1:-1,px=x0+side*(44+i*9),py=Math.max(6,y0-62);
+    svg.setAttribute('viewBox','0 0 16 13');svg.setAttribute('class','xsg-c');svg.innerHTML=xsgPaper(r.dataset.id);card.appendChild(svg);
+    const x0=m[0]-22,y0=m[1]-10,z=c.width/card.offsetWidth||1,x1=(q.left-c.left+q.width/2)/z-22,y1=(q.top-c.top)/z+6,side=i%2?1:-1,px=x0+side*(44+i*9),py=Math.max(6,y0-62);
     const kf=[];for(let k=0;k<=24;k++){const t=k/24,u=1-t,bx=u*u*u*x0+3*u*u*t*px+3*u*t*t*(px+(x1-px)*.5)+t*t*t*x1,by=u*u*u*y0+3*u*u*t*py+3*u*t*t*py+t*t*t*y1;
       kf.push({transform:'translate('+bx.toFixed(1)+'px,'+by.toFixed(1)+'px) rotate('+(side*Math.sin(t*Math.PI)*16).toFixed(1)+'deg) scale('+(t<.25?.35+t*3.4:1.2-(t-.25)*.7).toFixed(2)+')'})}
     svg.animate(kf,{duration:820,easing:'cubic-bezier(.35,.1,.5,1)',fill:'forwards'}).onfinish=()=>{svg.remove();if(!card.isConnected)return;
-      sfx('coin');r.classList.add('in');r.animate([{transform:'scale(1)'},{transform:'scale(1.035)',background:'#ffe9b8'},{transform:'scale(1)'}],{duration:300});
+      sfx('coin');r.classList.add('in');r.animate([{transform:'scale(1)'},{transform:'scale(1.09)'},{transform:'scale(1)'}],{duration:300});
       const b=r.querySelector('b'),t0=performance.now();b.textContent='+1';(function tick(){if(!r.isConnected)return;const k=Math.min(1,(performance.now()-t0)/420);b.textContent='+'+Math.max(1,Math.round(n*(1-Math.pow(1-k,3))));if(k<1)requestAnimationFrame(tick);else fill(r,n)})()}},1050+i*430));
-  later(()=>{const m=mouth();burst(m[0],m[1],30,125);done()},1050+rows.length*430+900)}
+  later(()=>{const m=mouth();burst(m[0],m[1],34,125);palHop(3);done()},1050+rows.length*430+900)}
 function xsgClaim(card){clearTimeout(xsgTimer);if(card.classList.contains('open'))return;const got=xsgGrant();if(!got){xsgClose();return}
   const row=card.querySelector('.row'),go=row.querySelector('.go'),no=row.querySelector('.no');
   go.textContent=L3('去贝壳街看看','See Shell Street','Ansehen');go.onclick=()=>{xsgClose();store.set('clawd-beachview','market');setChat(true);setTab('home')};
   no.textContent=L3('收好啦','Done','Fertig');row.hidden=true;xsgPlay(card,got)}
 function xsgShow(){if(document.querySelector('.br-photo.xsg'))return;const s=Math.floor(Date.now()/LIFE_SLOT),ids=xsgIds(s);if(!ids.length)return;
-  const d=el('div','br-photo xsg'),card=el('div','card xsg-card');d.setAttribute('role','dialog');d.appendChild(card);
-  card.append(el('div','xsg-t',L3('圣诞礼物：100 股股票','Christmas gift: 100 shares','Weihnachtsgeschenk: 100 Aktien')),el('div','xsg-b',L3('每只股票分到多少全看运气，拆开才知道。','How many you get of each is pure luck. Open it to find out.','Wie viele du von jeder bekommst, ist Glückssache. Mach es auf!')));
-  const st=el('div','xsg-stage');st.innerHTML=xsgBoxSvg();card.appendChild(st);st.firstChild.onclick=()=>xsgClaim(card);
-  const rows=el('div','xsg-rows');ids.forEach(id=>{const r=el('div','xsg-r'),k=el('i');r.dataset.id=id;r.style.setProperty('--k',XSG_COL[id]);r.append(k,el('span',null,L3(...lifeStockName(id,s))),el('b',null,'?'));rows.appendChild(r)});card.appendChild(rows);
+  const d=el('div','br-photo xsg'),card=el('div','card xsg-card'+(LANG==='zh'?' zh':''));d.setAttribute('role','dialog');d.appendChild(card);
+  const st=el('div','xsg-stage');let snow='';for(let i=0;i<16;i++)snow+='<i class="xsg-fl" style="left:'+(i*6.3+Math.random()*4).toFixed(1)+'%;animation-duration:'+(5+Math.random()*4).toFixed(1)+'s;animation-delay:-'+(Math.random()*9).toFixed(1)+'s'+(i%3?'':';width:6px;height:6px')+'"></i>';
+  /* 旁边站的是主人自己的小钳，现在穿什么就是什么 */
+  const me=($('g')?.innerHTML||'').replace(/\sid="[^"]*"/g,'');
+  st.innerHTML=xsgSky()+xsgRays()+(me?'<svg class="xsg-pal" viewBox="0 0 14 10" aria-hidden="true">'+me+'</svg>':'')+xsgBoxSvg()+snow;st.querySelector('.xsg-box').onclick=()=>xsgClaim(card);
+  card.append(st,el('div','xsg-t',L3('圣诞礼物：100 股股票','Christmas gift: 100 shares','Weihnachtsgeschenk: 100 Aktien')),el('div','xsg-b',L3('每只股票分到多少全看运气，拆开才知道。','How many you get of each is pure luck. Open it to find out.','Wie viele du von jeder bekommst, ist Glückssache. Mach es auf!')));
+  const rows=el('div','xsg-rows');ids.forEach(id=>{const r=el('div','xsg-r');r.dataset.id=id;r.innerHTML='<svg viewBox="0 0 8 8" aria-hidden="true">'+xsgIco(id)+'</svg>';r.append(el('span',null,L3(...lifeStockName(id,s))),el('b',null,'?'));rows.appendChild(r)});card.appendChild(rows);
   const row=el('div','row'),go=el('button','c go',L3('拆礼物','Open it','Auspacken')),no=el('button','no',L3('稍后','Later','Später'));go.type=no.type='button';go.onclick=()=>xsgClaim(card);no.onclick=xsgClose;row.append(go,no);card.appendChild(row);
   document.body.appendChild(d);document.addEventListener('keydown',xsgEsc,true);tall(1);clearTimeout(xsgTimer);xsgTimer=setTimeout(xsgClose,90000)}
 /* 排队：云存档没同步完、别的弹窗开着、在聊天/画画时先等着 */
