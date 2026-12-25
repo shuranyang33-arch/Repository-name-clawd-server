@@ -1122,7 +1122,8 @@ svg.px{width:1.2em;height:1.2em;display:inline-block;vertical-align:-.22em}
 #panel :is(.subtabs,.dsub.beach-sw) button.on{background:var(--paper);color:var(--ink);opacity:1;font-weight:600;box-shadow:0 1px 4px rgba(50,30,15,.12)}
 #panel .blk{box-shadow:0 1px 2px rgba(50,30,15,.05),0 4px 14px rgba(50,30,15,.05)}
 #panel.solo-on #soloBeachBar{display:none}
-#featbar{display:none}#panel.finding #featbar{display:block}
+/* 找功能搜索框一直显示，别收进放大镜里——收起来用户就找不到了 */
+#featbar{display:block}
 #pcard{position:absolute;left:10px;right:10px;top:52px;z-index:20;max-height:70%;overflow:auto;padding:8px;background:var(--paper);border:1px solid var(--line);border-radius:14px;box-shadow:0 16px 40px -8px rgba(40,25,15,.3)}#pcard[hidden]{display:none}
 .idcopy{display:block;margin:0 0 8px auto} #panel .dress .dsub:not(.beach-sw){gap:2px;padding:3px;background:var(--soft);border-radius:11px}#panel .dress .dsub:not(.beach-sw) button{border:0;border-radius:8px;background:transparent;color:var(--ink);opacity:.65}#panel .dress .dsub:not(.beach-sw) button.on{background:var(--paper);opacity:1;font-weight:600;box-shadow:0 1px 4px rgba(50,30,15,.12)}
 /* 把手平时藏起来，鼠标移上去才露出一段小弧线 */
@@ -7959,7 +7960,7 @@ const PX_SKIP='#log,#stkpick,.stk';
 function pxify(root){root.querySelectorAll(PX_SEL).forEach(n=>{if(n.closest(PX_SKIP))return;const w=document.createTreeWalker(n,4),list=[];while(w.nextNode()){PX_RE.lastIndex=0;if(PX_RE.test(w.currentNode.data))list.push(w.currentNode)}
   list.forEach(t=>{const box=document.createElement('template');box.innerHTML=t.data.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(PX_RE,(m,k)=>PX[k]);t.replaceWith(box.content)})})}
 if(typeof MutationObserver!=='undefined'){let queued=false;const mo=new MutationObserver(()=>{if(queued)return;queued=true;requestAnimationFrame(()=>{queued=false;pxify($('panel'))})});mo.observe($('panel'),{subtree:true,childList:true});pxify($('panel'))}
-$('findb').onclick=e=>{e.stopPropagation();closeCard();if($('panel').classList.toggle('finding'))$('featq').focus()};
+$('findb').onclick=e=>{e.stopPropagation();closeCard();$('panel').classList.add('finding');$('featq').focus()};
 $('ttl').onclick=e=>{e.stopPropagation();closeFind();if($('pcard').hidden)openCard();else closeCard()};
 $('panel').addEventListener('click',e=>{if(!e.target.closest('#pcard,#ttl,#ask'))closeCard()});
 
