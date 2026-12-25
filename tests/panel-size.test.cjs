@@ -12,10 +12,12 @@ test('全部设置里没有聊天框大小，旧档位不再读', () => {
   assert.ok(!/PZM|PZS|setPZ|clawd-pz|--pz/.test(html), '旧档位变量和存档键应清干净');
 });
 
-test('聊天框统一小一点：342×423、zoom .9', () => {
-  assert.ok(html.includes('#panel>*{zoom:.9}'), '面板内容统一 zoom .9');
-  assert.ok(html.includes('PSZ?PSZ.w:342'), '默认宽 342');
-  assert.ok(html.includes('PSZ?PSZ.h:423'), '默认高 423');
+// 2026-12-25: 主人说改小以后字太小，字号三档加回来（默认中），小档＝原来的统一大小。
+test('字号小/中/大：面板默认宽高跟着等比变，默认中', () => {
+  assert.ok(html.includes('#panel>*{zoom:var(--fz,1)}'), '面板内容按字号缩放');
+  assert.ok(html.includes("FSZ_Z={s:.9,m:1,l:1.15}") && html.includes("store.get('clawd-fsz','m')"), '三档，默认中');
+  assert.ok(html.includes('PSZ?PSZ.w:Math.round(342*fszK())') && html.includes('PSZ?PSZ.h:Math.round(423*fszK())'), '没拖过的面板等比放大');
+  assert.ok(html.includes('castle.appendChild(fszRow())'), '设置页最上面有字号按钮');
 });
 
 test('拖角改大小保留，双击恢复统一大小', () => {

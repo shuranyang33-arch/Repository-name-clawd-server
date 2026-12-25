@@ -399,7 +399,16 @@ html.lite .head{app-region:no-drag;cursor:grab}html.lite .head:active{cursor:gra
 #ask input{width:100%;font:inherit;font-size:14px;min-height:36px;padding:6px 10px;margin:0 0 8px;border-radius:14px;border:1px solid var(--line);background:light-dark(#fff,#1f1b25);color:var(--ink);user-select:text}#ask input[hidden]{display:none}
 #ask .szr{display:flex;align-items:center;gap:10px;margin:4px 0 10px}#ask .szr input{flex:1;width:auto;min-height:0;margin:0;padding:0;border:0;background:none;accent-color:var(--c)}#ask .szr b{min-width:42px;text-align:right}
 #ask .row{display:flex;gap:8px}#ask .row.many{display:grid;grid-template-columns:1fr 1fr;gap:6px}#ask .row.many button{min-height:32px;padding:4px 6px;font-size:12.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#ask button{flex:1;min-height:34px;border-radius:14px;border:0;font:inherit;cursor:pointer;background:var(--soft);color:var(--ink)}#ask button.go{background:var(--c);color:#fff}
-#panel>*{zoom:.9} /* 聊天框统一小一点，不再有大小档位 */
+#panel>*{zoom:var(--fz,1)} /* 字号：小 .9 / 中 1 / 大 1.15，面板默认宽高跟着等比变 */
+.fsz{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:2px 0 12px;padding:9px 9px 9px 14px;border-radius:16px;background:color-mix(in srgb,var(--soft) 55%,var(--paper));box-shadow:var(--sh1)}
+.fsz>span{font-size:14px;font-weight:600}
+.fsz-seg{position:relative;display:grid;grid-template-columns:repeat(3,54px);padding:3px;border-radius:999px;background:var(--soft)}
+.fsz-seg::before{content:"";position:absolute;left:3px;top:3px;bottom:3px;width:54px;border-radius:999px;background:var(--paper);box-shadow:0 1px 4px rgba(58,46,38,.16);transform:translateX(calc(var(--i)*54px));transition:transform .24s cubic-bezier(.3,1.3,.5,1)}
+.fsz-seg button{position:relative;height:32px;padding:0;border:0;border-radius:999px;background:none!important;box-shadow:none!important;color:var(--ink);opacity:.6;font:inherit;line-height:32px;cursor:pointer}
+.fsz-seg button[aria-checked=true]{opacity:1;color:var(--c);font-weight:700}
+.fsz-seg button:focus-visible{outline:2px solid var(--c);outline-offset:-2px}
+.fsz-seg button:nth-child(1){font-size:12px}.fsz-seg button:nth-child(2){font-size:15px}.fsz-seg button:nth-child(3){font-size:19px}
+@media(prefers-reduced-motion:reduce){.fsz-seg::before{transition:none}}
 #panel{position:absolute;inset:8px 8px calc(var(--ph) + 20px + var(--hat,0px)) 8px;background:var(--paper);border-radius:22px;box-shadow:0 8px 24px rgba(0,0,0,.25);display:none;flex-direction:column;overflow:hidden;border:1px solid var(--line);user-select:none;min-height:0}
 .web #panel{overflow:auto}
 .chat #panel{display:flex}
@@ -1434,7 +1443,15 @@ function WA(){if(DISPU)return DISPU;const sc=window.screen;return {x:sc.availLef
 const topped=l=>l.h!=='none'||(!!l.cx&&Object.values(l.cx).some(u=>/[^.]/.test(cxTop(u))));
 function hatPx(){return Math.round(PW/14*(topped(LOOK)?Math.max(6,cxHigh(LOOK)):3))}
 function clampP(){const a=WA(),ph=Math.round(PW*.6875),hp=hatPx();P.x=Math.min(Math.max(P.x,a.x+4),a.x+a.w-PW-4);P.y=Math.min(Math.max(P.y,a.y+hp+8),a.y+a.h-ph-8)}
-/* 聊天框统一小一点（旧「小一点」档：342×423、内容 zoom .9），全部设置里不再有大小选项，旧档位存档不再读 */
+/* 字号三档（12-25 加回来）：小＝之前统一的 342×423、zoom .9；默认中。没拖过大小的面板按字号等比放大，拖过的保持主人拖的大小 */
+const FSZ_Z={s:.9,m:1,l:1.15};let FSZ=(v=>FSZ_Z[v]?v:'m')(store.get('clawd-fsz','m'));
+const fszK=()=>FSZ_Z[FSZ]/.9;document.documentElement.style.setProperty('--fz',FSZ_Z[FSZ]);
+function setFsz(k){if(!FSZ_Z[k])return;FSZ=k;store.set('clawd-fsz',k);document.documentElement.style.setProperty('--fz',FSZ_Z[k]);tall(1)}
+function fszRow(){const w=el('div','fsz'),g=el('div','fsz-seg'),ks=['s','m','l'],nm={s:L3('小','Small','Klein'),m:L3('中','Medium','Mittel'),l:L3('大','Large','Groß')};
+  g.setAttribute('role','radiogroup');g.setAttribute('aria-label',L3('字号','Text size','Schriftgröße'));
+  const paint=()=>{g.style.setProperty('--i',ks.indexOf(FSZ));[...g.children].forEach((b,i)=>b.setAttribute('aria-checked',ks[i]===FSZ))};
+  ks.forEach(k=>{const b=el('button',null,LANG==='zh'?nm[k]:'A');b.type='button';b.title=nm[k];b.setAttribute('role','radio');b.setAttribute('aria-label',nm[k]);b.onclick=()=>{setFsz(k);paint()};g.appendChild(b)});
+  paint();w.append(el('span',null,L3('字号','Text size','Schriftgröße')),g);return w}
 /* 拖角改大小：面板的宽和高（窗口像素），存在 clawd-psz；双击把手清掉恢复统一大小 */
 var panL=0;let PSZ=store.get('clawd-psz',null);if(!(PSZ&&PSZ.w>0&&PSZ.h>0))PSZ=null;else PSZ.l=Math.max(0,+PSZ.l||0);let gripping=false;
 function resetPanelSize(){PSZ=null;store.set('clawd-psz',null);lastSize='';fit()}
@@ -1470,9 +1487,9 @@ function fit(){syncFocus();pwClamp();
   const anyHat=hp||friends.some(p=>topped(lookOf(p)))||castleOn()?Math.max(hp,Math.round(PW/14*Math.max(6,...friends.map(p=>cxHigh(lookOf(p)))))):0;
   const yard=fw>0;
   let w=PW+20+2*petPad()+(yard?yGap+fw:0),extra=0;
-  if(mode==='chat'){const a0=WA();w=Math.max(w,Math.min(PSZ?PSZ.w:342,a0.w-8));let up=P.y+ph+8-a0.y,dn=a0.y+a0.h-(P.y-anyHat-8);
+  if(mode==='chat'){const a0=WA();w=Math.max(w,Math.min(PSZ?PSZ.w:Math.round(342*fszK()),a0.w-8));let up=P.y+ph+8-a0.y,dn=a0.y+a0.h-(P.y-anyHat-8);
     if(gripping&&PSZ){const need=PSZ.h+ph+16+anyHat+4,room=vflip?dn:up;if(need>room){const d=Math.min(need-room,vflip?P.y-anyHat-8-a0.y:a0.y+a0.h-(P.y+ph+8));if(d>0){P.y+=vflip?-d:d;up=P.y+ph+8-a0.y;dn=a0.y+a0.h-(P.y-anyHat-8)}}}
-    const rm=(gripping?(vflip?dn:up):Math.max(up,dn))-(ph+16+anyHat)-4;extra=Math.max(Math.min(PSZ?220:300,rm),Math.min(PSZ?PSZ.h:423,rm))}
+    const rm=(gripping?(vflip?dn:up):Math.max(up,dn))-(ph+16+anyHat)-4;extra=Math.max(Math.min(PSZ?220:300,rm),Math.min(PSZ?PSZ.h:Math.round(423*fszK()),rm))}
   else if(asking){w=Math.max(w,290);extra=Math.max(asking==='in'?230:130,askX)}
   else if(PHOTO||document.querySelector('.br-photo.gift,.br-photo.xsg')){w=Math.max(w,400);extra=430} /* 礼物弹窗也要把桌面小窗口撑大，不然只露出一角 */
   else if(ST_MENU||tallUntil>Date.now()||wrap.classList.contains('dragging')){w=Math.max(w,ST_MENU?238:190);extra=ST_MENU?184:56}
@@ -7879,7 +7896,7 @@ function buildBeachPage(){const box=$('home');if(ctrlBusy(box))return;const top=
   {const hv=el('div','home-view');box.appendChild(hv);houseBlocks(hv,view)}
   box.scrollTop=top}
 function buildMyHomePage(){const box=$('home');if(ctrlBusy(box))return;const top=box.scrollTop;box.innerHTML='';
-  const castle=el('div','home-view');box.appendChild(castle);
+  const castle=el('div','home-view');box.appendChild(castle);castle.appendChild(fszRow());
   const grp=t=>castle.appendChild(el('div','home-grp',t));
   grp(L3('🦀 它自己','🦀 Itself','🦀 Es selbst'));
   castle.append(myCardBlock(),cardLifeBlock(),screenBlock());
@@ -8527,6 +8544,7 @@ const FEATS=[
  {k:'music',n:L3('🎵 音乐 / 歌单','🎵 Music / playlists','🎵 Musik / Playlists'),w:'音乐 歌单 听歌 spotify 网易云 qq音乐 music playlist',tab:'pomo',blk:'music',where:L3('专注页','Focus tab','Fokus')},
  {k:'sound',n:L3('🔔 音效','🔔 Sounds','🔔 Töne'),w:'音效 声音 静音 音量 sound mute volume ton lautlos',act:()=>popMenu(soundMenu()),where:L3('设置','Settings','Einstellungen')},
  {k:'nick',n:L3('🏷️ 我的昵称…','🏷️ My nickname…','🏷️ Mein Spitzname…'),w:'昵称 名字 改名 nickname name spitzname',act:()=>askNick(),where:L3('设置 → 通用','Settings → General','Einstellungen → Allgemein')},
+ {k:'fsz',n:L3('🔤 字号','🔤 Text size','🔤 Schriftgröße'),w:'字号 字体 字 大小 小 中 大 看不清 font text size schrift größe',tab:'myhome',where:L3('☰ 设置页最上面','Top of ☰ Settings','Ganz oben in ☰ Einstellungen')},
  {k:'size',n:SL(T('螃蟹大小'),L3('它的大小','Its size','Seine Größe')),w:'大小 尺寸 size größe',act:()=>popMenu(sizeMenu()),where:L3('设置 → 外观和大小','Settings → Looks & size','Einstellungen → Aussehen & Größe')},
  {k:'range',n:L3('活动范围','Roaming area','Aktionsbereich'),w:'活动范围 位置 区域 画框 全屏 桌面边 roaming area position',act:()=>popMenu(rangeMenu()),where:L3('设置 → 玩法','Settings → Play','Einstellungen → Spiel')},
  {k:'update',n:L3('🔄 检查更新','🔄 Check for updates','🔄 Nach Updates suchen'),w:'更新 检查更新 新版本 update',act:()=>liteCheck(true),where:L3('右键菜单','Right-click menu','Rechtsklick-Menü')},
