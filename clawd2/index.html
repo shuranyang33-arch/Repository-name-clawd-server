@@ -771,9 +771,9 @@ textarea:focus{outline:2px solid var(--c);outline-offset:0}
 .fcastle{margin-top:2px;display:flex;gap:6px;align-items:center;font-size:12px}.fcastle svg{width:40px;height:25px;overflow:visible;shape-rendering:crispEdges;margin:8px 4px 2px}
 button.card{display:flex;flex-direction:column;align-items:center;gap:2px;width:100%;height:100%;padding:6px 4px;border:1px solid var(--line);border-radius:14px;background:transparent;color:var(--ink);font:inherit;font-size:12px;cursor:pointer}
 button.card:hover{background:var(--soft)}button.card.on{border-color:var(--c);box-shadow:inset 0 0 0 1px var(--c);background:var(--soft)}
-button.card svg{width:52px;height:52px;shape-rendering:crispEdges;overflow:visible}
+button.card svg{width:52px;height:52px;shape-rendering:crispEdges;overflow:hidden}
 button.card .plus{width:52px;height:52px;display:grid;place-items:center;font-size:26px;opacity:.55}button.card.add{border-style:dashed}
-button.card.lock svg{opacity:.55}button.card.lock small.pr{opacity:1;color:var(--c);font-weight:600}button.card .lk{position:absolute;top:4px;right:6px;font-size:11px;opacity:.7}
+button.card.fx svg{width:42px;height:42px}button.card.lock svg{opacity:.55}button.card.lock small.pr{opacity:1;color:var(--c);font-weight:600}button.card .lk{position:absolute;top:4px;right:6px;font-size:11px;opacity:.7}
 button.card .nm2{line-height:1.2;text-align:center;word-break:break-all}button.card small{opacity:.6;font-size:10.5px;line-height:1.1;text-align:center;word-break:break-all}
 .cardw .ic{position:absolute;top:2px;right:2px;width:22px;height:22px;padding:0;border:0;background:transparent;font-size:12px;cursor:pointer;opacity:.7}.cardw .ic.r{right:auto;left:2px}
 .dsub{display:flex;gap:4px}.dsub button{flex:1;padding:6px 0;border-radius:14px;border:1px solid var(--line);background:transparent;color:inherit;font:inherit;font-size:13px;cursor:pointer;min-width:0}.dsub button:last-child{flex:1.5}.dsub button.on{background:var(--c);border-color:var(--c);color:#fff;font-weight:600}.dsub button[data-dsub=mine]:not(.on){border-color:color-mix(in srgb,var(--c) 35%,var(--line));background:color-mix(in srgb,var(--c) 6%,var(--paper));color:var(--c);font-weight:600}
@@ -8709,8 +8709,8 @@ function drawPreview(){const s=$('pvs');if(!s)return;let html;if(!wsPack&&wsOutp
 function setLook(k,v){LOOK={...LOOK,[k]:v};if(v==null)delete LOOK[k];if(LOOK.cx&&k in LOOK.cx&&k!=='cx'){LOOK.cx={...LOOK.cx};delete LOOK.cx[k]}LOOK=cleanLook(LOOK);store.set('clawd-look',LOOK);draw();buildDress();pushMe();lastSize='';fit();hop();desktop?.app?.dock?.setIcon(icon()).catch(()=>{})}
 const DOPEN=new Set(['b']);
 function cardLook(k,o){const l={c:LOOK.c,h:'none',x:'none',s:'none',g:'none',f:'none'};if(LOOK.e)l.e=LOOK.e;if(o.u){l.cx={[k]:o.u};l.cxZ={[k]:validSize(o.z)};if(k==='b'&&o.sleep)l.cxSleep={b:o.sleep}}else if(o.id&&k!=='b'&&k!=='u')l[k]=o.id;return cleanLook(l)}
-/* 卡片预览按实际画出来的范围取景（至少螃蟹本体大小）：创作者改了画布设置/大小，商店里也跟着变，不再塞进固定大框里显得小 */
-function miniSvg(l){const list=pixels(false,false,l,0);let x0=0,y0=0,x1=14,y1=10;for(const e of list){const[x,y,,h,w]=e;if(!Number.isFinite(x)||!Number.isFinite(y))continue;x0=Math.min(x0,x);y0=Math.min(y0,y);x1=Math.max(x1,x+(w||1));y1=Math.max(y1,y+(h||1))}const p=.5;return '<svg viewBox="'+(x0-p)+' '+(y0-p)+' '+(x1-x0+2*p)+' '+(y1-y0+2*p)+'" aria-hidden="true">'+rects(list)+'</svg>'}
+/* 卡片预览统一正方形取景（至少头像框大小，画得更开就跟着扩）：每张卡放大倍数一致，特效这种只在身子附近有几颗星的不会被框得特别大 */
+function miniSvg(l){const list=pixels(false,false,l,0);let x0=-1.5,y0=-6.5,x1=15.5,y1=10.5;for(const e of list){const[x,y,,h,w]=e;if(!Number.isFinite(x)||!Number.isFinite(y))continue;x0=Math.min(x0,x-.25);y0=Math.min(y0,y-.25);x1=Math.max(x1,x+(w||1)+.25);y1=Math.max(y1,y+(h||1)+.25)}const side=Math.max(x1-x0,y1-y0);return '<svg viewBox="'+((x0+x1-side)/2)+' '+((y0+y1-side)/2)+' '+side+' '+side+'" aria-hidden="true">'+rects(list)+'</svg>'}
 function buildAcc(d){
   {const r=el('div','opts');const b=el('button',null,T('🎲 随便穿一套'));b.type='button';b.onclick=()=>rollOutfit();r.appendChild(b);
    const a=el('button',ROLL?'on':'',ROLL?T('它想穿啥就穿啥：开'):T('它想穿啥就穿啥：关'));a.type='button';a.title=T('打开后，它每隔几个小时会自己换一身');a.onclick=()=>toggleRoll();r.appendChild(a);
@@ -8727,7 +8727,7 @@ function buildAcc(d){
     det.appendChild(cardGrid(cards));d.appendChild(det)});
   d.appendChild(el('div','note',T('点标题展开。带 🏪 的是在商店买的，永久是你的。想买大家画的装扮，去上面「🏪 商店」')))}
 function cardGrid(cards){
-    const g=el('div','cards');cards.forEach(c=>{const w=el('div','cardw');const b=el('button','card'+(c.on?' on':'')+(c.add?' add':'')+(c.lock?' lock':''));b.type='button';b.setAttribute('aria-pressed',c.on?'true':'false');
+    const g=el('div','cards');cards.forEach(c=>{const w=el('div','cardw');const b=el('button','card'+(c.on?' on':'')+(c.add?' add':'')+(c.lock?' lock':'')+(c.cls?' '+c.cls:''));b.type='button';b.setAttribute('aria-pressed',c.on?'true':'false');
       if(c.svg)b.insertAdjacentHTML('beforeend',c.svg);else if(c.l)b.insertAdjacentHTML('beforeend',miniSvg(c.l));else b.appendChild(el('span','plus','＋'));
       b.appendChild(el('span','nm2',c.n));if(c.sub)b.appendChild(el('small',c.lock?'pr':null,c.sub));if(c.lock){b.appendChild(el('span','lk','🔒'));b.title=T('点一下花贝壳买下')}if(c.tip)b.title=(b.title?b.title+'\n':'')+c.tip;b.onclick=c.f;w.appendChild(b);
       if(c.it?.code){const x=el('button','ic','📋');x.type='button';x.title=T('复制兑换码');x.setAttribute('aria-label',T('复制「')+c.it.n+T('」的兑换码'));x.onclick=()=>copyText(c.it.code,T('「')+c.it.n+T('」的兑换码已复制，发给朋友吧'),x);w.appendChild(x)}
@@ -8742,7 +8742,7 @@ function buildShop(d,kinds=CXK){d.appendChild(el('h4',null,L3('🎨 大家上架
   const eligible=shopDedup(SHOP.filter(x=>kinds.includes(x.k))); /* 旧缓存里有重复条目也只显示一张 */if(!eligible.length){d.appendChild(el('div','note',T('这个分类目前还没有上架内容')));return}
   CXK.filter(k=>kinds.includes(k)).forEach(k=>{const l=eligible.filter(x=>x.k===k);if(!l.length)return;const cur=LOOK.cx?.[k];
     d.appendChild(el('div','shk',(CXN[k]||k)+' · '+l.length));
-    d.appendChild(cardGrid(l.map(x=>{const h=shopHave(x),cu=shopCanUse(x);return{n:x.n,sub:!cu?L3('🔒 需原版「'+(x.origN||'')+'」','🔒 Needs “'+(x.origN||'original')+'”','🔒 „'+(x.origN||'Original')+'“ nötig'):h?'🏪 '+(x.m?T('我画的'):OWN.has(x.id)?T('已买'):T('已有')):(x.remixOf?L3('免费 · 需原版','Free · needs original','Kostenlos · Original nötig'):'🐚 '+x.p)+' · '+(x.a||T('大家的'))+remixTag(x),lock:!h||!cu,l:cardLook(k,{u:x.u,z:x.z,sleep:x.sleep}),on:cur===x.u,f:()=>shopBuy(x),sx:x}})))});
+    d.appendChild(cardGrid(l.map(x=>{const h=shopHave(x),cu=shopCanUse(x);return{n:x.n,sub:!cu?L3('🔒 需原版「'+(x.origN||'')+'」','🔒 Needs “'+(x.origN||'original')+'”','🔒 „'+(x.origN||'Original')+'“ nötig'):h?'🏪 '+(x.m?T('我画的'):OWN.has(x.id)?T('已买'):T('已有')):(x.remixOf?L3('免费 · 需原版','Free · needs original','Kostenlos · Original nötig'):'🐚 '+x.p)+' · '+(x.a||T('大家的'))+remixTag(x),lock:!h||!cu,cls:k==='v'?'fx':undefined,l:cardLook(k,{u:x.u,z:x.z,sleep:x.sleep}),on:cur===x.u,f:()=>shopBuy(x),sx:x}})))});
   ['d','q'].filter(k=>kinds.includes(k)).forEach(k=>{const l=eligible.filter(x=>x.k===k);if(!l.length)return;d.appendChild(el('div','shk',(CXN[k]||k)+' · '+l.length));d.appendChild(cardGrid(l.map(x=>{const h=shopHave(x),cu=shopCanUse(x),own=ITEMS.find(i=>i.u===x.u&&i.k===k),qty=own?HM.inv[customHomeId(k,own)]|0:0;return{n:x.n,sub:!cu?L3('🔒 需原版「'+(x.origN||'')+'」','🔒 Needs “'+(x.origN||'original')+'”','🔒 „'+(x.origN||'Original')+'“ nötig'):h?(qty?T('库存 ×')+qty:OWN.has(x.id)?T('已买'):T('已有')):(x.remixOf?L3('免费 · 需原版','Free · needs original','Kostenlos · Original nötig'):'🐚 '+x.p)+' · '+(x.a||T('大家的'))+remixTag(x),lock:!h||!cu,svg:artSvg(x.u),f:()=>shopBuy(x),sx:x}})))});
   {const l=kinds.includes('e')?eligible.filter(x=>x.k==='e'):[];
    if(l.length){d.appendChild(el('div','shk',T('表情包')+' · '+l.length));

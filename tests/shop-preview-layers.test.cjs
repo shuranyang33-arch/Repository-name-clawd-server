@@ -8,7 +8,7 @@ const html = fs.readFileSync(path.join(__dirname, '..', 'clawd2', 'index.html'),
 const mobile = fs.readFileSync(path.join(__dirname, '..', 'mobile.html'), 'utf8');
 const slice = (s, a, b) => s.slice(s.indexOf(a), s.indexOf(b, s.indexOf(a)));
 
-test('shop preview frames the actual artwork, not a fixed big box', () => {
+test('shop preview uses a consistent square frame so sparse effects are not blown up', () => {
   const code = slice(html, 'function miniSvg(l)', 'function buildAcc(d)');
   const ctx = {
     // 小画布（范围更大 24×20）：内容只占 x 1..13、y -5..5
@@ -18,8 +18,29 @@ test('shop preview frames the actual artwork, not a fixed big box', () => {
   vm.createContext(ctx); vm.runInContext(code, ctx);
   const svg = ctx.miniSvg({});
   const vb = svg.match(/viewBox="([^"]+)"/)[1].split(' ').map(Number);
-  assert.ok(vb[2] <= 16 && vb[3] <= 17, `frame should hug artwork, got ${vb}`);
+  assert.ok(vb[2] <= 17 && vb[3] <= 17, `frame should stay avatar-sized, got ${vb}`);
+  assert.equal(vb[2], vb[3], `frame should be square so every card scales the same, got ${vb}`);
   assert.ok(!svg.includes('25 21'));
+});
+
+test('sparse effect near the body gets the same scale as a plain card', () => {
+  const code = slice(html, 'function miniSvg(l)', 'function buildAcc(d)');
+  const mk = pts => {
+    const ctx = { pixels: () => pts, rects: list => list.map(e => `<rect fill="${e[2]}"/>`).join('') };
+    vm.createContext(ctx); vm.runInContext(code, ctx);
+    return ctx.miniSvg({}).match(/viewBox="([^"]+)"/)[1].split(' ').map(Number);
+  };
+  // 没买的特效：只有身子附近几颗星，以前框只框身子、放大倍数最高，图标特别大
+  const sparse = mk([[2, 2, '#111111', .5, .5], [11, 3, '#222222', .5, .5]]);
+  const plain = mk([[0, 0, '#111111', 1, 1], [13, 9, '#222222', 1, 1]]);
+  assert.equal(sparse[2], plain[2]);
+  assert.equal(sparse[3], plain[3]);
+  // 画得更开的作品仍然扩框，不裁掉
+  const wide = mk([[-5, -10, '#111111', 1, 1], [18, 9, '#222222', 1, 1]]);
+  assert.ok(wide[2] >= 24 && wide[2] === wide[3]);
+  // 特效卡图标本身再收小一档，不比官方特效的 emoji 图标大出一截
+  assert.match(html, /button\.card\.fx svg\{width:42px;height:42px\}/);
+  assert.match(html, /cls:k==='v'\?'fx':undefined/);
 });
 
 test('creator size/category edits sync to the shop listing', async () => {
