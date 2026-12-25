@@ -7624,7 +7624,9 @@ function buildBtl(box){const sec=el('div','btl');
   if(BTLN>0)sec.appendChild(el('div','sub',T('🌊 你有 ')+BTLN+T(' 个瓶子还在海上漂（下线也不会丢，被人捞走才没了）')));
   else if(Object.keys(BTLM).length)sec.appendChild(el('div','sub',T('你扔的瓶子都被捞走啦，再扔一个？')));
   if(BTLMINE.length){sec.appendChild(el('h4',null,L3('📤 我扔的瓶子','📤 Bottles I threw','📤 Meine Flaschen')));
-    BTLMINE.slice(0,10).forEach(x=>{const d=el('div','bi');d.append(el('div',null,'「'+(x.text||L3('（太旧了，记不清写了什么）','(too old to remember)','(zu alt)'))+'」'),
+    const oldN=BTLMINE.filter(x=>!x.text).length; /* 12-25 以前被捡走的瓶子没存内容，合成一行，不刷屏 */
+    if(oldN)sec.appendChild(el('div','bs',L3('✅ 还有 '+oldN+' 个以前的瓶子也被捡走啦，那时候没存内容','✅ '+oldN+' older bottles were picked up too; their text wasn’t saved back then','✅ '+oldN+' ältere Flaschen wurden auch gefunden; der Text wurde damals nicht gespeichert')));
+    BTLMINE.filter(x=>x.text).slice(0,10).forEach(x=>{const d=el('div','bi');d.append(el('div',null,'「'+(x.text||L3('（太旧了，记不清写了什么）','(too old to remember)','(zu alt)'))+'」'),
       el('div','sub',(x.gift?btlGiftText(x.gift)+' · ':'')+(x.st==='picked'?L3('✅ 已被捡','✅ Picked up','✅ Gefunden')+(x.byNick?' · '+x.byNick:''):L3('🌊 还在海上漂','🌊 Still floating','🌊 Treibt noch'))+' · '+ago(x.t||Date.now())));
       if(x.st==='picked'&&x.text&&x.gift){const w=el('div');const rb=el('button','hb',L3('🔁 再扔一次','🔁 Throw again','🔁 Nochmal werfen'));rb.type='button';rb.onclick=()=>btlRethrow(x);w.appendChild(rb);d.appendChild(w)}
       sec.appendChild(d)})}
