@@ -1155,7 +1155,7 @@ svg.px{width:1.2em;height:1.2em;display:inline-block;vertical-align:-.22em}
 .play-score{background:linear-gradient(#fffdf8,#f7ead6);color:#4a2f22;border:1.5px solid #e2c9a4;border-radius:999px;padding:3px 13px;font-size:12px;font-weight:700;white-space:nowrap;box-shadow:0 3px 10px rgba(60,35,20,.2)}
 .play-bubble{animation:playPop .3s}.play-bubble .play-art{position:absolute;left:0;top:0;opacity:.95}.play-bubble{display:flex;align-items:center;justify-content:center}.play-bubble>.play-art~.play-art{position:static}.play-bubble.popping{transform:scale(1.6);opacity:0;transition:.22s}
 .play-peek{}.play-peek svg{width:100%;height:100%;shape-rendering:crispEdges;overflow:visible}.play-peek.wiggle{animation:playWig .6s}@keyframes playWig{25%{translate:0 -10px}50%{translate:0 0}75%{translate:0 -6px}}
-.play-water{z-index:42}.play-water .rip{animation:playRip 2.4s ease-in-out infinite}@keyframes playRip{50%{opacity:.3}}.play-bobber{z-index:45;box-sizing:border-box;padding:10px}.play-bobber.bite{animation:playWig .35s infinite}
+.play-art,.play-bubble,.play-peek{transition:opacity .25s ease}.play-fade{opacity:.3!important}.play-water{z-index:42}.play-water .rip{animation:playRip 2.4s ease-in-out infinite}@keyframes playRip{50%{opacity:.3}}.play-bobber{z-index:45;box-sizing:border-box;padding:10px}.play-bobber.bite{animation:playWig .35s infinite}
 .play-ballsnow{width:10px;height:10px;background:#fbfdff;box-shadow:3px 3px 0 #cfe2f2}
 .play-shade{width:40px;height:5px;background:rgba(60,35,20,.45);z-index:42}
 .play-squash{animation:playSquash .4s;transform-origin:bottom}@keyframes playSquash{40%{scale:1.14 .86}70%{scale:.95 1.05}}.play-man .play-art{position:absolute;filter:none}.play-man,.play-cube{filter:drop-shadow(0 0 1px #6f8fae)}.play-hp{position:fixed;z-index:45;pointer-events:none;display:flex;align-items:center;width:54px;height:12px}.play-hp>b{width:14px;margin-right:-3px;z-index:1;filter:drop-shadow(0 0 1px #2b1c16) drop-shadow(0 1px 0 #2b1c16)}.play-hp>b svg,.play-combo b svg{display:block;width:100%}.play-hp span{flex:1;display:flex;gap:1px;box-sizing:border-box;height:10px;padding:2px 2px 2px 4px;background:#fbf6ee;border:1.5px solid #2b1c16;border-radius:3px;box-shadow:0 2px 0 rgba(43,28,22,.25)}.play-hp i{flex:1;background:linear-gradient(#a8e08a 0 35%,#5fb24c 35%);transition:background-color .35s}.play-hp i.low{background:linear-gradient(#f59a86 0 35%,#d9594c 35%);animation:playBlink .6s infinite}.play-hp i.gone{background:#d8cdc0}@keyframes playBlink{50%{opacity:.45}}.play-combo{position:fixed;z-index:46;pointer-events:none;width:120px;display:flex;flex-direction:column;align-items:center;line-height:1;white-space:nowrap;animation:playCombo 1.8s ease-out forwards}.play-combo strong{font-size:34px;font-weight:800;color:#da7758;text-shadow:-2px 0px 0 #fff8ee,2px 0px 0 #fff8ee,0px -2px 0 #fff8ee,0px 2px 0 #fff8ee,-2px -2px 0 #fff8ee,2px 2px 0 #fff8ee,-2px 2px 0 #fff8ee,2px -2px 0 #fff8ee,0 4px 10px rgba(60,35,20,.28)}.play-combo em{font-style:normal;font-size:12px;font-weight:700;letter-spacing:4px;padding-left:4px;color:#5a3a28;text-shadow:-1.5px 0px 0 #fff8ee,1.5px 0px 0 #fff8ee,0px -1.5px 0 #fff8ee,0px 1.5px 0 #fff8ee,-1.5px -1.5px 0 #fff8ee,1.5px 1.5px 0 #fff8ee,-1.5px 1.5px 0 #fff8ee,1.5px -1.5px 0 #fff8ee}.play-combo.king{animation-duration:3.2s}.play-combo.king strong{font-size:42px;color:#e2a52c}.play-combo.king em{font-size:14px;margin-top:2px;color:#8a5a12}@keyframes playCombo{0%{opacity:0;translate:0 10px;scale:.6}12%{opacity:1;translate:0 0;scale:1.12}20%{scale:1}80%{opacity:1}100%{opacity:0;translate:0 -18px}}.flyart.cloud[style*="fixed"]{top:auto}.play-chip{position:fixed;z-index:44;pointer-events:none;background:#fff;box-shadow:inset -2px -2px 0 #cfdfec,0 0 1px #6f8fae}.play-shake{animation:playShake .4s}@keyframes playShake{25%{rotate:-7deg}60%{rotate:6deg}}.play-pop{animation:playPop .45s}@keyframes playPop{0%{scale:.3}70%{scale:1.12}100%{scale:1}}.play-crumble{animation:playCrumble 2.4s forwards;transform-origin:bottom}@keyframes playCrumble{20%{rotate:-4deg}40%{rotate:3deg}100%{scale:1.1 .25;opacity:0}}
@@ -3272,7 +3272,8 @@ function danceCleanDn(dn){if(!dn||typeof dn!=='object')return null;
 
 /* 平滑跳舞引擎：相位积分，BPM/幅度/舞步参数都指数渐变，改周期不重启、不跳拍。
    左右晃是柔和正弦摇摆+轻微上下，不再 CSS keyframes 硬切换。 */
-const DANCE_POSE={conduct:{rot:4.5,x:1.2,y:2.2,bob:2,sq:.015},glow:{rot:6.5,x:2.6,y:1.2,bob:1,sq:.01},disco:{rot:3.5,x:1,y:7,bob:1,sq:.05},swing:{rot:7,x:2,y:1.8,bob:2,sq:.02}};
+/* 幅度调过一档：摇摆舞左右晃到 ±9.5°、横移 3.2px，站得住又看得清；指挥仍克制，蹦迪靠上下蹦 */
+const DANCE_POSE={conduct:{rot:5.5,x:1.6,y:2.6,bob:2,sq:.018},glow:{rot:7.5,x:3,y:1.6,bob:1,sq:.012},disco:{rot:4.5,x:1.4,y:8,bob:1,sq:.05},swing:{rot:9.5,x:3.2,y:2.4,bob:2,sq:.025}};
 const DANCE_DEFAULT_BPM={conduct:75,glow:60,disco:120,swing:100};
 let DANCE_ANIM=new Map(),DANCE_RAF=0,DANCE_LAST=0;
 function dancePoseAt(style,phase,amp,pose){const q=pose||DANCE_POSE[style]||DANCE_POSE.swing;
@@ -3443,7 +3444,7 @@ async function audioDanceToggle(on,rerender,auto){ADANCE.rerender=rerender||ADAN
       ADANCE.lastBeat=now}
     if(rms>.012){ADANCE.quietSince=0;
       const bpm=Math.min(300,Math.max(1,Math.round(ADANCE.bpm||100)));
-      DANCE.amp=.2+Math.min(.3,rms*1.5); /* 音频模式螃蟹只轻摇，表现交给音频柱 */
+      DANCE.amp=.45+Math.min(.55,rms*2.2); /* 音频模式幅度跟音量走：小声轻摇，正常音量接近手动跳舞的满幅度（旧版封顶一半，看着没劲） */
       if(!ADANCE.dancing){danceStart(DANCE.style||pomoState().danceStyle||'swing',true,bpm);ADANCE.dancing=true}
       else{DANCE.bpm=bpm;danceAnimSet(pet,{s:DANCE.style,b:bpm},'me',DANCE.amp)}
     }else if(ADANCE.dancing){if(!ADANCE.quietSince)ADANCE.quietSince=now;
@@ -7994,6 +7995,21 @@ const PLAY_ART={
 function playArt(name,px,cls){const e=document.createElement('div');e.className='play-art '+(cls||'');e.style.width=px+'px';e.innerHTML=pixSvg(PLAY_ART[name]);return e}
 const playPut=(e,x,y)=>{e.style.left=x+'px';e.style.top=y+'px'};
 function playBase(){const r=paintRect(pet);return{cx:r.left+r.width/2,gy:r.bottom,w:r.width,h:r.height,side:r.left+r.width/2>innerWidth/2?-1:1}}
+/* 桌面玩法的道具别挡朋友：固定道具（钓鱼塘 / 雪人 / 专注沙堡）选位时先避开朋友站的那一排，
+   避不开、或者朋友后来走过去了，道具就变半透明，朋友能看见（点道具照样能点） */
+function playOver(r,t){return r.left<t.right-6&&r.right>t.left+6&&r.top<t.bottom-6&&r.bottom>t.top+6}
+function playClearX(pref,half,side,rects,W,petCx){
+  const gap=10,clear=(cx,dir)=>{let x=cx;for(let i=0;i<rects.length+1;i++){const hit=rects.find(r=>x+half>r.left-gap&&x-half<r.right+gap);if(!hit)break;x=dir>0?hit.right+gap+half:hit.left-gap-half}return x};
+  const fits=x=>x-half>=4&&x+half<=W-4;
+  let x=clear(pref,side);if(fits(x))return x;
+  x=clear(petCx-side*Math.abs(pref-petCx),-side);if(fits(x))return x;
+  return Math.max(half+4,Math.min(W-half-4,clear(pref,side)));
+}
+function playFade(c){const targets=[pet,...frEls()].filter(e=>e.isConnected&&!e.classList.contains('out')).map(paintRect).filter(r=>r.width>0);
+  c.els.forEach(e=>{if(e.parentElement!==document.body)return;
+    if(e.classList.contains('popping')){e.classList.remove('play-fade');return}
+    if(e.classList.contains('play-end')||e.classList.contains('play-score')||e.classList.contains('play-hp')||e.classList.contains('play-combo')||e.classList.contains('play-lay')||e.classList.contains('play-ball')||e.classList.contains('play-chip')||e.classList.contains('play-ballsnow'))return;
+    const r=e.getBoundingClientRect();if(r.width)e.classList.toggle('play-fade',targets.some(t=>playOver(r,t)))})}
 function playStop(){const p=PLAY;if(!p)return;PLAY=null;p.dead=true;p.timers.forEach(clearTimeout);p.els.forEach(e=>e.remove());p.ends.forEach(f=>f())}
 function playStart(kind){
   if(OUT||meeting||asking||TOWER||frFly.size){say(L3('现在玩不了，等会儿再试','Can’t play right now, try again later','Gerade nicht möglich, versuch es später'),1800);return false}
@@ -8005,7 +8021,7 @@ function playStart(kind){
   c.frame=fn=>{let last=performance.now();const step=now=>{if(c.dead)return;const dt=Math.min(.033,(now-last)/1000);last=now;fn(dt,now);requestAnimationFrame(step)};requestAnimationFrame(step)};
   c.after(450,()=>{const b=playBase();const x=el('button','play-end',L3('结束玩耍 ✕','Stop playing ✕','Spiel beenden ✕'));x.type='button';x.onclick=playStop;c.add(x,true);playPut(x,Math.min(innerWidth-110,Math.max(6,b.cx-50)),Math.min(innerHeight-28,b.gy-b.h-64));
     PLAY_GAMES[kind](c,b)});
-  c.every(500,()=>{if(mode==='chat'||OUT)playStop()});return true}
+  c.every(500,()=>{if(mode==='chat'||OUT)playStop()});c.every(300,()=>playFade(c));return true}
 const PLAY_GAMES={
   bubble(c,b){let popped=0;say(L3('吹泡泡啦！点破它们 🫧','Bubbles! Pop them 🫧','Seifenblasen! Zerplatz sie 🫧'),2200);
     const one=()=>{const d=22+Math.random()*30,e=el('div','play-bubble');e.style.width=e.style.height=d+'px';e.appendChild(playArt('bubble',d));const rich=Math.random()<.16;if(rich)e.appendChild(playArt('shell',d*.5));c.add(e,true);
@@ -8016,14 +8032,17 @@ const PLAY_GAMES={
   hide(c,b){say(L3('我要藏起来啦，来找我！🙈','Come and find me! 🙈','Such mich! 🙈'),1800);
     c.after(1500,()=>{pet.style.visibility='hidden';c.ends.push(()=>{pet.style.visibility=''});
       const s=Math.max(56,b.w),side=['left','right','top'][Math.random()*3|0];const e=el('div','play-peek');const svg=pet.querySelector('svg').cloneNode(true);e.appendChild(svg);e.style.width=s+'px';e.style.height=s*.7+'px';c.add(e,true);
-      const W=innerWidth,H=Math.min(innerHeight,b.gy),y=H*(.2+Math.random()*.5),x=W*(.15+Math.random()*.7);
-      if(side==='left'){playPut(e,-s*.45,y);e.style.rotate='90deg'}else if(side==='right'){playPut(e,W-s*.55,y);e.style.rotate='-90deg'}else{playPut(e,x,-s*.35);e.style.rotate='180deg'}
+      const W=innerWidth,H=Math.min(innerHeight,b.gy),targets=[pet,...frEls()].map(paintRect);
+      let px=0,py=0;for(let i=0;i<7;i++){const y=H*(.2+Math.random()*.5),x=W*(.15+Math.random()*.7);
+        px=side==='left'?-s*.45:side==='right'?W-s*.55:x;py=side==='top'?-s*.35:y;
+        if(!targets.some(t=>playOver({left:px,top:py,right:px+s,bottom:py+s*.7},t)))break}
+      playPut(e,px,py);e.style.rotate=side==='left'?'90deg':side==='right'?'-90deg':'180deg'
       const t0=Date.now();e.onpointerdown=ev=>{ev.preventDefault();const sec=Math.round((Date.now()-t0)/1000);sfx('pop');e.remove();pet.style.visibility='';hop();heart(3);say(L3('被你找到啦！用了 '+sec+' 秒','Found me in '+sec+' s!','Gefunden in '+sec+' s!')+playGot(sec<10?5:3),3000);c.after(1800,playStop)};
       c.every(7000,()=>{e.classList.remove('wiggle');void e.offsetWidth;e.classList.add('wiggle')});
       c.after(45000,()=>{pet.style.visibility='';say(L3('你没找到我，嘿嘿 😝','You did not find me 😝','Nicht gefunden 😝'),2600);playStop()})})},
-  fish(c,b){const bx=b.cx+b.side*(b.w/2+110),by=b.gy-8;const water=c.add(playArt('water',150,'play-water'));playPut(water,bx-75,by-14);
+  fish(c,b){const bx=playClearX(b.cx+b.side*(b.w/2+110),78,b.side,twGuests().map(paintRect),innerWidth,b.cx),by=b.gy-8,dir=Math.sign(bx-b.cx)||b.side;const water=c.add(playArt('water',150,'play-water'));playPut(water,bx-75,by-14);
     const NS='http://www.w3.org/2000/svg',lay=document.createElementNS(NS,'svg'),rod=document.createElementNS(NS,'path'),line=document.createElementNS(NS,'path');lay.setAttribute('class','play-lay');rod.setAttribute('stroke','#9a6a41');rod.setAttribute('stroke-width','4.5');rod.setAttribute('stroke-linecap','round');rod.setAttribute('fill','none');line.setAttribute('stroke','#7a6f68');line.setAttribute('stroke-width','1.5');line.setAttribute('fill','none');lay.append(rod,line);c.add(lay);
-    const hx=b.cx+b.side*b.w*.4,hy=b.gy-b.h*.45,tx=hx+b.side*60,ty=hy-52;rod.setAttribute('d','M'+hx+' '+hy+'L'+tx+' '+ty);
+    const hx=b.cx+dir*b.w*.4,hy=b.gy-b.h*.45,tx=hx+dir*60,ty=hy-52;rod.setAttribute('d','M'+hx+' '+hy+'L'+tx+' '+ty);
     const bob=c.add(playArt('bobber',45,'play-bobber'),true);let bite=0,dip=0; /* 盒子 45px 好点，里面的浮漂还是 25px（padding 10） */
     c.frame((dt,now)=>{dip+=((bite?14:Math.sin(now/420)*2.5)-dip)*.25;playPut(bob,bx-23,by-37+dip);line.setAttribute('d','M'+tx+' '+ty+'Q'+((tx+bx)/2)+' '+(ty+24)+' '+bx+' '+(by-16+dip))});
     const wait=()=>c.after(2500+Math.random()*4500,()=>{bite=Date.now();sfx('back');bob.classList.add('bite');say(L3('动了动了！快点浮标！❗','A bite! Click the float! ❗','Biss! Klick den Schwimmer! ❗'),1500);
@@ -8040,7 +8059,7 @@ const PLAY_GAMES={
         const u=f.r>3?3:2,x=Math.round(f.x),y=Math.round(f.y);g.fillStyle=f.r>2.4?'#a9c8e4':'#c4daee';if(f.r>3){g.fillRect(x-u,y,u*3,u);g.fillRect(x,y-u,u,u*3)}else g.fillRect(x,y,u+1,u+1)});
       for(let x=L;x<R;x+=10){const t=Math.round(depth*(.55+.45*Math.sin(x/47)*Math.sin(x/19))*Math.min(1,(x-L)/60,(R-x)/60)/5)*5||(depth>3?5:0);if(t<=0)continue;g.fillStyle='#fbfdff';g.fillRect(x,b.gy+2-t,10,t);g.fillStyle='#cfe2f2';g.fillRect(x,b.gy-1,10,3)}});
     const fr0=twGuests().map(paintRect),dir=b.side,U=4;
-    const sx=Math.max(60,Math.min(innerWidth-60,dir>0?Math.max(b.cx+b.w/2+170,...fr0.map(r=>r.right+130)):Math.min(b.cx-b.w/2-170,...fr0.map(r=>r.left-130))));
+    const sx=playClearX(b.cx+dir*(b.w/2+170),40,dir,fr0,innerWidth,b.cx);
     let man=null,ready=false,hits=0,cool=0;const foes=new Map(),gotAt=new Map();
     const squad=()=>duel?[pet,...foes.values()]:[pet,...twGuests()];
     const ease=p=>p*p*(3-2*p),run=(ms,step,end)=>flyRun(ms,p=>{if(!c.dead)step(p)}).then(()=>{if(!c.dead&&end)end()});
@@ -8126,7 +8145,7 @@ const PLAY_GAMES={
       say(duel.mates.size>1?L3('开战！想砸谁就点谁 ❄️','Snowball fight! Click anyone ❄️','Schneeballschlacht! Klick wen du willst ❄️'):L3('开战！点 '+nameAt([...duel.mates.keys()][0])+' 扔雪球 ❄️','Snowball fight! Click to throw ❄️','Schneeballschlacht! Klick zum Werfen ❄️'),2600);return}
     say(twGuests().length?L3('下雪啦！一起推雪砖 ⛄','Snow! Let us build ⛄','Schnee! Bauen wir zusammen ⛄'):L3('下雪啦！看我堆个雪人 ⛄','Snow! Watch me build a snowman ⛄','Schnee! Ich baue einen Schneemann ⛄'),2400);c.after(1200,build);
     c.after(7500,()=>say(L3('点哪只螃蟹，雪球就砸它 ❄️','Click a crab to pelt it ❄️','Klick eine Krabbe an ❄️'),2400))},
-  volley(c,b){const d=45,L=Math.max(0,b.cx-340),R=Math.min(innerWidth,b.cx+340);const ball=c.add(playArt('ball',d),true),shade=c.add(el('div','play-shade'));const score=c.add(el('div','play-score','0'));let s=store.get('clawd-play',null),best=s?.best|0,n=0,x=b.cx+b.side*90,y=b.gy-b.h-190,vx=-b.side*40,vy=0,rot=0,cool=0;
+  volley(c,b){const d=45,L=Math.max(0,b.cx-340),R=Math.min(innerWidth,b.cx+340);const ball=c.add(playArt('ball',d,'play-ball'),true),shade=c.add(el('div','play-shade'));const score=c.add(el('div','play-score','0'));let s=store.get('clawd-play',null),best=s?.best|0,n=0,x=b.cx+b.side*90,y=b.gy-b.h-190,vx=-b.side*40,vy=0,rot=0,cool=0;
     playPut(score,b.cx-30,b.gy-b.h-110);const show=()=>{score.textContent=n+' · '+L3('最高 ','best ','Rekord ')+best};show();
     const hitUp=()=>{n++;if(n>best){best=n;const v=store.get('clawd-play',null)||{day:new Date().toDateString(),got:0};v.best=n;store.set('clawd-play',v)}show();sfx('pop');if(n%10===0)say(L3('连续 '+n+' 下！','Streak '+n+'!','Serie '+n+'!')+playGot(3),2000)};
     ball.onpointerdown=ev=>{ev.preventDefault();vx=(x-ev.clientX)*13+(Math.random()-.5)*60;vy=-640;cool=.15;hitUp()};
@@ -8141,8 +8160,10 @@ var FOCUS_C=null,focusWas='idle';
 function focusCompanion(){let p;try{p=pomoState()}catch(e){return}
   const drop=()=>{if(FOCUS_C){FOCUS_C.e.remove();FOCUS_C=null}};
   const show=(name,cls)=>{const hidden=mode!=='pet'||OUT||!!PLAY;if(hidden){drop();return}const b=playBase();
-    if(!FOCUS_C||FOCUS_C.name!==name){drop();const e=playArt(name,90,cls);document.body.appendChild(e);FOCUS_C={e,name}}
-    const h=90*PLAY_ART[name].length/PLAY_ART[name][0].length;playPut(FOCUS_C.e,b.side>0?b.cx+b.w/2+14:b.cx-b.w/2-104,b.gy-h)};
+    if(!FOCUS_C||FOCUS_C.name!==name){const keep=FOCUS_C?.dx;drop();const e=playArt(name,90,cls);document.body.appendChild(e);
+      FOCUS_C={e,name,dx:keep??playClearX(b.cx+b.side*(b.w/2+59),45,b.side,twGuests().map(paintRect),innerWidth,b.cx)-b.cx}}
+    const h=90*PLAY_ART[name].length/PLAY_ART[name][0].length;playPut(FOCUS_C.e,b.cx+FOCUS_C.dx-45,b.gy-h);
+    const r=FOCUS_C.e.getBoundingClientRect();FOCUS_C.e.classList.toggle('play-fade',frEls().map(paintRect).some(t=>playOver(r,t)))};
   if(p.phase==='focus'){const k=Math.min(.999,Math.max(0,(Date.now()-p.startAt)/Math.max(1,p.endAt-p.startAt)));show(['c1','c2','c3','c3'][k*4|0]);focusWas='focus';return}
   if(focusWas==='focus'){const ok=p.phase==='break';focusWas=p.phase;show(ok?'c4':'c2',ok?'play-pop':'play-crumble');
     if(FOCUS_C){const e=FOCUS_C.e;FOCUS_C=null;setTimeout(()=>e.remove(),ok?12000:2400)}

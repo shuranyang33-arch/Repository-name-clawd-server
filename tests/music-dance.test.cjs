@@ -9,7 +9,7 @@ const pet={classList:{add:c=>classes.add(c),remove:(...cs)=>cs.forEach(c=>classe
 style:{setProperty:(k,v)=>{vars[k]=v},removeProperty:k=>{delete vars[k]}}};
 const said=[];const HM={coins:100,pomo:{}};
 const fn=new Function('L3','store','sample','noAI','sysText','PKEY','HM','say','moment','heart','tab','mode','buildHome','pet','wake','stopWalk','srvSaveSoon','bsrv',
-seg+';return{pomoClean,pomoState,danceStart,danceStop,danceGuessStyle,danceAutoPlay,danceTap,audioDanceRms,audioDanceBpm,audioDanceToggle,danceCleanDn,danceDn,lyricParse,getDANCE:()=>DANCE,getTAP:()=>DANCE_TAP,getADANCE:()=>ADANCE}');
+seg+';return{pomoClean,pomoState,danceStart,danceStop,danceGuessStyle,danceAutoPlay,danceTap,audioDanceRms,audioDanceBpm,audioDanceToggle,danceCleanDn,danceDn,lyricParse,dancePoseAt,DANCE_POSE,getDANCE:()=>DANCE,getTAP:()=>DANCE_TAP,getADANCE:()=>ADANCE}');
 const api=fn((a,b,c)=>a,store,null,()=>true,()=>'SYS','genki',HM,t=>said.push(t),()=>{},()=>{},'home','pet',()=>{},pet,()=>{},()=>{},()=>{},()=>'https://xiaoqian.app');
 return{api,classes,said,vars,HM};
 }
@@ -153,6 +153,21 @@ assert.match(html,/clawd-lyrics',false/);
 assert.match(html,/桌面歌词/);
 const srv=fs.readFileSync(path.join(__dirname,'..','server.js'),'utf8');
 assert.match(srv,/\/lyric/);
+});
+
+test('dance sway amplitude: swing clearly visible, audio mode near full',()=>{
+const{api}=load();
+/* swing 2 拍一周期：phase .5 时 sin 峰值，左右晃满 ±9.5°、横移 3.2px */
+const peak=api.dancePoseAt('swing',.5,1);
+assert.ok(Math.abs(peak.rot-9.5)<1e-9);assert.ok(Math.abs(peak.x-3.2)<1e-9);
+const trough=api.dancePoseAt('swing',1.5,1);
+assert.ok(Math.abs(trough.rot+9.5)<1e-9);
+/* 四种舞步幅度排序：摇摆最晃，指挥克制，蹦迪靠上下 */
+assert.ok(api.DANCE_POSE.swing.rot>api.DANCE_POSE.glow.rot);
+assert.ok(api.DANCE_POSE.glow.rot>api.DANCE_POSE.conduct.rot);
+assert.ok(api.DANCE_POSE.disco.y>api.DANCE_POSE.swing.y);
+/* 跟着电脑音乐跳：幅度封顶接近满档，不再只有一半 */
+assert.match(html,/DANCE\.amp=\.45\+Math\.min\(\.55,rms\*2\.2\)/);
 });
 
 test('bubble tap: petst click taps beat, in hitAt via pet',()=>{
