@@ -2193,7 +2193,7 @@ function flickOf(tr,t){const a=(tr||[]).filter(q=>t-q[0]<=90);if(a.length<2||t-a
   const f=a[0],l=a[a.length-1],dt=Math.max(8,l[0]-f[0]),vx=(l[1]-f[1])/dt,vy=(l[2]-f[2])/dt;return Math.hypot(vx,vy)>=1.5?{vx,vy}:null}
 /*/FLICK*/
 /* 只有铺满屏幕的外壳能飞（旧外壳窗口小，飞出去会被切掉）；面板开着、赶海打工、游戏、互动中一律照旧搬家 */
-function petCanFly(){return !!(desktop?.window?.virtual&&mode==='pet'&&!OUT&&!TOWER&&!meeting&&!asking&&!PLAY&&!ST_MENU&&!frFly.size)}
+function petCanFly(){return !!(desktop?.window?.virtual&&mode==='pet'&&!OUT&&!TOWER&&!meeting&&!asking&&!PLAY&&!ST_MENU)}
 async function petFling(p0,v){const x=P.x-p0.x,y=P.y-p0.y;frFly.add(pet);wake();pet.classList.add('fly');pet.style.translate=x+'px '+y+'px';
   P={...p0}; /* 存位置、摆窗口由松手那里接着做 */
   /* 朋友、宝宝刚才是跟着一起挪的：滑回原地，不要瞬移 */
@@ -2625,9 +2625,14 @@ async function frThrow(el,x,y,vx,how){const at=(X,Y,r)=>{el.style.translate=X.to
     await flyRun(620,p=>at(0,high*(1-p*p),side*-360*p))}
   sfx('pop');cls(el,'squish',500);fxAt(el,'emo','✨');flyDone(el)}
 /* 叠叠乐旁边的弹弓：按住往后拉，松手把小石子射出去，打中哪层，那层和上面的就飞出去。返回收掉弹弓的函数 */
-function slingShow(members,onHit){const bb=members[0].getBoundingClientRect();let sx=bb.left+bb.width/2+250;if(sx>innerWidth-50)sx=Math.max(50,bb.left+bb.width/2-250);const sy=bb.bottom;
+/* 弹弓站哪：先挑左右 250px 处空着的一边，都有人就挪到队伍外面；朋友按「落回自己格子」的位置算，沙堡和专注沙堡也避开 */
+function slingX(cx,rects,W){const half=55,free=x=>x-half>=4&&x+half<=W-4&&!rects.some(r=>x+half>r.left-10&&x-half<r.right+10);
+  for(const s of [1,-1])if(free(cx+s*250))return cx+s*250;
+  return playClearX(cx+(cx+300>W?-250:250),half,cx+300>W?-1:1,rects,W,cx)}
+function slingRects(){return[pet,...document.querySelectorAll('#friends .fr,#friends .castle'),FOCUS_C?.e].filter(Boolean).map(el=>{const r=el.getBoundingClientRect(),c=twCur(el),dx=el.classList.contains('fr')||el===pet?c[0]:0;return{left:r.left-dx,right:r.right-dx,width:r.width}}).filter(r=>r.width>0)}
+function slingShow(members,onHit){const foot=()=>{const b=members[0].getBoundingClientRect();return[b.left+b.width/2,b.bottom]};let[bx0,sy]=foot(),sx=slingX(bx0,slingRects(),innerWidth);
   const NS='http://www.w3.org/2000/svg',make=(t,a)=>{const e=document.createElementNS(NS,t);for(const k in a)e.setAttribute(k,a[k]);return e};
-  const box=document.createElement('div');box.className='sling';box.title=L3('往后拉，松手发射','Pull back and let go','Zurückziehen und loslassen');box.style.left=(sx-45)+'px';box.style.top=(sy-104)+'px';
+  const box=document.createElement('div');box.className='sling';box.title=L3('往后拉，松手发射','Pull back and let go','Zurückziehen und loslassen');
   box.innerHTML='<svg viewBox="0 0 90 112" shape-rendering="crispEdges"><rect x="12" y="12" width="12" height="6" fill="#8c5f3a"/><rect x="66" y="12" width="12" height="6" fill="#8c5f3a"/><rect x="12" y="18" width="12" height="6" fill="#d9594c"/><rect x="66" y="18" width="12" height="6" fill="#d9594c"/><rect x="12" y="24" width="12" height="6" fill="#b98553"/><rect x="66" y="24" width="12" height="6" fill="#b98553"/><rect x="12" y="30" width="12" height="6" fill="#b98553"/><rect x="24" y="30" width="6" height="6" fill="#8c5f3a"/><rect x="60" y="30" width="6" height="6" fill="#8c5f3a"/><rect x="66" y="30" width="12" height="6" fill="#b98553"/><rect x="12" y="36" width="6" height="6" fill="#8c5f3a"/><rect x="18" y="36" width="6" height="6" fill="#b98553"/><rect x="24" y="36" width="6" height="6" fill="#8c5f3a"/><rect x="60" y="36" width="6" height="6" fill="#8c5f3a"/><rect x="66" y="36" width="6" height="6" fill="#b98553"/><rect x="72" y="36" width="6" height="6" fill="#8c5f3a"/><rect x="18" y="42" width="12" height="6" fill="#b98553"/><rect x="30" y="42" width="6" height="6" fill="#8c5f3a"/><rect x="54" y="42" width="6" height="6" fill="#8c5f3a"/><rect x="60" y="42" width="12" height="6" fill="#b98553"/><rect x="24" y="48" width="12" height="6" fill="#b98553"/><rect x="36" y="48" width="18" height="6" fill="#8c5f3a"/><rect x="54" y="48" width="12" height="6" fill="#b98553"/><rect x="30" y="54" width="30" height="6" fill="#b98553"/><rect x="36" y="60" width="12" height="6" fill="#b98553"/><rect x="48" y="60" width="6" height="6" fill="#8c5f3a"/><rect x="36" y="66" width="12" height="6" fill="#b98553"/><rect x="48" y="66" width="6" height="6" fill="#8c5f3a"/><rect x="36" y="72" width="12" height="6" fill="#b98553"/><rect x="48" y="72" width="6" height="6" fill="#8c5f3a"/><rect x="36" y="78" width="18" height="6" fill="#d9594c"/><rect x="36" y="84" width="18" height="6" fill="#d9594c"/><rect x="36" y="90" width="12" height="6" fill="#b98553"/><rect x="48" y="90" width="6" height="6" fill="#8c5f3a"/><rect x="36" y="96" width="12" height="6" fill="#b98553"/><rect x="48" y="96" width="6" height="6" fill="#8c5f3a"/><rect x="36" y="102" width="18" height="6" fill="#8c5f3a"/><rect x="30" y="108" width="30" height="6" fill="#d8cdc0"/></svg>';
   const tip=document.createElement('div');tip.className='sling-tip';tip.textContent=L3('按住往后拉，松手发射','Hold, pull back, let go','Halten, ziehen, loslassen');
   const lay=make('svg',{class:'sling-lay'}),band=make('g',{fill:'none','stroke-linecap':'round'}),dots=make('g',{fill:'#c9a27c'}),stone=make('g',{});
@@ -2635,11 +2640,13 @@ function slingShow(members,onHit){const bb=members[0].getBoundingClientRect();le
   const sq=(x,y,w,ht,fill)=>make('rect',{x,y,width:w,height:ht,fill,'shape-rendering':'crispEdges'});
   stone.append(sq(-6,-10,12,4,'#a89e95'),sq(-10,-6,20,8,'#a89e95'),sq(-6,2,12,4,'#8e857d'),sq(-6,-6,4,4,'#cfc7bf'),sq(-12,6,24,5,'#8c5f3a'));
   lay.append(dots,band,stone);document.body.append(box,lay,tip);
-  const ox=sx,oy=sy-88,G=900,K=9;let pull=null,flying=false,gone=false;
-  tip.style.left=Math.max(4,Math.min(innerWidth-154,sx-75))+'px';tip.style.top=(oy-52)+'px';
+  let ox=sx,oy=sy-88;const G=900,K=9;let pull=null,flying=false,gone=false;
+  const seat=()=>{box.style.left=(sx-45)+'px';box.style.top=(sy-104)+'px';tip.style.left=Math.max(4,Math.min(innerWidth-154,sx-75))+'px';tip.style.top=(oy-52)+'px'};seat();
   const at=(x,y)=>{stone.setAttribute('transform','translate('+x+' '+y+')');const d='M'+(ox-26)+' '+oy+'L'+x+' '+(y+6)+'L'+(ox+26)+' '+oy;rubber.setAttribute('d',d)};
   const slack=()=>{const d='M'+(ox-26)+' '+oy+'Q'+ox+' '+(oy+22)+' '+(ox+26)+' '+oy;rubber.setAttribute('d',d)};
   const rest=()=>{at(ox,oy+4);dots.textContent=''};rest();
+  /* 塔被拖走了：弹弓跟过去重新找空位，不留在原地压着别人（正在拉、石子在飞时先不动） */
+  const follow=()=>{if(gone)return;setTimeout(follow,120);if(pull||flying||!members[0].isConnected)return;const[x,y]=foot();if(Math.hypot(x-bx0,y-sy)<14)return;bx0=x;sy=y;sx=slingX(x,slingRects(),innerWidth);ox=sx;oy=sy-88;seat();rest()};setTimeout(follow,120);
   const shoot=(vx,vy)=>{flying=true;sfx('pop');slack();dots.textContent='';const t0=performance.now();
     const step=now=>{if(gone)return;const t=(now-t0)/1000,x=ox+vx*t,y=oy+vy*t+G*t*t/2;stone.setAttribute('transform','translate('+x+' '+y+') rotate('+t*720+')');
       const i=members.findIndex(el=>{const r=paintRect(el);return x>r.left&&x<r.right&&y>r.top&&y<r.bottom});
@@ -2773,7 +2780,7 @@ function jumpBeside(actor,target,done){const live=actor._jump;if(live){actor._ju
 function settleJump(){petJx=0;Object.values(frState).forEach(q=>{q.jx=0});[pet,...frEls()].forEach(e=>{if(e&&e._jx){e._jx=0;e.style.transition='translate .25s ease';e.style.translate='';setTimeout(()=>{e.style.transition=''},300)}})}
 /* 和朋友互动：我戳 TA → TA 排到最前面、我走到 TA 面前，演完就留在旁边；TA 戳我 → TA 排到最前面、走过来，演完回自己的位置 */
 let meetGen=0;
-function meet(p,act,mine,after){if(sleeping){wake();draw()}let el=frEl(p);if(!el||meeting){if(el&&act==='poke'){hopEl(el);fxAt(el,'emo','❗')} /* 上一次互动还没收尾：这下也要有反应，不能白按 */ after&&after();return}
+function meet(p,act,mine,after){if(sleeping){wake();draw()}let el=frEl(p);if(!el||meeting||TOWER||frFly.has(pet)||frFly.has(el)){if(el&&act==='poke'){hopEl(el);fxAt(el,'emo','❗')} /* 上一次互动还没收尾：这下也要有反应，不能白按 */ after&&after();return}
   meeting=true;const gen=++meetGen;setTimeout(()=>{if(meeting&&gen===meetGen){meeting=false;resetFacing()}},6000); /* 保险：互动万一没收尾，6 秒后一定解锁，不然之后怎么戳都没反应 */ stopWalk();el.style.zIndex=3;const st=el._st,remote=!!MATCH,idx0=0,g0=yGap; // 串门房间里：大家站位固定，互动是「隔空」的，谁也不挪位置
   const canWalk=!remote&&mine&&desktop?.window&&P&&mode==='pet'&&!d;
   let fired=false;const safety=setTimeout(()=>arrive(),9000);
@@ -2821,7 +2828,7 @@ function twMove(el,to,dur,arc,tok,done){const from=twCur(el),t0=performance.now(
     el.style.rotate=p<1&&dir?(-dir*9*(1-2*p)).toFixed(1)+'deg':'';if(fr){fr.walk=Date.now()+150;if(dir)fr.dir=dir}
     if(p>=1){fin=true;if(fr){fr.dir=0;fr.key=''}cls(el,'land',270);done&&done();return}requestAnimationFrame(step)};
   requestAnimationFrame(step);setTimeout(()=>step(performance.now()),dur+250)} // 窗口看不见时逐帧会停，到点也要落地
-function runTower(base,ups,opt={}){if(TOWER||!base||!ups.length)return false;const tok=Date.now();TOWER=tok;stopWalk();tall(22000);
+function runTower(base,ups,opt={}){if(TOWER||!base||!ups.length||[base,...ups].some(el=>frFly.has(el)))return false; /* 还在天上飞的不能来叠，两套动画会抢着挪同一只 */const tok=Date.now();TOWER=tok;stopWalk();tall(22000);
   /* 按真正画出来的轮廓算（paintRect）：自己画的小人会画到方块外面，只看方块会显得很大、踩错头顶 */
   const br=paintRect(base),bc=(br.left+br.right)/2;let h=Math.round(br.height*.84),offAcc=0;
   /* 叠层错开：每往上一层相对下面那只左右交替挪身体宽 17%，下面脸露出来；脚踩进下面那只头顶约 16%（触角那一截），不挡眼睛；越往上越小，画得比底座还宽的再缩到不宽过底座，绝不变大 */
@@ -2872,7 +2879,7 @@ function stackUp(force,climb){const now=Date.now();if(TOWER||OUT||meeting||askin
   if(room&&me)room.emit('poke',{to:'*',tw:{b:who(base),u:ups.map(who).filter(Boolean).slice(0,TOWER_MAX),f:fall?1:0}}).catch(()=>{});
   return true}
 /* 朋友发起的：在我这边照着演。底座是 TA 来我家串门的那只；名单里有我，我的螃蟹也爬上去 */
-function towerFrom(p,tw){if(TOWER||!tw||typeof tw.b!=='string'||!Array.isArray(tw.u))return;
+function towerFrom(p,tw){if(TOWER||PLAY||meeting||!tw||typeof tw.b!=='string'||!Array.isArray(tw.u))return;
   const g=twGuests(),me=myBy(),baseMine=tw.b===me;if(baseMine&&(OUT||d||asking||mode!=='pet'))return;
   const base=baseMine?pet:g.find(el=>el._p.by===tw.b);if(!base)return;let mine=false;
   const ups=tw.u.filter(x=>typeof x==='string').slice(0,TOWER_MAX).map(by=>{if(by===me){if(OUT||d||asking||mode!=='pet')return null;mine=true;return pet}return g.find(el=>el._p.by===by&&el!==base)||null}).filter(Boolean);
