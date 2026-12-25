@@ -397,7 +397,9 @@ html.lite .head{app-region:no-drag;cursor:grab}html.lite .head:active{cursor:gra
 #ask.on{display:block}#ask.recall{pointer-events:none}#ask.recall button{pointer-events:auto}#ask.upd{border:2px solid var(--c);animation:updg 1.3s ease-in-out infinite}#ask.upd p{font-size:15px;font-weight:600;text-align:center}#ask.upd button.go{animation:updb 1.3s ease-in-out infinite}@keyframes updg{0%,100%{box-shadow:0 0 0 3px rgba(224,122,95,.35),0 6px 20px rgba(0,0,0,.28)}50%{box-shadow:0 0 0 9px rgba(224,122,95,.12),0 6px 20px rgba(0,0,0,.28)}}@keyframes updb{50%{transform:scale(1.05)}}@media (prefers-reduced-motion:reduce){#ask.upd,#ask.upd button.go{animation:none}}#askqr{display:block;margin:0 auto 8px;width:168px;height:168px;image-rendering:pixelated;border-radius:8px}#askqr[hidden]{display:none}#ask p{margin:0 0 8px;overflow-wrap:anywhere;white-space:pre-wrap}
 #ask input{width:100%;font:inherit;font-size:14px;min-height:36px;padding:6px 10px;margin:0 0 8px;border-radius:14px;border:1px solid var(--line);background:light-dark(#fff,#1f1b25);color:var(--ink);user-select:text}#ask input[hidden]{display:none}
 #ask .szr{display:flex;align-items:center;gap:10px;margin:4px 0 10px}#ask .szr input{flex:1;width:auto;min-height:0;margin:0;padding:0;border:0;background:none;accent-color:var(--c)}#ask .szr b{min-width:42px;text-align:right}
-#ask .row{display:flex;gap:8px}#ask .row.many{display:grid;grid-template-columns:1fr 1fr;gap:6px}#ask .row.many button{min-height:32px;padding:4px 6px;font-size:12.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#ask button{flex:1;min-height:34px;border-radius:14px;border:0;font:inherit;cursor:pointer;background:var(--soft);color:var(--ink)}#ask button.go{background:var(--c);color:#fff}
+#ask .row{display:flex;gap:8px}#ask .row.many{display:grid;grid-template-columns:1fr 1fr;gap:6px;max-height:272px;overflow-y:auto;overscroll-behavior:contain;padding-right:2px;scrollbar-width:thin}
+#ask .row.pin{margin-top:6px}
+#ask .row.pin[hidden]{display:none}#ask .row.many button{min-height:32px;padding:4px 6px;font-size:12.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#ask button{flex:1;min-height:34px;border-radius:14px;border:0;font:inherit;cursor:pointer;background:var(--soft);color:var(--ink)}#ask button.go{background:var(--c);color:#fff}
 #panel>*{zoom:var(--fz,1)} /* 字号：小 .9 / 中 1 / 大 1.15，面板默认宽高跟着等比变 */
 .fsz{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:2px 0 12px;padding:9px 9px 9px 14px;border-radius:16px;background:color-mix(in srgb,var(--soft) 55%,var(--paper));box-shadow:var(--sh1)}
 .fsz>span{font-size:14px;font-weight:600}
@@ -1185,7 +1187,7 @@ svg.px{width:1.2em;height:1.2em;display:inline-block;vertical-align:-.22em}
   <div id="baby" class="baby st0" hidden aria-hidden="true"></div>
   <div id="baby2" class="baby st0" hidden aria-hidden="true"></div>
   <div id="bub" class="cute"></div>
-  <div id="ask" role="dialog" aria-label="确认"><p id="askt"></p><canvas id="askqr" hidden></canvas><input id="askin" type="text" placeholder="" spellcheck="false" hidden><div class="row"></div></div>
+  <div id="ask" role="dialog" aria-label="确认"><p id="askt"></p><canvas id="askqr" hidden></canvas><input id="askin" type="text" placeholder="" spellcheck="false" hidden><div class="row"></div><div class="row pin" hidden></div></div>
   <div id="pet" class="bob" role="button" tabindex="0" aria-label="小钳：单击戳，双击聊天"><svg viewBox="0 0 14 10"><g id="g"></g></svg><div id="beach" aria-hidden="true"><div class="bsea"></div><div class="bsand"></div><span class="bshell" style="left:6%;bottom:10%">🐚</span><span class="bshell" style="left:20%;bottom:30%">⭐</span><span class="bshell" style="right:16%;bottom:6%">🐚</span><span id="bpals"></span></div><div id="btrove" aria-hidden="true">🐚✨</div><span id="petst" class="stbub"><div id="abars" aria-hidden="true"><i></i><i></i><i></i><i></i></div></span><div id="lyric"></div><div id="mailsign" title="大厅有新消息"><span>✉️</span><b></b></div></div>
   <div id="install"><span id="itext">把我装到桌面上吧</span><button id="ibtn" hidden>装到桌面</button></div>
 </div>
@@ -2425,10 +2427,10 @@ async function autoDefault(){if(store.get('clawd-autodef',0))return;try{
 function ask(text,input,labels=[T('取消'),T('确定')]){return choose(text,[{label:labels[0],value:false},{label:labels[1],value:true,go:true}],input)}
 let chooseDone=null,askX=0,askT=0;
 let askQR=null;
-function choose(text,opts,input,timeout){if(chooseDone)chooseDone(null);return new Promise(res=>{const box=$('ask'),inp=$('askin'),row=box.querySelector('.row');$('askt').textContent=text;inp.hidden=!input;inp.value='';{const qc=$('askqr');qc.hidden=!askQR;if(askQR)drawQR(qc,askQR);askQR=null}
-  row.innerHTML='';box.classList.add('on');asking=input?'in':true;askT=Date.now();stopWalk();fit();if(input)setTimeout(()=>inp.focus(),120);
+function choose(text,opts,input,timeout){if(chooseDone)chooseDone(null);return new Promise(res=>{const box=$('ask'),inp=$('askin'),row=box.querySelector('.row'),pin=box.querySelector('.row.pin');$('askt').textContent=text;inp.hidden=!input;inp.value='';{const qc=$('askqr');qc.hidden=!askQR;if(askQR)drawQR(qc,askQR);askQR=null}
+  row.innerHTML='';row.scrollTop=0;pin.innerHTML='';pin.hidden=true;box.classList.add('on');asking=input?'in':true;askT=Date.now();stopWalk();fit();if(input)setTimeout(()=>inp.focus(),120);
   let tt;const done=v=>{try{clearTimeout(tt);chooseDone=null;askX=0;box.classList.remove('on');asking=false;fit();inp.onkeydown=null}finally{res(input&&v===true?inp.value.trim():v)}};chooseDone=done;
-  if(!opts.length){done(null);return}opts.forEach(o=>{const b=document.createElement('button');b.type='button';b.textContent=o.label;if(o.go)b.className='go';if(o.no)b.className='no';b.onclick=()=>done(o.value);row.appendChild(b)});if(!row.children.length){done(null);return}row.classList.toggle('many',opts.length>3);
+  if(!opts.length){done(null);return}opts.forEach(o=>{const b=document.createElement('button');b.type='button';b.textContent=o.label;if(o.go)b.className='go';if(o.no)b.className='no';b.onclick=()=>done(o.value);if(o.pin){pin.hidden=false;pin.appendChild(b)}else row.appendChild(b)});if(!row.children.length&&pin.hidden){done(null);return}row.classList.toggle('many',row.children.length>3);
   askX=0;if(opts.length>3)setTimeout(()=>{if(chooseDone!==done)return;askX=box.offsetHeight+28;lastSize='';fit()},0);
   inp.onkeydown=e=>{if(e.isComposing||e.keyCode===229)return;if(e.key==='Enter')done(true);if(e.key==='Escape')done(false)};
   if(timeout)tt=setTimeout(()=>done(null),timeout)})}
@@ -7533,9 +7535,9 @@ async function btlThrow(){if(!btlOK()){say(T('要连着联机服务器才能扔�
   const t=await ask(T('想在瓶子里写什么？（捞到的人会看到）'),true,[T('算了'),T('下一步')]);if(!t)return;const text=t.trim().slice(0,120);if(!text)return;
   if(SEA_BAD.test(text.replace(/\s/g,''))){say(T('里面有不太好的词，换个说法吧'),2400);return}
   const opts=[];[3,10,30].forEach(n=>{if(HM.coins>=n)opts.push({label:'🐚 '+T('贝壳 ×')+n,value:'s'+n})});
-  ITEMS.forEach((x,i)=>{if(x.mine&&opts.length<11)opts.push({label:'🎨 '+x.n,value:'i'+i})});
+  ITEMS.forEach((x,i)=>{if(x.mine)opts.push({label:'🎨 '+x.n,value:'i'+i})}); /* 作品全列出来，列表自己滚动，别只给最近几件 */
   if(!opts.length){say(T('瓶子里要放一样东西：先攒点贝壳 🐚，或者在换装里画一件装扮'),3400);return}
-  opts.push({label:T('算了'),value:null});
+  opts.push({label:T('算了'),value:null,pin:true}); /* 钉在列表下面，不用滚到底才找得到 */
   const v=await choose(T('瓶子里放什么？（必须放一样，贝壳会送给捞到的人；作品会送一份，你自己的还在）'),opts);if(!v)return;
   let gift;if(v[0]==='s'){const n=+v.slice(1);if(HM.coins<n){say(T('贝壳不够啦'),1800);return}gift={sh:n}}else{const it=ITEMS[+v.slice(1)];if(!it)return;gift={k:it.k,u:it.u,z:it.z,sleep:it.sleep||undefined,n:it.n}}
   const how=await choose(T('怎么扔？'),[{label:T('🌊 随便漂'),value:'n',go:true},{label:T('🚀 加急（更快被捞到）· 🐚3'),value:'f'},{label:T('🎯 只漂给一个朋友 · 🐚5'),value:'t'},{label:T('算了'),value:null}]);if(!how)return;
