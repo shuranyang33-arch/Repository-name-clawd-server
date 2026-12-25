@@ -2021,11 +2021,13 @@ function setThrough(v){if(v&&isPicking())v=false;if(!overlayOK||!desktop?.window
      页面这边 through 还是 false，不重发面板就会一直点不动。重发的是同一个值，开销很小 */
   if(v===through&&!(v===false&&Date.now()-thruSentAt>1000))return;
   through=v;thruSentAt=Date.now();try{if(window.__dgAdd&&window.__dgThru!==v){window.__dgThru=v;window.__dgAdd('setThrough '+v)}}catch(_){}const seq=++thruSeq;desktop.window.setIgnoreMouseEvents(v,v?{forward:true}:undefined).catch(e=>{console.error('切换鼠标穿透失败',e);if(typeof window!=='undefined')window.__dgFail=(window.__dgFail|0)+1;if(seq===thruSeq){through=null;thruRetryAt=Date.now()+1000}})}
-function hitAt(x,y){const el=document.elementFromPoint(x,y);if(!el)return false;return !!el.closest('.sling,.play-hit')||pet.contains(el)||!!el.closest('#ask,.fr,.more,.castle,#bub.invite,#ground,.pgrip,#rangeDraw,.br-photo,#petst,#stmenu,#remnote')||(mode==='chat'&&$('panel').contains(el))}
+/* 可点名单只写这一份：hitAt 逐点判断和 hotRect 外接框共用，免得加了新件只进一边、又点不到（礼物弹窗、浮漂、弹弓都栽过） */
+const HIT_SEL='.sling,.play-hit,#ask,.fr,.fr .frtag,.more,.castle,#bub.invite,#ground,.pgrip,#rangeDraw,.br-photo,#petst,#stmenu,#remnote,#mailsign';
+function hitAt(x,y){const el=document.elementFromPoint(x,y);if(!el)return false;return pet.contains(el)||!!el.closest(HIT_SEL)||(mode==='chat'&&$('panel').contains(el))}
 document.addEventListener('mousemove',e=>{if(!d&&!dragOS&&!hdrag)setThrough(!hitAt(e.clientX,e.clientY))});
-/* 桌面版真窗口铺满全屏，只有 want 那一块接鼠标。礼物 / 照片弹在屏幕正中、桌面玩法的浮漂 / 泡泡 / 球飘在小钳旁边，都不在那一块里，点击会穿过去：把它们也算进可点区域（外壳看门狗用同一块）。区域只是外接框，真正接不接点击仍由 hitAt 逐点判断，框里的空白照样穿透 */
+/* 桌面版真窗口铺满全屏，只有 want 那一块接鼠标。礼物 / 照片弹在屏幕正中、浮漂 / 弹弓 / 对手飘在小钳旁边、提醒纸条和状态菜单探出小钳框，都不在那一块里，点击会穿过去：把可点名单里所有看得见的件都并进可点区域（外壳看门狗用同一块）。区域只是外接框，真正接不接点击仍由 hitAt 逐点判断，框里的空白照样穿透 */
 function hotRect(){if(!want||!desktop?.window?.virtual)return want;
-  const els=[document.querySelector('.br-photo'),...(typeof PLAY!=='undefined'&&PLAY?document.querySelectorAll('.play-hit'):[])].filter(Boolean);
+  const els=[pet,...document.querySelectorAll(HIT_SEL),...(mode==='chat'?[$('panel')]:[])].filter(Boolean);
   if(!els.length)return want;const a=WA();let x=want.x,y=want.y,r=want.x+want.width,b=want.y+want.height;
   for(const el of els){const q=el.getBoundingClientRect();if(!((q.width??q.right-q.left)>0&&(q.height??q.bottom-q.top)>0))continue;
     x=Math.min(x,Math.floor(a.x+q.left));y=Math.min(y,Math.floor(a.y+q.top));r=Math.max(r,Math.ceil(a.x+q.right));b=Math.max(b,Math.ceil(a.y+q.bottom))}
@@ -2463,7 +2465,10 @@ function looksMenu(){return [
     {label:T('白天 / 夜晚'),submenu:[['',T('跟随系统')],['light',T('白天 ☀️')],['dark',T('夜晚 🌙')]].map(([k,n])=>({label:n,type:'radio',checked:THEME===k,click:()=>setTheme(k)}))},
     {label:SL(T('螃蟹大小'),L3('它的大小','Its size','Seine Größe'))+'（'+sizeName()+'）',submenu:sizeMenu()},
     {label:L3('角色透明度（透过它看桌面）','Character opacity (see the desktop through it)','Transparenz der Figur (Desktop durchscheinen)'),submenu:[100,80,60,40,20].map(v=>({label:v+'%'+(v===100?L3('（不透明）',' (solid)',' (deckend)'):''),type:'radio',checked:POPA===v,click:()=>setPetOpa(v)}))}]}
+const appVer=()=>(window.lite&&window.lite.version)||L3('网页版','web version','Webversion'); /* 版本号只读外壳传进来的（单一来源 app/package.json），不手写死；网页版没外壳就明说 */
 function generalMenu(){return [
+    {label:L3('🦀 小钳版本 ','🦀 Xiaoqian version ','🦀 Xiaoqian-Version ')+appVer(),enabled:false},
+    {type:'separator'},
     {label:L3('📖 新手教程','📖 Tutorial','📖 Anleitung'),click:()=>tour(0)},...(LITE&&window.lite?.onUpdate?[{label:L3('🔄 检查更新','🔄 Check for updates','🔄 Nach Updates suchen'),click:()=>liteCheck(true)}]:[]),
     {type:'separator'},
     {label:L3('💾 备份 / 搬家','💾 Backup / move','💾 Backup / Umzug'),submenu:backupMenu()},

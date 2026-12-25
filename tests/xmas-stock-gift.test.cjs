@@ -46,7 +46,9 @@ test('等云存档同步完才弹；礼物弹窗会撑大桌面窗口', () => {
 test('桌面版：弹窗在屏幕正中也点得到（可点区域要把弹窗算进去）', () => {
   const s = src.indexOf('function hotRect()'), e = src.indexOf('async function poll(', s);
   const mk = el => vm.runInNewContext(src.slice(s, e) + ';hotRect()', { want: { x: 1500, y: 700, width: 400, height: 300 },
-    desktop: { window: { virtual: true } }, WA: () => ({ x: 0, y: 0 }), document: { querySelector: () => el }, Math });
+    desktop: { window: { virtual: true } }, WA: () => ({ x: 0, y: 0 }), mode: 'pet', $: () => null,
+    pet: { getBoundingClientRect: () => ({ left: 1500, top: 700, right: 1900, bottom: 1000, width: 400, height: 300 }) },
+    HIT_SEL: '.br-photo', document: { querySelectorAll: () => (el ? [el] : []) }, Math });
   const b = mk({ getBoundingClientRect: () => ({ left: 770, top: 300, right: 1150, bottom: 740 }) });
   assert.ok(b.x <= 770 && b.y <= 300 && b.x + b.width >= 1900 && b.y + b.height >= 1000);
   assert.equal(mk(null).x, 1500);

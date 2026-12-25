@@ -39,7 +39,8 @@ test('heal is wired: interval, global error fallback, timestamps, clickable over
   assert.match(html, /if\(n-healErrT<5000\)return/); // error fallback rate-limited
   assert.equal((html.match(/hdragT=Date\.now\(\)/g) || []).length, 5); // 2 drag starts + 2 move handlers + friend grab
   assert.match(html, /function dragOn\(e\)\{dragOS=true;dragOST=Date\.now\(\);/);
-  assert.match(html, /el\.closest\('#ask,\.fr,\.more,\.castle,#bub\.invite,#ground,\.pgrip,#rangeDraw,\.br-photo,#petst,#stmenu,#remnote'\)/);
+  assert.match(html, /const HIT_SEL='[^']*#ask[^']*\.br-photo[^']*#remnote[^']*';/); // clickable list, shared by hitAt/hotRect
+  assert.match(html, /el\.closest\(HIT_SEL\)/);
   assert.match(html, /if\(!row\.children\.length\)\{done\(null\);return\}/); // empty ask box never sticks
 });
 
