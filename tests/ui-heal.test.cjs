@@ -41,7 +41,7 @@ test('heal is wired: interval, global error fallback, timestamps, clickable over
   assert.match(html, /function dragOn\(e\)\{dragOS=true;dragOST=Date\.now\(\);/);
   assert.match(html, /const HIT_SEL='[^']*#ask[^']*\.br-photo[^']*#remnote[^']*';/); // clickable list, shared by hitAt/hotRect
   assert.match(html, /el\.closest\(HIT_SEL\)/);
-  assert.match(html, /if\(!row\.children\.length\)\{done\(null\);return\}/); // empty ask box never sticks
+  assert.match(html, /if\(!row\.children\.length&&pin\.hidden\)\{done\(null\);return\}/); // empty ask box never sticks (pin-only still shows)
 });
 
 test('startup never dies on bad local data; presence rebuilds are coalesced', () => {
