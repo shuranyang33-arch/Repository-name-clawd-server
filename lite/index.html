@@ -2022,16 +2022,20 @@ function setThrough(v){if(v&&isPicking())v=false;if(!overlayOK||!desktop?.window
   through=v;thruSentAt=Date.now();try{if(window.__dgAdd&&window.__dgThru!==v){window.__dgThru=v;window.__dgAdd('setThrough '+v)}}catch(_){}const seq=++thruSeq;desktop.window.setIgnoreMouseEvents(v,v?{forward:true}:undefined).catch(e=>{console.error('切换鼠标穿透失败',e);if(typeof window!=='undefined')window.__dgFail=(window.__dgFail|0)+1;if(seq===thruSeq){through=null;thruRetryAt=Date.now()+1000}})}
 function hitAt(x,y){const el=document.elementFromPoint(x,y);if(!el)return false;return !!el.closest('.sling,.play-hit')||pet.contains(el)||!!el.closest('#ask,.fr,.more,.castle,#bub.invite,#ground,.pgrip,#rangeDraw,.br-photo,#petst,#stmenu,#remnote')||(mode==='chat'&&$('panel').contains(el))}
 document.addEventListener('mousemove',e=>{if(!d&&!dragOS&&!hdrag)setThrough(!hitAt(e.clientX,e.clientY))});
+/* 桌面版真窗口铺满全屏，只有 want 那一块接鼠标。礼物 / 照片弹在屏幕正中，不在那一块里，点击会穿过去：弹窗开着时把它也算进可点区域（外壳看门狗用同一块） */
+function hotRect(){const el=want&&desktop?.window?.virtual?document.querySelector('.br-photo'):null;if(!el)return want;
+  const a=WA(),r=el.getBoundingClientRect(),x=Math.min(want.x,Math.floor(a.x+r.left)),y=Math.min(want.y,Math.floor(a.y+r.top));
+  return{x,y,width:Math.max(want.x+want.width,Math.ceil(a.x+r.right))-x,height:Math.max(want.y+want.height,Math.ceil(a.y+r.bottom))-y}}
 async function poll(force){
   if(d&&Date.now()-(d.t||0)>30000)d=null;
   if(!desktop?.window||!overlayOK)return;
   /* 心跳：poll 时顺带把拖动状态和可交互区域（want）报给外壳看门狗（走已有的 cursor IPC，旧外壳忽略参数）。
      拖动 / 页面隐藏时 poll 本身会早退，但心跳不能停，不然看门狗会以为页面停摆、把穿透强制打开打断拖动 */
-  const beat=()=>{beatSentAt=Date.now();try{const r=desktop.screen?.getCursorScreenPoint({through,drag:!!(d||hdrag||dragOS),rect:want});r&&r.catch&&r.catch(()=>{})}catch(e){}};
+  const beat=()=>{beatSentAt=Date.now();try{const r=desktop.screen?.getCursorScreenPoint({through,drag:!!(d||hdrag||dragOS),rect:hotRect()});r&&r.catch&&r.catch(()=>{})}catch(e){}};
   if(polling||d||dragOS||hdrag||(document.hidden&&!force)){if(Date.now()-beatSentAt>500)beat();return}
   polling=true;pollT=Date.now();const seq=++pollSeq;
-  try{const b=want||await desktop.window.getBounds();if(seq!==pollSeq)return;let c=null;
-    if(desktop.screen){beatSentAt=Date.now();c=await desktop.screen.getCursorScreenPoint({through,drag:false,rect:want})}
+  try{const b=hotRect()||await desktop.window.getBounds();if(seq!==pollSeq)return;let c=null;
+    if(desktop.screen){beatSentAt=Date.now();c=await desktop.screen.getCursorScreenPoint({through,drag:false,rect:hotRect()})}
     if(seq!==pollSeq)return;
     if(!c){polling=false;return}
     /* 鼠标没动、也没过半秒就不用再查一遍（新外壳不再转发鼠标事件，穿透时靠这里每 40ms 问一次鼠标在哪） */
