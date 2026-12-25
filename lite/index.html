@@ -3883,15 +3883,12 @@ function lifeMarketTrade(id,side,count=1){if(!LIFE.on){say(L3('先开启小钳�
   const amt=Math.round(Math.abs(profit)*100)/100,pl=side==='buy'?['','','']:profit>0?['赚了 '+amt+' 🐚','earned '+amt+' 🐚','Gewinn '+amt+' 🐚']:profit<0?['亏了 '+amt+' 🐚','lost '+amt+' 🐚','Verlust '+amt+' 🐚']:['不赚不亏','broke even','weder Gewinn noch Verlust'],plz=pl[0]?'，'+pl[0]:'',ple=pl[1]?', '+pl[1]:'',pld=pl[2]?', '+pl[2]:''; // 卖出时把这笔赚了/亏了多少写进动态
   if(side==='sell')try{mktReport(id,profit)}catch(e){} const report=L3('我'+action+' '+L3(...lifeStockName(spec[0],Math.floor(Date.now()/LIFE_SLOT)))+plz+'，'+mood,'I '+action+' '+L3(...lifeStockName(spec[0],Math.floor(Date.now()/LIFE_SLOT)))+ple+'. '+mood,'Ich habe '+action+' '+L3(...lifeStockName(spec[0],Math.floor(Date.now()/LIFE_SLOT)))+pld+'. '+mood);lifeRemember('market',report);moment('📈 '+L3('我'+action+' '+L3(...lifeStockName(spec[0],Math.floor(Date.now()/LIFE_SLOT)))+plz,'I '+action+' '+L3(...lifeStockName(spec[0],Math.floor(Date.now()/LIFE_SLOT)))+ple,'Ich habe '+action+' '+L3(...lifeStockName(spec[0],Math.floor(Date.now()/LIFE_SLOT)))+pld),'trade');say(report,3800);lifeRefreshMarketUI()}
 /* ---------- 贝壳街小游戏：轮盘开贝壳 / 彩票（服务器结算） ---------- */
-let GAMEUI={loaded:false,sess:null,scratch:null,scratchBatch:null,scratchPct:0,scratchClaiming:null,lotto:null,pick:[],bet:100,msg:'',busy:false,open:{},fetching:false,mailBusy:false};
+let GAMEUI={loaded:false,sess:null,scratch:null,scratchBatch:null,scratchPct:0,scratchClaiming:null,lotto:null,pick:[],bet:100,lottoQty:20,scratchQty:20,msg:'',busy:false,open:{},fetching:false,mailBusy:false};
 function gameFmt(n){return Math.floor(Number(n)||0).toLocaleString()}
-function lottoLimitMsg(mine,maxT,count){const rem=Math.max(0,maxT-mine);
- return rem<=0?L3('🎟️ 本期你已经买满 '+mine+'/'+maxT+' 张啦，等下一期开奖（不是钱不够）','🎟️ You already have the max '+mine+'/'+maxT+' tickets this draw — wait for the next one (not a shell problem)','🎟️ Du hast schon das Maximum '+mine+'/'+maxT+' Lose für diese Ziehung — auf die nächste warten (kein Muschelproblem)')
- :L3('🎟️ 本期你已买 '+mine+'/'+maxT+' 张，还能买 '+rem+' 张；一键买 '+count+' 张会超上限，所以没买。可以买 '+rem+' 张以内的，或等下一期','🎟️ You have '+mine+'/'+maxT+' tickets this draw, '+rem+' left; buying '+count+' at once would pass the cap, so nothing was bought. Buy up to '+rem+', or wait for the next draw','🎟️ Du hast '+mine+'/'+maxT+' Lose, noch '+rem+' übrig; '+count+' auf einmal wäre über dem Limit, also nichts gekauft. Bis zu '+rem+' kaufen oder auf die nächste Ziehung warten')}
-function gameErr(e,r){if(e==='lottoLimit'&&r&&Number.isFinite(r.mine))return lottoLimitMsg(r.mine,r.maxTickets||20,r.count||1);
+function gameErr(e,r){
  if(e==='broke'&&r&&Number.isFinite(r.cost))return L3('🐚 买 '+(r.count||1)+' 张要 🐚'+gameFmt(r.cost)+'，服务器看到你有 🐚'+gameFmt(r.coins||0)+'，不够，所以没买（余额没同步就等一分钟再试）','🐚 '+(r.count||1)+' ticket(s) cost 🐚'+gameFmt(r.cost)+', server sees 🐚'+gameFmt(r.coins||0)+' — not enough, nothing bought (if balance is stale, wait a minute)','🐚 '+(r.count||1)+' Los(e) kosten 🐚'+gameFmt(r.cost)+', Server sieht 🐚'+gameFmt(r.coins||0)+' — nicht genug, nichts gekauft');
  return {limit:L3('今天次数用完了，明天再来','Out of tries today, come back tomorrow','Heute keine Versuche mehr, morgen wieder'),
- lottoLimit:L3('这一期买满啦，等下一期开奖','You bought the max for this draw, wait for the next one','Für diese Ziehung ist Schluss, warte auf die nächste'),
+ lottoFull:L3('这一期票卖得太多了，等下一期开奖','Too many tickets sold this draw, wait for the next one','Zu viele Lose in dieser Ziehung, warte auf die nächste'),
  nums:L3('要选 6 个不一样的号（1–30）','Pick 6 different numbers (1–30)','Wähle 6 verschiedene Zahlen (1–30)'),
  retired:L3('这个玩法下架啦','This game has been retired','Dieses Spiel gibt es nicht mehr'),
  broke:L3('你的贝壳不够，先攒一攒','Not enough shells, save up first','Nicht genug Muscheln, erst sparen'),
@@ -3979,6 +3976,16 @@ function gameBetRow(b){const row=el('div','game-bet');row.append(el('span',null,
  row.appendChild(inp);
  [10,100,1000,10000].forEach(n=>{const c=el('button','hb','🐚'+n);c.onclick=()=>{GAMEUI.bet=n;gameRefresh()};row.appendChild(c)});
  row.append(el('span','game-sub',L3('你有 🐚','You have 🐚','Du hast 🐚')+gameFmt(HM.coins)));b.appendChild(row)}
+/* 刮刮乐/彩票选张数滑条（像股票交易数量）：1–100 张，拖动实时更新总价和按钮，不整页刷新免得拖到一半被重建 */
+function gameBulkRow(label,key,unit,disabled,btnText,onBuy){
+ const wrap=el('div','market-quantity'),info=el('div','market-quantity-info'),lab=el('label',null,label),cost=el('span'),range=el('input'),row=el('div','game-row'),btn=el('button','hb go');
+ range.type='range';range.min=1;range.max=100;range.step=1;range.value=Math.max(1,Math.min(100,GAMEUI[key]||20));range.id='game-qty-'+key;range.disabled=disabled;lab.htmlFor=range.id;
+ range.title=label;btn.type='button';
+ const sync=()=>{const n=Number(range.value),total=n*unit,enough=HM.coins>=total;GAMEUI[key]=n;
+  cost.textContent=L3(n+' 张 · 总价 🐚'+gameFmt(total)+(enough?'':' · 贝壳不够'),n+' × 🐚'+unit+' = total 🐚'+gameFmt(total)+(enough?'':' · not enough shells'),n+' Lose · gesamt 🐚'+gameFmt(total)+(enough?'':' · nicht genug Muscheln'));
+  btn.textContent=btnText(n,total);btn.disabled=disabled||!enough};
+ range.oninput=sync;btn.onclick=()=>onBuy(Number(range.value));
+ info.append(lab,cost);row.appendChild(btn);wrap.append(info,range,row);sync();return wrap}
 function lottoBalls(nums){const row=el('div','game-row');(nums||[]).forEach(n=>row.append(el('span','lotto-ball',String(n))));return row}
 function gameLottoView(b){const L=GAMEUI.lotto;
  b.append(el('div','game-sub',L3('每 2 小时开一次奖。一张 🐚50，1–30 选 6 个号：中 3 个 🐚150，中 4 个 🐚1,500，中 5 个 🐚15,000，6 个全中平分奖池大奖（封顶 🐚1,000,000）。票钱全进奖池，没人中大奖就滚到下一期。','Draws every 2 hours. 🐚50 a ticket, pick 6 numbers from 1–30: match 3 = 🐚150, 4 = 🐚1,500, 5 = 🐚15,000, all 6 splits the jackpot (cap 🐚1,000,000). Ticket money goes into the pool; no jackpot winner means it rolls over.','Ziehung alle 2 Stunden. 🐚50 pro Los, 6 Zahlen aus 1–30: 3 Treffer = 🐚150, 4 = 🐚1.500, 5 = 🐚15.000, alle 6 teilen den Jackpot (max. 🐚1.000.000). Losgeld geht in den Topf; ohne Jackpot-Gewinner rollt er weiter.')));
@@ -3990,7 +3997,8 @@ function gameLottoView(b){const L=GAMEUI.lotto;
  if(L.last){b.append(el('div','game-sub',L3('上期开奖号：','Last winning numbers:','Letzte Gewinnzahlen:')));b.appendChild(lottoBalls(L.last.nums));
   const w=(L.last.winners||[]).filter(x=>x.match>=3);
   b.append(el('div','game-sub',w.length?L3('上期中奖：','Last winners: ','Letzte Gewinner: ')+w.map(x=>(x.name||L3('一只小钳','a crab','eine Krabbe'))+' '+L3('中','matched ','')+x.match+L3('个',' ',' Treffer')+' 🐚'+gameFmt(x.amt)).join(' · '):L3('上期没人中奖，奖池滚到这一期','No winners last draw, pool rolled over','Keine Gewinner, Topf rollt weiter')))}
- if(L.myTickets?.length){b.append(el('div','game-sub',L3('你本期的票（'+L.myTickets.length+'/'+L.maxTickets+'）：','Your tickets this draw ('+L.myTickets.length+'/'+L.maxTickets+'):','Deine Lose ('+L.myTickets.length+'/'+L.maxTickets+'):')));
+ if(L.myTickets?.length){const myN=L.myCount??L.myTickets.length;
+  b.append(el('div','game-sub',L3('你本期的票（'+myN+' 张'+(myN>L.myTickets.length?'，只显示最近 '+L.myTickets.length+' 张':'')+'）：','Your tickets this draw ('+myN+(myN>L.myTickets.length?', showing latest '+L.myTickets.length:'')+'):','Deine Lose ('+myN+(myN>L.myTickets.length?', letzte '+L.myTickets.length+' gezeigt':'')+'):')));
   L.myTickets.forEach(nums=>b.appendChild(lottoBalls(nums)))}
  const pick=GAMEUI.pick;
  b.append(el('div','game-sub',L3('选 6 个号（已选 '+pick.length+'/6）：','Pick 6 numbers ('+pick.length+'/6):','Wähle 6 Zahlen ('+pick.length+'/6):')));
@@ -4013,17 +4021,13 @@ function gameLottoView(b){const L=GAMEUI.lotto;
   GAMEUI.msg=L3('🎟️ 买好啦：'+r.nums.join(' ')+'，开奖后中奖会进信箱','🎟️ Ticket bought: '+r.nums.join(' ')+'. Winnings arrive by mail after the draw','🎟️ Los gekauft: '+r.nums.join(' ')+'. Gewinn kommt per Post');moment(GAMEUI.msg,'trade')});
  row.append(auto,clear,buy,el('span','game-sub',L3('你有 🐚','You have 🐚','Du hast 🐚')+gameFmt(HM.coins)));
  b.appendChild(row);
- const bulk=el('div','game-row'),mine=L.myTickets?.length||0;
- bulk.appendChild(el('span','game-sub',L3('⚡ 一键机选买（本期还能买 '+(L.maxTickets-mine)+' 张）：','⚡ Quick-pick bulk ('+(L.maxTickets-mine)+' left this draw):','⚡ Zufall im Paket (noch '+(L.maxTickets-mine)+' übrig):')));
- [5,10,20].forEach(n=>{const c=el('button','hb',L3(n+' 张 🐚'+(n*L.cost),n+' tickets 🐚'+(n*L.cost),n+' Lose 🐚'+(n*L.cost)));c.type='button';
-  c.disabled=GAMEUI.busy;if(mine+n>L.maxTickets)c.title=lottoLimitMsg(mine,L.maxTickets,n);
-  c.onclick=()=>gameAct(async()=>{if(HM.coins<n*L.cost){GAMEUI.msg=L3('🐚 买 '+n+' 张要 🐚'+gameFmt(n*L.cost)+'，你有 🐚'+gameFmt(HM.coins)+'，不够，所以没买','🐚 '+n+' tickets cost 🐚'+gameFmt(n*L.cost)+', you have 🐚'+gameFmt(HM.coins)+' — not enough, nothing bought','🐚 '+n+' Lose kosten 🐚'+gameFmt(n*L.cost)+', du hast 🐚'+gameFmt(HM.coins)+' — nicht genug, nichts gekauft');return}
+ b.appendChild(gameBulkRow(L3('⚡ 一键机选买（次数不限）','⚡ Quick-pick bulk (unlimited)','⚡ Zufall im Paket (unbegrenzt)'),'lottoQty',L.cost,GAMEUI.busy,
+  (n,total)=>L3('⚡ 机选买 '+n+' 张 🐚'+gameFmt(total),'⚡ Buy '+n+' quick-pick 🐚'+gameFmt(total),'⚡ '+n+' Zufallslose 🐚'+gameFmt(total)),
+  n=>gameAct(async()=>{if(HM.coins<n*L.cost){GAMEUI.msg=L3('🐚 买 '+n+' 张要 🐚'+gameFmt(n*L.cost)+'，你有 🐚'+gameFmt(HM.coins)+'，不够，所以没买','🐚 '+n+' tickets cost 🐚'+gameFmt(n*L.cost)+', you have 🐚'+gameFmt(HM.coins)+' — not enough, nothing bought','🐚 '+n+' Lose kosten 🐚'+gameFmt(n*L.cost)+', du hast 🐚'+gameFmt(HM.coins)+' — nicht genug, nichts gekauft');return}
    const r=await gameReq({t:'lottoBuyMany',count:n});if(!r?.ok){GAMEUI.msg=gameErr(r?.err,r);gameStateFetch();return}
    gameDeduct(r.totalCost);GAMEUI.lotto=r.lotto;GAMEUI.pick=[];
    GAMEUI.msg=L3('🎟️ 一键买好 '+r.count+' 张机选票，花了 🐚'+gameFmt(r.totalCost)+'，开奖后中奖会进信箱','🎟️ Bought '+r.count+' quick-pick tickets for 🐚'+gameFmt(r.totalCost)+'. Winnings arrive by mail','🎟️ '+r.count+' Zufallslose für 🐚'+gameFmt(r.totalCost)+' gekauft. Gewinn kommt per Post');
-   moment(GAMEUI.msg,'trade')});
-  bulk.appendChild(c)});
- b.appendChild(bulk)}
+   moment(GAMEUI.msg,'trade')})))}
 function gameSessInfo(b,s){const row=el('div','game-row');
  row.append(el('span',null,L3('押注 🐚','Bet 🐚','Einsatz 🐚')+gameFmt(s.bet)),
   el('span','game-mult',s.mult?('×'+s.mult+' = 🐚'+gameFmt(Math.floor(s.bet*s.mult))):L3('还没开张','Not started','Noch nichts')),
@@ -4108,7 +4112,7 @@ function scratchBuyAct(){return gameAct(async()=>{if(HM.coins<50){GAMEUI.msg=gam
   gameDeduct(50);GAMEUI.scratch=r.scratch;GAMEUI.scratchBatch=null;GAMEUI.scratchCv=null;GAMEUI.scratchClaiming=null;
   GAMEUI.scratchPct=0;GAMEUI.open.scratch=true;GAMEUI.msg=''})}
 function scratchBuyManyAct(n){return gameAct(async()=>{if(HM.coins<n*50){GAMEUI.msg=gameErr('broke');return}
-  const r=await gameReq({t:'scratchBuyMany',count:n});if(!r?.ok){GAMEUI.msg=gameErr(r?.err);return}
+  const r=await gameReq({t:'scratchBuyMany',count:n});if(!r?.ok){GAMEUI.msg=gameErr(r?.err,r);return}
   try{gameDeduct(r.totalCost);GAMEUI.scratch=null;GAMEUI.scratchCv=null;GAMEUI.scratchClaiming=null;GAMEUI.scratchPct=0;GAMEUI.open.scratch=true;
   GAMEUI.scratchBatch=r;
   const net=r.totalPay-r.totalCost;
@@ -4143,11 +4147,9 @@ function gameScratchView(b){const sc=GAMEUI.scratch;
  btn.onclick=()=>scratchBuyAct();
  row.append(btn,el('span','game-sub',L3('你有 🐚','You have 🐚','Du hast 🐚')+gameFmt(HM.coins)));
  b.appendChild(row);
- const bulk=el('div','game-row');
- bulk.appendChild(el('span','game-sub',L3('⚡ 一键连刮：','⚡ Bulk scratch:','⚡ Paket rubbeln:')));
- [5,10,20].forEach(n=>{const c=el('button','hb',L3(n+' 张 🐚'+(n*50),n+' cards 🐚'+(n*50),n+' Lose 🐚'+(n*50)));c.type='button';
-  c.disabled=GAMEUI.busy||!!(sc&&!sc.done);c.onclick=()=>scratchBuyManyAct(n);bulk.appendChild(c)});
- b.appendChild(bulk)}
+ b.appendChild(gameBulkRow(L3('⚡ 一键连刮（次数不限）','⚡ Bulk scratch (unlimited)','⚡ Paket rubbeln (unbegrenzt)'),'scratchQty',50,GAMEUI.busy||!!(sc&&!sc.done),
+  (n,total)=>L3('⚡ 连刮 '+n+' 张 🐚'+gameFmt(total),'⚡ Scratch '+n+' cards 🐚'+gameFmt(total),'⚡ '+n+' Lose rubbeln 🐚'+gameFmt(total)),
+  n=>scratchBuyManyAct(n)))}
 function gameView(body){if(!GAMEUI.loaded||(GAMEUI.lotto&&GAMEUI.lotto.drawAt<=Date.now())||(GAMEUI.sess&&GAMEUI.sess.exp&&Date.now()>GAMEUI.sess.exp))gameStateFetch();
  const area=el('div');area.id='gameArea';
  const L=GAMEUI.lotto;
@@ -7328,16 +7330,29 @@ async function shopSubmit(it){if(it.noList){say(L3('这件是改自别人送的/
     if(!r?.ok){if(r?.err==='dup')shopSync();say(r?.err==='dup'?T('这件已经上架啦'):r?.err==='word'?L3('名字里有不太好的词，换个名字再上架','The name has a word that is not allowed. Rename it and list again','Der Name enthält ein verbotenes Wort. Umbenennen und erneut einstellen'):r?.err==='full'?L3('商店装满啦，等会儿再上架','The shop is full, try again later','Der Shop ist voll, versuch es später'):L3('没上架成功，等会儿再试','Listing failed, try again later','Einstellen fehlgeschlagen, später erneut'),2600);return}
     if(it._pk){delete it._pk.sub;if(r.id2)it._pk.shopId=r.id2;pkSave()}else{delete it.sub;if(r.id2)it.shopId=r.id2;store.set('clawd-items',ITEMS)}hop();sfx('pop');say(L3('🏪 已经上架商店啦','🏪 Listed in the shop','🏪 Jetzt im Shop'),3200);shopSync();if(it._pk)openPack(it._pk);else buildDress()}catch(e){say(T('连不上服务器…等会儿再试'),2400)}}
 let BTLN=store.get('clawd-btln',0)|0,BTLLAST=store.get('clawd-btllast',null); // 还在海上漂的个数 / 上一个扔的瓶子（一键再扔用）
+let BTLMINE=store.get('clawd-btlmine',[]);if(!Array.isArray(BTLMINE))BTLMINE=[]; // 我扔的瓶子（服务器 btlMine 同步：还在漂 / 已被捡）
+const btlGiftText=g=>!g?'':g.sh?'🐚 ×'+g.sh:'🎨 '+(g.n||T('无名作品'));
 function btlDone(r,text,gift,allowRes){if(gift.sh){HM.coins-=gift.sh;saveHome()}
   BTLM[r.bid]=text.slice(0,40);const ks=Object.keys(BTLM);if(ks.length>60)delete BTLM[ks[0]];store.set('clawd-btlm',BTLM);
   if(allowRes)rbSchedule(r.bid,text,'throw',undefined,Date.now(),Math.random,gift);
   BTLN++;store.set('clawd-btln',BTLN);BTLLAST={text,gift,res:!!allowRes};store.set('clawd-btllast',BTLLAST);
+  if(r.bid){BTLMINE=[{id:r.bid,text,gift,t:Date.now(),st:'float'},...BTLMINE.filter(x=>x.id!==r.bid)].slice(0,60);store.set('clawd-btlmine',BTLMINE)}
   hop();sfx('pop');say(T('扔出去啦 🍾 等谁捞到它吧'),2600);moment(T('往海里扔了一个漂流瓶 🍾'));homeRefresh()}
 const btlErr=r=>say(r?.err==='word'?T('里面有不太好的词，换个说法吧'):r?.err==='limit'?T('今天扔了好多啦，明天再扔'):r?.err==='banned'?T('你的瓶子被举报太多次，暂时扔不了'):T('没扔出去，等会儿再试'),2600);
 async function btlAgain(){const L=BTLLAST;if(!L?.text||!L.gift)return btlThrow();if(!btlOK()){say(T('要连着联机服务器才能扔漂流瓶'),2400);return}
   let gift=L.gift;if(gift.sh){if(HM.coins<gift.sh){say(T('贝壳不够啦，换样东西放吧'),2200);return btlThrow()}gift={sh:gift.sh}}
   else{const it=ITEMS.find(i=>i.u===gift.u&&i.k===gift.k);if(!it){say(T('上次放的作品不在收藏里了，换样东西放吧'),2400);return btlThrow()}gift={k:it.k,u:it.u,z:it.z,sleep:it.sleep||undefined,n:it.n}}
   try{const r=await room._request({t:'btlPut',text:L.text,gift,pn:PNAME},8000);if(!r?.ok){btlErr(r);return}btlDone(r,L.text,gift,!!L.res)}catch(e){say(T('连不上大海…等会儿再试'),2400)}}
+async function btlRethrow(src,mark){const text=String(src?.text||'').trim().slice(0,120),g0=src?.gift||src?.giftData;
+  if(!text||!g0){say(L3('这个瓶子太旧了，记不清里面放了什么，重新扔一个吧','This bottle is too old to remember what was inside — throw a new one','Diese Flasche ist zu alt — wirf eine neue'),3000);return}
+  if(!btlOK()){say(T('要连着联机服务器才能扔漂流瓶'),2400);return}
+  let gift;
+  if(g0.sh){if(HM.coins<g0.sh){say(T('贝壳不够啦，换样东西放吧'),2200);return}gift={sh:g0.sh}}
+  else if(g0.k==='e'){const pk=PACKS.find(x=>(g0.u&&pkStr(x)===g0.u)||x.n===g0.n);if(!pk){say(T('上次放的作品不在收藏里了，换样东西放吧'),2400);return}gift={k:'e',u:pkStr(pk),n:pk.n}}
+  else{const it=ITEMS.find(i=>i.k===g0.k&&(g0.u?i.u===g0.u:i.n===g0.n));if(!it){say(T('上次放的作品不在收藏里了，换样东西放吧'),2400);return}gift={k:it.k,u:it.u,z:it.z,sleep:it.sleep||undefined,n:it.n}}
+  const v=await choose(L3('再扔一次？「'+text.slice(0,40)+'」里面放 '+btlGiftText(gift)+(gift.sh?'，会再花 '+gift.sh+' 个贝壳':'，会送一份，你自己的还在'),'Throw it again? “'+text.slice(0,40)+'” with '+btlGiftText(gift)+(gift.sh?', costing '+gift.sh+' shells again':', sending a copy — yours stays'),'Nochmal werfen? „'+text.slice(0,40)+'“ mit '+btlGiftText(gift)+(gift.sh?', kostet wieder '+gift.sh+' Muscheln':', eine Kopie — deine bleibt')),[{label:T('算了'),value:null},{label:L3('🌊 再扔一次','🌊 Throw again','🌊 Nochmal werfen'),value:1,go:true}]);
+  if(!v)return;
+  try{const r=await room._request({t:'btlPut',text,gift,pn:PNAME},8000);if(!r?.ok){btlErr(r);return}if(mark)mark();btlDone(r,text,gift,false)}catch(e){say(T('连不上大海…等会儿再试'),2400)}}
 async function btlThrow(){if(!btlOK()){say(T('要连着联机服务器才能扔漂流瓶'),2400);return}
   const t=await ask(T('想在瓶子里写什么？（捞到的人会看到）'),true,[T('算了'),T('下一步')]);if(!t)return;const text=t.trim().slice(0,120);if(!text)return;
   if(SEA_BAD.test(text.replace(/\s/g,''))){say(T('里面有不太好的词，换个说法吧'),2400);return}
@@ -7373,7 +7388,7 @@ async function btlFish(auto,retryBid,onlyPending){if(!btlOK()||btlBusy){if(!auto
     else throw new Error('漂流瓶里的东西格式不正确');
     let o=BTLS.find(v=>v.id===x.id);
     if(o&&o.rid!==x.rid)throw new Error('漂流瓶记录冲突');
-    if(!o){o={id:x.id,rid:x.rid,text:x.text.slice(0,120),nick:cleanName(x.nick)||T('某人'),pn:cleanName(x.pn)||'小钳',at:Date.now(),gift:giftText,to:!!x.to,pendingAck:true};
+    if(!o){o={id:x.id,rid:x.rid,text:x.text.slice(0,120),nick:cleanName(x.nick)||T('某人'),pn:cleanName(x.pn)||'小钳',at:Date.now(),gift:giftText,giftData:g.sh?{sh:g.sh}:{k:g.k,n:cleanName(g.n)||T('无名作品')},to:!!x.to,pendingAck:true};
       const next=[o,...BTLS],pending=next.filter(v=>v.pendingAck),finished=next.filter(v=>!v.pendingAck);btlSaveList([...pending,...finished.slice(0,Math.max(0,30-pending.length))])}
     const result=receiveSafeGift(gift,x.manual?BTL_COST:0);if(!result.duplicate){moment(T('捞到一个漂流瓶 🍾'));homeRefresh()}
     await btlConfirm(o);claimed=false;o=BTLS.find(v=>v.id===x.id&&v.rid===x.rid);
@@ -7392,7 +7407,7 @@ async function btlReply(o){if(o.re)return;if(o.res!=null)return rbReplyTo(o);if(
   try{const r=await room._request({t:'btlRe',bid:o.id,text,pn:PNAME},8000);if(!r?.ok){say(r?.err==='word'?T('里面有不太好的词，换个说法吧'):T('回不了啦，这个瓶子可能太旧了'),2400);return}
     o.re=text;store.set('clawd-btls',BTLS);say(T('回信顺着海漂回去啦 🌊'),2200);homeRefresh()}catch(e){say(T('连不上大海…等会儿再试'),2400)}}
 async function btlReport(o){if(!await confirmReport(o.res!=null))return;if(o.res!=null){BTLS=BTLS.filter(x=>x!==o);store.set('clawd-btls',BTLS);say(L3('已删掉','Deleted','Gelöscht'),1600);homeRefresh();return}if(o.pendingAck){say(T('正在完成领取，请稍后再举报'),2000);return}room?._request?.({t:'btlRep',bid:o.id},6000).catch(()=>{});BTLS=BTLS.filter(x=>x!==o);store.set('clawd-btls',BTLS);say(T('已举报，谢谢你'),2000);homeRefresh()}
-async function btlCheck(){if(!btlOK())return;try{const r=await room._request({t:'btlMine'},8000);const l=Array.isArray(r?.l)?r.l:[];if(Number.isInteger(r?.n)&&r.n!==BTLN){BTLN=r.n;store.set('clawd-btln',BTLN);homeRefresh()}if(!l.length)return;
+async function btlCheck(){if(!btlOK())return;try{const r=await room._request({t:'btlMine'},8000);const l=Array.isArray(r?.l)?r.l:[];if(Array.isArray(r?.mine)){BTLMINE=r.mine.filter(x=>x&&typeof x.id==='string').slice(0,60);store.set('clawd-btlmine',BTLMINE);BTLMINE.forEach(x=>{if(x.text)BTLM[x.id]=String(x.text).slice(0,40)});store.set('clawd-btlm',BTLM);homeRefresh()}if(Number.isInteger(r?.n)&&r.n!==BTLN){BTLN=r.n;store.set('clawd-btln',BTLN);homeRefresh()}if(!l.length)return;
     l.forEach(x=>{if(typeof x?.text!=='string')return;BTLR.unshift({text:x.text.slice(0,120),nick:cleanName(x.nick)||T('某人'),pn:cleanName(x.pn)||'小钳',mine:BTLM[x.bid]||'',at:+x.at||Date.now()})});
     BTLR=BTLR.slice(0,30);store.set('clawd-btlr',BTLR);const x=BTLR[0];if(!x)return;
     sfx('msg');hop();heart(2);say('🍾 '+T('你的漂流瓶有回信啦！')+'\n'+x.nick+T('：')+x.text,8000);moment(T('漂流瓶收到了 ')+x.nick+T(' 的回信 💌'));phone('btl','🍾 '+x.nick+T(' 回了你的漂流瓶：')+x.text.slice(0,80));homeRefresh()}catch(e){}}
@@ -7524,9 +7539,14 @@ function buildBtl(box){const sec=el('div','btl');
   r.append(a,' ',b,' ',el('span','sub',T('写一句话，再放点贝壳或你画的装扮进去')));sec.appendChild(r);
   if(BTLN>0)sec.appendChild(el('div','sub',T('🌊 你有 ')+BTLN+T(' 个瓶子还在海上漂（下线也不会丢，被人捞走才没了）')));
   else if(Object.keys(BTLM).length)sec.appendChild(el('div','sub',T('你扔的瓶子都被捞走啦，再扔一个？')));
+  if(BTLMINE.length){sec.appendChild(el('h4',null,L3('📤 我扔的瓶子','📤 Bottles I threw','📤 Meine Flaschen')));
+    BTLMINE.slice(0,10).forEach(x=>{const d=el('div','bi');d.append(el('div',null,'「'+(x.text||L3('（太旧了，记不清写了什么）','(too old to remember)','(zu alt)'))+'」'),
+      el('div','sub',(x.gift?btlGiftText(x.gift)+' · ':'')+(x.st==='picked'?L3('✅ 已被捡','✅ Picked up','✅ Gefunden')+(x.byNick?' · '+x.byNick:''):L3('🌊 还在海上漂','🌊 Still floating','🌊 Treibt noch'))+' · '+ago(x.t||Date.now())));
+      if(x.st==='picked'&&x.text&&x.gift){const w=el('div');const rb=el('button','hb',L3('🔁 再扔一次','🔁 Throw again','🔁 Nochmal werfen'));rb.type='button';rb.onclick=()=>btlRethrow(x);w.appendChild(rb);d.appendChild(w)}
+      sec.appendChild(d)})}
   BTLR.slice(0,5).forEach(x=>{const d=el('div','bi');d.append(el('div',null,'💌 '+x.nick+T('：')+x.text),el('div','sub',(x.mine?T('回你的「')+x.mine+T('」 · '):'')+ago(x.at)+(x.res?' · '+L3('居民，AI 写的','resident, AI-written','Bewohner, KI'):'')));sec.appendChild(d)});
   BTLS.slice(0,8).forEach(o=>{const d=el('div','bi');d.append(el('div',null,'「'+o.text+'」'),el('div','sub',(o.res!=null?o.nick+L3('（居民 · AI 写的）',' (resident · AI-written)',' (Bewohner · KI)'):o.nick+T(' 家的 ')+o.pn)+(o.gift?' · '+o.gift:'')+' · '+ago(o.at)+(o.pendingAck?T(' · 正在完成领取'):o.re?T(' · 你回了：')+o.re:'')));
-    const w=el('div');if(!o.re&&!o.pendingAck){const rb=el('button','hb',T('回一句'));rb.type='button';rb.onclick=()=>btlReply(o);w.append(rb,' ')}const fb=el('button','hb',T('🚩'));fb.type='button';fb.title=o.res!=null?L3('删掉','Delete','Löschen'):T('举报');fb.onclick=()=>btlReport(o);w.append(fb);d.appendChild(w);sec.appendChild(d)});
+    const w=el('div');if(!o.re&&!o.pendingAck){const rb=el('button','hb',T('回一句'));rb.type='button';rb.onclick=()=>btlReply(o);w.append(rb,' ')}if(o.res==null&&!o.pendingAck&&o.giftData&&!o.rethrown){const tb=el('button','hb',L3('🌊 再扔回海里','🌊 Throw it back','🌊 Zurück ins Meer'));tb.type='button';tb.title=L3('把这个瓶子再扔回海里，让下一个人捡到','Throw this bottle back for the next person','Wirf die Flasche für die nächste Person zurück');tb.onclick=()=>btlRethrow(o,()=>{o.rethrown=1;store.set('clawd-btls',BTLS)});w.append(tb,' ')}const fb=el('button','hb',T('🚩'));fb.type='button';fb.title=o.res!=null?L3('删掉','Delete','Löschen'):T('举报');fb.onclick=()=>btlReport(o);w.append(fb);d.appendChild(w);sec.appendChild(d)});
   if(!BTLR.length&&!BTLS.length)sec.appendChild(el('div','sub',T('赶海时也可能捞到别人的瓶子')));
   sec.appendChild(el('div','sub',L3('沙滩居民（阿沙、小潮、壳壳、老礁）是 AI 角色，不是真人：海上没人的瓶子时会漂来它们的瓶子；你扔的瓶子也可能被它们看到并回信，回信是 AI 根据你写的话写的。','Beach residents (Sandy, Tide, Shelly, Old Reef) are AI characters, not real players. When no player bottles are around you may find theirs, and they may read and reply to yours. Replies are AI-written from what you wrote.','Die Strand-Bewohner (Sandy, Gezeit, Muschel, Alter Fels) sind KI-Figuren, keine echten Spieler. Gibt es keine Spieler-Flaschen, findest du ihre, und sie können deine lesen und beantworten. Die Antworten schreibt eine KI anhand deines Textes.')));
   box.appendChild(sec)}
