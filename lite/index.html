@@ -1112,8 +1112,9 @@ div.blk>.blk-b{padding:0}
 /* 新版面板外观 */
 svg.nv{width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round;display:block}
 svg.px{width:1.2em;height:1.2em;display:inline-block;vertical-align:-.22em}
-.head{padding:12px 10px 10px 16px}.head b{font-size:17px;font-weight:650;cursor:pointer;app-region:no-drag}.head b:after{content:" ▾";font-size:11px;opacity:.55}
-.head .aff{font-size:11.5px;flex:1}.head .ib{display:grid;place-items:center;width:32px;height:32px;padding:0;opacity:.7}.head .ib:hover,#menub.on,#panel.finding #findb{opacity:1;background:var(--soft);border-radius:10px}
+.head{padding:12px 10px 10px 16px}.head b{font-size:17px;font-weight:650;cursor:pointer;app-region:no-drag;position:relative;flex:0 1 auto;min-width:46px;padding-right:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.head b:after{content:"▾";font-size:11px;opacity:.55;position:absolute;right:1px;bottom:2px}
+/* 面板拉到最窄：名字和好感度各自缩短成 …，按钮不许被挤，不能叠在一起 */
+.head .aff{font-size:11.5px;flex:1 1 0;min-width:58px;overflow:hidden;text-overflow:ellipsis}.head .ib{flex:none;display:grid;place-items:center;width:32px;height:32px;padding:0;opacity:.7}.head .ib:hover,#menub.on{opacity:1;background:var(--soft);border-radius:10px}
 #panel .tabs{grid-template-columns:repeat(5,minmax(0,1fr))!important;gap:2px;padding:6px 8px 8px;border-bottom:1px solid var(--line)}
 #panel .tabs button,#panel .tabs #tHome{display:flex;flex-direction:column;align-items:center;gap:3px;border:0;border-radius:12px;padding:7px 1px 5px;font-size:11.5px;background:transparent;color:var(--ink);opacity:.6}
 #panel .tabs button.on,#panel .tabs #tHome.on{background:color-mix(in srgb,var(--c) 12%,transparent);color:var(--c);opacity:1;font-weight:650}
@@ -1168,7 +1169,7 @@ button.card svg.px,button.card.fx svg.px,button.card.lock svg.px{width:1.2em;hei
 </head><body>
 <div class="wrap" id="wrap">
   <section id="panel" class="solo-on" aria-label="和 小钳 聊天">
-    <div class="head"><b class="cute" id="ttl">小钳</b><span class="aff" id="aff"></span><button class="ib" id="findb" title="找功能" aria-label="找功能"><svg class="nv" viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4 4"/></svg></button><button class="ib" id="menub" title="设置" aria-label="设置"><svg class="nv" viewBox="0 0 24 24"><path d="M5 7h14M5 12h14M5 17h14"/></svg></button><button class="ib" id="rebootb" title="重启小钳" aria-label="重启小钳"><svg class="nv" viewBox="0 0 24 24"><path d="M19 12a7 7 0 1 1-2.2-5.1"/><path d="M19 4v4h-4"/></svg></button><button class="ib" id="close" title="收起（Esc）" aria-label="收起"><svg class="nv" viewBox="0 0 24 24"><path d="M7 7l10 10M17 7L7 17"/></svg></button></div>
+    <div class="head"><b class="cute" id="ttl">小钳</b><span class="aff" id="aff"></span><button class="ib" id="menub" title="设置" aria-label="设置"><svg class="nv" viewBox="0 0 24 24"><path d="M5 7h14M5 12h14M5 17h14"/></svg></button><button class="ib" id="rebootb" title="重启小钳" aria-label="重启小钳"><svg class="nv" viewBox="0 0 24 24"><path d="M19 12a7 7 0 1 1-2.2-5.1"/><path d="M19 4v4h-4"/></svg></button><button class="ib" id="close" title="收起（Esc）" aria-label="收起"><svg class="nv" viewBox="0 0 24 24"><path d="M7 7l10 10M17 7L7 17"/></svg></button></div>
     <div id="pcard" hidden></div>
     <div class="tabs"><button type="button" id="cSolo" class="on">🦀 小钳</button><button type="button" id="tDress">👒 换装</button><button type="button" id="tHome">🏖️ 沙滩</button><button type="button" id="tRel">♥ 好友</button><button type="button" id="tPomo">🍅 专注</button></div>
     <div id="featbar"><input id="featq" type="search" placeholder="🔍 找功能：试试搜「性格」「提醒」「屏幕」" aria-label="找功能"><div id="featlist" role="listbox"></div></div>
@@ -2179,12 +2180,15 @@ pet.addEventListener('pointermove',e=>{
 });
 pet.addEventListener('pointerleave',()=>{rub=0});
 /* 安装包版：面板标题栏也能拖（整只螃蟹连面板一起挪） */
-if(LITE){const hd=document.querySelector('#panel .head');hd?.addEventListener('pointerdown',e=>{if(e.button!==0||e.target.closest('button')||!P||hdrag)return;e.preventDefault();
+if(LITE){const hd=document.querySelector('#panel .head');let ttlTap=null;
+  /* 标题栏按下就抓住了鼠标，点名字的 click 会落在标题栏上，到不了名字（▾ 点不动）；没拖就补给它，拖过就不弹 */
+  hd?.addEventListener('click',e=>{if(e.target.closest('button'))return;const tap=ttlTap;ttlTap=null;if(e.detail===0)return;e.stopPropagation();if(tap)$('ttl').onclick(e)},true);
+  hd?.addEventListener('pointerdown',e=>{if(e.button!==0||e.target.closest('button')||!P||hdrag)return;e.preventDefault();
   hdrag=true;hdragT=Date.now();setThrough(false);try{hd.setPointerCapture(e.pointerId)}catch(_){}stopWalk();
-  const s0={x:e.screenX,y:e.screenY,p:{...P}};let rq=0;
+  const s0={x:e.screenX,y:e.screenY,p:{...P}};let rq=0;ttlTap=e.target.closest('#ttl')?s0:null;
   /* 松手一定要收尾：不然面板会一直跟着鼠标跑 */
   const up=()=>{if(!hdrag)return;hdrag=false;cancelAnimationFrame(rq);rq=0;hd.removeEventListener('pointermove',mv);removeEventListener('pointerup',up,true);removeEventListener('blur',up);hd.removeEventListener('lostpointercapture',up);savePos()};
-  const mv=ev=>{if(!hdrag)return;hdragT=Date.now();if(!(ev.buttons&1)){up();return}if(rq)return;rq=requestAnimationFrame(()=>{rq=0;if(!hdrag)return;P={x:s0.p.x+ev.screenX-s0.x,y:s0.p.y+ev.screenY-s0.y};fit()})};
+  const mv=ev=>{if(!hdrag)return;hdragT=Date.now();if(ttlTap&&Math.hypot(ev.screenX-s0.x,ev.screenY-s0.y)>4)ttlTap=null;if(!(ev.buttons&1)){up();return}if(rq)return;rq=requestAnimationFrame(()=>{rq=0;if(!hdrag)return;P={x:s0.p.x+ev.screenX-s0.x,y:s0.p.y+ev.screenY-s0.y};fit()})};
   hd.addEventListener('pointermove',mv);addEventListener('pointerup',up,true);addEventListener('blur',up);hd.addEventListener('lostpointercapture',up)})}
 /* 面板四个角和三条边上的把手：拖着改大小，松手记住；双击把手恢复默认
    hf 离螃蟹远的一侧：改宽；hn 螃蟹这一侧：往螃蟹外面伸（PSZ.l）；vf 远的那条边：改高；vn 螃蟹头顶那条边：改宽也改高（螃蟹跟着挪）。往一边拉高地方不够时，会把螃蟹往另一头推 */
@@ -8117,7 +8121,6 @@ const PX_SKIP='#log,#stkpick,.stk';
 function pxify(root){root.querySelectorAll(PX_SEL).forEach(n=>{if(n.closest(PX_SKIP))return;const w=document.createTreeWalker(n,4),list=[];while(w.nextNode()){PX_RE.lastIndex=0;if(PX_RE.test(w.currentNode.data))list.push(w.currentNode)}
   list.forEach(t=>{const box=document.createElement('template');box.innerHTML=t.data.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(PX_RE,(m,k)=>PX[k]);t.replaceWith(box.content)})})}
 if(typeof MutationObserver!=='undefined'){let queued=false;const mo=new MutationObserver(()=>{if(queued)return;queued=true;requestAnimationFrame(()=>{queued=false;pxify($('panel'))})});mo.observe($('panel'),{subtree:true,childList:true});pxify($('panel'))}
-$('findb').onclick=e=>{e.stopPropagation();closeCard();$('panel').classList.add('finding');$('featq').focus()};
 $('ttl').onclick=e=>{e.stopPropagation();closeFind();if($('pcard').hidden)openCard();else closeCard()};
 $('panel').addEventListener('click',e=>{if(!e.target.closest('#pcard,#ttl,#ask'))closeCard()});
 
