@@ -1939,7 +1939,18 @@ wss.on('connection', (ws, req) => {
       /* 客户端带上它已经有的（id → 图的指纹），没变的就不再发图，只发名字价格这些 */
       const have = m.have && typeof m.have === 'object' ? m.have : {}, hv = v => crypto.createHash('sha1').update(v.u + '|' + (v.sleep || '')).digest('hex').slice(0, 10);
       const slimArt = x => { x.hv = hv(x); if (have[x.id] === x.hv) { delete x.u; delete x.sleep; x.same = 1; } return x; };
-      send(ws, { t: 'res', id: m.id, ok: true, q, pn, l: [...SHOP].filter(([id, v]) => !shopHidden(id) && (m.canvas2 === 1 || !needsCustomCanvas(v))).map(([id, v]) => slimArt({ id, n: v.n, k: v.k, u: v.u, oldU: v.oldU || undefined, z: v.z || 'm', sleep: v.sleep, a: v.nick || '', p: v.remixOf ? 0 : shopP(v), m: !!by && v.by === by, remixOf: v.remixOf || undefined, origN: v.origN || undefined, origA: v.remixOf ? (SHOP.get(v.remixOf)?.nick || undefined) : undefined, canUse: !v.remixOf || (!!by && (v.by === by || SHOP.get(v.remixOf)?.by === by || (SHOP_O.get(by) || []).includes(v.remixOf))) })), n, o, e, king: shopKing() });
+      const list = [...SHOP].filter(([id, v]) => !shopHidden(id) && (m.canvas2 === 1 || !needsCustomCanvas(v))).map(([id, v]) => slimArt({ id, n: v.n, k: v.k, u: v.u, oldU: v.oldU || undefined, z: v.z || 'm', sleep: v.sleep, a: v.nick || '', p: v.remixOf ? 0 : shopP(v), m: !!by && v.by === by, remixOf: v.remixOf || undefined, origN: v.origN || undefined, origA: v.remixOf ? (SHOP.get(v.remixOf)?.nick || undefined) : undefined, canUse: !v.remixOf || (!!by && (v.by === by || SHOP.get(v.remixOf)?.by === by || (SHOP_O.get(by) || []).includes(v.remixOf))) }));
+      /* 慢网：客户端说一次最多收多少（max），图就分小包给——自己的作品排最前，这包装不下的标 later，客户端接着来要。断了也是接着下，不用从头来 */
+      let more = 0;
+      if (Number(m.max) > 0) {
+        const cap = Math.min(2e6, Math.max(20000, Number(m.max))); let used = 0;
+        for (const x of [...list].sort((a, b) => (b.m ? 1 : 0) - (a.m ? 1 : 0))) {
+          if (x.same) continue;
+          const size = Buffer.byteLength(x.u || '') + Buffer.byteLength(x.sleep || '');
+          if (used && used + size > cap) { delete x.u; delete x.sleep; delete x.oldU; x.later = 1; more++; } else used += size;
+        }
+      }
+      send(ws, { t: 'res', id: m.id, ok: true, q, pn, l: list, more, n, o, e, king: shopKing() });
     } else if (m.t === 'refMy') {
       if (!by || c.mob) return send(ws, { t: 'res', id: m.id, ok: false, err: 'bad' });
       let k = REFM.get(by);

@@ -41,6 +41,6 @@ test('rects: only neighbours merge, so painting order is kept', () => {
 });
 
 test('the pet is repainted only when the picture changed', () => {
-  assert.match(source, /function paintPet\(\)\{[^}]*if\(s!==petSvgLast\)\{petSvgLast=s;g\.innerHTML=s\}\}/);
+  assert.match(source, /function paintPet\(\)\{[^}]*if\(s!==petSvgLast\)\{petSvgLast=s;setArt\(g,s\)\}\}/);
   assert.match(source, /function draw\(\)\{paintPet\(\)/);
 });

@@ -882,7 +882,7 @@ button.card .nm2{line-height:1.2;text-align:center;word-break:break-all}button.c
 /* 画板打开时角色可单独拖开：偏移只在面板+画板开着时生效，fit 同步扩窗钉住面板；关面板/离开画板角色自动归位 */
 .wrap.chat:not(.ws-expanded).ws-petmoved:has(#panel.ws-open) #pet,.wrap.chat:not(.ws-expanded).ws-petmoved:has(#panel.ws-open) .baby,.wrap.chat:not(.ws-expanded).ws-petmoved:has(#panel.ws-open) #glow{transform:translate(var(--wpx,0px),var(--wpy,0px))}
 .wrap.chat:not(.ws-expanded).ws-petmoved:has(#panel.ws-open) #friends{transform:translate(var(--wfx,0px),var(--wpy,0px))}
-.wrap.chat:not(.ws-expanded).ws-petmoved:has(#panel.ws-open) #panel{transform:translate(var(--wspanelx,0px),var(--wspanely,0px));height:var(--wspanelh,auto)}
+.wrap.chat:not(.ws-expanded).ws-petmoved:has(#panel.ws-open) #panel{transform:translate(var(--wspanelx,0px),var(--wspanely,0px));height:var(--wspanelh,auto);width:var(--wspanelw,auto);right:auto;box-sizing:border-box}
 .wrap.chat:not(.ws-expanded).ws-petmoved:has(#panel.ws-open) .pgrip{transform:translate(var(--wspanelx,0px),var(--wspanely,0px))}
 body.web .wrap.ws-expanded{position:fixed;inset:50% auto auto 50%;transform:translate(-50%,-50%);width:min(960px,100vw);height:min(740px,100dvh);min-height:0;margin:0;z-index:100}
 body.web .wrap.ws-full{width:100vw;height:100dvh}
@@ -1147,6 +1147,7 @@ svg.px{width:1.2em;height:1.2em;display:inline-block;vertical-align:-.22em}
 /* 抓起来的朋友和它的交通工具 */
 .fr{touch-action:none}.fr.fly{z-index:40;overflow:visible}.fr.fly .frtag{display:none}
 .flyart{position:absolute;left:50%;transform:translateX(-50%);pointer-events:none;z-index:41}.flyart svg{display:block;width:100%;height:auto}
+#pet.fly,.fr.fly{will-change:translate,rotate}
 button.card svg.px,button.card.fx svg.px,button.card.lock svg.px{width:1.2em;height:1.2em;opacity:1;flex:none}
 .fr .flyart svg,.flyart svg{animation:none}
 .flyav svg{width:100%;height:100%}.flytip{font-size:12px;line-height:1.45;opacity:.8;margin:4px 0 6px}
@@ -1169,7 +1170,7 @@ button.card svg.px,button.card.fx svg.px,button.card.lock svg.px{width:1.2em;hei
 </head><body>
 <div class="wrap" id="wrap">
   <section id="panel" class="solo-on" aria-label="和 小钳 聊天">
-    <div class="head"><b class="cute" id="ttl">小钳</b><span class="aff" id="aff"></span><button class="ib" id="findb" title="找功能" aria-label="找功能"><svg class="nv" viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4 4"/></svg></button><button class="ib" id="menub" title="设置" aria-label="设置"><svg class="nv" viewBox="0 0 24 24"><path d="M5 7h14M5 12h14M5 17h14"/></svg></button><button class="ib" id="close" title="收起（Esc）" aria-label="收起"><svg class="nv" viewBox="0 0 24 24"><path d="M7 7l10 10M17 7L7 17"/></svg></button></div>
+    <div class="head"><b class="cute" id="ttl">小钳</b><span class="aff" id="aff"></span><button class="ib" id="findb" title="找功能" aria-label="找功能"><svg class="nv" viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4 4"/></svg></button><button class="ib" id="menub" title="设置" aria-label="设置"><svg class="nv" viewBox="0 0 24 24"><path d="M5 7h14M5 12h14M5 17h14"/></svg></button><button class="ib" id="rebootb" title="重启小钳" aria-label="重启小钳"><svg class="nv" viewBox="0 0 24 24"><path d="M19 12a7 7 0 1 1-2.2-5.1"/><path d="M19 4v4h-4"/></svg></button><button class="ib" id="close" title="收起（Esc）" aria-label="收起"><svg class="nv" viewBox="0 0 24 24"><path d="M7 7l10 10M17 7L7 17"/></svg></button></div>
     <div id="pcard" hidden></div>
     <div class="tabs"><button type="button" id="cSolo" class="on">🦀 小钳</button><button type="button" id="tDress">👒 换装</button><button type="button" id="tHome">🏖️ 沙滩</button><button type="button" id="tRel">♥ 好友</button><button type="button" id="tPomo">🍅 专注</button></div>
     <div id="featbar"><input id="featq" type="search" placeholder="🔍 找功能：试试搜「性格」「提醒」「屏幕」" aria-label="找功能"><div id="featlist" role="listbox"></div></div>
@@ -1375,7 +1376,29 @@ function pixels(sleep,mo,look=LOOK,fr=frame,an=false){
 }
 const rect=([x,y,f,h,w,d])=>d?`<path d="${d}" fill="none" stroke="${f}" stroke-width=".62" stroke-linecap="round" shape-rendering="geometricPrecision"/>`:`<rect x="${x}" y="${y}" width="${w||1.02}" height="${h||1.02}" fill="${f}"/>`;
 /* 把同一行里相邻、同色、同尺寸的格子合并成一个矩形：大尺寸自定义小人元素数能降到原来的几分之一，画面不变（只合并相邻的，叠放顺序不变） */
-const rects=list=>{let o='',run=null;const flush=()=>{if(!run)return;o+=`<rect x="${run.x}" y="${run.y}" width="${run.x1-run.x+(run.w||1.02)}" height="${run.h||1.02}" fill="${run.f}"/>`;run=null};
+/* 格子一多（自己画的精细小人、商店里一屏作品）就先画成一张小图再贴：以前每个小方块都是页面上的一个元素，
+   几位朋友一来就是十几万个，走一步、飞一帧都要全部重画，会卡到不动。画过的记住，同一张不再画第二遍。
+   格子整齐的一格画一个像素（放大也清楚，和原来一样）；有小数错位、斜线的按 16 倍画 */
+const pngOf=c=>c.toDataURL('image/png'),RASTER=new Map(),RASTER_MIN=300;
+function rasterHash(l){let a=5381,b=52711;const mix=v=>{a=(a*33^v)|0;b=(b*31+v)|0};for(const e of l){mix(e[0]*64|0);mix(e[1]*64|0);const c=e[2]||'';for(let i=1;i<c.length;i++)mix(c.charCodeAt(i));mix((e[3]||1.02)*64|0);mix((e[4]||1.02)*64|0);if(e[5])for(let i=0;i<e[5].length;i++)mix(e[5].charCodeAt(i))}return l.length+'.'+a+'.'+b}
+function raster(list){if(typeof document==='undefined'||!document.createElement)return'';const key=rasterHash(list);let r=RASTER.get(key);if(r!==undefined){RASTER.delete(key);RASTER.set(key,r);return r}
+  try{let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9,foot=-1e9,S=list[0][4]||0,grid=S>0;const ox=list[0][0],oy=list[0][1];
+    for(const [x,y,,h,w,d] of list){if(d){grid=false;x0=Math.min(x0,6);y0=Math.min(y0,-3);x1=Math.max(x1,11);y1=Math.max(y1,1);continue}if(!Number.isFinite(x)||!Number.isFinite(y))return'';const W=w||1.02,H=h||1.02;x0=Math.min(x0,x);y0=Math.min(y0,y);x1=Math.max(x1,x+W);y1=Math.max(y1,y+H);if(x+W>2.8&&x<11.2)foot=Math.max(foot,y+H);
+      if(grid&&(w!==S||h!==S||Math.abs((x-ox)/S-Math.round((x-ox)/S))>1e-6||Math.abs((y-oy)/S-Math.round((y-oy)/S))>1e-6))grid=false}
+    const K=grid?1/S:Math.min(16,1400/Math.max(x1-x0,y1-y0)),cv=document.createElement('canvas');cv.width=Math.max(1,Math.round((x1-x0)*K));cv.height=Math.max(1,Math.round((y1-y0)*K));const g=cv.getContext('2d');if(!g)return'';
+    for(const [x,y,f,h,w,d] of list){if(d){g.save();g.scale(K,K);g.translate(-x0,-y0);g.strokeStyle=f;g.lineWidth=.62;g.lineCap='round';g.stroke(new Path2D(d));g.restore();continue}
+      const X=Math.round((x-x0)*K),Y=Math.round((y-y0)*K);g.fillStyle=f;g.fillRect(X,Y,Math.max(1,Math.round((x-x0+(w||1.02))*K)-X),Math.max(1,Math.round((y-y0+(h||1.02))*K)-Y))}
+    r='<image x="'+x0+'" y="'+y0+'" width="'+cv.width/K+'" height="'+cv.height/K+'" preserveAspectRatio="none" style="image-rendering:pixelated" data-foot="'+foot+'" href="'+pngOf(cv)+'"/>'}catch(e){return''}
+  if(RASTER.size>=400)RASTER.delete(RASTER.keys().next().value);RASTER.set(key,r);return r}
+/* 换一帧：新图没准备好之前先留着旧的，免得闪一下空白；用过的几帧藏着，轮到就直接亮出来 */
+function setArt(g,html){if(!html.includes('<image')||!g.appendChild){g._art=null;g.innerHTML=html;return}
+  const m=g._art||(g._art=new Map());let n=m.get(html);g._want=n||null;
+  const show=x=>{if(g._want!==x||g._art!==m)return;[...g.childNodes].forEach(c=>{if(c===x)return;if(m.get(c._k)===c)c.style.display='none';else c.remove()});x.style.display='';x.style.visibility=''};
+  if(!n){n=document.createElementNS('http://www.w3.org/2000/svg','g');n._k=html;n.style.visibility='hidden';n.innerHTML=html;m.set(html,n);g._want=n;g.appendChild(n);
+    if(m.size>12){const k=m.keys().next().value;m.get(k).remove();m.delete(k)}
+    const im=[...n.querySelectorAll('image')];let left=im.length;const ok=()=>{if(n._ok)return;n._ok=true;show(n)};im.forEach(i=>{i.addEventListener('load',()=>{if(--left<=0)ok()},{once:true});i.addEventListener('error',ok,{once:true})});setTimeout(ok,400);return}
+  if(n._ok)show(n)}
+const rects=list=>{if(typeof RASTER_MIN!=='undefined'&&list.length>=RASTER_MIN){const im=raster(list);if(im)return im}let o='',run=null;const flush=()=>{if(!run)return;o+=`<rect x="${run.x}" y="${run.y}" width="${run.x1-run.x+(run.w||1.02)}" height="${run.h||1.02}" fill="${run.f}"/>`;run=null};
   for(const e of list){const[x,y,f,h,w,d]=e;if(d||!Number.isFinite(x)||!Number.isFinite(y)){flush();o+=rect(e);continue}
     if(run&&run.y===y&&run.f===f&&run.h===h&&run.w===w&&Math.abs(x-(run.x1+(w||1)))<1e-6){run.x1=x;continue}
     flush();run={x,y,f,h,w,x1:x}}
@@ -1388,7 +1411,7 @@ function petSvg(){const mo=mouth||(busy&&frame%2),cx=LOOK.cx||{},sa=sleeping&&LO
   const key=[!!sleeping,!!mo,frame%8<4,!!blink,happy>Date.now(),an,JSON.stringify(LOOK)].join('|');let s=petSvgMemo.get(key);
   if(s===undefined){s=rects(pixels(sleeping,mo,LOOK,frame,true));if(petSvgMemo.size>=24)petSvgMemo.delete(petSvgMemo.keys().next().value);petSvgMemo.set(key,s)}
   return s}
-function paintPet(){const s=petSvg();if(s!==petSvgLast){petSvgLast=s;g.innerHTML=s}}
+function paintPet(){const s=petSvg();if(s!==petSvgLast){petSvgLast=s;setArt(g,s)}}
 /* ---------- 小钳贴纸（表情包）：用发的人自己的样子画；消息里只传「[贴纸:开心]」，旧版本看到的就是这几个字 ---------- */
 const STK=[['开心','hop'],['哭哭','sob'],['生气','mad'],['爱你','beat'],['晚安','zz'],['疑问','tilt'],['好耶','hop'],['震惊','mad']];
 const STKRE=/^\[贴纸:([^\]]{1,4})\]$/;
@@ -1459,7 +1482,7 @@ function fszRow(){const w=el('div','fsz'),g=el('div','fsz-seg'),ks=['s','m','l']
   ks.forEach(k=>{const b=el('button',null,LANG==='zh'?nm[k]:'A');b.type='button';b.title=nm[k];b.setAttribute('role','radio');b.setAttribute('aria-label',nm[k]);b.onclick=()=>{setFsz(k);paint()};g.appendChild(b)});
   paint();w.append(el('span',null,L3('字号','Text size','Schriftgröße')),g);return w}
 /* 拖角改大小：面板的宽和高（窗口像素），存在 clawd-psz；双击把手清掉恢复统一大小 */
-var panL=0;let PSZ=store.get('clawd-psz',null);if(!(PSZ&&PSZ.w>0&&PSZ.h>0))PSZ=null;else PSZ.l=Math.max(0,+PSZ.l||0);let gripping=false;
+var panL=0,panDX=0;let PSZ=store.get('clawd-psz',null);if(!(PSZ&&PSZ.w>0&&PSZ.h>0))PSZ=null;else PSZ.l=Math.max(0,+PSZ.l||0);let gripping=false;
 function resetPanelSize(){PSZ=null;store.set('clawd-psz',null);lastSize='';fit()}
 /* 安装包版：平时窗口不抢焦点（点小钳不会打断别的软件里的直播 / 全屏视频 / 游戏），只有聊天或输入框打开时才允许获得焦点打字 */
 let focOn=null,typing=false,hoverTyper=false,hoverTyperT=null;const isTyper=t=>!!t&&t.matches&&t.matches('input,textarea,select,[contenteditable=""],[contenteditable="true"]');
@@ -1515,7 +1538,7 @@ function fit(){syncFocus();pwClamp();
   }else{hflip=x+w>a.x+a.w; if(hflip){L=Math.min(Lw,Math.max(0,a.x+a.w-(P.x+PW+10+pe)));x=P.x+PW+10+pe-w+L}$('friends').style.translate=L?(hflip?-L:L)+'px 0':'';const gr=$('ground');if(gr)gr.hidden=true}
   wrap.classList.toggle('vflip',vflip);wrap.classList.toggle('hflip',hflip);
   document.documentElement.style.setProperty('--top',anyHat+'px');document.documentElement.style.setProperty('--pl',L+'px');panL=L;
-  if(w<=a.w){x=Math.max(a.x,Math.min(x,a.x+a.w-w))} /* 菜单 + 朋友一排太宽时，两边都放不下：整个窗口挪进屏幕里，菜单不会跑到屏幕外面 */
+  {const x0=x;if(w<=a.w)x=Math.max(a.x,Math.min(x,a.x+a.w-w));panDX=x-x0} /* 被屏幕边挤偏了多少，拉面板时要先认这个账 */ /* 菜单 + 朋友一排太宽时，两边都放不下：整个窗口挪进屏幕里，菜单不会跑到屏幕外面 */
   want={x:Math.round(x),y:Math.round(y),width:Math.round(w),height:Math.round(h)};
   /* 画板角色拖开：窗口往角色拖的方向扩，面板用 transform 钉回原屏幕位置，面板大小不变 */
   const wsOff=(mode==='chat'&&!wsViewMode&&$('panel').classList.contains('ws-open')&&(wsPetOff.x||wsPetOff.y))?wsPetOff:null;
@@ -1523,7 +1546,7 @@ function fit(){syncFocus();pwClamp();
   const rootStyle=document.documentElement.style;
   if(wsOff){rootStyle.setProperty('--wpx',(hflip?Math.min(wsOff.x,0):Math.max(wsOff.x,0))+'px');rootStyle.setProperty('--wpy',(vflip?Math.max(wsOff.y,0):Math.min(wsOff.y,0))+'px');rootStyle.setProperty('--wfx',Math.max(wsOff.x,0)+'px'); /* 靠扩窗本身已挪到的方向不再 transform，不然双倍；锚边随翻转反过来 */
     rootStyle.setProperty('--wspanelx',(wsOff.x<0?-wsOff.x:0)+'px');rootStyle.setProperty('--wspanely',(wsOff.y<0?-wsOff.y:0)+'px');
-    rootStyle.setProperty('--wspanelh',(h-16)+'px');
+    rootStyle.setProperty('--wspanelh',(h-16)+'px');rootStyle.setProperty('--wspanelw',(w-16)+'px'); /* 窗口为了跟角色变宽，画板自己不能跟着变宽，不然画会跑 */
     if(wsOff.x>0)want.width+=wsOff.x;else{want.x+=wsOff.x;want.width-=wsOff.x}
     if(wsOff.y>0)want.height+=wsOff.y;else{want.y+=wsOff.y;want.height-=wsOff.y}}
   const k=JSON.stringify(want);if(k===lastSize)return;
@@ -2171,6 +2194,8 @@ for(const k of ['hf vf','hn vf','hf vn','hn vn','hf mid','hn mid','mid vf']){con
   gp.addEventListener('dblclick',e=>{e.stopPropagation();resetPanelSize()});
   gp.addEventListener('pointerdown',e=>{if(e.button!==0||mode!=='chat'||!want||gripping)return;e.preventDefault();e.stopPropagation();
     gripping=true;hdrag=true;hdragT=Date.now();setThrough(false);gp.classList.add('on');try{gp.setPointerCapture(e.pointerId)}catch(_){}stopWalk();
+    /* 面板原本贴着屏幕边、被整体挤过来的：先把小钳的位置改成眼睛看到的位置，不然拉右边，动的却是左边 */
+    if(panDX){P.x+=panDX;panDX=0;savePos()}
     const panH=()=>want.height-Math.round(PW*.6875)-16-(parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--top'))||0);
     const s0={x:e.screenX,y:e.screenY,w:want.width,h:panH(),l:panL,py:P.y},hf=hflip,vf=vflip;let rq=0,le=null;
     const size=ev=>{const a=WA(),dx=(ev.screenX-s0.x)*(hf?-1:1),dy=ev.screenY-s0.y;let w=s0.w,l=s0.l,h=s0.h;
@@ -2520,7 +2545,7 @@ function generalMenu(){return [
     {type:'separator'},
     ...(noAI()?[]:[{label:L3('🗑️ 清空和我的聊天…','🗑️ Clear our chat…','🗑️ Unseren Chat löschen…'),click:()=>clearChat()}]),
     {label:T('☕ 打赏作者'),click:()=>openTip()},
-    {label:L3('🔁 刷新 小钳','🔁 Reload Xiaoqian','🔁 Xiaoqian neu laden'),click:()=>location.reload()}]}
+    {label:L3('🔁 重启小钳','🔁 Restart Xiaoqian','🔁 Xiaoqian neu starten'),click:()=>reboot()}]}
 function settingsMenu(){return [
     {label:T('🎮 玩法'),submenu:playMenu()},
     {label:L3('🏠 谁能来串门','🏠 Who can visit','🏠 Wer darf zu Besuch kommen'),submenu:visitMenu()},
@@ -2548,6 +2573,7 @@ function petMenuItems(){return [
     {label:L3('📝 提醒我','📝 Remind me','📝 Erinnere mich'),click:()=>remOpen()},
     {label:L3('🎈 桌面玩法','🎈 Desktop games','🎈 Desktop-Spiele'),submenu:[...PLAY_LIST().map(([k,n])=>({label:n,click:()=>playStart(k)})),{type:'separator'},...(duelHere().length>1?[{label:L3('❄️ 邀请在场所有人打雪仗（'+duelHere().length+' 位）','❄️ Snowball fight with everyone here ('+duelHere().length+')','❄️ Schneeballschlacht mit allen hier ('+duelHere().length+')'),click:()=>duelInvite(duelHere())}]:[]),...(duelFriends().length?duelFriends().slice(0,6).map(p=>({label:L3('❄️ 和 '+petName(p)+' 打雪仗','❄️ Snowball fight with '+petName(p),'❄️ Schneeballschlacht mit '+petName(p)),click:()=>duelInvite(p)})):[{label:L3('❄️ 打雪仗：好友都不在线','❄️ Snowball fight: no friend online','❄️ Schneeballschlacht: niemand online'),enabled:false}]),{label:L3('🦀 和沙滩居民打雪仗（AI 角色，没人在也能玩）','🦀 Snowball fight with beach residents (AI, works alone)','🦀 Schneeballschlacht mit Strand-Bewohnern (KI, auch allein)'),click:()=>gangCome(true)},GANG?{label:L3('👋 送沙滩居民回去','👋 Send the residents home','👋 Bewohner nach Hause schicken'),click:()=>{if(PLAY?.kind==='snow')playStop();gangGo()}}:{label:L3('🦀 叫 3 只沙滩居民来玩（AI 角色）','🦀 Invite 3 beach residents (AI)','🦀 3 Strand-Bewohner einladen (KI)'),click:()=>gangCome(false)},{type:'separator'},{label:L3('偶尔邀请我玩','Invite me to play now and then','Ab und zu zum Spielen einladen'),type:'checkbox',checked:playAskOn(),click:()=>{store.set('clawd-playask',!playAskOn());playAskDrop()}},...(PLAY?[{type:'separator'},{label:L3('结束玩耍','Stop playing','Spiel beenden'),click:()=>playStop()}]:[])]},
     {label:L3('🎭 做个动作','🎭 Do a move','🎭 Mach was'),submenu:[...Object.entries(EMOS).map(([k,n])=>({label:n,click:()=>emote(k)})),{label:T('叠罗汉 🏯'),click:()=>askStack(false)},{label:L3('叠罗汉（我爬上去）','Crab tower (I climb)','Krabbenturm (ich klettere)'),click:()=>askStack(true)},...(noAI()?[]:[{type:'separator'},{label:T('找我聊聊 💬'),click:()=>invite()}])]},
+    {label:L3('🔁 重启小钳','🔁 Restart Xiaoqian','🔁 Xiaoqian neu starten'),click:()=>reboot()},
     ...(LITE&&window.lite?.onUpdate?[{label:L3('🔄 检查更新','🔄 Check for updates','🔄 Nach Updates suchen'),click:()=>liteCheck(true)}]:[]),
     {label:L3('⚙️ 设置','⚙️ Settings','⚙️ Einstellungen'),submenu:settingsMenu()},
     {type:'separator'},
@@ -2560,6 +2586,16 @@ function menuUseWrap(items,path){(items||[]).forEach(it=>{if(!it||it.type==='sep
 function petMenu(settingsOnly){if(!desktop?.Menu)return;if(settingsOnly){desktop.Menu.popup(menuUseWrap(settingsMenu(),[L3('⚙️ 设置','⚙️ Settings','⚙️ Einstellungen').replace(/^[^\p{L}\p{N}]+/u,'')])).catch(()=>{});return}if(store.get('clawd-rch',0)<99)store.set('clawd-rch',99);
   desktop.Menu.popup(menuUseWrap(petMenuItems(),[])).catch(()=>{})}
 pet.addEventListener('contextmenu',e=>{if(!desktop?.Menu)return;e.preventDefault();petMenu()});
+/* 一键重启：卡了、连不上了就点它。正在画的先存草稿，赶海 / 打工接着走；下好了的新版本顺便换上 */
+{const b=$('rebootb'),t=L3('重启小钳（卡住、连不上时点它）','Restart Xiaoqian (if it is stuck or offline)','Xiaoqian neu starten (bei Hängern oder ohne Verbindung)');b.title=t;b.setAttribute('aria-label',t);b.onclick=e=>{e.stopPropagation();reboot()}}
+let rebooting=false;
+async function reboot(){if(rebooting)return;
+  if($('panel').classList.contains('ws-open')&&(wsEditItem||wsPack)&&wsHist.length){const v=await choose(L3('这幅画的修改还没保存，重启会丢掉。现在重启吗？','Your changes to this drawing are not saved and would be lost. Restart now?','Deine Änderungen sind nicht gespeichert und gehen verloren. Jetzt neu starten?'),[{label:L3('重启','Restart','Neu starten'),value:'go'},{label:T('算了'),value:null,go:true}]);if(v!=='go')return}
+  rebooting=true;try{wsDraftTick()}catch(e){}try{if(OUT){const {tm,...trip}=OUT;localStorage.setItem('clawd-update-trip',JSON.stringify(trip))}}catch(e){}
+  store.set('clawd-rebooted',Date.now());toast(L3('重启中，马上回来…','Restarting…','Neustart …'),2500);
+  if(updPend==='page'||updPend===true){try{const ok=await Promise.race([window.lite.invoke('applyUpdate'),new Promise(r=>setTimeout(()=>r(false),2500))]);if(ok!==false)return}catch(e){}}
+  setTimeout(()=>location.reload(),250)}
+if(Date.now()-store.get('clawd-rebooted',0)<60000){store.set('clawd-rebooted',0);setTimeout(()=>say(L3('我重启好啦，继续玩！','Restarted, good to go!','Neu gestartet, weiter geht’s!'),2400),2500)}
 $('menub').onclick=e=>{e.stopPropagation();if($('beachscene').classList.contains('on'))beachSceneClose(false);setTab(tab==='myhome'?'solo':'myhome')}; /* ☰ 打开面板里的设置页，再点一下回聊天 */
 /* 很多人不知道能右键：前几次打开时提醒一下（右键过一次就不再提） */
 setTimeout(()=>{if(!desktop?.Menu)return;const n=store.get('clawd-rch',0)|0;if(n>=3||!store.get('clawd-tour',0))return;store.set('clawd-rch',n+1);
@@ -2633,7 +2669,7 @@ function flySeat(u){const D=cxDim(u),C=cxCol(u),p=cxPx(u),top=new Map();let y0=9
 function flyYell(name,look,zh,en,de){const k=FLYK[name],u=look?.cx?.[k],n=u&&(ITEMS.find(x=>x.k===k&&x.u===u)||SHOP.find(x=>x.k===k&&x.u===u))?.n;if(!n)return L3(zh,en,de);const e={plane:'✈️',rocket:'🚀',cloud:'☁️'}[name];return L3((name==='cloud'?'：踩着「':'：坐着「')+n+'」回来啦 '+e,': Back on “'+n+'” '+e,': Zurück mit „'+n+'“ '+e)}
 /* 画出来的角色比螃蟹低多少、宽多少：整个小人的脚常常画到方块外面，按螃蟹的高度摆，飞机就卡在腿上。先摆正再量 */
 function flyBody(el){const svg=el?.querySelector('svg');if(!svg)return{drop:0,k:1};const rot=el.style.rotate;el.style.rotate='';const b=svg.getBoundingClientRect(),p=paintRect(el),c=b.left+b.width/2,q=b.width*.3;let foot=0;
-  /* 只看正中间那一段最低的格子＝脚；垂在旁边的尾巴、裙摆不算 */svg.querySelectorAll('g rect,g path').forEach(r=>{const t=r.getBoundingClientRect();if(t.width>0&&t.right>c-q&&t.left<c+q)foot=Math.max(foot,t.bottom)});el.style.rotate=rot;
+  /* 只看正中间那一段最低的格子＝脚；垂在旁边的尾巴、裙摆不算 */{const im=[...svg.querySelectorAll('g image[data-foot]')].find(i=>i.getBoundingClientRect().width>0);if(im)foot=b.top+Number(im.dataset.foot)*b.width/14}svg.querySelectorAll('g rect,g path').forEach(r=>{const t=r.getBoundingClientRect();if(t.width>0&&t.right>c-q&&t.left<c+q)foot=Math.max(foot,t.bottom)});el.style.rotate=rot;
   return{drop:Math.max(0,(foot||p.bottom)-b.bottom),k:b.width>0?Math.max(1,Math.min(1.5,p.width/b.width)):1}}
 function flyArt(name,px0,look,el){const e=document.createElement('div'),k=FLYK[name],u=look?.cx?.[k],B=flyBody(el),px=px0*B.k,cols=FLY_ART[name][0].length,seat=flySeat(flyDefU(name));e.className='flyart '+name;
   const put=(W,sit)=>{e.style.width=W.toFixed(1)+'px';e.style.marginTop=(seat*px0/cols-sit+B.drop).toFixed(1)+'px'};
@@ -2737,7 +2773,7 @@ function drawFr(el){stBubSet(el.querySelector('.frtag'),frStatusText(frNow(el)))
   const lkA=!zz&&frNow(el)?.presence?.look?lookOf(frNow(el)):null,cxA=lkA&&lkA.cx;let an=0;
   if(cxA&&typeof cxA==='object'){let s='';for(const k in cxA){const u=cxA[k];if(typeof u==='string'&&u.includes('^'))s+=animIx(cxFr(u).length,lkA.cxFps?.[k])+'.'}an=s}
   const dir=st.dir||(-ySide),leg=moving&&Math.floor(st.f)%8>=4?1:0,key=dir+':'+leg+':'+zz+':'+an;if(key===st.key)return;st.key=key;
-  const g=el.querySelector('g');g.setAttribute('transform',dir<0?'translate(14,0) scale(-1,1)':'');g.innerHTML=rects(pixels(zz,false,lookOf(frNow(el)),leg?4:0,true));bubAvoid()}
+  const g=el.querySelector('g');g.setAttribute('transform',dir<0?'translate(14,0) scale(-1,1)':'');setArt(g,rects(pixels(zz,false,lookOf(frNow(el)),leg?4:0,true)));bubAvoid()}
 var frK=1,frT0=0,frMv=1,frMoving=true;
 function frTick(now){let k=frT0?(now-frT0)/70:1;if(k<.2)return;frT0=now;frK=k=Math.min(k,4);frMv=0; // k：过了几个 70ms 拍
   frEls().forEach(el=>{const st=el._st;if(!st)return;
@@ -4865,8 +4901,15 @@ function itemBtns(row,k){ITEMS.filter(it=>it.k===k).forEach(it=>{const w=el('spa
 function artSvg(u){const mv=typeof artMove==='function'?artMove(u):'';if(mv)return mv;const D=cxDim(u),C=cxCol(u),p=cxPx(u);const list=[];let x0=99,y0=99,x1=-99,y1=-99;[...p].forEach((ch,i)=>{const c=C(ch);if(!c)return;const x=(i%D.w)*D.s+D.x0,y=(i/D.w|0)*D.s+D.y0;list.push([x,y,c,D.s,D.s]);x0=Math.min(x0,x);y0=Math.min(y0,y);x1=Math.max(x1,x+D.s);y1=Math.max(y1,y+D.s)});const o=rects(list);if(x1<x0)return'<svg viewBox="-5 -10 24 20" preserveAspectRatio="xMidYMid meet" style="image-rendering:pixelated"></svg>';return'<svg style="--aw:60px" viewBox="'+x0+' '+y0+' '+(x1-x0)+' '+(y1-y0)+'" preserveAspectRatio="xMidYMid meet" style="image-rendering:pixelated" aria-hidden="true">'+o+'</svg>'}
 /* 多帧作品自己会动（家具、食物、飞行器的卡片都用）：每帧一层，用 SVG 自带的动画轮流显示，不开定时器。太大的只显示第一帧，免得卡 */
 function artLayers(fr,ms){const n=fr.length,dur=(n*ms/1000).toFixed(2)+'s';return fr.map((g,i)=>'<g visibility="'+(i?'hidden':'visible')+'">'+g+'<animate attributeName="visibility" calcMode="discrete" dur="'+dur+'" repeatCount="indefinite" values="'+fr.map((_,j)=>j===i?'visible':'hidden').join(';')+'"/></g>').join('')}
-const artMs=u=>{const f=ITEMS.find(x=>x.u===u)?.fps;return f>=80&&f<=1000?f:300},artCanMove=u=>{const f=cxFr(u);return f.length>1&&f.length*f[0].length<=60000};
-function artMove(u){if(!artCanMove(u))return'';const F=flyFrames(u);if(!(F.w>0))return'';const box=/viewBox="[^"]+"/.exec(F.svg[0])[0];return'<svg style="--aw:60px;image-rendering:pixelated" '+box+' preserveAspectRatio="xMidYMid meet" aria-hidden="true">'+artLayers(F.svg.map(x=>x.replace(/^<svg[^>]*>|<\/svg>$/g,'')),artMs(u))+'</svg>'}
+const artMs=u=>{const f=ITEMS.find(x=>x.u===u)?.fps;return f>=80&&f<=1000?f:300},artCanMove=u=>cxFr(u).length>1;
+/* 每一帧先画成一张小图再放进去：再大的画、再多帧，页面上也只有几张图，不会卡。画过的记住 */
+const ART_IMG=new Map();
+function artFrames(u){let r=ART_IMG.get(u);if(r)return r;const D=cxDim(u),C=cxCol(u),fr=cxFr(u);let x0=1e9,y0=1e9,x1=-1,y1=-1;
+  fr.forEach(p=>{for(let i=0;i<p.length;i++)if(p[i]!=='.'){const x=i%D.w,y=i/D.w|0;if(x<x0)x0=x;if(y<y0)y0=y;if(x>x1)x1=x;if(y>y1)y1=y}});if(x1<0)return null;
+  const w=x1-x0+1,h=y1-y0+1,cv=document.createElement('canvas');cv.width=w;cv.height=h;const g=cv.getContext('2d');
+  const img=fr.map(p=>{g.clearRect(0,0,w,h);for(let y=0;y<h;y++)for(let x=0;x<w;x++){const c=C(p[(y+y0)*D.w+x+x0]);if(c){g.fillStyle=c;g.fillRect(x,y,1,1)}}return '<image width="'+w+'" height="'+h+'" preserveAspectRatio="none" style="image-rendering:pixelated" href="'+pngOf(cv)+'"/>'});
+  r={w,h,s:D.s,img};if(ART_IMG.size>60)ART_IMG.delete(ART_IMG.keys().next().value);ART_IMG.set(u,r);return r}
+function artMove(u){if(!artCanMove(u))return'';const F=artFrames(u);if(!F)return'';return'<svg style="--aw:60px" viewBox="0 0 '+F.w+' '+F.h+'" preserveAspectRatio="xMidYMid meet" aria-hidden="true">'+artLayers(F.img,artMs(u))+'</svg>'}
 function artEl(u,cls='he'){const d=el('span',cls);d.innerHTML=artSvg(u);return d}
 /* 创作者改了已上架作品（画布设置/大小/类别）：同步到商店，买过的人不用重新买。
    条目认 shopId，不只认内容：改过一次后商店条目挂在旧 key 下、内容也变了，只按 u 找会找不到，
@@ -7003,7 +7046,7 @@ const customHomeId=(k,it)=>k+'_'+it.id;
 function customHomeItem(k,id){return ITEMS.find(it=>it.k===k&&customHomeId(k,it)===id)}
 function homeItem(id){return HI[id]||customHomeItem('d',id)||customHomeItem('q',id)}
 function isFurniture(id){return !!HI[id]?.f||!!customHomeItem('d',id)}
-function furnitureRects(it,x0,yBottom,maxW=12,maxH=10){if(artCanMove(it.u)){const F=flyFrames(it.u);if(F.w>0){const [vx,vy]=/viewBox="([^"]+)"/.exec(F.svg[0])[1].split(' ').map(Number),k=Math.min(maxW/F.w,maxH/F.h);return '<g transform="translate('+(x0-vx*k)+' '+(yBottom-(vy+F.h)*k)+') scale('+k+')">'+artLayers(F.svg.map(x=>x.replace(/^<svg[^>]*>|<\/svg>$/g,'')),artMs(it.u))+'</g>'}}
+function furnitureRects(it,x0,yBottom,maxW=12,maxH=10){const F=artCanMove(it.u)?artFrames(it.u):null;if(F){const k=Math.min(maxW/F.w,maxH/F.h);return '<g transform="translate('+x0+' '+(yBottom-F.h*k)+') scale('+k+')">'+artLayers(F.img,artMs(it.u))+'</g>'}
   const D=cxDim(it.u),C=cxCol(it.u),p=cxPx(it.u),pts=[];let ax=99,ay=99,bx=-99,by=-99;[...p].forEach((ch,i)=>{const c=C(ch);if(!c)return;const x=(i%D.w)*D.s+D.x0,y=(i/D.w|0)*D.s+D.y0;pts.push([x,y,c]);ax=Math.min(ax,x);ay=Math.min(ay,y);bx=Math.max(bx,x+D.s);by=Math.max(by,y+D.s)});if(!pts.length)return'';const scale=Math.min(maxW/(bx-ax),maxH/(by-ay));return pts.map(([x,y,c])=>`<rect x="${x0+(x-ax)*scale}" y="${yBottom-(by-ay)*scale+(y-ay)*scale}" width="${D.s*scale}" height="${D.s*scale}" fill="${c}"/>`).join('')}
 var HM=store.get('clawd-home',null);
 if(!HM||typeof HM!=='object')HM={};if(!HM.inv||typeof HM.inv!=='object')HM.inv={};HM.coins=Number.isSafeInteger(HM.coins)?Math.max(0,HM.coins):0;if(!Array.isArray(HM.slots))HM.slots=[];HM.slots=HSLOT.map((_,i)=>FSP[HM.slots[i]]||customHomeItem('d',HM.slots[i])?HM.slots[i]:null);HM.unl=Math.min(HSLOT.length,Math.max(5,HM.unl|0));
@@ -7349,19 +7392,23 @@ function shopPruneRestore(){const bak=store.get('clawd-shop-prune-backup',[]);co
   (Array.isArray(last.packs)?last.packs:[]).forEach(pk=>{if(pk&&Array.isArray(pk.s)&&!PACKS.some(p=>p.id===pk.id)){PACKS=[pk,...PACKS];n++}});
   if(n){store.set('clawd-items',ITEMS);pkSave()}
   store.set('clawd-shop-prune-backup',list.slice(0,-1));return n}
-async function shopSync(){if(!btlOK())return;try{const have={};SHOP.forEach(x=>{if(x.hv&&x.u)have[x.id]=x.hv});const r=await room._request({t:'shopList',canvas2:1,have},30000);if(!r?.ok||!Array.isArray(r.l))return;
+/* 商店分小包下：每包约 150KB，下到哪存到哪，断了接着下。同一时间只跑一趟，中途又有人喊就跑完再补一趟 */
+async function shopSync(){if(!btlOK())return;const S=shopSync;if(S.busy&&Date.now()-S.busy<45000){S.again=true;return}
+  try{for(let i=0;i<200;i++){S.busy=Date.now();const more=await shopSyncPart(i);if(!more)break;if(!btlOK())break}}finally{S.busy=0;if(S.again){S.again=false;setTimeout(shopSync,300)}}}
+async function shopSyncPart(round){try{const have={};const seen=shopSync.seen||(shopSync.seen=new Map());seen.forEach((x,id)=>{have[id]=x.hv});SHOP.forEach(x=>{if(x.hv&&x.u)have[x.id]=x.hv});const r=await room._request({t:'shopList',canvas2:1,have,max:150000},40000);if(!r?.ok||!Array.isArray(r.l))return 0;const more=r.more>0?r.more:0;
   /* 没变的作品服务器不再发图，从本机存的那份补上 */
-  {const old=new Map(SHOP.map(x=>[x.id,x]));r.l.forEach(x=>{if(x?.same){const o=old.get(x.id);if(o){x.u=o.u;x.sleep=o.sleep}}})}
-  SHOP= shopDedup(r.l.filter(okShop).map(x=>({id:String(x.id||'').slice(0,40),n:cleanName(x.n)||T('无名装扮'),k:x.k,u:x.u,oldU:typeof x.oldU==='string'?x.oldU:'',z:validSize(x.z),sleep:typeof x.sleep==='string'&&UOK.test(x.sleep)?x.sleep:'',a:cleanName(x.a)||'',p:x.remixOf?0:(Number.isSafeInteger(x.p)&&x.p>=0?x.p:10),m:!!x.m,remixOf:typeof x.remixOf==='string'?x.remixOf:'',origN:cleanName(x.origN)||'',origA:cleanName(x.origA)||'',canUse:x.canUse!==false,hv:typeof x.hv==='string'?x.hv.slice(0,12):''}))).slice(0,500);store.set('clawd-shop',SHOP);shopHealOwn();
+  /* seen：收过但没进列表的（重复、画法不认识），也记住，不然每一包都会重发它们，后面的排不上 */
+  const got=r.l.filter(x=>x?.u&&x.hv).map(x=>({id:x.id,hv:x.hv,u:x.u,sleep:x.sleep}));{const old=new Map(SHOP.map(x=>[x.id,x]));r.l.forEach(x=>{if(x?.same||x?.later){const o=(x.same&&seen.get(x.id)?.hv===x.hv&&seen.get(x.id))||old.get(x.id);if(o){x.u=o.u;x.sleep=o.sleep;if(x.later)x.hv=''}}})} /* later：新图还没轮到，先用旧的顶着，不记指纹，下一包还会来要 */
+  SHOP= shopDedup(r.l.filter(okShop).map(x=>({id:String(x.id||'').slice(0,40),n:cleanName(x.n)||T('无名装扮'),k:x.k,u:x.u,oldU:typeof x.oldU==='string'?x.oldU:'',z:validSize(x.z),sleep:typeof x.sleep==='string'&&UOK.test(x.sleep)?x.sleep:'',a:cleanName(x.a)||'',p:x.remixOf?0:(Number.isSafeInteger(x.p)&&x.p>=0?x.p:10),m:!!x.m,remixOf:typeof x.remixOf==='string'?x.remixOf:'',origN:cleanName(x.origN)||'',origA:cleanName(x.origA)||'',canUse:x.canUse!==false,hv:typeof x.hv==='string'?x.hv.slice(0,12):''}))).slice(0,500);{const kept=new Set(SHOP.map(x=>x.id)),live=new Set(r.l.map(x=>x?.id));got.forEach(x=>seen.set(x.id,{hv:x.hv,u:x.u,sleep:x.sleep}));seen.forEach((x,id)=>{if(kept.has(id)||!live.has(id))seen.delete(id)})}if(!more||round%6===0)store.set('clawd-shop',SHOP);if(!more)shopHealOwn(); /* 没下完时名单不全，对账、清理都等下完再做 */
   if(typeof r.king==='string')setKing(r.king);
   /* 直接上架，没有审核队列：旧版留下的 sub 标记清掉，状态只认商店里有没有 */
   {let dirty=false;ITEMS.forEach(it=>{if(it.sub){delete it.sub;dirty=true}});PACKS.forEach(pk=>{if(pk.sub){delete pk.sub;dirty=true}});if(dirty){store.set('clawd-items',ITEMS);pkSave()}}
   if(Array.isArray(r.pn))r.pn.slice(0,5).forEach((x,i)=>setTimeout(()=>{const n=cleanName(x?.n)||'';wake();hop();heart(x.ok?4:2);sfx('msg');say(x.ok?L3('🎉 原作者允许啦！你的二创「'+n+'」已经分享到商店，拥有原版的人都能使用','🎉 The author allowed it! Your remix “'+n+'” is now shared in the shop for owners of the original','🎉 Erlaubt! Deine Version „'+n+'“ ist jetzt im Shop, nutzbar mit dem Original'):L3('原作者看过你的二创「'+n+'」，这次没有允许','The author saw your remix “'+n+'” and did not allow it this time','Deine Version „'+n+'“ wurde diesmal nicht erlaubt'),5500)},i*6500));
-  if(Array.isArray(r.o)){OWN=new Set(r.o.filter(x=>typeof x==='string').slice(0,500));store.set('clawd-own',[...OWN]);if(typeof shopPruneFalseOwned==='function')shopPruneFalseOwned();SHOP.filter(x=>OWN.has(x.id)).forEach(ensureShopOwned)}
+  if(Array.isArray(r.o)){OWN=new Set(r.o.filter(x=>typeof x==='string').slice(0,500));store.set('clawd-own',[...OWN]);if(!more&&typeof shopPruneFalseOwned==='function')shopPruneFalseOwned();if(!more)SHOP.filter(x=>OWN.has(x.id)).forEach(ensureShopOwned)}
   const e=r.e,ec=Number.isSafeInteger(e?.c)&&e.c>0?e.c:0;if(ec){HM.coins+=ec;saveHome();homeRefresh?.();const l=Array.isArray(e.l)?e.l:[];const who=[...new Set(l.map(x=>cleanName(x?.b)||'').filter(Boolean))].slice(0,3).join('、');const what=cleanName(l[l.length-1]?.n)||'';
     setTimeout(()=>{wake();hop();heart(3);sfx('msg');say('💰 '+(who||T('有人'))+T(' 买了你的「')+what+'」'+(l.length>1?T(' 等 ')+l.length+T(' 件'):'')+T('，你赚了 🐚')+ec,6000);moment(L3('卖出上架装扮，赚了 🐚'+ec,'Sold a listed outfit, earned 🐚'+ec,'Verkauft, 🐚'+ec+' verdient'))},1500)}
-  if(tab==='dress'&&mode==='chat'&&!wsLook)buildDress();
-  (Array.isArray(r.n)?r.n:[]).slice(0,5).forEach((x,i)=>setTimeout(()=>{const n=cleanName(x?.n)||'';wake();hop();heart(3);sfx('msg');say(L3('🎉 「'+n+'」已经在商店里啦！别人买一次，贝壳就归你','🎉 “'+n+'” is in the shop! Every sale pays you','🎉 „'+n+'“ ist im Shop! Jeder Kauf zahlt an dich'),6000);moment(L3('「'+n+'」上架啦 🏪','“'+n+'” listed 🏪','„'+n+'“ im Shop 🏪'))},i*6500))}catch(e){}}
+  if((!more||round===0)&&tab==='dress'&&mode==='chat'&&!wsLook)buildDress();
+  (Array.isArray(r.n)?r.n:[]).slice(0,5).forEach((x,i)=>setTimeout(()=>{const n=cleanName(x?.n)||'';wake();hop();heart(3);sfx('msg');say(L3('🎉 「'+n+'」已经在商店里啦！别人买一次，贝壳就归你','🎉 “'+n+'” is in the shop! Every sale pays you','🎉 „'+n+'“ ist im Shop! Jeder Kauf zahlt an dich'),6000);moment(L3('「'+n+'」上架啦 🏪','“'+n+'” listed 🏪','„'+n+'“ im Shop 🏪'))},i*6500));return more}catch(e){return 0}}
 setInterval(()=>{shopSync();giftGet();mobSyncArts();gameMailFetch()},30*60000);
 /* 自己有作品在商店里时，3 分钟看一次卖出收入，不用等半小时 */
 setInterval(()=>{if(btlOK()&&SHOP.some(x=>x.m))shopSync()},3*60000);
@@ -7568,7 +7615,7 @@ async function shopSubmit(it){if(it.noList){say(L3('这件是改自别人送的/
   const p=await askPrice(L3('把「'+it.n+'」直接上架到商店？你自己定价：填卖多少贝壳，随便填、0 也行。会写上你的名字，别人买一次，贝壳全给你','List “'+it.n+'” in the shop right away? Set your price in shells, any amount, 0 works. It shows your name, and every sale pays you','„'+it.n+'“ direkt in den Shop stellen? Preis in Muscheln, beliebig, auch 0. Mit deinem Namen, jeder Kauf zahlt an dich'),10,L3('🏪 上架','🏪 List','🏪 Einstellen'),Infinity);if(p==null)return;
   try{const r=await room._request({t:'shopSub',n:it.n,k:it.k,u:it.u,z:it.z,sleep:it.sleep||undefined,p},20000);
     if(!r?.ok){if(r?.err==='dup')shopSync();say(r?.err==='dup'?T('这件已经上架啦'):r?.err==='word'?L3('名字里有不太好的词，换个名字再上架','The name has a word that is not allowed. Rename it and list again','Der Name enthält ein verbotenes Wort. Umbenennen und erneut einstellen'):r?.err==='full'?L3('商店装满啦，等会儿再上架','The shop is full, try again later','Der Shop ist voll, versuch es später'):L3('没上架成功，等会儿再试','Listing failed, try again later','Einstellen fehlgeschlagen, später erneut'),2600);return}
-    if(it._pk){delete it._pk.sub;if(r.id2)it._pk.shopId=r.id2;pkSave()}else{delete it.sub;if(r.id2)it.shopId=r.id2;store.set('clawd-items',ITEMS)}hop();sfx('pop');say(L3('🏪 已经上架商店啦','🏪 Listed in the shop','🏪 Jetzt im Shop'),3200);shopSync();if(it._pk)openPack(it._pk);else buildDress()}catch(e){say(T('连不上服务器…等会儿再试'),2400)}}
+    if(it._pk){delete it._pk.sub;if(r.id2)it._pk.shopId=r.id2;pkSave()}else{delete it.sub;if(r.id2)it.shopId=r.id2;store.set('clawd-items',ITEMS)}hop();sfx('pop');say(L3('🏪 已经上架商店啦','🏪 Listed in the shop','🏪 Jetzt im Shop'),3200);shopSync();if(it._pk)openPack(it._pk);else buildDress()}catch(e){say(L3('网有点慢，没收到回信。我去商店看看上架了没有…','Slow network, no answer yet. Checking the shop…','Langsames Netz, keine Antwort. Ich schaue im Shop nach …'),3200);setTimeout(shopSync,800)}}
 let BTLN=store.get('clawd-btln',0)|0,BTLLAST=store.get('clawd-btllast',null); // 还在海上漂的个数 / 上一个扔的瓶子（一键再扔用）
 let BTLMINE=store.get('clawd-btlmine',[]);if(!Array.isArray(BTLMINE))BTLMINE=[]; // 我扔的瓶子（服务器 btlMine 同步：还在漂 / 已被捡）
 const btlGiftText=g=>!g?'':g.sh?'🐚 ×'+g.sh:'🎨 '+(g.n||T('无名作品'));
@@ -8703,6 +8750,7 @@ const FEATS=[
  {k:'fsz',n:L3('🔤 字号','🔤 Text size','🔤 Schriftgröße'),w:'字号 字体 字 大小 小 中 大 看不清 font text size schrift größe',tab:'myhome',where:L3('☰ 设置页最上面','Top of ☰ Settings','Ganz oben in ☰ Einstellungen')},
  {k:'size',n:SL(T('螃蟹大小'),L3('它的大小','Its size','Seine Größe')),w:'大小 尺寸 size größe',act:()=>popMenu(sizeMenu()),where:L3('设置 → 外观和大小','Settings → Looks & size','Einstellungen → Aussehen & Größe')},
  {k:'range',n:L3('活动范围','Roaming area','Aktionsbereich'),w:'活动范围 位置 区域 画框 全屏 桌面边 roaming area position',act:()=>popMenu(rangeMenu()),where:L3('设置 → 玩法','Settings → Play','Einstellungen → Spiel')},
+ {k:'reboot',n:L3('🔁 重启小钳','🔁 Restart Xiaoqian','🔁 Xiaoqian neu starten'),w:'重启 刷新 卡 卡住 卡死 连不上 掉线 restart reload stuck neustart hängt',act:()=>reboot(),where:L3('面板右上角','Top right of the panel','Oben rechts im Panel')},
  {k:'update',n:L3('🔄 检查更新','🔄 Check for updates','🔄 Nach Updates suchen'),w:'更新 检查更新 新版本 update',act:()=>liteCheck(true),where:L3('右键菜单','Right-click menu','Rechtsklick-Menü')},
  {k:'hide',n:L3('🫥 藏起来','🫥 Hide','🫥 Verstecken'),w:'藏起来 隐藏 hide verstecken',act:()=>hideCrab(),where:L3('右键菜单','Right-click menu','Rechtsklick-Menü')},
  {k:'quit',n:L3('🚪 退出 小钳','🚪 Quit Xiaoqian','🚪 Xiaoqian beenden'),w:'退出 关闭 quit beenden',act:()=>window.lite?.invoke('quit'),where:L3('右键菜单','Right-click menu','Rechtsklick-Menü')},

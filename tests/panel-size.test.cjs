@@ -34,3 +34,9 @@ test('面板边把手：左右边调宽、远边调高，画板有提示', () =>
   assert.ok(html.includes("else if(H==='hn')") && html.includes("else if(V==='vn')"), '边把手只改一个方向，另一方向不动');
   assert.ok(html.includes('拖面板的边或角就能调大小'), '画板顶部有发现提示');
 });
+
+test('贴着屏幕边拉面板：先认被挤偏的距离，拉哪边动哪边；画板里拖角色画板不变宽', () => {
+  const s = require('node:fs').readFileSync(require('node:path').join(__dirname, '..', 'clawd2', 'index.html'), 'utf8');
+  assert.match(s, /panDX=x-x0/); assert.match(s, /if\(panDX\)\{P\.x\+=panDX;panDX=0;savePos\(\)\}/);
+  assert.match(s, /'--wspanelw',\(w-16\)\+'px'/); assert.match(s, /width:var\(--wspanelw,auto\);right:auto/);
+});
