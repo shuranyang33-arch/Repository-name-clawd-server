@@ -85,7 +85,16 @@ jobs:
             echo "lite/ 没有变化，不用提交。"
           else
             git commit -m "Page update: auto-sign lite (GitHub Actions)"
-            git push
+            # 晚一点再推：Suga 对源码那次提交和这次签名提交各部署一次，挨太近会撞车，
+            # 线上留下没签名的旧 lite/（2026-12-26 发生过）。等前一次部署完再推。
+            sleep 75
+            # 等的时候 main 可能又有新提交，先接到最新的后面再推
+            for i in 1 2 3; do
+              git pull --rebase origin main && git push && exit 0
+              sleep 5
+            done
+            echo "::error::签名后的 lite/ 没推上去，重新跑一次本流程即可。"
+            exit 1
           fi
 
       - name: 同步 lite/ 到 R2 dl.xiaoqian.app（失败只报警）
