@@ -2041,7 +2041,7 @@ function followStart(){stopWalk();settleJump();walking=true;flwOn=true;flwV=0;fl
     const moved=Math.hypot(P.x-x0,P.y-y0);still=moved<.3?still+dt:0;if(still>.35){flwStuck={x:flwC.x,y:flwC.y};stopWalk();return false} /* 到边了过不去：等鼠标挪开再说 */
     flwLeg+=k*Math.min(3,flwV/170);if(flwLeg>=4){flwLeg%=4;frame+=4;draw()}
     followFriends(dt);flwRun+=dt;
-    if(flwRun>12){flwRun=0;if(Date.now()>flwRest){flwRest=Date.now()+45000; /* 只说一句、脚不停；45 秒内不重复念叨 */fx('z','💦',PW*.7,0);say([L3('呼…呼…等等我','Huff… wait for me','Puh… warte auf mich'),L3('你动得太快啦','You’re moving too fast','Du bist zu schnell'),L3('你的鼠标也太快了','Your mouse is too fast','Deine Maus ist zu schnell')][Math.random()*3|0],1800)}}})}
+    if(flwRun>12){flwRun=0;if(Date.now()>flwRest){flwRest=Date.now()+45000; /* 只说一句、脚不停；45 秒内不重复念叨 */fx('z','💦',PW*.7,0);say([L3('呼…呼…等等我','Huff… wait for me','Puh… warte auf mich'),L3('你跑得也太快啦','You’re way too fast','Du bist ja viel zu schnell')][Math.random()*2|0],1800)}}})}
 function followFriends(dt){const a=WA(),ph=PW*.6875,now=Date.now();flwTrail.push({x:P.x+PW/2,y:P.y+ph});let L=0;for(let i=flwTrail.length-1;i>0;i--){L+=Math.hypot(flwTrail[i].x-flwTrail[i-1].x,flwTrail[i].y-flwTrail[i-1].y);if(L>PW*8){flwTrail.splice(0,i-1);break}}
   const els=frEls(),off=desktop?.window?.virtual?a:{x:0,y:0};let s=PW*.36+petPad();
   els.forEach((el,i)=>{const st=el._st;if(!st)return;if(!st.fw){st.stk=null;st.tx=null;st.jump=null;const b=flwBase(el);st.fw={x:b.x+(st.ox||0),y:b.y+(st.oy||0)}} /* 半路来的朋友也接到队伍后面；出门赶海的照样跟 */
