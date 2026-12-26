@@ -2612,11 +2612,14 @@ function flyFrames(u){const D=cxDim(u),C=cxCol(u);let x0=99,y0=99,x1=-99,y1=-99;
   return{w:x1-x0,h:y1-y0,svg:fr.map(l=>'<svg viewBox="'+x0+' '+y0+' '+(x1-x0)+' '+(y1-y0)+'" shape-rendering="crispEdges">'+rects(l)+'</svg>')}}
 /* 画多大就显示多大：和自带的那架同样的格子大小；太大太小收一下 */
 function flySize(k,base,w,h){const cell=base/FLY_ART[k][0].length;const W=Math.min(w*cell,base*1.4,base*1.1*w/h);return Math.max(W,Math.min(base*.3,base*.3*w/h))}
+/* 小钳坐在哪：看中间那一段（宽的 40%）每一列最上面的格子，取中位数。尾翼、桅杆画得再高也不会把小钳顶到半空 */
+function flySeat(u){const D=cxDim(u),C=cxCol(u),p=cxPx(u),top=new Map();let y0=99;[...p].forEach((ch,i)=>{if(!C(ch))return;const x=i%D.w,y=i/D.w|0;y0=Math.min(y0,y);if(!top.has(x))top.set(x,y)});
+  const xs=[...top.keys()],a=Math.min(...xs),w=Math.max(...xs)-a+1,mid=xs.filter(x=>x+.5>=a+w*.3&&x+.5<=a+w*.7).map(x=>top.get(x)).sort((q,r)=>q-r);return((mid.length?mid[mid.length>>1]:y0)-y0)*D.s}
 /*/FLYMY*/
 /* 自己这边认得这件作品（自己画的 / 买的 / 商店里有）就报名字，不认得还是原来那句 */
 function flyYell(name,look,zh,en,de){const k=FLYK[name],u=look?.cx?.[k],n=u&&(ITEMS.find(x=>x.k===k&&x.u===u)||SHOP.find(x=>x.k===k&&x.u===u))?.n;if(!n)return L3(zh,en,de);const e={plane:'✈️',rocket:'🚀',cloud:'☁️'}[name];return L3((name==='cloud'?'：踩着「':'：坐着「')+n+'」回来啦 '+e,': Back on “'+n+'” '+e,': Zurück mit „'+n+'“ '+e)}
 function flyArt(name,px,look){const e=document.createElement('div'),k=FLYK[name],u=look?.cx?.[k];e.className='flyart '+name;if(!u){e.style.width=px+'px';e.innerHTML=pixSvg(FLY_ART[name]);return e}
-  const F=flyFrames(u);e.style.width=(flySize(name,px,F.w,F.h)*(SIZE_FACTOR[look.cxZ?.[k]]||1)).toFixed(1)+'px';e.innerHTML=F.svg[0];if(F.svg.length>1)e._fly={svg:F.svg,ms:look.cxFps?.[k]||300,i:0};return e}
+  const F=flyFrames(u);const W=flySize(name,px,F.w,F.h)*(SIZE_FACTOR[look.cxZ?.[k]]||1);e.style.width=W.toFixed(1)+'px';e.style.marginTop=(flySeat(flyDefU(name))*px/FLY_ART[name][0].length-flySeat(u)*W/F.w).toFixed(1)+'px';e.innerHTML=F.svg[0];if(F.svg.length>1)e._fly={svg:F.svg,ms:look.cxFps?.[k]||300,i:0};return e}
 /* 多帧的飞行器跟着飞行动画自己的逐帧走，不另开定时器 */
 function flyFlip(now){document.querySelectorAll('.flyart').forEach(e=>{const f=e._fly;if(!f)return;const i=Math.floor(now/f.ms)%f.svg.length;if(i!==f.i){f.i=i;e.innerHTML=f.svg[i]}})}
 /* 试飞：关掉面板，原地替他甩一下 */
@@ -2644,7 +2647,7 @@ async function frThrow(el,x,y,vx,how){const at=(X,Y,r)=>{el.style.translate=X.to
     const art=flyArt('plane',w*1.7,look);if(side>0)art.classList.add('left');el.appendChild(art);yell(flyYell('plane',look,'：坐飞机回来咯 ✈️',': Flying home ✈️',': Ich fliege heim ✈️'),2200);
     await flyRun(2400,p=>{const e=1-(1-p)*(1-p);at(sx*(1-e),high+Math.sin(p*Math.PI*4)*8,side*-4*(1-p))});
     art.remove();const gone=flyArt('plane',w*1.7,look),gw=parseFloat(gone.style.width);if(side>0)gone.classList.add('left');document.body.appendChild(gone);
-    const g=el.getBoundingClientRect(),gx=g.left+g.width/2-gw/2,gy=g.bottom-6;gone.style.cssText+=';position:fixed;left:'+gx+'px;top:'+gy+'px;bottom:auto;margin:0';
+    const g=el.getBoundingClientRect(),gx=g.left+g.width/2-gw/2,gy=g.bottom-6+(parseFloat(gone.style.marginTop)||0);gone.style.cssText+=';position:fixed;left:'+gx+'px;top:'+gy+'px;bottom:auto;margin:0';
     flyRun(1400,p=>{gone.style.translate=(-side*p*p*(innerWidth*.7))+'px '+(-p*p*120)+'px'}).then(()=>gone.remove());
     await flyRun(620,p=>at(0,high*(1-p*p),side*-360*p))}
   sfx('pop');cls(el,'squish',500);fxAt(el,'emo','✨');flyDone(el)}

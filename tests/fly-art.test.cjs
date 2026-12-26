@@ -12,7 +12,7 @@ const api = eval('(()=>{' + [
   src.slice(src.indexOf('const UOK='), src.indexOf('\n', src.indexOf('const UOK='))), line(/^const cxDim=.*$/m),
   line(/^const rects=[\s\S]*?\n(?=\S)/m),
   line(/^const PIX=.*$/m), line(/^const FLY_ART=\{[\s\S]*?\};/m), line(/\/\*FLYMY\*\/[\s\S]*?\/\*\/FLYMY\*\//),
-].join('\n') + ';const FLY_KINDS=Object.keys(FLY_ART);return{UOK,FLYKS,CXK,ARTK,flyDefU,flyFrames,flySize,FLY_KINDS,FLY_ART,cxFr}})()');
+].join('\n') + ';const FLY_KINDS=Object.keys(FLY_ART);return{UOK,FLYKS,CXK,ARTK,flyDefU,flyFrames,flySize,flySeat,FLY_KINDS,FLY_ART,cxFr}})()');
 
 test('自带的三架能转成画板格式，大小不变', () => {
   for (const k of api.FLY_KINDS) {
@@ -40,3 +40,7 @@ test('飞行器不画在身上：身高、宽度、呆毛、表情都不算它�
   assert.match(/const topped=[^\n]*/.exec(src)[0], /FLYKS/); assert.match(/function stripOutfits[^\n]*/.exec(src)[0], /FLYKS/);
 });
 test('被扔的是谁就坐谁的', () => assert.match(src, /look=cleanLook\(me\?LOOK:\(frNow\(el\)\|\|el\._p\)\?\.presence\?\.look\)/));
+test('坐在中间机身上，尾翼多高都不影响', () => {
+  const mk = tail => { const g = Array(480).fill('.'); for (let x = 2; x < 22; x++) g[12 * 24 + x] = 'R'; for (let y = tail; y < 12; y++) g[y * 24 + 2] = 'B'; return g.join(''); };
+  assert.equal(api.flySeat(mk(12)), 0); assert.equal(api.flySeat(mk(8)), 4); assert.equal(api.flySeat(mk(2)), 10);
+});
