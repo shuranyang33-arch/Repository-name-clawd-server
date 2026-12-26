@@ -1147,6 +1147,7 @@ svg.px{width:1.2em;height:1.2em;display:inline-block;vertical-align:-.22em}
 .fr{touch-action:none}.fr.fly{z-index:40;overflow:visible}.fr.fly .frtag{display:none}
 .flyart{position:absolute;left:50%;transform:translateX(-50%);pointer-events:none;z-index:41}.flyart svg{display:block;width:100%;height:auto}
 .fr .flyart svg,.flyart svg{animation:none}
+.flyav svg{width:100%;height:100%}.flytip{font-size:12px;line-height:1.45;opacity:.8;margin:4px 0 6px}
 .fr .flyart{z-index:-1}.flyart.cloud{top:80%}.flyart.rocket{top:90%}.flyart.plane{top:68%}.flyart.plane.left svg{transform:scaleX(-1)}#pet.fly{z-index:40;overflow:visible}#pet.fly #petst{display:none}#pet .flyart{z-index:-1}#pet .flyart svg{height:auto;animation:none!important;filter:none}
 .sling-tip{position:fixed;width:150px;box-sizing:border-box;text-align:center;z-index:44;pointer-events:none;background:rgba(255,251,245,.96);color:#6a4430;border:1px solid #ecd9bd;border-radius:999px;padding:4px 8px;font-size:11px;letter-spacing:.3px;box-shadow:0 4px 12px rgba(60,35,20,.25);animation:slingTip 1.6s ease-in-out infinite}@keyframes slingTip{50%{translate:0 -4px}}.sling{position:fixed;width:90px;height:112px;z-index:42;cursor:grab;touch-action:none;pointer-events:auto}.sling svg{width:100%;height:100%;display:block}.sling-lay{position:fixed;left:0;top:0;width:100vw;height:100vh;z-index:43;pointer-events:none;overflow:visible}
 /* 桌面玩法 */
@@ -1310,10 +1311,11 @@ const EYES=[[T('墨黑'),'#2a1d17'],[T('宝石蓝'),'#2f6fd6'],[T('翡翠绿'),'
 const COLORS=[[T('原味橘'),'#d97757'],[T('草莓粉'),'#e8a3b5'],[T('天空蓝'),'#7fb8e6'],[T('薄荷绿'),'#8fcf8f'],[T('香芋紫'),'#b49be0'],[T('柠檬黄'),'#f2c14e'],[T('煤球黑'),'#5c5c66'],[T('奶白'),'#efe6d8']];
 const SLOTS=[['h',T('帽子'),HATS],['x',T('眼镜'),GLASSES],['s',T('围巾'),SCARF],['g',T('手套'),GLOVES],['f',T('鞋子'),SHOES]];
 const CUS='ACDEFHIJ'+Array.from({length:17273},(_,i)=>String.fromCharCode(0x4000+i)).join(''),cxHeader=u=>/^@([1-9]\d?)x([1-9]\d?)([de]):/.exec(u),cxFr=u=>u.replace(/^@[1-9]\d?x[1-9]\d?[de]:/,'').split('~')[0].split('^'),cxPx=u=>cxFr(u)[0],ASENT='a1fa00fa1a5e',ALPHA_HEX={70:'b3',40:'66',20:'33'},colAlpha=c=>{if(typeof c!=='string'||c.length!==9)return 100;const a=parseInt(c.slice(7),16);return a>=217?100:a>=140?70:a>=77?40:20},cxPal=u=>{const h=u.split('~')[1]||'',m={};let end=Math.ceil(h.length/6);for(let i=0;i+1<end;i++)if(h.slice(i*6,i*6+12)===ASENT){end=i;break}const t=h.slice(end*6+12);for(let i=0;i<CUS.length&&i<end;i++){const a=t.slice(i*2,i*2+2);const hx=h.slice(i*6,i*6+6);if(/^[0-9a-f]{6}$/i.test(hx))m[CUS[i]]='#'+hx+(/^[0-9a-f]{2}$/.test(a)&&a!=='ff'?a:'')}return m},cxCol=u=>{const p=cxPal(u);return ch=>PAL[ch]||p[ch]};
+Object.assign(I18N.en,{"飞机":"Plane","火箭":"Rocket","云朵":"Cloud","✈️ 飞机":"✈️ Plane","🚀 火箭":"🚀 Rocket","☁️ 云朵":"☁️ Cloud"});Object.assign(I18N.de,{"飞机":"Flugzeug","火箭":"Rakete","云朵":"Wolke","✈️ 飞机":"✈️ Flugzeug","🚀 火箭":"🚀 Rakete","☁️ 云朵":"☁️ Wolke"});
 Object.assign(I18N.en,{"超级圣诞帽":"Super Santa hat","特效":"Effect","沙堡家具":"Sandcastle furniture","食物":"Food","模板大小":"Template size","模板大小：":"Template size: ","小模板":"Small","中模板":"Medium","大模板":"Large","当前已是":"Already selected: "});
 Object.assign(I18N.de,{"超级圣诞帽":"Super-Nikolausmütze","特效":"Effekt","沙堡家具":"Sandburgmöbel","食物":"Essen","模板大小":"Vorlagengröße","模板大小：":"Vorlagengröße: ","小模板":"Klein","中模板":"Mittel","大模板":"Groß","当前已是":"Bereits ausgewählt: ","🏰 沙堡":"🏰 Sandburg"});
 const WS_MAX_FRAMES=24;
-const UOK={test(u){if(typeof u!=='string')return false;const m=/^@([1-9]\d?)x([1-9]\d?)([de]):/.exec(u);if(!m)return /^(?:[.WRrKGgPpBbNnSYLlACDEFHIJ\u4000-\u8378]{256}(?:\^[.WRrKGgPpBbNnSYLlACDEFHIJ\u4000-\u8378]{256}){0,23}|[.WRrKGgPpBbNnSYLlACDEFHIJ\u4000-\u8378]{480}(?:\^[.WRrKGgPpBbNnSYLlACDEFHIJ\u4000-\u8378]{480}){0,23}|[.WRrKGgPpBbNnSYLlACDEFHIJ\u4000-\u8378]{1920}(?:\^[.WRrKGgPpBbNnSYLlACDEFHIJ\u4000-\u8378]{1920}){0,23})(?:~(?:[0-9a-f]{6}){1,17281})?$/.test(u);const w=+m[1],h=+m[2];if(w>96||h>80)return false;const parts=u.slice(m[0].length).split('~');if(parts.length>2||(parts.length===2&&!/^(?:[0-9a-f]{6}){1,17281}$/.test(parts[1])))return false;const frames=parts[0].split('^');return frames.length<=24&&frames.every(f=>f.length===w*h&&/^[.WRrKGgPpBbNnSYLlACDEFHIJ\u4000-\u8378]+$/.test(f))}},CXK=['f','g','s','x','h','u','v','b'],ARTK=['f','g','s','x','h','u','v','b','d','q'],CXN={h:T('帽子'),x:T('眼镜'),s:T('围巾'),g:T('手套'),f:T('鞋子'),u:T('其他'),v:T('特效'),b:T('整个小人'),d:T('沙堡家具'),q:T('食物')},SIZE_FACTOR={s:.8,m:1,l:1.25},validSize=z=>Object.hasOwn(SIZE_FACTOR,z)?z:'m';
+const UOK={test(u){if(typeof u!=='string')return false;const m=/^@([1-9]\d?)x([1-9]\d?)([de]):/.exec(u);if(!m)return /^(?:[.WRrKGgPpBbNnSYLlACDEFHIJ\u4000-\u8378]{256}(?:\^[.WRrKGgPpBbNnSYLlACDEFHIJ\u4000-\u8378]{256}){0,23}|[.WRrKGgPpBbNnSYLlACDEFHIJ\u4000-\u8378]{480}(?:\^[.WRrKGgPpBbNnSYLlACDEFHIJ\u4000-\u8378]{480}){0,23}|[.WRrKGgPpBbNnSYLlACDEFHIJ\u4000-\u8378]{1920}(?:\^[.WRrKGgPpBbNnSYLlACDEFHIJ\u4000-\u8378]{1920}){0,23})(?:~(?:[0-9a-f]{6}){1,17281})?$/.test(u);const w=+m[1],h=+m[2];if(w>96||h>80)return false;const parts=u.slice(m[0].length).split('~');if(parts.length>2||(parts.length===2&&!/^(?:[0-9a-f]{6}){1,17281}$/.test(parts[1])))return false;const frames=parts[0].split('^');return frames.length<=24&&frames.every(f=>f.length===w*h&&/^[.WRrKGgPpBbNnSYLlACDEFHIJ\u4000-\u8378]+$/.test(f))}},FLYK={plane:'i',rocket:'j',cloud:'k'},FLYKS=['i','j','k'],CXK=['f','g','s','x','h','u','v','b','i','j','k'],ARTK=['f','g','s','x','h','u','v','b','d','q','i','j','k'],CXN={h:T('帽子'),x:T('眼镜'),s:T('围巾'),g:T('手套'),f:T('鞋子'),u:T('其他'),v:T('特效'),b:T('整个小人'),d:T('沙堡家具'),q:T('食物'),i:T('飞机'),j:T('火箭'),k:T('云朵')},SIZE_FACTOR={s:.8,m:1,l:1.25},validSize=z=>Object.hasOwn(SIZE_FACTOR,z)?z:'m';
 function templateSizeButtons(value,onChange){value=value==='custom'?value:validSize(value);const row=el('div','opts ws-size-row');row.setAttribute('role','group');row.setAttribute('aria-label',T('模板大小'));row.appendChild(el('span','rl',T('模板大小：')));[['s',T('小模板')],['m',T('中模板')],['l',T('大模板')]].forEach(([z,label])=>{const active=value===z,b=el('button',active?'on':'',label);b.type='button';b.setAttribute('aria-pressed',String(active));b.onclick=()=>active?toast(T('当前已是')+label,1200):onChange(z);row.appendChild(b)});return row}
 const FIT_DEFAULT={crab:{scale:1,dx:0,dy:0},person:{scale:1,dx:0,dy:0}},FIT_K=['f','g','s','x','h','u','v'];
 function cleanItemFit(v){if(!v||typeof v!=='object')return null;const role=k=>{const x=v[k]&&typeof v[k]==='object'?v[k]:{},num=(n,d,min,max,step)=>Number.isFinite(x[n])?Math.max(min,Math.min(max,Math.round(x[n]/step)*step)):d;return{scale:num('scale',1,.5,2,.1),dx:num('dx',0,-8,8,.5),dy:num('dy',0,-8,8,.5)}};return{crab:role('crab'),person:role('person')}}
@@ -1325,10 +1327,10 @@ const cxDim=u=>{const m=cxHeader(u);if(m){const w=+m[1],h=+m[2],s=m[3]==='e'?.5:
 const cxTop=u=>{const D=cxDim(u);return cxPx(u).slice(0,D.w*Math.ceil(-D.y0/D.s))}; // 头顶以上那几行
 const LKC=new WeakMap(),FRL=new WeakSet(),CHC=new WeakMap();
 function cxHigh(l){if(l&&FRL.has(l)){let v=CHC.get(l);if(v===undefined){v=cxHigh0(l);CHC.set(l,v)}return v}return cxHigh0(l)}
-function cxHigh0(l){let m=0;if(l?.cx)Object.entries(l.cx).forEach(([k,u])=>{const D=cxDim(u);cxFr(u).forEach(p=>{const i=p.search(/[^.]/);if(i>=0){const y=k==='b'?4+((Math.floor(i/D.w)*D.s+D.y0)-4):fitPoint(l,k,(i%D.w)*D.s+D.x0,(i/D.w|0)*D.s+D.y0)[1];m=Math.max(m,-y)}})});return m} // 画到头顶上几格
+function cxHigh0(l){let m=0;if(l?.cx)Object.entries(l.cx).forEach(([k,u])=>{if(FLYKS.includes(k))return;const D=cxDim(u);cxFr(u).forEach(p=>{const i=p.search(/[^.]/);if(i>=0){const y=k==='b'?4+((Math.floor(i/D.w)*D.s+D.y0)-4):fitPoint(l,k,(i%D.w)*D.s+D.x0,(i/D.w|0)*D.s+D.y0)[1];m=Math.max(m,-y)}})});return m} // 画到头顶上几格
 const CWC=new WeakMap();
 function cxWide(l){if(l&&FRL.has(l)){let v=CWC.get(l);if(v===undefined){v=cxWide0(l);CWC.set(l,v)}return v}return cxWide0(l)}
-function cxWide0(l){let m=0;if(l?.cx)Object.entries(l.cx).forEach(([k,u])=>{const D=cxDim(u);cxFr(u).forEach(p=>{for(let i=0;i<p.length;i++)if(p[i]!=='.'){const x=k==='b'?6.5+(((i%D.w)*D.s+D.x0)-6.5):fitPoint(l,k,(i%D.w)*D.s+D.x0,(i/D.w|0)*D.s+D.y0)[0];if(-x>m)m=-x;if(x-13>m)m=x-13}})});return m} // 左右伸出身体几格
+function cxWide0(l){let m=0;if(l?.cx)Object.entries(l.cx).forEach(([k,u])=>{if(FLYKS.includes(k))return;const D=cxDim(u);cxFr(u).forEach(p=>{for(let i=0;i<p.length;i++)if(p[i]!=='.'){const x=k==='b'?6.5+(((i%D.w)*D.s+D.x0)-6.5):fitPoint(l,k,(i%D.w)*D.s+D.x0,(i/D.w|0)*D.s+D.y0)[0];if(-x>m)m=-x;if(x-13>m)m=x-13}})});return m} // 左右伸出身体几格
 function cxBig(a){if(!a)return null;a=[...a];if(a.length===480)return a;if(a.length!==256)return null;const o=Array(480).fill('.');a.forEach((ch,i)=>{o[((i/16|0)+4)*24+(i%16)+4]=ch});return o}
 function cxBig48(a){if(!a)return null;a=[...a];if(a.length===1920)return a;const p=cxBig(a);if(!p)return null;const o=Array(1920).fill('.');p.forEach((ch,i)=>{const x=i%24,y=i/24|0,j=y*2*48+x*2;o[j]=o[j+1]=o[j+48]=o[j+49]=ch});return o}
 function scalePixelArt(u,ratio){if(!UOK.test(String(u||''))||!Number.isFinite(ratio)||ratio<=0)return u;const pal=String(u).split('~')[1]||'',frames=cxFr(u),out=frames.map(p=>{const src=cxBig48([...p]);if(!src)return Array(1920).fill('.').join('');let x0=48,y0=40,x1=-1,y1=-1;for(let y=0;y<40;y++)for(let x=0;x<48;x++)if(src[y*48+x]!=='.'){x0=Math.min(x0,x);x1=Math.max(x1,x);y0=Math.min(y0,y);y1=Math.max(y1,y)}if(x1<0)return Array(1920).fill('.').join('');const bw=x1-x0+1,bh=y1-y0+1,nw=Math.max(1,Math.min(48,Math.round(bw*ratio))),nh=Math.max(1,Math.min(40,Math.round(bh*ratio))),ox=Math.floor((48-nw)/2),oy=Math.floor((40-nh)/2),dst=Array(1920).fill('.');for(let dy=0;dy<nh;dy++)for(let dx=0;dx<nw;dx++){const sx=x0+Math.floor(dx*bw/nw),sy=y0+Math.floor(dy*bh/nh),c=src[sy*48+sx];if(c!=='.')dst[(oy+dy)*48+ox+dx]=c}return dst.join('')});return out.join('^')+(pal?'~'+pal:'')}
@@ -1362,7 +1364,7 @@ function pixels(sleep,mo,look=LOOK,fr=frame,an=false){
     const T={x:GLASSES,s:SCARF,g:GLOVES,h:HATS}[k];if(!T)return;const f=T[look[k]][1],offset=cb?dy:(k==='x'||k==='h'?dy:0);if(f)f().forEach(([x,y,c])=>{const a=adapt(k,x,y+offset);out.push([a[0],a[1],c,a[2],a[3]])})};
   for(const k of ['u','f','g','s','x','h','v']){
     // 呆毛：没戴帽子时头顶一根弯弯的毛，压在妆和眼镜上面、帽子下面
-    if(k==='h'&&!cb&&look.h==='none'&&!(look.cx&&Object.values(look.cx).some(u=>/[^.]/.test(cxTop(u))))){const s=fr%8<4?0:.25,y=v=>(v+dy).toFixed(2);
+    if(k==='h'&&!cb&&look.h==='none'&&!(look.cx&&Object.entries(look.cx).some(([q,u])=>!FLYKS.includes(q)&&/[^.]/.test(cxTop(u))))){const s=fr%8<4?0:.25,y=v=>(v+dy).toFixed(2);
       out.push([NaN,NaN,col,0,0,`M7 ${y(.3)} C7 ${y(-1.4)} ${7.4+s} ${y(-2.6)} ${8.5+s} ${y(-2.5)} S${9.6+s} ${y(-1.5)} ${8.9+s} ${y(-1.2)}`])}
     if(!(k==='h'&&look.cx?.h))official(k);
     const u=look.cx?.[k];if(u){const D=cxDim(u),C=cxCol(u),F=cxFr(u);[...F[an&&!sleep?animIx(F.length,look.cxFps?.[k]):0]].forEach((ch,i)=>{const c=C(ch);if(c){const a=adapt(k,(i%D.w)*D.s+D.x0,(i/D.w|0)*D.s+D.y0+dy,D.s,D.s);out.push([a[0],a[1],c,a[2],a[3]])}})}
@@ -1380,7 +1382,7 @@ const rects=list=>{let o='',run=null;const flush=()=>{if(!run)return;o+=`<rect x
 let petSvgLast='';
 /* 自己画的高清小人一张有上千个格子：以前每 0.3 秒都整张重算一遍再比较，一分钟白白分配几百 MB。现在按影响画面的状态记住拼好的结果，状态没见过才重算 */
 const petSvgMemo=new Map();
-function petSvg(){const mo=mouth||(busy&&frame%2),cx=LOOK.cx||{},sa=sleeping&&LOOK.cxSleep?.b;let an='';for(const k in cx){const u=cx[k];if(typeof u==='string'&&u.includes('^'))an+=animIx(cxFr(u).length,LOOK.cxFps?.[k])+'.'}if(sa&&sa.includes('^'))an+=animIx(cxFr(sa).length,LOOK.cxFps?.b);
+function petSvg(){const mo=mouth||(busy&&frame%2),cx=LOOK.cx||{},sa=sleeping&&LOOK.cxSleep?.b;let an='';for(const k in cx){if(FLYKS.includes(k))continue;const u=cx[k];if(typeof u==='string'&&u.includes('^'))an+=animIx(cxFr(u).length,LOOK.cxFps?.[k])+'.'}if(sa&&sa.includes('^'))an+=animIx(cxFr(sa).length,LOOK.cxFps?.b);
   const key=[!!sleeping,!!mo,frame%8<4,!!blink,happy>Date.now(),an,JSON.stringify(LOOK)].join('|');let s=petSvgMemo.get(key);
   if(s===undefined){s=rects(pixels(sleeping,mo,LOOK,frame,true));if(petSvgMemo.size>=24)petSvgMemo.delete(petSvgMemo.keys().next().value);petSvgMemo.set(key,s)}
   return s}
@@ -1391,7 +1393,7 @@ const STKRE=/^\[贴纸:([^\]]{1,4})\]$/;
 function stkOf(t){const m=STKRE.exec(String(t||'').trim());return m&&STK.some(s=>s[0]===m[1])?m[1]:null}
 function stkGlyph(rows,x0,y0,c){const o=[];rows.forEach((r,j)=>[...r].forEach((ch,i)=>{if(ch==='X')o.push([x0+i,y0+j,c])}));return o}
 /* 自己画了脸的（整个小人，或者自己画的东西盖住眼睛那块）：贴纸不画表情五官，只加旁边的符号 */
-function ownFace(l){if(!l?.cx)return false;if(l.cx.b)return true;return Object.entries(l.cx).some(([k,u])=>{const D=cxDim(u),p=cxPx(u);for(let i=0;i<p.length;i++)if(p[i]!=='.'){const x=(i%D.w)*D.s+D.x0,y=(i/D.w|0)*D.s+D.y0;if(x>=3&&x<=10&&y>=1&&y<=4)return true}return false})}
+function ownFace(l){if(!l?.cx)return false;if(l.cx.b)return true;return Object.entries(l.cx).some(([k,u])=>{if(FLYKS.includes(k))return false;const D=cxDim(u),p=cxPx(u);for(let i=0;i<p.length;i++)if(p[i]!=='.'){const x=(i%D.w)*D.s+D.x0,y=(i/D.w|0)*D.s+D.y0;if(x>=3&&x<=10&&y>=1&&y<=4)return true}return false})}
 function stkPix(id,base,E,look){const own=ownFace(look),eL=look?.e||E,eR=look?.e2||eL;
   const keep=own||id==='晚安'||id==='疑问'||id==='哭哭';let o=keep?base.slice():base.filter(p=>!((p[2]===eL&&p[0]===4||p[2]===eR&&p[0]===9)&&p[1]>=2&&p[1]<=4));
   /* 五官用它自己的眼睛颜色（左眼 e，右眼 e2）；自己画了脸的不画五官，只要符号（不在身体那块里的） */
@@ -1442,7 +1444,7 @@ let wsPetOff=store.get('clawd-wspetoff',null);if(!wsPetOff||!Number.isFinite(wsP
 let ySide=1,yGap=8,yardMoveUntil=0,meeting=false;const frState={};let yardOrder=[];
 let DISPU=null,DISPL=null; /* 多屏幕：所有屏工作区的并集（外壳 displays 接口）；旧外壳拿不到就退回单屏 avail，和以前一样 */
 function WA(){if(DISPU)return DISPU;const sc=window.screen;return {x:sc.availLeft??0,y:sc.availTop??0,w:sc.availWidth||1280,h:sc.availHeight||800}}
-const topped=l=>l.h!=='none'||(!!l.cx&&Object.values(l.cx).some(u=>/[^.]/.test(cxTop(u))));
+const topped=l=>l.h!=='none'||(!!l.cx&&Object.entries(l.cx).some(([q,u])=>!FLYKS.includes(q)&&/[^.]/.test(cxTop(u))));
 function hatPx(){return Math.round(PW/14*(topped(LOOK)?Math.max(6,cxHigh(LOOK)):3))}
 function clampP(){const a=WA(),ph=Math.round(PW*.6875),hp=hatPx();P.x=Math.min(Math.max(P.x,a.x+4),a.x+a.w-PW-4);P.y=Math.min(Math.max(P.y,a.y+hp+8),a.y+a.h-ph-8)}
 /* 字号三档（12-25 加回来）：小＝之前统一的 342×423、zoom .9；默认中。没拖过大小的面板按字号等比放大，拖过的保持主人拖的大小 */
@@ -2598,30 +2600,53 @@ const FLY_ART={
   cloud:['.......BBBB.............','....BBBccccB...BBBB.....','...BccccccccBBBccccBB...','.BBccccccccccccccccccBB.','BccccccccccccccccccccccB','BCCccccccccccccccccccCCB','.BBCCCCCCBBCCCCBBCCCCBB.','...BBBBBB..BBBB..BBBB...'],
   rocket:['...wwwwwwwwww...','...wwwbbbbwws...','.rrwwwbwbbwwsrr.','rrrwwwbbbbwwsrrr','rr.wwwwwwwwws.rr','...rrrrrrrrrr...','.....GGGGGG.....','......yyyy......','.......yy.......'],
   plane:['.oo.....................','.ooo......ss............','.oooo......sss..........','..wwwwwwwwwwwwwwwwwww...','..wwwbbwwbbwwbbwwwBBBw..','..wwwwwwwwwwwwwwwwwwwwww','..ooooooooooooooooooooo.','....sssssssssssssssss...','.........sssssGGG.......','........ssss............']};
-function flyArt(name,px){const e=document.createElement('div');e.className='flyart '+name;e.style.width=px+'px';e.innerHTML=pixSvg(FLY_ART[name]);return e}
-function flyRun(dur,step){return new Promise(res=>{const t0=performance.now();let fin=false;const run=now=>{if(fin)return;const p=Math.min(1,Math.max(0,(now-t0)/dur));step(p);if(p>=1){fin=true;res();return}requestAnimationFrame(run)};
+/*FLYMY*/
+/* 自己画的飞行器：和帽子、特效一样是作品（类别 i 飞机 / j 火箭 / k 云朵），穿在 LOOK.cx 里跟着在线状态同步，谁的螃蟹被扔就坐谁自己的；没装备就用自带的 */
+/* 自带的像素画转成画板格式（24×20，居中），照着改用 */
+function flyDefU(k){const rows=FLY_ART[k],w=rows[0].length,ox=(24-w)>>1,oy=(20-rows.length)>>1,g=Array(480).fill('.'),pal=[];
+  rows.forEach((row,y)=>[...row].forEach((c,x)=>{const h=PIX[c];if(!h)return;let i=pal.indexOf(h);if(i<0)i=pal.push(h)-1;g[(y+oy)*24+x+ox]=CUS[i]}));return g.join('')+'~'+pal.map(c=>c.slice(1)).join('')}
+/* 每一帧一张图，共用同一个外框，播放时才不会跳；w、h 是画了东西的范围（按 24×20 的大格子算） */
+function flyFrames(u){const D=cxDim(u),C=cxCol(u);let x0=99,y0=99,x1=-99,y1=-99;
+  const fr=cxFr(u).map(p=>{const l=[];[...p].forEach((ch,i)=>{const c=C(ch);if(!c)return;const x=(i%D.w)*D.s+D.x0,y=(i/D.w|0)*D.s+D.y0;l.push([x,y,c,D.s,D.s]);x0=Math.min(x0,x);y0=Math.min(y0,y);x1=Math.max(x1,x+D.s);y1=Math.max(y1,y+D.s)});return l});
+  return{w:x1-x0,h:y1-y0,svg:fr.map(l=>'<svg viewBox="'+x0+' '+y0+' '+(x1-x0)+' '+(y1-y0)+'" shape-rendering="crispEdges">'+rects(l)+'</svg>')}}
+/* 画多大就显示多大：和自带的那架同样的格子大小；太大太小收一下 */
+function flySize(k,base,w,h){const cell=base/FLY_ART[k][0].length;const W=Math.min(w*cell,base*1.4,base*1.1*w/h);return Math.max(W,Math.min(base*.3,base*.3*w/h))}
+/* 小钳坐在哪：看中间那一段（宽的 40%）每一列最上面的格子，取中位数。尾翼、桅杆画得再高也不会把小钳顶到半空 */
+function flySeat(u){const D=cxDim(u),C=cxCol(u),p=cxPx(u),top=new Map();let y0=99;[...p].forEach((ch,i)=>{if(!C(ch))return;const x=i%D.w,y=i/D.w|0;y0=Math.min(y0,y);if(!top.has(x))top.set(x,y)});
+  const xs=[...top.keys()],a=Math.min(...xs),w=Math.max(...xs)-a+1,mid=xs.filter(x=>x+.5>=a+w*.3&&x+.5<=a+w*.7).map(x=>top.get(x)).sort((q,r)=>q-r);return((mid.length?mid[mid.length>>1]:y0)-y0)*D.s}
+/*/FLYMY*/
+/* 自己这边认得这件作品（自己画的 / 买的 / 商店里有）就报名字，不认得还是原来那句 */
+function flyYell(name,look,zh,en,de){const k=FLYK[name],u=look?.cx?.[k],n=u&&(ITEMS.find(x=>x.k===k&&x.u===u)||SHOP.find(x=>x.k===k&&x.u===u))?.n;if(!n)return L3(zh,en,de);const e={plane:'✈️',rocket:'🚀',cloud:'☁️'}[name];return L3((name==='cloud'?'：踩着「':'：坐着「')+n+'」回来啦 '+e,': Back on “'+n+'” '+e,': Zurück mit „'+n+'“ '+e)}
+function flyArt(name,px,look){const e=document.createElement('div'),k=FLYK[name],u=look?.cx?.[k];e.className='flyart '+name;if(!u){e.style.width=px+'px';e.innerHTML=pixSvg(FLY_ART[name]);return e}
+  const F=flyFrames(u);const W=flySize(name,px,F.w,F.h)*(SIZE_FACTOR[look.cxZ?.[k]]||1);e.style.width=W.toFixed(1)+'px';e.style.marginTop=(flySeat(flyDefU(name))*px/FLY_ART[name][0].length-flySeat(u)*W/F.w).toFixed(1)+'px';e.innerHTML=F.svg[0];if(F.svg.length>1)e._fly={svg:F.svg,ms:look.cxFps?.[k]||300,i:0};return e}
+/* 多帧的飞行器跟着飞行动画自己的逐帧走，不另开定时器 */
+function flyFlip(now){document.querySelectorAll('.flyart').forEach(e=>{const f=e._fly;if(!f)return;const i=Math.floor(now/f.ms)%f.svg.length;if(i!==f.i){f.i=i;e.innerHTML=f.svg[i]}})}
+/* 试飞：关掉面板，原地替他甩一下 */
+async function flyTry(name){setChat(false);await new Promise(r=>setTimeout(r,450));if(!petCanFly()||frFly.has(pet)){say(L3('现在飞不了，等我忙完再试','Can’t fly right now, try again in a bit','Gerade geht es nicht, versuch es gleich nochmal'),2400);return}
+  petFling({...P},{plane:{vx:3,vy:0},rocket:{vx:.1,vy:3},cloud:{vx:.1,vy:-3}}[name])}
+function flyRun(dur,step){return new Promise(res=>{const t0=performance.now();let fin=false;const run=now=>{if(fin)return;const p=Math.min(1,Math.max(0,(now-t0)/dur));step(p);flyFlip(now);if(p>=1){fin=true;res();return}requestAnimationFrame(run)};
   requestAnimationFrame(run);setTimeout(()=>run(performance.now()+dur),dur+300)})} // 窗口看不见时逐帧会停，到点也要走完
 function flyDone(el){frFly.delete(el);el.classList.remove('fly');el.style.rotate='';const j=el._st?.jx;el.style.translate=j?j+'px 0':'';
   if(el._st){el._st.walk=0;el._st.key=''}if(!frFly.size&&towerDirty&&!TOWER){towerDirty=false;renderFriends()}}
 async function frThrow(el,x,y,vx,how){const at=(X,Y,r)=>{el.style.translate=X.toFixed(1)+'px '+Y.toFixed(1)+'px';el.style.rotate=r?r.toFixed(1)+'deg':''};
   const r=el.getBoundingClientRect(),homeTop=r.top-y,homeLeft=r.left-x,w=r.width;
-  const below=innerHeight-homeTop+40,me=el===pet,who=me?'':petName(el._p),left=me?vx<0:x<(el._st?.jx||0),yell=(t,ms)=>say(me?t.replace(/^[：:]\s*/,''):who+t,ms);
+  const below=innerHeight-homeTop+40,me=el===pet,look=cleanLook(me?LOOK:(frNow(el)||el._p)?.presence?.look),who=me?'':petName(el._p),left=me?vx<0:x<(el._st?.jx||0),yell=(t,ms)=>say(me?t.replace(/^[：:]\s*/,''):who+t,ms);
   if(!me&&Math.hypot(x,y)<70&&!(y>18)){await flyRun(380,p=>at(x*(1-p),y*(1-p)-30*4*p*(1-p),0));cls(el,'squish',500);return flyDone(el)}
   /* 拽的方向决定怎么回来：往下 → 掉下去再骑火箭冲上来；往上 → 踩着云朵飘下来；往两边 → 甩出去再坐飞机回来 */
   const dx=Math.abs(x-(el._st?.jx||0)),way=how||(y>18&&y>=dx*.35?'rocket':y<0&&-y>=dx?'ride':'plane');
   yell([L3('：啊啊啊——',': Aaaah!',': Aaaah!'),L3('：救命呀！',': Help!',': Hilfe!')][Math.random()*2|0],1400);sfx('back');
   if(way==='rocket'){await flyRun(Math.max(500,(below-y)*1.1),p=>at(x+vx*p*120,y+(below-y)*p*p,(vx<0?-1:1)*p*540));await new Promise(res=>setTimeout(res,700))}
   else if(way==='plane'){const dir=left?-1:1,out=dir>0?innerWidth-homeLeft+80:-(homeLeft+w+80);await flyRun(800,p=>at(x+(out-x)*p*p,y-70*4*p*(1-p)+90*p*p,dir*p*720));await new Promise(res=>setTimeout(res,700))}
-  if(way==='ride'){const art=flyArt('cloud',w*1.6);el.appendChild(art);const top=Math.min(me?y-160:y,-160);yell(L3('：踩着云回来啦 ☁️',': Riding a cloud ☁️',': Auf der Wolke ☁️'),2200);
+  if(way==='ride'){const art=flyArt('cloud',w*1.6,look);el.appendChild(art);const top=Math.min(me?y-160:y,-160);yell(flyYell('cloud',look,'：踩着云回来啦 ☁️',': Riding a cloud ☁️',': Auf der Wolke ☁️'),2200);
     await flyRun(350,p=>at(x,y+(top-y)*p,0));await flyRun(3600,p=>{const k=Math.sin(p*Math.PI*5)*(1-p);at(x*(1-p)+k*60,top*(1-p)+Math.sin(p*Math.PI*9)*5*(1-p),k*9)});art.remove()}
-  else if(way==='rocket'){const art=flyArt('rocket',w*1.15);el.appendChild(art);yell(L3('：发射！🚀',': Lift off! 🚀',': Start! 🚀'),1800);sfx('pop');
+  else if(way==='rocket'){const art=flyArt('rocket',w*1.15,look);el.appendChild(art);yell(flyYell('rocket',look,'：发射！🚀',': Lift off! 🚀',': Start! 🚀'),1800);sfx('pop');
     const peak=-Math.min(260,homeTop-10);await flyRun(1500,p=>{const e=p*p*(3-2*p);at(Math.sin(p*60)*3*(1-p),below+(peak-below)*e,0)});
     await flyRun(900,p=>at(0,peak*(1-p*p*(3-2*p)),Math.sin(p*Math.PI*3)*6*(1-p)));art.remove()}
   else{const side=left?-1:1,sx=side>0?innerWidth-homeLeft+60:-(homeLeft+w+60),high=-Math.min(220,homeTop-10);
-    const art=flyArt('plane',w*1.7);if(side>0)art.classList.add('left');el.appendChild(art);yell(L3('：坐飞机回来咯 ✈️',': Flying home ✈️',': Ich fliege heim ✈️'),2200);
+    const art=flyArt('plane',w*1.7,look);if(side>0)art.classList.add('left');el.appendChild(art);yell(flyYell('plane',look,'：坐飞机回来咯 ✈️',': Flying home ✈️',': Ich fliege heim ✈️'),2200);
     await flyRun(2400,p=>{const e=1-(1-p)*(1-p);at(sx*(1-e),high+Math.sin(p*Math.PI*4)*8,side*-4*(1-p))});
-    art.remove();const gone=flyArt('plane',w*1.7);if(side>0)gone.classList.add('left');document.body.appendChild(gone);
-    const g=el.getBoundingClientRect(),gx=g.left+g.width/2-w*.85,gy=g.bottom-6;gone.style.cssText+=';position:fixed;left:'+gx+'px;top:'+gy+'px;bottom:auto;margin:0';
+    art.remove();const gone=flyArt('plane',w*1.7,look),gw=parseFloat(gone.style.width);if(side>0)gone.classList.add('left');document.body.appendChild(gone);
+    const g=el.getBoundingClientRect(),gx=g.left+g.width/2-gw/2,gy=g.bottom-6+(parseFloat(gone.style.marginTop)||0);gone.style.cssText+=';position:fixed;left:'+gx+'px;top:'+gy+'px;bottom:auto;margin:0';
     flyRun(1400,p=>{gone.style.translate=(-side*p*p*(innerWidth*.7))+'px '+(-p*p*120)+'px'}).then(()=>gone.remove());
     await flyRun(620,p=>at(0,high*(1-p*p),side*-360*p))}
   sfx('pop');cls(el,'squish',500);fxAt(el,'emo','✨');flyDone(el)}
@@ -2822,6 +2847,11 @@ function bumpInto(){const els=frEls();if(!els.length)return;const el=ySide>0?els
    名单里有 TA 自己的螃蟹，TA 的螃蟹也会真的爬上去。动画用 style.translate / style.rotate，不碰原来的 transform。 */
 var TOWER=0,stkLast=0,towerDirty=false,towerTopple=()=>{};
 const TOWER_MAX=5;
+/*SLINGDUE*/
+/* 弹弓别老冒出来：自己点的叠罗汉每次都给；自动叠的、朋友那边发起的，15 分钟最多给一次，其余叠好晃一晃就下来 */
+var slingLast=0;const SLING_EVERY=15*60e3;
+function slingDue(byHand,now){if(!byHand&&now-slingLast<SLING_EVERY)return false;slingLast=now;return true}
+/*/SLINGDUE*/
 const twCur=el=>{const m=String(el.style.translate||'').match(/-?[\d.]+/g);return m?[+m[0]||0,+(m[1]||0)||0]:[0,0]};
 function twMove(el,to,dur,arc,tok,done){const from=twCur(el),t0=performance.now(),dir=Math.sign(to[0]-from[0]),fr=el._st;let fin=false;
   const step=now=>{if(fin||TOWER!==tok)return;const p=Math.min(1,Math.max(0,(now-t0)/dur)),e=p<.5?2*p*p:1-Math.pow(-2*p+2,2)/2;
@@ -2850,7 +2880,7 @@ function runTower(base,ups,opt={}){if(TOWER||!base||!ups.length||[base,...ups].s
   towerTopple=()=>{if(k>=plan.length)fall()};
   const wobble=()=>{if(TOWER!==tok||fallen)return;if(base===pet)hop();else hopEl(base);sfx('back');const top=plan[plan.length-1].el;setTimeout(()=>fxAt(top,'emo','✨'),400);setTimeout(()=>fxAt(top,'emo',['🏯','🦀','👏'][Math.random()*3|0]),900);
     const amp=1+Math.max(0,plan.length-2)*.45;wob=setInterval(()=>{const k=Math.sin(performance.now()/260)*amp;base.style.rotate=(k*.7).toFixed(1)+'deg';plan.forEach(o=>{o.el.style.rotate=(k*(.8+o.lvl*.9)).toFixed(1)+'deg'})},30);
-    if(typeof slingShow!=='function'){setTimeout(()=>{if(fallen||TOWER!==tok)return;clearInterval(wob);down(plan.length-1)},2600);return}
+    if(typeof slingShow!=='function'||!slingDue(!!opt.hand,Date.now())){setTimeout(()=>{if(fallen||TOWER!==tok)return;clearInterval(wob);down(plan.length-1)},2600);return}
     const members=[base,...plan.map(o=>o.el)];
     unsling=slingShow(members,(hitAtLvl,dir)=>{if(TOWER!==tok||fallen)return;fallen=true;clearInterval(wob);unsling();sfx('poke');
       const from=Math.max(1,hitAtLvl);say(L3('打中啦！🎯','Bullseye! 🎯','Volltreffer! 🎯'),1800);fxAt(members[hitAtLvl],'emo','💥');
@@ -2874,7 +2904,7 @@ function stackUp(force,climb){const now=Date.now();if(TOWER||OUT||meeting||askin
   const g=twGuests();if(!g.length)return false;stkLast=now;
   const base=climb?g[0]:pet,ups=climb?[...g.slice(1,TOWER_MAX),pet]:g.slice(0,TOWER_MAX);
   const fall=false; // 塔要站稳了给弹弓打
-  const ok=runTower(base,ups,{fall,after:n=>say(T('叠起来啦！')+n+T(' 层 🏯'),1800)});if(!ok)return false;
+  const ok=runTower(base,ups,{fall,hand:!!force,after:n=>say(T('叠起来啦！')+n+T(' 层 🏯'),1800)});if(!ok)return false;
   say([T('叠罗汉！上来上来'),T('我在最下面，稳住！'),SL(T('来，踩我头上 🦀'),L3('来，踩我头上 ✨','Come on, stand on my head ✨','Komm, stell dich auf meinen Kopf ✨'))][Math.random()*3|0],1100);
   const me=myBy();const who=el=>el===pet?me:el._p.by;
   if(room&&me)room.emit('poke',{to:'*',tw:{b:who(base),u:ups.map(who).filter(Boolean).slice(0,TOWER_MAX),f:fall?1:0}}).catch(()=>{});
@@ -4421,7 +4451,7 @@ function babyWearLook(look,k,val){const o={...(look||{}),cx:{...(look?.cx||{})},
 const BABY_NAMES={zh:['小泡泡','小贝壳','团团','小钳子','泡泡','小海星','豆豆','小浪花'],
   en:['Bubbles','Pebble','Mochi','Tiny','Sandy','Pip'],de:['Blubber','Kiesel','Mochi','Winzig','Sandy','Pip']};
 function cleanBabyLook(look,c){const o=cleanLook({...(look&&typeof look==='object'?look:{}),c});
-  if(o.cx){delete o.cx.b;delete o.cx.v;if(!Object.keys(o.cx).length)delete o.cx}
+  if(o.cx){delete o.cx.b;delete o.cx.v;FLYKS.forEach(q=>delete o.cx[q]);if(!Object.keys(o.cx).length)delete o.cx}
   for(const m of['cxZ','cxFit','cxFps'])if(o[m]){delete o[m].b;delete o[m].v;
     if(!o.cx)delete o[m];else for(const k of Object.keys(o[m]))if(!o.cx[k])delete o[m][k];
     if(o[m]&&!Object.keys(o[m]).length)delete o[m]}
@@ -4777,7 +4807,7 @@ function addItem(n,u,k,code,z='m',sleep='',persist=true,forceNew=false){n=cleanN
   if(!it){it={id:Date.now().toString(36)+Math.random().toString(36).slice(2,5),n,u,k,z:validSize(z),sleep:UOK.test(String(sleep||''))?sleep:'',code:code||''};ITEMS.unshift(it);if(!ITEMS.some(isCustomItem))ITEMS=ITEMS.slice(0,60)}else{it.n=n;it.z=validSize(z);it.sleep=UOK.test(String(sleep||''))?sleep:'';if(code)it.code=code}
   if(persist){store.set('clawd-items',ITEMS);cloudSave()}return it}
 function wear(it){if(!CXK.includes(it.k))return;const cx={...(LOOK.cx||{}),[it.k]:it.u},cxZ={...(LOOK.cxZ||{}),[it.k]:validSize(it.z)},cxFit={...(LOOK.cxFit||{})},cxFps={...(LOOK.cxFps||{})};if(it.fit)cxFit[it.k]=cleanItemFit(it.fit);else delete cxFit[it.k];if(it.fps>=80&&it.fps<=1000)cxFps[it.k]=it.fps;else delete cxFps[it.k];LOOK={...LOOK,cx,cxZ,cxFit,cxFps};if(it.k==='b'){const cxSleep={...(LOOK.cxSleep||{})};if(it.sleep)cxSleep.b=it.sleep;else delete cxSleep.b;LOOK.cxSleep=cxSleep}if(it.k!=='u')LOOK[it.k]='none';if(it.k==='b')LOOK=stripOutfits(LOOK);LOOK=cleanLook(LOOK);store.set('clawd-look',LOOK);showAff();showName();draw();if(!wsLook)buildDress();pushMe();lastSize='';fit();hop();desktop?.app?.dock?.setIcon(icon()).catch(()=>{});fetchItemFit(it)}
-function stripOutfits(look){const l={...look},cx={...(l.cx||{})},cxZ={...(l.cxZ||{})},cxFit={...(l.cxFit||{})},cxFps={...(l.cxFps||{})};for(const k of CXK){if(k==='b')continue;delete cx[k];delete cxZ[k];delete cxFit[k];delete cxFps[k];if(k!=='v')l[k]='none'}delete l.u;l.cx=cx;l.cxZ=cxZ;l.cxFit=cxFit;l.cxFps=cxFps;return cleanLook(l)}
+function stripOutfits(look){const l={...look},cx={...(l.cx||{})},cxZ={...(l.cxZ||{})},cxFit={...(l.cxFit||{})},cxFps={...(l.cxFps||{})};for(const k of CXK.filter(q=>!FLYKS.includes(q))){if(k==='b')continue;delete cx[k];delete cxZ[k];delete cxFit[k];delete cxFps[k];if(k!=='v')l[k]='none'}delete l.u;l.cx=cx;l.cxZ=cxZ;l.cxFit=cxFit;l.cxFps=cxFps;return cleanLook(l)}
 function unwearAll(){LOOK=stripOutfits(LOOK);store.set('clawd-look',LOOK);showAff();showName();draw();buildDress();pushMe();lastSize='';say(L3('装扮都脱掉啦','All outfits removed','Alle Outfits ausgezogen'),2000)}
 function unwear(k){if(!LOOK.cx?.[k])return;const cx={...LOOK.cx},cxZ={...(LOOK.cxZ||{})},cxFit={...(LOOK.cxFit||{})},cxSleep={...(LOOK.cxSleep||{})};delete cx[k];delete cxZ[k];delete cxFit[k];if(k==='b')delete cxSleep.b;LOOK={...LOOK,cx,cxZ,cxFit,cxSleep};LOOK=cleanLook(LOOK);store.set('clawd-look',LOOK);showAff();showName();draw();buildDress();pushMe();lastSize='';fit()}
 const FIT_FETCHED=new Set();
@@ -4869,16 +4899,17 @@ function openFitEditor(it){if(!FIT_K.includes(it.k)){say(T('整个人、家具�
     if(!r.editable){save.disabled=true;status.textContent=T('这件饰品的共享适配由首次发布的人管理，你可以预览但不能发布更改')}})
     .catch(e=>{console.warn('读取作品适配失败：',e);status.textContent=T('读取共享适配失败，联网后可重试')})}
 const MINE_OPEN=new Set();
-function creativeTypeFor(k){return k==='b'?'body':k==='v'?'effects':k==='d'?'furniture':k==='q'?'food':'outfit'}
+function creativeTypeFor(k){return k==='i'?'plane':k==='j'?'rocket':k==='k'?'cloud':k==='b'?'body':k==='v'?'effects':k==='d'?'furniture':k==='q'?'food':'outfit'}
 function setWsOutputType(type){wsOutputType=type;
   if(type==='body'){wsType='body';wsSlot='b'}
   else if(type==='outfit'){wsType='outfit';if(!['h','x','s','g','f','u'].includes(wsSlot))wsSlot='h'}
   else if(type==='pack'){wsType='pack';wsSlot='h'}
   else if(type==='effects'||type==='furniture'||type==='food'){wsType=type;wsSlot=type==='effects'?'v':type==='furniture'?'d':'q'}
+  else if(FLYK[type]){wsType=type;wsSlot=FLYK[type]}
   else{wsOutputType='';wsType='outfit';wsSlot='h'}
   openWS()}
 // ===画板草稿===
-const WSD_KEY='clawd-wsdraft',WSD_TYPES=['outfit','body','effects','furniture','food'];
+const WSD_KEY='clawd-wsdraft',WSD_TYPES=['outfit','body','effects','furniture','food','plane','rocket','cloud'];
 function wsDraftOK(d){return !!d&&typeof d==='object'&&typeof d.u==='string'&&UOK.test(d.u)&&typeof d.sleep==='string'&&(d.sleep===''||UOK.test(d.sleep))&&['s','m','l'].includes(d.size)&&typeof d.slot==='string'&&CXK.includes(d.slot)&&WSD_TYPES.includes(d.type)&&Number.isFinite(d.at)&&typeof d.name==='string'&&(d.prop==null||(typeof d.prop==='object'&&typeof d.prop.shopId==='string'&&d.prop.shopId&&typeof d.prop.origN==='string'&&CXK.includes(d.prop.k)))&&(d.copy==null||(typeof d.copy==='object'&&ARTK.includes(d.copy.k)&&typeof d.copy.u==='string'&&UOK.test(d.copy.u)))}
 const wsDraftKey=d=>JSON.stringify([d.u,d.sleep,d.size,d.slot,d.type,d.name,d.prop?.shopId||'',d.copy?d.copy.k+':'+d.copy.u:'']);
 // ===/画板草稿===
@@ -4895,18 +4926,22 @@ async function wsResumeDraft(){const d=store.get(WSD_KEY,null);if(!wsDraftOK(d))
   if(v==='new'){store.set(WSD_KEY,null);wsDraftLast='';return false}
   return true}
 setInterval(wsDraftTick,8000);addEventListener('pagehide',wsDraftTick);addEventListener('beforeunload',wsDraftTick);
+const flyTip=k=>({plane:L3('机头朝右画，往左飞时会自动翻过来。把小钳往旁边甩就会坐它回来。','Draw it facing right; it flips by itself. Fling Xiaoqian sideways to ride it home.','Nase nach rechts malen, gespiegelt wird automatisch. Xiaoqian zur Seite werfen, dann kommt es damit zurück.'),rocket:L3('头朝上画，喷火画在最下面。把小钳往下甩就会骑它回来。','Draw it pointing up, flames at the bottom. Fling Xiaoqian down to ride it home.','Spitze nach oben, Flammen unten. Xiaoqian nach unten werfen, dann kommt es damit zurück.'),cloud:L3('小钳会踩在它上面，画成滑板、飞毯、扫帚也行。往上甩就会踩它回来。','Xiaoqian stands on it. A skateboard, carpet or broom works too. Fling up to ride it home.','Xiaoqian steht darauf. Skateboard, Teppich oder Besen gehen auch. Nach oben werfen, dann kommt es damit zurück.')})[k];
+const flyNameOf=k=>Object.keys(FLYK).find(n=>FLYK[n]===k);
+/* 照自带的那架起稿 */
+function flyFromDef(){const k=flyNameOf(wsSlot),n=wsName;if(!k)return;const it=wsEditItem,cp=wsCopySrc;wsLoad(flyDefU(k));wsEditItem=it;wsCopySrc=cp;wsName=n;openWS()}
 async function startCreative(){if(await wsResumeDraft())return;wsEditItem=null;wsProp=null;wsNoList=false;wsCopySrc=null;wsPack=null;wsOutputType='';wsStickerName='';wsPix=null;wsName='';wsSlot='h';wsType='outfit';wsSize='m';wsKeepZ='';wsLoadSize='';wsAltFr=[new Map()];wsAltFi=0;wsSleepSeed=null;wsSleepMode=false;openWS()}
 function buildMine(d){const inbox=el('div');d.appendChild(inbox);if(PROP_INBOX)propInboxRender(inbox);propInboxLoad(inbox);const mine=ITEMS.filter(x=>x.mine);d.appendChild(el('h4',null,L3('我的作品','My work','Meine Werke')));
   const crown=el('button',CROWN_HIDDEN?'':'on',CROWN_HIDDEN?T('👑 最佳作者皇冠：隐藏'):T('👑 最佳作者皇冠：显示'));crown.type='button';crown.setAttribute('aria-pressed',String(!CROWN_HIDDEN));crown.title=L3('皇冠显示在名字旁；隐藏设置会同步给新版小钳','The crown appears by your name; updated clients receive your visibility setting','Die Krone steht neben deinem Namen; aktualisierte Clients erhalten deine Einstellung');crown.onclick=()=>{CROWN_HIDDEN=!CROWN_HIDDEN;store.set('clawd-crown-hidden',CROWN_HIDDEN);crown.classList.toggle('on',!CROWN_HIDDEN);crown.textContent=CROWN_HIDDEN?T('👑 最佳作者皇冠：隐藏'):T('👑 最佳作者皇冠：显示');crown.setAttribute('aria-pressed',String(!CROWN_HIDDEN));crownMe();pushMe()};const cw=el('div','wsb');cw.appendChild(crown);d.appendChild(cw);
   if(!mine.length){d.appendChild(el('div','note',L3('还没有作品，点上面的「开始创作」画一个吧 👇 画好后可以直接上架商店或装进漂流瓶。','No works yet. Tap “Start creating” above to make one 👇 Then list it in the shop or send it in a message bottle.','Noch keine Werke. Tippe oben auf „Jetzt kreativ werden“ 👇 Danach kannst du es direkt in den Shop stellen oder in eine Flaschenpost legen.')));return}
   d.appendChild(el('div','note',T('点「🍾 扔漂流瓶」，别的小螃蟹赶海时可能捡到你画的')));
   const box=el('div','mine');d.appendChild(box);mine.forEach(it=>{const key=String(it.id||it.u),onShop=shopEntryFor(it),row=el('details','fold mine-item');row.open=MINE_OPEN.has(key);row.ontoggle=()=>{if(row.open)MINE_OPEN.add(key);else MINE_OPEN.delete(key)};
-    const summary=el('summary','mi');try{if(CXK.includes(it.k))summary.appendChild(avatar({c:LOOK.c,h:'none',x:'none',s:'none',g:'none',f:'none',cx:{[it.k]:it.u},cxZ:{[it.k]:it.z},cxSleep:it.sleep?{b:it.sleep}:undefined}));else{const av=el('div','av');av.innerHTML=artSvg(it.u);summary.appendChild(av)}}catch(e){summary.appendChild(el('div','av','🎨'))} /* 一件预览坏了也不能让全部作品看不见（家具 artSvg 曾抛错整表空白） */
+    const summary=el('summary','mi');try{if(CXK.includes(it.k))summary.appendChild(FLYKS.includes(it.k)?artEl(it.u,'av flyav'):avatar({c:LOOK.c,h:'none',x:'none',s:'none',g:'none',f:'none',cx:{[it.k]:it.u},cxZ:{[it.k]:it.z},cxSleep:it.sleep?{b:it.sleep}:undefined}));else{const av=el('div','av');av.innerHTML=artSvg(it.u);summary.appendChild(av)}}catch(e){summary.appendChild(el('div','av','🎨'))} /* 一件预览坏了也不能让全部作品看不见（家具 artSvg 曾抛错整表空白） */
     const status=onShop?L3('已上架','Listed','Im Shop'):it.sea?L3('漂流中','In a bottle','In einer Flaschenpost'):L3('未上架','Not listed','Nicht im Shop'),copy=el('span','mi-copy');copy.append(el('span','mn',it.n),el('span','mi-status',status));summary.append(copy,el('span','mi-kind',CXN[it.k]||L3('作品','Work','Werk')));row.appendChild(summary);
     const body=el('div','mi-body'),slotpick=el('div','mi-category');slotpick.setAttribute('aria-label',T('「')+it.n+T('」作品部位'));slotpick.appendChild(el('span',null,L3('类别','Type','Typ')));
     const type=ddrop(ARTK.map(k=>[k,CXN[k]]),it.k,k=>{if(!ARTK.includes(k)||k===it.k)return;const old=it.k,worn=CXK.includes(old)&&LOOK.cx?.[old]===it.u;if(worn)unwear(old);if(old==='d'||old==='q')dropCustomInventory(it,old);delete it.fit;it.k=k;if(it.k!=='b')it.sleep='';it.z=validSize(it.z);it.code=longCode(it.n,it.u,it.k,it.z,it.sleep);store.set('clawd-items',ITEMS);cloudSave();if(it.k==='d'||it.k==='q')addCustomInventory(it);else wear(it);shopEditSync(it,old,it.u);buildDress();toast(T('「')+it.n+T('」已归到「')+CXN[it.k]+T('」'))},T('「')+it.n+T('」作品部位'));slotpick.appendChild(type);
     const size=templateSizeButtons(it.z,next=>adaptItemSize(it,next));size.setAttribute('aria-label',T('「')+it.n+T('」模板大小'));
-    const on=CXK.includes(it.k)&&LOOK.cx?.[it.k]===it.u;const w=el('button',on?'on':'',on?T('穿着'):it.k==='d'?T('放入沙堡'):it.k==='q'?T('存入食物'):T('穿上'));w.type='button';w.onclick=()=>{if(CXK.includes(it.k)){on?unwear(it.k):wear(it)}else{addCustomInventory(it);homeRefresh()}};
+    const on=CXK.includes(it.k)&&LOOK.cx?.[it.k]===it.u;const w=el('button',on?'on':'',on?(FLYKS.includes(it.k)?L3('正在用','In use','In Benutzung'):T('穿着')):FLYKS.includes(it.k)?L3('用这个','Use it','Benutzen'):it.k==='d'?T('放入沙堡'):it.k==='q'?T('存入食物'):T('穿上'));w.type='button';w.onclick=()=>{if(CXK.includes(it.k)){on?unwear(it.k):wear(it)}else{addCustomInventory(it);homeRefresh()}};
     const cp=el('button',null,'📋');cp.type='button';cp.title=T('复制通用码（网页版、安装包版都能兑换）');cp.setAttribute('aria-label',T('复制「')+it.n+T('」的通用兑换码'));cp.onclick=()=>copyText(longCode(it.n,it.u,it.k,it.z,it.sleep),T('「')+it.n+T('」的通用码已复制，两个版本都能用'),cp);
     const ed=el('button',null,'✏️');ed.type='button';ed.title=T('改一改');ed.setAttribute('aria-label',T('修改「')+it.n+T('」'));ed.onclick=()=>{wsEditItem=it;wsProp=null;wsCopySrc=null;wsNoList=!!it.noList;wsLoad(it.u,it.sleep,it.z,it.fps);wsName=it.n;wsSlot=it.k;wsType=creativeTypeFor(it.k);wsOutputType=wsType;openWS()};
     const dup=el('button',null,L3('⧉ 复制一份','⧉ Duplicate','⧉ Kopie'));dup.type='button';dup.title=L3('复制一份打开，原作不动；保存前可以改成家具、配饰等别的类别，保存就是一件新作品','Open a copy — the original stays untouched. Change it to furniture, an accessory, etc. before saving; saving creates a new work','Kopie öffnen — das Original bleibt. Vor dem Speichern z. B. in Möbel oder Accessoire ändern; Speichern erstellt ein neues Werk');dup.setAttribute('aria-label',L3('复制「'+it.n+'」一份','Duplicate “'+it.n+'”','„'+it.n+'“ kopieren'));dup.onclick=()=>startCopy(it);
@@ -4917,7 +4952,7 @@ function buildMine(d){const inbox=el('div');d.appendChild(inbox);if(PROP_INBOX)p
     const up=el('button','sea'+(onShop?' on':''),it.noList?L3('🚫 不能上架','🚫 No listing','🚫 Kein Shop'):onShop?T('🏪 已上架')+' · 🐚'+onShop.p:L3('🏪 上架商店','🏪 List in shop','🏪 In den Shop'));up.type='button';up.title=it.noList?L3('改自别人送的/捡来的，只能自己用','Edited from a gift/find — personal use only','Aus Geschenk/Fund — nur für dich'):onShop?T('点一下改价'):L3('直接上架到商店，自己定价，卖出的贝壳归你','List it in the shop right away: your price, sales shells are yours','Direkt in den Shop: dein Preis, Verkaufsmuscheln gehören dir');up.onclick=()=>it.noList?shopSubmit(it):onShop?shopReprice(onShop):shopSubmit(it);
     const off=onShop?shopOffButton(it,onShop):null;
     const gi=el('button',null,'🎁');gi.type='button';gi.title=T('送一份给朋友（你自己的还在）');gi.setAttribute('aria-label',T('把「')+it.n+T('」送给朋友'));gi.onclick=async()=>{if(!btlOK()){say(T('要连着联机服务器才能送礼物'),2400);return}const fr=await friendPick(T('把「')+it.n+T('」送给谁？'));if(fr)giftSend(fr,{o:{k:it.k,u:it.u,n:it.n,z:it.z,sleep:it.sleep},n:it.n})};
-    body.append(slotpick);if(CXK.includes(it.k)||it.k==='b')body.append(size);body.append(w,cp,ed,dup);if(fitBtn)body.appendChild(fitBtn);body.append(gi,del,sb,up);if(off)body.appendChild(off);row.appendChild(body);box.appendChild(row)})}
+    body.append(slotpick);if(CXK.includes(it.k)||it.k==='b')body.append(size);body.append(w,cp,ed,dup);if(fitBtn)body.appendChild(fitBtn);if(on&&FLYKS.includes(it.k)&&desktop?.window?.virtual){const tf=el('button',null,L3('🛫 试飞','🛫 Test flight','🛫 Testflug'));tf.type='button';tf.onclick=()=>flyTry(flyNameOf(it.k));body.appendChild(tf)}body.append(gi,del,sb,up);if(off)body.appendChild(off);row.appendChild(body);box.appendChild(row)})}
 function buildSpecial(d,part){
   if(part==='mine'){const hero=el('div','creator-hero'),copy=el('div','copy');copy.append(el('strong',null,L3('🎨 我画的','🎨 My art','🎨 Meine Kunst')),el('span','sub',L3('画新作品、管理作品、上架商店和漂流瓶都在这里。','Create, manage, list in the shop, and share your artwork here.','Hier kannst du Werke erstellen, verwalten, in den Shop stellen und teilen.')));const open=el('button','hb go',L3('＋ 开始创作','＋ Start creating','＋ Jetzt kreativ werden'));open.type='button';open.onclick=startCreative;hero.append(copy,open);d.appendChild(hero);buildMine(d);
     d.appendChild(el('div','note',L3('自己做的装扮会出现在对应部位那一行，带 ✨；旁边 📋 可以复制兑换码。','Your outfits appear under their matching part with ✨; use 📋 to copy a redemption code.','Deine Outfits erscheinen mit ✨ beim passenden Teil; über 📋 kannst du einen Code kopieren.')));buildPacks(d);return}
@@ -5175,9 +5210,9 @@ function openWS(){const d=$('dress'),panel=$('panel'),PK=!!wsPack;panel.classLis
   const finish=e=>{if(panDrag&&panDrag.id===e.pointerId){panDrag=null;viewport.classList.remove('drag');return}if(actionId===e.pointerId&&action==='lasso'){action='';actionId=null;lassoEnd();return}if(actionId===e.pointerId&&action==='selmove'){action='';actionId=null;selDrag=null;updatePreview();return}if(action!=='draw'||actionId!==e.pointerId)return;wsCommit();updatePreview();updateButtons();action='';actionId=null;last=null};
   viewport.onpointerup=viewport.onpointercancel=finish;
   const saveBox=el('div','ws-savebox');if(wsProp){saveBox.appendChild(el('div','note',L3('✏️ 这是「'+wsProp.origN+'」的二创，改好后投给原作者'+(wsProp.author?'（'+wsProp.author+'）':'')+'，TA 允许后可分享，拥有原版的人才能使用','✏️ A fan remix of “'+wsProp.origN+'”. Send it to the author'+(wsProp.author?' ('+wsProp.author+')':'')+'; if allowed, it can be shared and used by owners of the original','✏️ Eine Fan-Version von „'+wsProp.origN+'“. An die Originalperson senden'+(wsProp.author?' ('+wsProp.author+')':'')+'; mit Erlaubnis teilbar, nutzbar mit dem Original')))}else if(!PK){const outRow=el('div','ws-output');outRow.appendChild(el('span',null,T('画好后保存为')));
-    const outType=ddrop([['','选择作品类型'],['body','🧑 小人'],['outfit','👒 饰品'],['pack','😆 表情包'],['effects','✨ 特效'],['furniture','🪑 家具'],['food','🍤 食物']]
+    const outType=ddrop([['','选择作品类型'],['body','🧑 小人'],['outfit','👒 饰品'],['pack','😆 表情包'],['effects','✨ 特效'],['furniture','🪑 家具'],['food','🍤 食物'],['plane','✈️ 飞机'],['rocket','🚀 火箭'],['cloud','☁️ 云朵']]
       .map(([value,label])=>[value,T(label)]),wsOutputType,next=>{if(wsSleepMode&&next!=='body'){say(T('先切回正常画面，再更换作品类别'),2000);return}setWsOutputType(next)},T('作品类型'));
-    outRow.appendChild(outType);saveBox.appendChild(outRow);
+    outRow.appendChild(outType);saveBox.appendChild(outRow);if(FLYK[wsOutputType])saveBox.appendChild(el('div','flytip',flyTip(wsOutputType)));
     if(wsOutputType==='outfit'){const partRow=el('div','ws-output');partRow.appendChild(el('span',null,T('装扮部位')));const part=ddrop(['h','x','s','g','f','u'].map(k=>[k,CXN[k]]),wsSlot,v=>{wsSlot=v;openWS()},T('装扮部位'));partRow.appendChild(part);saveBox.appendChild(partRow)}
     if(wsOutputType==='pack'){const label=el('input','nm');label.maxLength=4;label.placeholder=T('给这张表情起名（最多 4 个字）');label.value=wsStickerName||pkLbl(wsName);label.setAttribute('aria-label',T('这张表情的名字'));label.oninput=()=>wsStickerName=label.value;saveBox.appendChild(label)}}
   const pv=el('div','pv ws-preview');pv.innerHTML='<svg viewBox="-5.5 -10.5 25 21"><g id="pvs"></g></svg>';
@@ -5188,7 +5223,7 @@ function openWS(){const d=$('dress'),panel=$('panel'),PK=!!wsPack;panel.classLis
   bar.appendChild(clear);
   if(!PK&&wsOutputType!=='pack')bar.appendChild(current);
   if(PK){const me=el('button','ghost',T('用我的样子当底稿'));me.type='button';me.title=T('把现在的小螃蟹（或自己画的小人）连装扮铺到画布上');me.onclick=()=>fromMyLook();const tp=el('button','ghost',T('👤 照模板起稿'));tp.type='button';tp.title=T('铺一个光头小人当底稿，再加头发、表情');tp.onclick=()=>fromMyLook(TPL_LOOK());bar.append(me,tp);if(wsPack.pk.s.length&&wsPack.i>=wsPack.pk.s.length){const cp1=el('button','ghost',L3('📋 复制第一张当模板','📋 Copy first as template','📋 Erste als Vorlage kopieren'));cp1.type='button';cp1.title=L3('把第一张铺到画布上，改表情存成新的一张，第一张不动','Put the first sticker on the canvas, change it and save as a new one; the first stays untouched','Erstes Bild auf die Leinwand legen, ändern und als neues speichern; das erste bleibt unverändert');cp1.onclick=copyFirstPk;bar.appendChild(cp1)}if(wsPack.i<wsPack.pk.s.length){const dl=el('button','ghost',T('删掉这张'));dl.type='button';dl.onclick=()=>{if(!dl.dataset.ok){dl.dataset.ok=1;dl.textContent=T('确定？');return}delPkSticker()};bar.appendChild(dl)}const save=el('button','ws-primary',T('存进表情包'));save.type='button';save.onclick=savePk;bar.appendChild(save)}
-  else{if(wsSlot==='b'){const tp=el('button','ghost',T('👤 照模板起稿'));tp.type='button';tp.title=T('把光头小人模板铺到画布上，再加头发、衣服、表情');tp.onclick=()=>fromMyLook(TPL_LOOK());bar.appendChild(tp)}const save=el('button','ws-primary',wsProp?L3('📮 投给原作者','📮 Send to author','📮 An Originalperson senden'):T(wsOutputType==='pack'?'保存这套表情包':'保存并生成兑换码'));save.type='button';save.disabled=!wsProp&&!wsOutputType;save.onclick=()=>wsOutputType==='pack'&&!wsProp?savePackFromCanvas():saveWS(save);bar.appendChild(save)}
+  else{if(FLYKS.includes(wsSlot)&&!wsProp){const fd=el('button','ghost',L3('照自带的起稿','Start from default','Vom Standard starten'));fd.type='button';fd.onclick=async()=>{if(wsPix.size&&await choose(L3('画布上的会被换掉，可以吗？','This replaces what is on the canvas. OK?','Das ersetzt die Leinwand. OK?'),[{label:L3('换掉','Replace','Ersetzen'),value:1,go:true},{label:T('算了'),value:null}])!==1)return;flyFromDef()};bar.appendChild(fd)}if(wsSlot==='b'){const tp=el('button','ghost',T('👤 照模板起稿'));tp.type='button';tp.title=T('把光头小人模板铺到画布上，再加头发、衣服、表情');tp.onclick=()=>fromMyLook(TPL_LOOK());bar.appendChild(tp)}const save=el('button','ws-primary',wsProp?L3('📮 投给原作者','📮 Send to author','📮 An Originalperson senden'):T(wsOutputType==='pack'?'保存这套表情包':'保存并生成兑换码'));save.type='button';save.disabled=!wsProp&&!wsOutputType;save.onclick=()=>wsOutputType==='pack'&&!wsProp?savePackFromCanvas():saveWS(save);bar.appendChild(save)}
   saveBox.appendChild(bar);const out=el('div');out.id='wsout';saveBox.appendChild(out);d.appendChild(saveBox);
   wsFoldify(d);
   if(wsViewMode){const layout=el('div','ws-layout'),side=el('div','ws-side ws-tabbed');
@@ -5200,7 +5235,7 @@ function openWS(){const d=$('dress'),panel=$('panel'),PK=!!wsPack;panel.classLis
     const ft=el('div','ws-foot');foot.forEach(n=>ft.appendChild(n));side.append(bar,...TABS.map(t=>panes[t[0]]),ft);layout.append(viewport,side);d.appendChild(layout)}
   updateButtons();fitViewport();render();if(typeof ResizeObserver!=='undefined'){wsCanvasObserver=new ResizeObserver(()=>{rectCache=null;if(fitViewport())render()});wsCanvasObserver.observe(viewport);wsCanvasObserver.observe(d)}drawPreview()}
 function showCode(it,note){const out=$('wsout');if(!out)return;out.className='codebox';out.innerHTML='';
-  out.append(el('div',null,CXN[it.k]+T('「')+it.n+T('」已经存进「我做的」')+(it.k==='d'?T('，放进沙堡家具库存了'):it.k==='q'?T('，放进食物库存了'):T('，已经穿上啦'))+T('！想分享给朋友就把兑换码发给 TA：')),el('b',null,it.code));
+  out.append(el('div',null,CXN[it.k]+T('「')+it.n+T('」已经存进「我做的」')+(it.k==='d'?T('，放进沙堡家具库存了'):it.k==='q'?T('，放进食物库存了'):FLYKS.includes(it.k)?L3('，甩出去就坐它回来','; fling Xiaoqian to ride it','; wirf Xiaoqian, dann fliegt es damit'):T('，已经穿上啦'))+T('！想分享给朋友就把兑换码发给 TA：')),el('b',null,it.code));
   if(isCustomItem(it))out.appendChild(el('div','note',L3('自定义画板作品需要对方更新小钳后才能兑换和显示。','The recipient must update Xiaoqian to redeem and display custom-size artwork.','Zum Einlösen und Anzeigen eigener Größen muss die andere Person Xiaoqian aktualisieren.')));
   const cp=el('button',null,T('复制兑换码'));cp.type='button';cp.onclick=()=>copyText(it.code,T('兑换码已复制，发给朋友吧'),cp);const w=el('div','wsb');w.appendChild(cp);
   if(!String(it.code).startsWith('CLAWD-')){const lc=el('button',null,T('复制通用码'));lc.type='button';lc.title=T('长一点，但网页版、安装包版都能兑换');lc.onclick=()=>copyText(longCode(it.n,it.u,it.k,it.z,it.sleep),T('通用码已复制，两个版本都能用'),lc);w.appendChild(lc);
@@ -7340,7 +7375,7 @@ async function refUse(code){code=String(code||'').toUpperCase().replace(/[^A-Z0-
 /* 送朋友礼物：贝壳、装扮（送一份，自己还有）、表情包（送一份）、家具（送出去自己就少一件）。商店里别人上架的要去商店买下送 */
 /* 送礼物的小动画：东西装在一个泡泡里，从我身上画一道弧飞到朋友身上。
    朋友的螃蟹在桌面上就飞过去；没在的话，面板「好友」页开着就飞到 TA 那一行的头像；都没有就往上飞走、慢慢变淡 */
-function giftIcon(x){try{if(x.shells)return '🐚';if(x.fi)return HI[x.fi]?.e||'🎁';const o=x.o||x;if(o.k==='e'){const s=pkParse(o.u);return s?pkSvg(s[0].u):'😆'}if(CXK.includes(o.k)&&UOK.test(o.u))return miniSvg(cardLook(o.k,{u:o.u,z:o.z,sleep:o.sleep}));if(['d','q'].includes(o.k)&&UOK.test(o.u))return artSvg(o.u)}catch(e){}return '🎁'}
+function giftIcon(x){try{if(x.shells)return '🐚';if(x.fi)return HI[x.fi]?.e||'🎁';const o=x.o||x;if(o.k==='e'){const s=pkParse(o.u);return s?pkSvg(s[0].u):'😆'}if(FLYKS.includes(o.k)&&UOK.test(o.u))return artSvg(o.u);if(CXK.includes(o.k)&&UOK.test(o.u))return miniSvg(cardLook(o.k,{u:o.u,z:o.z,sleep:o.sleep}));if(['d','q'].includes(o.k)&&UOK.test(o.u))return artSvg(o.u)}catch(e){}return '🎁'}
 function giftFly(html,by){try{
   const vis=e=>{if(!e?.isConnected)return null;const r=e.getBoundingClientRect();return r.width&&r.bottom>0&&r.top<innerHeight&&r.right>0&&r.left<innerWidth?r:null};
   const src=vis($('pet'));if(!src)return;
@@ -7922,6 +7957,7 @@ function buildShopCat(cat,box){
   if(cat==='body')buildShop(box,['b']);
   if(cat==='outfits')buildShop(box,['f','g','s','x','h','u','e']);
   if(cat==='effects')buildShop(box,['v']);
+  if(cat==='fly')buildShop(box,FLYKS);
   if(cat==='furniture')buildShop(box,['d']);
   if(cat==='food')buildShop(box,['q'])}
 let HMVIEW=store.get('clawd-home-view','castle');if(!['castle','market','shop'].includes(HMVIEW))HMVIEW='castle';let SHOPCAT='body';
@@ -7929,7 +7965,7 @@ Object.assign(I18N.en,{'🍅 专注':'🍅 Focus','专注':'Focus','🏖️ 沙�
 Object.assign(I18N.en,{'运气好还能捡到装扮，一共 14 件，沙滩的沙堡页有收集墙。想去就去，不限次数。':'With luck I find outfits too: 14 in all, shown on the castle collection wall in Beach. Go whenever you like, no limit.','贝壳能在换装的商店买东西、布置沙堡。也可以约好友一起去。':'Spend shells in the Beach shop and decorate the castle. You can also go with a friend.'});
 Object.assign(I18N.en,{'🧑‍🎨 整个小人':'🧑‍🎨 Whole person','👒 装扮':'👒 Outfits','✨ 特效':'✨ Effects','🪑 沙堡家具':'🪑 Castle furniture','🍤 食物 / 喂食':'🍤 Food / feeding','这个分类目前还没有上架内容':'Nothing is listed in this category yet'});
 function buildShopInto(container){const shopTabs=el('div','shop-tabs'),shopContent=el('div','shop-category'),redeem=el('div','shop-redeem');
-  const cats=[['body',L3('🧑‍🎨 小人','🧑‍🎨 Character','🧑‍🎨 Figur')],['outfits',T('👒 装扮')],['effects',T('✨ 特效')],['furniture',L3('🪑 家具','🪑 Furniture','🪑 Möbel')],['food',L3('🍤 食物','🍤 Food','🍤 Essen')]];
+  const cats=[['body',L3('🧑‍🎨 小人','🧑‍🎨 Character','🧑‍🎨 Figur')],['outfits',T('👒 装扮')],['effects',T('✨ 特效')],['furniture',L3('🪑 家具','🪑 Furniture','🪑 Möbel')],['food',L3('🍤 食物','🍤 Food','🍤 Essen')],['fly',L3('✈️ 飞行器','✈️ Aircraft','✈️ Flieger')]];
   const show=key=>{SHOPCAT=key;shopTabs.querySelectorAll('button').forEach(b=>{const on=b.dataset.category===key;b.classList.toggle('on',on);b.setAttribute('aria-pressed',on)});shopContent.innerHTML='';buildShopCat(key,shopContent);container.scrollTop=0};
   cats.forEach(([key,label])=>{const b=el('button',SHOPCAT===key?'on':'',label);b.type='button';b.dataset.category=key;b.setAttribute('aria-pressed',SHOPCAT===key);b.onclick=()=>show(key);shopTabs.appendChild(b)});
   container.append(shopTabs,shopContent,redeem);buildSpecial(redeem,'code');show(SHOPCAT)}
@@ -8627,6 +8663,7 @@ const FEATS=[
  {k:'castle',n:T('🏰 沙堡'),w:'沙堡 家具 装饰 castle burg',tab:'home',view:'castle',blk:'castle',where:L3('玩 → 沙堡','Play → Castle','Spielen → Burg')},
  {k:'bottle',n:T('🍾 漂流瓶'),w:'漂流瓶 bottle flaschenpost',tab:'home',view:'bottle',blk:'bottle',where:L3('玩 → 漂流瓶','Play → Bottles','Spielen → Flaschenpost')},
  {k:'dress',n:L3('👒 换装','👒 Outfits','👒 Outfits'),w:'换装 衣服 帽子 自己画 商店 outfit',tab:'dress',where:L3('换装页','Outfits tab','Outfits')},
+ {k:'flyart',n:L3('✈️ 飞行器','✈️ Aircraft','✈️ Flieger'),w:'飞行器 飞机 火箭 云 自己画 甩飞 试飞 aircraft plane rocket cloud flugzeug rakete wolke flieger',act:()=>{DSUB='acc';store.set('clawd-dsub',DSUB);DOPEN.add('i');setTab('dress');buildDress();$('dress').querySelector('[data-fly]')?.scrollIntoView({block:'center'})},where:L3('换装 → 衣柜 → 配饰','Outfits → Wardrobe','Outfits → Garderobe')},
  {k:'unwear',n:L3('🧹 一键脱掉装扮','🧹 Remove all outfits','🧹 Alle Outfits ausziehen'),w:'脱装扮 脱掉 一键脱 remove outfits ausziehen',tab:'dress',feat:'unwear',where:L3('换装页','Outfits tab','Outfits')},
  {k:'beach',n:L3('🌊 赶海','🌊 Beachcombing','🌊 Strandgut suchen'),w:'赶海 沙滩 贝壳 beach strand',tab:'home',where:L3('玩','Play','Spielen')},
  {k:'market',n:L3('🐚 贝壳街','🐚 Shell Street','🐚 Muschelstraße'),w:'贝壳街 股票 彩票 刮刮乐 轮盘 stock lotto aktie',tab:'home',blk:'market',where:L3('玩','Play','Spielen')},
@@ -8739,7 +8776,7 @@ const setNavLabels=()=>{if(!$('cSolo').querySelector('i'))navLabel($('cSolo'),'c
 setNavLabels();if(typeof ResizeObserver!=='undefined')new ResizeObserver(setNavLabels).observe($('panel'));window.addEventListener('resize',setNavLabels);
 $('soloBeachBtn').onclick=()=>goComb();beachBtnSync();
 $('sChat').onclick=()=>queueTab('solo');$('tDress').onclick=()=>queueTab('dress');$('tHome').onclick=()=>queueTab('home');$('tRel').onclick=()=>queueTab('rel');$('tPomo').onclick=()=>queueTab('pomo');
-function drawPreview(){const s=$('pvs');if(!s)return;let html;if(!wsPack&&wsOutputType==='pack'&&wsFr.length){const u=wsStickerU();html=okE(u)?pkSvg(u):''}else if(wsLook&&(wsSlot==='d'||wsSlot==='q'))html=artSvg(wsU());else html=rects(pixels(wsSleepMode,false,wsLook||LOOK,frame,true));if(s._wsHtml!==html){s._wsHtml=html;s.innerHTML=html}}
+function drawPreview(){const s=$('pvs');if(!s)return;let html;if(!wsPack&&wsOutputType==='pack'&&wsFr.length){const u=wsStickerU();html=okE(u)?pkSvg(u):''}else if(wsLook&&(wsSlot==='d'||wsSlot==='q'||FLYKS.includes(wsSlot)))html=artSvg(wsU());else html=rects(pixels(wsSleepMode,false,wsLook||LOOK,frame,true));if(s._wsHtml!==html){s._wsHtml=html;s.innerHTML=html}}
 function setLook(k,v){LOOK={...LOOK,[k]:v};if(v==null)delete LOOK[k];if(LOOK.cx&&k in LOOK.cx&&k!=='cx'){LOOK.cx={...LOOK.cx};delete LOOK.cx[k]}LOOK=cleanLook(LOOK);store.set('clawd-look',LOOK);draw();buildDress();pushMe();lastSize='';fit();hop();desktop?.app?.dock?.setIcon(icon()).catch(()=>{})}
 const DOPEN=new Set(['b']);
 function cardLook(k,o){const l={c:LOOK.c,h:'none',x:'none',s:'none',g:'none',f:'none'};if(LOOK.e)l.e=LOOK.e;if(o.u){l.cx={[k]:o.u};l.cxZ={[k]:validSize(o.z)};if(k==='b'&&o.sleep)l.cxSleep={b:o.sleep}}else if(o.id&&k!=='b'&&k!=='u')l[k]=o.id;return cleanLook(l)}
@@ -8749,16 +8786,16 @@ function buildAcc(d){
   {const r=el('div','opts');const b=el('button',null,T('🎲 随便穿一套'));b.type='button';b.onclick=()=>rollOutfit();r.appendChild(b);
    const a=el('button',ROLL?'on':'',ROLL?T('它想穿啥就穿啥：开'):T('它想穿啥就穿啥：关'));a.type='button';a.title=T('打开后，它每隔几个小时会自己换一身');a.onclick=()=>toggleRoll();r.appendChild(a);
    const g=el('button',AUTOW?'on':'',AUTOW?T('赶海捡到的自动戴：开'):T('赶海捡到的自动戴：关'));g.type='button';g.onclick=()=>{AUTOW=!AUTOW;store.set('clawd-autow',AUTOW);buildDress()};r.appendChild(g);const st=el('button',null,L3('🧹 一键脱掉装扮','🧹 Remove all outfits','🧹 Alle Outfits ausziehen'));st.type='button';st.dataset.feat='unwear';st.title=L3('脱掉帽子眼镜等所有装扮，整个小人保留','Remove hat, glasses and every outfit; the whole character stays','Hut, Brille und alle Outfits ausziehen; die ganze Figur bleibt');st.onclick=()=>unwearAll();r.appendChild(st);d.appendChild(r)}
-  [['b',T('样子'),null],['h',T('帽子'),HATS],['x',T('眼镜'),GLASSES],['s',T('围巾'),SCARF],['g',T('手套'),GLOVES],['f',T('鞋子'),SHOES],['u',T('其他'),null]].forEach(([k,label,TB])=>{
+  [['b',T('样子'),null],['h',T('帽子'),HATS],['x',T('眼镜'),GLASSES],['s',T('围巾'),SCARF],['g',T('手套'),GLOVES],['f',T('鞋子'),SHOES],['u',T('其他'),null],['i',T('✈️ 飞机'),null],['j',T('🚀 火箭'),null],['k',T('☁️ 云朵'),null]].forEach(([k,label,TB])=>{const fly=flyNameOf(k),fsvg=u=>fly?artSvg(u):undefined;
     const cur=LOOK.cx?.[k],cards=[];
-    if(!TB)cards.push({n:k==='b'?T('🦀 小螃蟹'):T('无'),l:cardLook(k,{}),on:!cur,f:()=>unwear(k)});
+    if(!TB)cards.push({n:k==='b'?T('🦀 小螃蟹'):fly?L3('自带的','Default','Standard'):T('无'),svg:fly?artSvg(flyDefU(fly)):undefined,l:cardLook(k,{}),on:!cur,f:()=>unwear(k)});
     else Object.entries(TB).forEach(([id,[n]])=>cards.push({n,l:cardLook(k,{id}),on:!cur&&LOOK[k]===id,f:()=>setLook(k,id)}));
-    ITEMS.filter(it=>it.k===k).forEach(it=>cards.push({n:'✨'+it.n,sub:it.remixOf&&!shopCanUse({remixOf:it.remixOf,origN:it.origN})?L3('🔒 需原版','🔒 Needs original','🔒 Original nötig'):undefined,lock:!!it.remixOf&&!shopCanUse({remixOf:it.remixOf,origN:it.origN}),l:cardLook(k,{u:it.u}),on:cur===it.u,f:()=>{if(it.remixOf&&!shopCanUse({remixOf:it.remixOf,origN:it.origN}))needOrigSay(it);else wear(it)},it}));
-    SHOP.filter(x=>x.k===k&&!ITEMS.some(i=>i.k===k&&(i.u===x.u||(x.oldU&&i.u===x.oldU)||i.shopId===x.id))&&shopHave(x)).forEach(x=>cards.push({n:x.n,sub:shopCanUse(x)?'🏪 '+(x.a||T('大家的')):L3('🔒 需原版','🔒 Needs original','🔒 Original nötig'),lock:!shopCanUse(x),l:cardLook(k,{u:x.u}),on:cur===x.u,f:()=>shopCanUse(x)?wear(x):needOrigSay(x),sx:x}));
-    cards.push({n:k==='b'?T('🧑‍🎨 自己创作'):T('自己画'),add:1,f:async()=>{if(await wsResumeDraft())return;wsEditItem=null;wsCopySrc=null;wsPix=null;wsName='';wsKeepZ='';wsLoadSize='';wsSlot=k;wsType=k==='b'?'body':k==='v'?'effects':k==='d'?'furniture':k==='q'?'food':'outfit';wsSize='m';wsAltFr=[new Map()];wsAltFi=0;wsSleepSeed=null;wsSleepMode=false;openWS()}});
+    ITEMS.filter(it=>it.k===k).forEach(it=>cards.push({n:'✨'+it.n,sub:it.remixOf&&!shopCanUse({remixOf:it.remixOf,origN:it.origN})?L3('🔒 需原版','🔒 Needs original','🔒 Original nötig'):undefined,lock:!!it.remixOf&&!shopCanUse({remixOf:it.remixOf,origN:it.origN}),svg:fsvg(it.u),l:cardLook(k,{u:it.u}),on:cur===it.u,f:()=>{if(it.remixOf&&!shopCanUse({remixOf:it.remixOf,origN:it.origN}))needOrigSay(it);else wear(it)},it}));
+    SHOP.filter(x=>x.k===k&&!ITEMS.some(i=>i.k===k&&(i.u===x.u||(x.oldU&&i.u===x.oldU)||i.shopId===x.id))&&shopHave(x)).forEach(x=>cards.push({n:x.n,sub:shopCanUse(x)?'🏪 '+(x.a||T('大家的')):L3('🔒 需原版','🔒 Needs original','🔒 Original nötig'),lock:!shopCanUse(x),svg:fsvg(x.u),l:cardLook(k,{u:x.u}),on:cur===x.u,f:()=>shopCanUse(x)?wear(x):needOrigSay(x),sx:x}));
+    cards.push({n:k==='b'?T('🧑‍🎨 自己创作'):T('自己画'),add:1,f:async()=>{if(await wsResumeDraft())return;wsEditItem=null;wsCopySrc=null;wsPix=null;wsName='';wsKeepZ='';wsLoadSize='';wsSlot=k;wsType=creativeTypeFor(k);if(FLYKS.includes(k))wsOutputType=wsType;wsSize='m';wsAltFr=[new Map()];wsAltFi=0;wsSleepSeed=null;wsSleepMode=false;openWS()}});
     const det=el('details','fold');if(DOPEN.has(k))det.open=true;det.ontoggle=()=>{if(det.open)DOPEN.add(k);else DOPEN.delete(k)};
     const sm=el('summary');sm.append(el('span',null,label),el('span','cur',((cards.find(c=>c.on)||{}).n||'').replace(/^✨/,'✨ ')));det.appendChild(sm);
-    det.appendChild(cardGrid(cards));d.appendChild(det)});
+    det.appendChild(cardGrid(cards));if(fly){det.dataset.fly=fly;det.appendChild(el('div','note',flyTip(fly)));if(desktop?.window?.virtual){const t=el('button','hb',L3('🛫 试飞','🛫 Test flight','🛫 Testflug'));t.type='button';t.onclick=()=>flyTry(fly);det.appendChild(t)}}d.appendChild(det)});
   d.appendChild(el('div','note',T('点标题展开。带 🏪 的是在商店买的，永久是你的。想买大家画的装扮，去上面「🏪 商店」')))}
 function cardGrid(cards){
     const g=el('div','cards');cards.forEach(c=>{const w=el('div','cardw');const b=el('button','card'+(c.on?' on':'')+(c.add?' add':'')+(c.lock?' lock':'')+(c.cls?' '+c.cls:''));b.type='button';b.setAttribute('aria-pressed',c.on?'true':'false');
@@ -8776,7 +8813,7 @@ function buildShop(d,kinds=CXK){d.appendChild(el('h4',null,L3('🎨 大家上架
   const eligible=shopDedup(SHOP.filter(x=>kinds.includes(x.k))); /* 旧缓存里有重复条目也只显示一张 */if(!eligible.length){d.appendChild(el('div','note',T('这个分类目前还没有上架内容')));return}
   CXK.filter(k=>kinds.includes(k)).forEach(k=>{const l=eligible.filter(x=>x.k===k);if(!l.length)return;const cur=LOOK.cx?.[k];
     d.appendChild(el('div','shk',(CXN[k]||k)+' · '+l.length));
-    d.appendChild(cardGrid(l.map(x=>{const h=shopHave(x),cu=shopCanUse(x);return{n:x.n,sub:!cu?L3('🔒 需原版「'+(x.origN||'')+'」','🔒 Needs “'+(x.origN||'original')+'”','🔒 „'+(x.origN||'Original')+'“ nötig'):h?'🏪 '+(x.m?T('我画的'):OWN.has(x.id)?T('已买'):T('已有')):(x.remixOf?L3('免费 · 需原版','Free · needs original','Kostenlos · Original nötig'):'🐚 '+x.p)+' · '+(x.a||T('大家的'))+remixTag(x),lock:!h||!cu,cls:k==='v'?'fx':undefined,l:cardLook(k,{u:x.u,z:x.z,sleep:x.sleep}),on:cur===x.u,f:()=>shopBuy(x),sx:x}})))});
+    d.appendChild(cardGrid(l.map(x=>{const h=shopHave(x),cu=shopCanUse(x);return{n:x.n,sub:!cu?L3('🔒 需原版「'+(x.origN||'')+'」','🔒 Needs “'+(x.origN||'original')+'”','🔒 „'+(x.origN||'Original')+'“ nötig'):h?'🏪 '+(x.m?T('我画的'):OWN.has(x.id)?T('已买'):T('已有')):(x.remixOf?L3('免费 · 需原版','Free · needs original','Kostenlos · Original nötig'):'🐚 '+x.p)+' · '+(x.a||T('大家的'))+remixTag(x),lock:!h||!cu,cls:k==='v'?'fx':undefined,svg:FLYKS.includes(k)?artSvg(x.u):undefined,l:cardLook(k,{u:x.u,z:x.z,sleep:x.sleep}),on:cur===x.u,f:()=>shopBuy(x),sx:x}})))});
   ['d','q'].filter(k=>kinds.includes(k)).forEach(k=>{const l=eligible.filter(x=>x.k===k);if(!l.length)return;d.appendChild(el('div','shk',(CXN[k]||k)+' · '+l.length));d.appendChild(cardGrid(l.map(x=>{const h=shopHave(x),cu=shopCanUse(x),own=ITEMS.find(i=>i.u===x.u&&i.k===k),qty=own?HM.inv[customHomeId(k,own)]|0:0;return{n:x.n,sub:!cu?L3('🔒 需原版「'+(x.origN||'')+'」','🔒 Needs “'+(x.origN||'original')+'”','🔒 „'+(x.origN||'Original')+'“ nötig'):h?(qty?T('库存 ×')+qty:OWN.has(x.id)?T('已买'):T('已有')):(x.remixOf?L3('免费 · 需原版','Free · needs original','Kostenlos · Original nötig'):'🐚 '+x.p)+' · '+(x.a||T('大家的'))+remixTag(x),lock:!h||!cu,svg:artSvg(x.u),f:()=>shopBuy(x),sx:x}})))});
   {const l=kinds.includes('e')?eligible.filter(x=>x.k==='e'):[];
    if(l.length){d.appendChild(el('div','shk',T('表情包')+' · '+l.length));
