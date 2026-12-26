@@ -1,11 +1,11 @@
 const test=require('node:test');const assert=require('node:assert/strict');const fs=require('node:fs');const path=require('node:path');
 const d=fs.readFileSync(path.join(__dirname,'..','clawd2','index.html'),'utf8');
 const m=fs.readFileSync(path.join(__dirname,'..','mobile.html'),'utf8');
-test('onboarding is 3 steps / 30 seconds with actions',()=>{
+test('onboarding is a follow/stay choice + 3 steps / 30 seconds with actions',()=>{
   const block=d.slice(d.indexOf('function tourSteps'),d.indexOf('Object.assign(I18N.en,{"新手教程'));
-  assert.equal((block.match(/\{e:'/g)||[]).length,3);
+  assert.equal((block.match(/\{e:'/g)||[]).length,4);
   assert.match(block,/30 秒认识我/);assert.match(block,/30 seconds/);assert.match(block,/30 Sekunden/);
-  assert.match(block,/带我去沙滩/);assert.match(block,/现在扫码/);
+  assert.match(block,/面板「朋友」→「加好友」/);assert.ok(!/右键 → 👥 朋友/.test(block));assert.match(block,/带我去沙滩/);assert.match(block,/现在扫码/);
 });
 test('romance stages trilingual desktop+mobile',()=>{
   for(const h of [d,m]){assert.match(h,/RSTAGE/);assert.match(h,/心动萌芽/);assert.match(h,/A little spark/);assert.match(h,/Ein kleiner Funke/);assert.match(h,/暗恋中/)}

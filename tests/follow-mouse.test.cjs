@@ -31,3 +31,9 @@ test('跟随不歇脚：跑久了只冒一句话，不停下', () => {
   const i = s.indexOf('if(flwRun>12)'), b = s.slice(i, s.indexOf('function followFriends', i));
   assert.ok(i > 0); assert.ok(!b.includes('stopWalk')); assert.ok(!b.includes('return false')); assert.ok(!s.includes('Date.now()<flwRest'));
 });
+
+test('新装的默认跟随，教程第一页能选；老用户没选过的不改', () => {
+  const s = require('node:fs').readFileSync(require('node:path').join(__dirname, '..', 'clawd2/index.html'), 'utf8');
+  assert.match(s, /desktop\.window\.virtual&&store\.get\('clawd-follow',null\)===null&&!store\.get\('clawd-tour',0\)\)\{FOLLOW=true/);
+  assert.match(s, /store\.get\('clawd-follow',false\)/); assert.match(s, /if\(s\.pick\)b\.appendChild\(tourPick\(\)\)/);
+});
