@@ -38,6 +38,9 @@
   /* ---------- 联机房间 ---------- */
   function makeRoom() {
     const peers = new Map(); const handlers = {}; const peerCbs = []; const pending = {};
+    function lookHash(t) { let h = 5381; for (let i = 0; i < t.length; i++) h = (h * 33 ^ t.charCodeAt(i)) >>> 0; return t.length + '-' + h.toString(36); } // 和 server.js 里的一模一样
+    let srvSlim = false, sentLook = ''; // 造型没变就不重发整张图
+    const sendPres = () => { const h = myPres.look ? lookHash(JSON.stringify(myPres.look)) : ''; if (srvSlim && h && h === sentLook) { const { look, ...rest } = myPres; send({ t: 'presence', data: { ...rest, ls: h } }); return; } if (send({ t: 'presence', data: myPres })) sentLook = h; };
     let ws = null, myPeer = '', welcomed = false, persist = false, myPres = {}, backoff = 1000, reqN = 0;
     const deco = p => ({ peer: p.peer, by: p.by, presence: p.presence || {}, kind: 'viewer', isMe: p.by === uid, sameTab: p.peer === myPeer, snap: !!p._snap });
     const fire = ch => { const all = [...peers.values()].map(deco); ch = { peers: all, joined: (ch.joined || []).map(deco), left: (ch.left || []).map(deco), updated: (ch.updated || []).map(deco) }; peerCbs.forEach(f => { try { f(ch); } catch (e) { console.error(e); } }); };
@@ -45,7 +48,7 @@
       let s = srv || server(); if (!s) return '';
       if (!/^wss?:\/\//i.test(s)) { const h = s.replace(/^https?:\/\//i, ''); s = (/^http:\/\//i.test(s) || /^(localhost|127\.|192\.168\.|10\.)/.test(h) ? 'ws://' : 'wss://') + h; } // http:// → ws://，https:// → wss://
       s = s.replace(/^http/i, 'ws').replace(/\/+$/, '');
-      return s + '/?room=clawd&uid=' + uid + '&k=' + ukey + '&iid=' + iid;
+      return s + '/?room=clawd&uid=' + uid + '&k=' + ukey + '&iid=' + iid + '&ls=1';
     }
     let candIdx = 0;
     function connect() {
@@ -65,14 +68,15 @@
           if (AUTO_SERVERS.includes(curServer)) ls.set('lite-server-ok', curServer); // 记住能用的，下次优先
           // 名单快照里的「另一个自己」可能是还没被心跳清掉的幽灵连接（重启/网卡重连）：先标记，等它真的更新过 presence（活窗口每分钟都会推）才算数，页面不拿它当客人渲染
           (m.peers || []).forEach(p => { if (p.by === uid && p.peer !== myPeer) p._snap = 1; peers.set(p.peer, p); });
-          if (Object.keys(myPres).length) send({ t: 'presence', data: myPres });
+          srvSlim = m.ls === 1; sentLook = ''; if (Object.keys(myPres).length) sendPres();
           fire({ joined: m.peers });
         } else if (m.t === 'peers') {
           (m.joined || []).forEach(p => peers.set(p.peer, p));
-          (m.updated || []).forEach(p => peers.set(p.peer, p));
+          (m.updated || []).forEach(p => { if (p.presence && p.presence.ls) { delete p.presence.ls; const old = peers.get(p.peer); if (old && old.presence && old.presence.look) p.presence.look = old.presence.look; } peers.set(p.peer, p); });
           const left = (m.left || []).map(id => peers.get(id)).filter(Boolean);
           (m.left || []).forEach(id => peers.delete(id));
           fire({ joined: m.joined, updated: m.updated, left });
+        } else if (m.t === 'needLook') { sentLook = ''; if (Object.keys(myPres).length) sendPres();
         } else if (m.t === 'msg') {
           const f = handlers[m.topic]; if (!f) return;
           try { f({ topic: m.topic, data: m.data, peer: m.peer, by: m.by, isMe: m.by === uid, sameTab: m.peer === myPeer }); } catch (e) { console.error(e); }
@@ -98,7 +102,7 @@
     function request(o, ms) { return new Promise((res, rej) => { const id = ++reqN; o.id = id; if (!send(o)) return rej({ code: 'unavailable' }); pending[id] = res; setTimeout(() => { if (pending[id]) { delete pending[id]; rej({ code: 'unavailable' }); } }, ms || 8000); }); }
     connect();
     const room = {
-      presence: async d => { myPres = { ...d, nick: window.claudeLite.getNick() || '朋友' }; send({ t: 'presence', data: myPres }); },
+      presence: async d => { myPres = { ...d, nick: window.claudeLite.getNick() || '朋友' }; sendPres(); },
       peers: () => [...peers.values()].map(deco),
       onPeers: (cb) => { peerCbs.push(cb); if (welcomed) setTimeout(() => cb({ peers: [...peers.values()].map(deco), joined: [...peers.values()].map(deco), left: [], updated: [] }), 0); return () => { const i = peerCbs.indexOf(cb); if (i >= 0) peerCbs.splice(i, 1); }; },
       on: (t, f) => { handlers[t] = f; return () => { if (handlers[t] === f) delete handlers[t]; }; },
