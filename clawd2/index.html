@@ -1113,8 +1113,9 @@ div.blk>.blk-b{padding:0}
 /* 新版面板外观 */
 svg.nv{width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round;display:block}
 svg.px{width:1.2em;height:1.2em;display:inline-block;vertical-align:-.22em}
-.head{padding:12px 10px 10px 16px}.head b{font-size:17px;font-weight:650;cursor:pointer;app-region:no-drag}.head b:after{content:" ▾";font-size:11px;opacity:.55}
-.head .aff{font-size:11.5px;flex:1}.head .ib{display:grid;place-items:center;width:32px;height:32px;padding:0;opacity:.7}.head .ib:hover,#menub.on{opacity:1;background:var(--soft);border-radius:10px}
+.head{padding:12px 10px 10px 16px}.head b{font-size:17px;font-weight:650;cursor:pointer;app-region:no-drag;position:relative;flex:0 1 auto;min-width:46px;padding-right:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.head b:after{content:"▾";font-size:11px;opacity:.55;position:absolute;right:1px;bottom:2px}
+/* 面板拉到最窄：名字和好感度各自缩短成 …，按钮不许被挤，不能叠在一起 */
+.head .aff{font-size:11.5px;flex:1 1 0;min-width:58px;overflow:hidden;text-overflow:ellipsis}.head .ib{flex:none;display:grid;place-items:center;width:32px;height:32px;padding:0;opacity:.7}.head .ib:hover,#menub.on{opacity:1;background:var(--soft);border-radius:10px}
 #panel .tabs{grid-template-columns:repeat(5,minmax(0,1fr))!important;gap:2px;padding:6px 8px 8px;border-bottom:1px solid var(--line)}
 #panel .tabs button,#panel .tabs #tHome{display:flex;flex-direction:column;align-items:center;gap:3px;border:0;border-radius:12px;padding:7px 1px 5px;font-size:11.5px;background:transparent;color:var(--ink);opacity:.6}
 #panel .tabs button.on,#panel .tabs #tHome.on{background:color-mix(in srgb,var(--c) 12%,transparent);color:var(--c);opacity:1;font-weight:650}

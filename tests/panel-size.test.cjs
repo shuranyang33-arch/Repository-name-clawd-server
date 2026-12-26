@@ -40,3 +40,9 @@ test('贴着屏幕边拉面板：先认被挤偏的距离，拉哪边动哪边�
   assert.match(s, /panDX=x-x0/); assert.match(s, /if\(panDX\)\{P\.x\+=panDX;panDX=0;savePos\(\)\}/);
   assert.match(s, /'--wspanelw',\(w-16\)\+'px'/); assert.match(s, /width:var\(--wspanelw,auto\);right:auto/);
 });
+
+test('面板最窄时标题栏不重叠：名字、好感度自己缩成 …，按钮不被挤', () => {
+  const s = require('node:fs').readFileSync(require('node:path').join(__dirname, '..', 'clawd2', 'index.html'), 'utf8');
+  assert.match(s, /\.head b\{font-size:17px[^}]*white-space:nowrap;overflow:hidden;text-overflow:ellipsis/);
+  assert.match(s, /\.head \.aff\{font-size:11\.5px;flex:1 1 0;min-width:58px;overflow:hidden;text-overflow:ellipsis\}\.head \.ib\{flex:none/);
+});
