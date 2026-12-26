@@ -13,5 +13,5 @@ test('朋友沿着走过的路排成一串；路还不够长就先等着', () =>
 });
 test('默认关着；开了就不自己乱逛；打游戏看视频时不跟；停下时朋友回到自己的位置', () => {
   assert.match(s, /FOLLOW=!!store\.get\('clawd-follow',false\)/); assert.match(s, /walkOn&&!FOLLOW&&/); assert.match(s, /screenLast==='game'\|\|screenLast==='media'/);
-  assert.match(s, /flwOn\)followEnd\(\);walking=false/); assert.match(s, /跟着鼠标跑 🐾','Follow the mouse 🐾','Der Maus folgen 🐾/); assert.match(s, /k:'follow'/); assert.match(s, /frFly\.size\|\|FOLLOW&&mode==='pet'\)return;/); assert.match(s, /flwSize=\(\)=>Math\.max\(36,Math\.round\(PWW\*\.62\)\)/); assert.match(s, /PW=on\?Math\.min\(flwSize\(\),maxPW\(0\)\):PWW/);
+  assert.match(s, /flwOn\)followEnd\(\);walking=false/); assert.match(s, /🐾 跟着鼠标跑','🐾 Follow the mouse','🐾 Der Maus folgen'\),type:'checkbox/); assert.match(s, /k:'follow'/); assert.match(s, /frFly\.size\|\|FOLLOW&&mode==='pet'\)return;/); assert.match(s, /flwSize=\(\)=>Math\.max\(36,Math\.round\(PWW\*\.62\)\)/); assert.match(s, /PW=on\?Math\.min\(flwSize\(\),maxPW\(0\)\):PWW/);
 });

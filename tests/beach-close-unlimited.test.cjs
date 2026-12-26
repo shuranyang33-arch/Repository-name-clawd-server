@@ -9,7 +9,7 @@ const server = fs.readFileSync(path.join(__dirname, '..', 'server.js'), 'utf8');
 test('赶海弹窗关得掉看菜单：关后不重弹，✕ 不收面板，☰ 先收海滩', () => {
   assert.match(desk, /OUT\.beachClosed=true/); // 本趟手动关掉标记
   assert.match(desk, /!trip\.beachClosed&&!trip\.beachSeen/); // 出发延迟打开不重弹盖菜单
-  assert.match(desk, /\$\('brClose'\)\.onclick=\(\)=>beachSceneClose\(false\)/); // ✕ 只收海滩框，菜单留着
+  assert.match(desk, /\$\('brClose'\)\.onclick=\(\)=>beachSceneClose\(true\)/); // ✕ 关掉就直接回桌面，不露出面板
   assert.match(desk, /\$\('menub'\)\.onclick=[\s\S]{0,160}?beachSceneClose\(false\);setTab\(tab===/);
   assert.match(desk, /function setTab\(t,keepFocus\)\{[\s\S]{0,220}?beachSceneClose\(false\)/); // 点顶栏菜单收框切页
   assert.match(desk, /OUT\.beachClosed=false/); // 点螃蟹/查看海滩重开清标记

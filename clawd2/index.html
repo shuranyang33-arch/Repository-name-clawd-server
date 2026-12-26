@@ -2541,7 +2541,6 @@ function playMenu(){return [
     {label:T('自己去赶海 🌊'),type:'checkbox',checked:!!COMB,click:()=>{COMB=!COMB;store.set('clawd-comb',COMB);if(COMB)plazaNext=Math.min(plazaNext,Date.now()+120000);say(COMB?T('好，退潮了我就去赶海 🌊'):T('好，不去赶海了'),2000)}},
     {label:L3('赶海时自动打开大海滩 🌊','Auto-open the beach when beachcombing 🌊','Strand beim Suchen automatisch öffnen 🌊'),type:'checkbox',checked:!!BAUTO,click:()=>{BAUTO=!BAUTO;store.set('clawd-beach-auto',BAUTO)}},
     {label:T('自己散步'),type:'checkbox',checked:!!walkOn,click:()=>{walkOn=!walkOn;store.set('clawd-walk',walkOn);if(!walkOn)stopWalk();else startWalk(4000)}},
-    ...(desktop?.window?.virtual?[{label:L3('跟着鼠标跑 🐾','Follow the mouse 🐾','Der Maus folgen 🐾'),type:'checkbox',checked:!!FOLLOW,click:()=>toggleFollow()}]:[]),
     {label:L3('活动范围','Roaming area','Aktionsbereich'),submenu:rangeMenu()},
     {type:'separator'},
     {label:T('它想穿啥就穿啥 🎲'),type:'checkbox',checked:!!ROLL,click:()=>toggleRoll()},
@@ -2614,6 +2613,7 @@ function petMenuItems(){return [
     ...(mode==='chat'?[{label:noAI()?L3('📋 收起面板','📋 Close panel','📋 Panel schließen'):L3('💬 收起聊天','💬 Close chat','💬 Chat schließen'),click:()=>setChat(false)}]:[{label:L3('📋 打开面板','📋 Open panel','📋 Panel öffnen'),click:()=>setChat(true)}]),
     {label:L3('📝 提醒我','📝 Remind me','📝 Erinnere mich'),click:()=>remOpen()},
     {label:L3('🎈 桌面玩法','🎈 Desktop games','🎈 Desktop-Spiele'),submenu:[...PLAY_LIST().map(([k,n])=>({label:n,click:()=>playStart(k)})),{type:'separator'},...(duelHere().length>1?[{label:L3('❄️ 邀请在场所有人打雪仗（'+duelHere().length+' 位）','❄️ Snowball fight with everyone here ('+duelHere().length+')','❄️ Schneeballschlacht mit allen hier ('+duelHere().length+')'),click:()=>duelInvite(duelHere())}]:[]),...(duelFriends().length?duelFriends().slice(0,6).map(p=>({label:L3('❄️ 和 '+petName(p)+' 打雪仗','❄️ Snowball fight with '+petName(p),'❄️ Schneeballschlacht mit '+petName(p)),click:()=>duelInvite(p)})):[{label:L3('❄️ 打雪仗：好友都不在线','❄️ Snowball fight: no friend online','❄️ Schneeballschlacht: niemand online'),enabled:false}]),{label:L3('🦀 和沙滩居民打雪仗（AI 角色，没人在也能玩）','🦀 Snowball fight with beach residents (AI, works alone)','🦀 Schneeballschlacht mit Strand-Bewohnern (KI, auch allein)'),click:()=>gangCome(true)},GANG?{label:L3('👋 送沙滩居民回去','👋 Send the residents home','👋 Bewohner nach Hause schicken'),click:()=>{if(PLAY?.kind==='snow')playStop();gangGo()}}:{label:L3('🦀 叫 3 只沙滩居民来玩（AI 角色）','🦀 Invite 3 beach residents (AI)','🦀 3 Strand-Bewohner einladen (KI)'),click:()=>gangCome(false)},{type:'separator'},{label:L3('偶尔邀请我玩','Invite me to play now and then','Ab und zu zum Spielen einladen'),type:'checkbox',checked:playAskOn(),click:()=>{store.set('clawd-playask',!playAskOn());playAskDrop()}},...(PLAY?[{type:'separator'},{label:L3('结束玩耍','Stop playing','Spiel beenden'),click:()=>playStop()}]:[])]},
+    ...(desktop?.window?.virtual?[{label:L3('🐾 跟着鼠标跑','🐾 Follow the mouse','🐾 Der Maus folgen'),type:'checkbox',checked:!!FOLLOW,click:()=>toggleFollow()}]:[]),
     {label:L3('🎭 做个动作','🎭 Do a move','🎭 Mach was'),submenu:[...Object.entries(EMOS).map(([k,n])=>({label:n,click:()=>emote(k)})),{label:T('叠罗汉 🏯'),click:()=>askStack(false)},{label:L3('叠罗汉（我爬上去）','Crab tower (I climb)','Krabbenturm (ich klettere)'),click:()=>askStack(true)},...(noAI()?[]:[{type:'separator'},{label:T('找我聊聊 💬'),click:()=>invite()}])]},
     {label:L3('🔁 重启小钳','🔁 Restart Xiaoqian','🔁 Xiaoqian neu starten'),click:()=>reboot()},
     ...(LITE&&window.lite?.onUpdate?[{label:L3('🔄 检查更新','🔄 Check for updates','🔄 Nach Updates suchen'),click:()=>liteCheck(true)}]:[]),
@@ -6389,7 +6389,7 @@ function beachShow(){const b=$('beach');if(!b||!OUT||OUT.job!=null){pet.classLis
 let beachPending=false;
 function beachTrove(icon){beachPending=false;if(mode!=='pet')return;const tr=$('btrove');tr.textContent=icon||'🐚✨';
   pet.classList.remove('trove');void pet.offsetWidth;pet.classList.add('trove');setTimeout(()=>pet.classList.remove('trove'),2600)}
-function beachHide(trove){beachSceneClose(false);beachSrvLeave();const was=pet.classList.contains('beach');pet.classList.remove('beach');pet.removeAttribute('title');
+function beachHide(trove){beachSceneClose(true);beachSrvLeave();const was=pet.classList.contains('beach');pet.classList.remove('beach');pet.removeAttribute('title');
   pet.style.removeProperty('--bsc');const sv=pet.querySelector('svg');if(sv)sv.style.translate='';
   /* 先等 homeHaul 定收获：有特别战利品举专属图标，没有就举贝壳（900ms 没消息按普通收获） */
   if(was&&trove&&mode==='pet'){beachPending=true;setTimeout(()=>{if(beachPending)beachTrove('🐚✨')},900)}}
@@ -6905,7 +6905,7 @@ function beachSceneOpen(){if(!beachTrip())return;if(asking&&$('ask').classList.c
   if(BR.trip!==OUT.t){BR.trip=OUT.t;BR.pos={};BR.disp={};BR.vtgt={};BR.knownItems=new Set();BR.cam={x:0,y:0};BR.waveId='';BR.actsSig='';BR.itemsSig='';BR.srvSig='';brItems()}
   brRender();brLoop()}
 function brTick(){const on=$('beachscene').classList.contains('on');
-  if(!beachTrip()){if(on)beachSceneClose(false);return}
+  if(!beachTrip()){if(on)beachSceneClose(true);return}
   if(!on&&!OUT.beachSeen)return; // 关掉海滩后后台继续自己捡，没打开过照旧只结算
   if(Date.now()-BR.lastTick<2600)return;BR.lastTick=Date.now();if(on){brHead();brGreetCheck()}
   document.querySelectorAll('#brScene .bactor').forEach(a=>{const k=a.dataset.k;
@@ -6917,7 +6917,7 @@ function brTick(){const on=$('beachscene').classList.contains('on');
         brWalkTo(best.x,best.y,btn?()=>brPick(btn,btn.classList.contains('special')):null);return}}
     if(!on||Math.random()<.55||BSRV)return;const x=14+Math.random()*232,y=9+Math.random()*27;
     if(!brBlocked(x,y))BR.pos[k]={x,y}})}
-function beachSceneClose(collapse){cancelAnimationFrame(BR.raf);$('beachscene').classList.remove('on');document.body.classList.remove('beach-only');if(beachTrip())OUT.beachClosed=true; /* 本趟手动关掉后不再自动重弹（出发延迟打开曾把刚关的海滩又弹回来盖住菜单）；新出发/点螃蟹才再开 */if(collapse&&mode==='chat')setChat(false)}
+function beachSceneClose(collapse){const shown=$('beachscene').classList.contains('on');cancelAnimationFrame(BR.raf);$('beachscene').classList.remove('on');document.body.classList.remove('beach-only');if(beachTrip())OUT.beachClosed=true; /* 本趟手动关掉后不再自动重弹（出发延迟打开曾把刚关的海滩又弹回来盖住菜单）；新出发/点螃蟹才再开 */if(collapse&&shown&&mode==='chat')setChat(false)} /* 打开海滩时面板垫在底下，关掉海滩就一起收，别让菜单冒出来 */
 function beachSceneSync(){if($('beachscene').classList.contains('on'))brRender()}
 function brSetRender(){const p=$('brSet');p.innerHTML='';
   const b=document.createElement('button');b.type='button';b.className=BAUTO?'on':'';
@@ -6926,8 +6926,8 @@ function brSetRender(){const p=$('brSet');p.innerHTML='';
   const hint=document.createElement('span');hint.className='sub';
   hint.textContent=L3('关掉就不弹，点螃蟹还能看','Off = no pop-up; tap the crab to view','Aus = kein Popup; Krabbe antippen zum Ansehen');p.appendChild(hint)}
 $('brGear').onclick=()=>{const p=$('brSet');p.hidden=!p.hidden;if(!p.hidden)brSetRender()};
-$('brClose').onclick=()=>beachSceneClose(false); /* ✕ 只收海滩框、面板和菜单留着能看，赶海后台继续；收面板走右上角 ✕/Esc */
-$('brHome').onclick=()=>{const un=!!OUT?.unlimited;beachSceneClose(false);plazaBack(!un)}; /* 不限时点回家是正常结算，不是提前叫回 */
+$('brClose').onclick=()=>beachSceneClose(true); /* ✕ 关掉就关掉：直接回桌面，赶海后台继续 */
+$('brHome').onclick=()=>{const un=!!OUT?.unlimited;beachSceneClose(true);plazaBack(!un)}; /* 不限时点回家是正常结算，不是提前叫回 */
 $('brScene').addEventListener('pointerdown',e=>{if(e.target.closest('.br-item,.bactor'))return;if(BR.sel){BR.sel='';brActs();document.querySelectorAll('#brScene .bactor.sel').forEach(a=>a.classList.remove('sel'))}const r=$('brScene').getBoundingClientRect();
   brWalkTo((e.clientX-r.left-BR.cam.x)/r.width*100,((r.bottom-e.clientY)+BR.cam.y)/(BR_YK*(BR.scale||1)*r.height))});
 function outVisual(sayText,sign){try{renderFriends()}catch(e){}stopWalk();sleeping=false;const trip=OUT;if(idle<60000&&sayText)say(sayText,1800);setTimeout(()=>{if(!OUT||OUT!==trip)return;pet.classList.add('out');stNow=OUT.sign||sign;stBubSet(document.getElementById('petst'),stNow);beachShow();if(beachTrip()&&BAUTO&&!trip.beachClosed&&!trip.beachSeen)beachSceneOpen() /* 开关开着新出发都弹、不看 idle；但本趟已打开过/已手动关掉就不再重弹盖菜单 */},idle<60000&&sayText?1600:0);pushMe();homeRefresh()}
@@ -8796,7 +8796,7 @@ const FEATS=[
  {k:'nick',n:L3('🏷️ 我的昵称…','🏷️ My nickname…','🏷️ Mein Spitzname…'),w:'昵称 名字 改名 nickname name spitzname',act:()=>askNick(),where:L3('设置 → 通用','Settings → General','Einstellungen → Allgemein')},
  {k:'fsz',n:L3('🔤 字号','🔤 Text size','🔤 Schriftgröße'),w:'字号 字体 字 大小 小 中 大 看不清 font text size schrift größe',tab:'myhome',where:L3('☰ 设置页最上面','Top of ☰ Settings','Ganz oben in ☰ Einstellungen')},
  {k:'size',n:SL(T('螃蟹大小'),L3('它的大小','Its size','Seine Größe')),w:'大小 尺寸 size größe',act:()=>popMenu(sizeMenu()),where:L3('设置 → 外观和大小','Settings → Looks & size','Einstellungen → Aussehen & Größe')},
- {k:'follow',n:L3('🐾 跟着鼠标跑','🐾 Follow the mouse','🐾 Der Maus folgen'),w:'跟随 跟着 鼠标 光标 追 跑 follow cursor mouse maus folgen zeiger',st:()=>FOLLOW?L3('开','On','An'):L3('关','Off','Aus'),act:()=>toggleFollow(),where:L3('设置 → 玩法','Settings → Play','Einstellungen → Spiel')},
+ {k:'follow',n:L3('🐾 跟着鼠标跑','🐾 Follow the mouse','🐾 Der Maus folgen'),w:'跟随 跟着 鼠标 光标 追 跑 follow cursor mouse maus folgen zeiger',st:()=>FOLLOW?L3('开','On','An'):L3('关','Off','Aus'),act:()=>toggleFollow(),where:L3('右键小钳','Right-click the pet','Rechtsklick auf das Haustier')},
  {k:'range',n:L3('活动范围','Roaming area','Aktionsbereich'),w:'活动范围 位置 区域 画框 全屏 桌面边 roaming area position',act:()=>popMenu(rangeMenu()),where:L3('设置 → 玩法','Settings → Play','Einstellungen → Spiel')},
  {k:'reboot',n:L3('🔁 重启小钳','🔁 Restart Xiaoqian','🔁 Xiaoqian neu starten'),w:'重启 刷新 卡 卡住 卡死 连不上 掉线 restart reload stuck neustart hängt',act:()=>reboot(),where:L3('面板右上角','Top right of the panel','Oben rechts im Panel')},
  {k:'update',n:L3('🔄 检查更新','🔄 Check for updates','🔄 Nach Updates suchen'),w:'更新 检查更新 新版本 update',act:()=>liteCheck(true),where:L3('右键菜单','Right-click menu','Rechtsklick-Menü')},
