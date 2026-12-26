@@ -1660,6 +1660,7 @@ wss.on('connection', (ws, req) => {
   ws.on('error', err => console.warn('连接出错：', err.message));
   ws.on('pong', () => { c.alive = true; });
   ws.on('message', raw => {
+    c.alive = true; // 有消息来就是活着
     // 大消息按字节计费，避免多色作品放大广播流量。
     const now = Date.now();
     c.bucket = Math.min(40, c.bucket + (now - c.last) / 125); c.last = now;
@@ -2232,11 +2233,19 @@ wss.on('connection', (ws, req) => {
   });
 });
 
-// 心跳：掉线的连接清理掉
+// 心跳：掉线的连接清理掉。慢网（比如国内连过来）收商店那一大包时，应答会堵在后面，
+// 以前 15 秒没应答就踢，踢了重连又要重新收，永远连不稳。现在：还在往外送数据的不算掉线，其余连续 4 次（约一分钟）没动静才踢
+/*BEAT*/
+function beatDead(c) {
+  const buf = c.ws.bufferedAmount || 0, moving = buf > 0 && c.lastBuf != null && buf !== c.lastBuf;
+  c.lastBuf = buf; c.miss = c.alive || moving ? 0 : (c.miss || 0) + 1; c.alive = false;
+  return c.miss >= 4;
+}
+/*/BEAT*/
 setInterval(() => {
   for (const set of rooms.values()) for (const c of set) {
-    if (!c.alive) { c.ws.terminate(); continue; }
-    c.alive = false; try { c.ws.ping(); } catch {}
+    if (beatDead(c)) { c.ws.terminate(); continue; }
+    try { c.ws.ping(); } catch {}
   }
 }, 15000);
 

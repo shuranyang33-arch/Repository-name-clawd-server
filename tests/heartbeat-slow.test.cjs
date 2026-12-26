@@ -1,0 +1,11 @@
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
+const src = fs.readFileSync(path.join(__dirname, '..', 'server.js'), 'utf8');
+const beatDead = eval('(()=>{' + /\/\*BEAT\*\/[\s\S]*?\/\*\/BEAT\*\//.exec(src)[0] + ';return beatDead})()');
+const mk = () => ({ alive: true, ws: { bufferedAmount: 0 } });
+test('真掉线：约一分钟后清掉', () => { const c = mk(); const r = []; for (let i = 0; i < 5; i++) r.push(beatDead(c)); assert.deepEqual(r, [false, false, false, false, true]); });
+test('慢网还在收大包：不踢', () => { const c = mk(); c.ws.bufferedAmount = 5e6; for (let i = 0; i < 20; i++) { assert.equal(beatDead(c), false); c.ws.bufferedAmount -= 2e5; } });
+test('缓冲卡住不动也算掉线', () => { const c = mk(); c.ws.bufferedAmount = 5e6; let dead = false; for (let i = 0; i < 6; i++) dead = beatDead(c); assert.ok(dead); });
+test('偶尔应答一次就重新数', () => { const c = mk(); for (let i = 0; i < 20; i++) { if (i % 3 === 0) c.alive = true; assert.equal(beatDead(c), false); } });
