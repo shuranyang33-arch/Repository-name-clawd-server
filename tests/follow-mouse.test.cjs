@@ -1,0 +1,17 @@
+const test = require('node:test'), assert = require('node:assert/strict'), fs = require('node:fs'), path = require('node:path');
+const s = fs.readFileSync(path.join(__dirname, '..', 'clawd2', 'index.html'), 'utf8');
+const { flwStep, flwBack } = new Function(s.slice(s.indexOf('/*FOLLOW-PURE*/'), s.indexOf('/*/FOLLOW-PURE*/')) + ';return{flwStep,flwBack}')();
+test('跟着鼠标跑：越远越快，停在旁边，不踩到鼠标上', () => {
+  let x = 0, y = 0, v = 0, t = 0, top = 0; const c = { x: 900, y: 300 }, near = 80;
+  for (; t < 10; t += 1 / 60) { const q = flwStep(c.x - x, c.y - y, near, v, 1 / 60); if (q.done) break; x += q.x; y += q.y; v = q.v; top = Math.max(top, v); assert.ok(Math.hypot(c.x - x, c.y - y) >= near - 1e-6); }
+  assert.ok(t < 5, '几秒内追到'); assert.ok(Math.hypot(c.x - x, c.y - y) <= near + 5); assert.ok(top > 400 && top <= 620);
+  assert.equal(flwStep(0, 0, near, 0, .016).done, true);
+});
+test('朋友沿着走过的路排成一串；路还不够长就先等着', () => {
+  const tr = [{ x: 0, y: 0 }, { x: 100, y: 0 }, { x: 100, y: 100 }];
+  assert.deepEqual(flwBack(tr, 50), { x: 100, y: 50 }); assert.deepEqual(flwBack(tr, 150), { x: 50, y: 0 }); assert.equal(flwBack(tr, 500), null); assert.equal(flwBack([{ x: 1, y: 1 }], 5), null);
+});
+test('默认关着；开了就不自己乱逛；打游戏看视频时不跟；停下时朋友回到自己的位置', () => {
+  assert.match(s, /FOLLOW=!!store\.get\('clawd-follow',false\)/); assert.match(s, /walkOn&&!FOLLOW&&/); assert.match(s, /screenLast==='game'\|\|screenLast==='media'/);
+  assert.match(s, /flwOn\)followEnd\(\);walking=false/); assert.match(s, /跟着鼠标跑 🐾','Follow the mouse 🐾','Der Maus folgen 🐾/); assert.match(s, /k:'follow'/);
+});

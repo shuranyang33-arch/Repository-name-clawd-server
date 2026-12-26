@@ -2014,10 +2014,41 @@ function startWalk(ms){if(!P||OUT||walking||meeting||TOWER||frFly.size||PLAY||mo
         if(yGap<6){yGap=6;if(turn(-walkDir)&&!bumped&&friends.length){bumped=true;bumpInto()}}
         const MAXG=Math.round(PW*(friends.length?1.5:4.5));if(yGap>MAXG){yGap=MAXG;if(castleOn())turn(-walkDir);else yardMoveUntil=Date.now()+250}}
       if(P.x<=a.x+6){P.x=a.x+6;turn(1)}else if(P.x>=a.x+a.w-PW-6){P.x=a.x+a.w-PW-6;turn(-1)}}
-    if(Date.now()>walkEnd||mode!=='pet'||d||asking){stopWalk();return false}fit()})}
-function stopWalk(){if(!walking)return;walking=false;walkStop(walkT);walkT=null;walkDir=1;face();pet.classList.add('bob');savePos()}
+    if(Date.now()>walkEnd||mode!=='pet'||d||asking){stopWalk();return false}walkFit()})}
+function walkFit(){fit()} /* 走一步，窗口跟一步 */
+/* ---------- 跟着鼠标跑：离远了才追，追到旁边就停（不踩在鼠标上挡点击）；朋友排成一串跟在后面 ---------- */
+var FOLLOW=!!store.get('clawd-follow',false),flwOn=false,flwV=0,flwRun=0,flwRest=0,flwLeg=0,flwStuck=null,flwC={x:0,y:0},flwTrail=[];
+/*FOLLOW-PURE*/
+var flwStep=(dx,dy,near,v,dt)=>{const D=Math.hypot(dx,dy),left=D-near;if(left<=4)return{x:0,y:0,v:0,done:true}; /* 离得越远跑得越快，快到了自己慢下来 */
+  const goal=Math.min(620,90+left*2.4),nv=v+(goal-v)*Math.min(1,dt*6),m=Math.min(left,nv*dt);return{x:dx/D*m,y:dy/D*m,v:nv,done:false}};
+var flwBack=(tr,s)=>{for(let i=tr.length-1;i>0;i--){const a=tr[i],b=tr[i-1],L=Math.hypot(a.x-b.x,a.y-b.y);if(L>=s){const k=L?s/L:0;return{x:a.x+(b.x-a.x)*k,y:a.y+(b.y-a.y)*k}}s-=L}return null}; /* 沿着走过的路往回数 s 像素 */
+/*/FOLLOW-PURE*/
+const flwNear=()=>PW*.62+34,flwIdleOK=()=>FOLLOW&&P&&!OUT&&!meeting&&!TOWER&&!frFly.size&&!PLAY&&mode==='pet'&&!d&&!asking&&!document.querySelector('#beachscene.on')&&!(typeof screenLast!=='undefined'&&(screenLast==='game'||screenLast==='media'));
+function followKick(c){if(!FOLLOW||!c)return;flwC={x:c.x,y:c.y};if(flwOn||Date.now()<flwRest||!flwIdleOK())return;const ph=PW*.6875,D=Math.hypot(c.x-P.x-PW/2,c.y-P.y-ph/2);
+  if(D<flwNear()+80||flwStuck&&Math.hypot(c.x-flwStuck.x,c.y-flwStuck.y)<30)return;if(sleeping)wake();followStart()}
+function flwBase(el){const st=el._st,q=el.getBoundingClientRect();return{x:q.left+q.width/2-(st.ox||0),y:q.bottom-(st.oy||0)}} /* 它在院子里本来的位置（去掉偏移） */
+function followStart(){stopWalk();settleJump();walking=true;flwOn=true;flwV=0;flwStuck=null;idle=0;pet.classList.remove('bob');flwTrail=[];let still=0;
+  frEls().forEach(el=>{const st=el._st;if(!st)return;if(st.stk?.done){const f=st.stk.done;st.stk.done=null;f()}st.stk=null;st.tx=null;st.jump=null;st.done=null;const b=flwBase(el);st.fw={x:b.x+(st.ox||0),y:b.y+(st.oy||0)}});
+  walkT=walkLoop(k=>{if(!walking||!flwOn)return false;if(!flwIdleOK()||sleeping){stopWalk();return false}
+    const dt=k*.06,ph=PW*.6875,dx=flwC.x-P.x-PW/2,dy=flwC.y-P.y-ph/2,q=flwStep(dx,dy,flwNear(),flwV,dt);flwV=q.v;
+    if(q.done){flwRun=Math.max(0,flwRun-1);stopWalk();if(Math.random()<.25)hop();return false}
+    const x0=P.x,y0=P.y;if(Math.abs(dx)>14){const nd=dx>0?1:-1;if(nd!==walkDir&&Date.now()-walkTurnAt>220){walkDir=nd;walkTurnAt=Date.now();face()}ySide=-walkDir} /* 朋友待在身后那一侧，停下来不会挡在鼠标底下 */
+    P.x+=q.x;P.y+=q.y;if(RANGE.mode==='box')rangeClampP();clampP();idle=0;walkFit();
+    const moved=Math.hypot(P.x-x0,P.y-y0);still=moved<.3?still+dt:0;if(still>.35){flwStuck={x:flwC.x,y:flwC.y};stopWalk();return false} /* 到边了过不去：等鼠标挪开再说 */
+    flwLeg+=k*Math.min(3,flwV/170);if(flwLeg>=4){flwLeg%=4;frame+=4;draw()}
+    followFriends(dt);flwRun+=dt;
+    if(flwRun>9){flwRun=0;flwRest=Date.now()+3200;stopWalk();cls(pet,'squish',500);fx('z','💦',PW*.7,0);say([L3('呼…呼…等等我','Huff… wait for me','Puh… warte auf mich'),L3('腿软了，坐一下','Need a break','Kurze Pause'),L3('你的鼠标也太快了','Your mouse is too fast','Deine Maus ist zu schnell')][Math.random()*3|0],2200);return false}})}
+function followFriends(dt){const a=WA(),ph=PW*.6875,now=Date.now();flwTrail.push({x:P.x+PW/2,y:P.y+ph});let L=0;for(let i=flwTrail.length-1;i>0;i--){L+=Math.hypot(flwTrail[i].x-flwTrail[i-1].x,flwTrail[i].y-flwTrail[i-1].y);if(L>PW*8){flwTrail.splice(0,i-1);break}}
+  const els=frEls(),off=desktop?.window?.virtual?a:{x:0,y:0};let s=PW*.35;
+  els.forEach((el,i)=>{const st=el._st;if(!st||!st.fw||el.classList.contains('out'))return;const w=el.offsetWidth||PW;s+=w*.62+6;const g=flwBack(flwTrail,s);s+=w*.4;
+    if(g){const gx=g.x-off.x,gy=g.y-off.y,ex=(gx-st.fw.x)*Math.min(1,dt*8),ey=(gy-st.fw.y)*Math.min(1,dt*8);st.fw.x+=ex;st.fw.y+=ey;if(Math.abs(ex)>.15)st.dir=Math.sign(ex);if(Math.abs(ex)+Math.abs(ey)>.2)st.walk=now+150}
+    const b=flwBase(el);st.ox=st.fw.x-b.x;st.oy=st.fw.y-b.y;el.style.transform='translate('+st.ox.toFixed(1)+'px,'+st.oy.toFixed(1)+'px)'})}
+function followEnd(){flwOn=false;flwV=0;const t=performance.now();frEls().forEach((el,i)=>{const st=el._st;if(!st||!st.fw)return;st.fw=null;const D=Math.hypot(st.ox||0,st.oy||0);if(D<1){st.ox=0;st.oy=0;return}
+  st.stk={t0:t+i*60,dur:Math.min(900,260+D*1.3),x0:st.ox||0,x1:0,y0:st.oy||0,y1:0,h:14}})} /* 一只只跳回自己的位置 */
+function toggleFollow(v){FOLLOW=v===undefined?!FOLLOW:!!v;store.set('clawd-follow',FOLLOW);flwRest=0;flwRun=0;flwStuck=null;if(!FOLLOW){if(flwOn)stopWalk();say(L3('好，我就在这儿待着','Okay, I’ll stay here','Okay, ich bleibe hier'),1800)}else{wake();hop();say(L3('你去哪我去哪 🐾','I’ll go wherever you go 🐾','Ich komme überall mit 🐾'),2200)}}
+function stopWalk(){if(!walking)return;if(typeof flwOn!=='undefined'&&flwOn)followEnd();walking=false;walkStop(walkT);walkT=null;walkDir=1;face();pet.classList.add('bob');savePos()}
 setTimeout(()=>{try{rangeClampP();renderRangeBox()}catch(e){}},800);
-setInterval(()=>{if(walkOn&&desktop?.window&&!walking&&mode==='pet'&&!sleeping&&!d&&Math.random()<.4){startWalk(3000+Math.random()*6000);if(Math.random()<.3)say([T('溜达溜达～'),T('出去走走'),SL(T('巡逻中 🦀'),L3('巡逻中 ✨','On patrol ✨','Auf Patrouille ✨')),T('看看你在干嘛')][Math.random()*4|0],1600)}},25000);
+setInterval(()=>{if(walkOn&&!FOLLOW&&desktop?.window&&!walking&&mode==='pet'&&!sleeping&&!d&&Math.random()<.4){startWalk(3000+Math.random()*6000);if(Math.random()<.3)say([T('溜达溜达～'),T('出去走走'),SL(T('巡逻中 🦀'),L3('巡逻中 ✨','On patrol ✨','Auf Patrouille ✨')),T('看看你在干嘛')][Math.random()*4|0],1600)}},25000);
 
 /* ---------- 隐形框不挡路：空白处点击穿透 ---------- */
 let through=null,overlayOK=true,polling=false,dragOS=false,hdrag=false,hdragT=0,dragOST=0,pLX=-1,pLY=-1,pLT=0;
@@ -2074,6 +2105,7 @@ async function poll(force){
     if(desktop.screen){beatSentAt=Date.now();c=await desktop.screen.getCursorScreenPoint({through,drag:false,rect:hotRect()})}
     if(seq!==pollSeq)return;
     if(!c){polling=false;return}
+    if(typeof followKick==='function')followKick(c);
     /* 鼠标没动、也没过半秒就不用再查一遍（新外壳不再转发鼠标事件，穿透时靠这里每 40ms 问一次鼠标在哪） */
     const nowT=performance.now();if(through===true&&c.x===pLX&&c.y===pLY&&nowT-pLT<400)return;pLX=c.x;pLY=c.y;pLT=nowT;
     if(desktop.window.virtual){/* 无 AI 版：真窗口铺满屏幕，"窗口"只是页面里的一块 */
@@ -2504,6 +2536,7 @@ function playMenu(){return [
     {label:T('自己去赶海 🌊'),type:'checkbox',checked:!!COMB,click:()=>{COMB=!COMB;store.set('clawd-comb',COMB);if(COMB)plazaNext=Math.min(plazaNext,Date.now()+120000);say(COMB?T('好，退潮了我就去赶海 🌊'):T('好，不去赶海了'),2000)}},
     {label:L3('赶海时自动打开大海滩 🌊','Auto-open the beach when beachcombing 🌊','Strand beim Suchen automatisch öffnen 🌊'),type:'checkbox',checked:!!BAUTO,click:()=>{BAUTO=!BAUTO;store.set('clawd-beach-auto',BAUTO)}},
     {label:T('自己散步'),type:'checkbox',checked:!!walkOn,click:()=>{walkOn=!walkOn;store.set('clawd-walk',walkOn);if(!walkOn)stopWalk();else startWalk(4000)}},
+    ...(desktop?.window?.virtual?[{label:L3('跟着鼠标跑 🐾','Follow the mouse 🐾','Der Maus folgen 🐾'),type:'checkbox',checked:!!FOLLOW,click:()=>toggleFollow()}]:[]),
     {label:L3('活动范围','Roaming area','Aktionsbereich'),submenu:rangeMenu()},
     {type:'separator'},
     {label:T('它想穿啥就穿啥 🎲'),type:'checkbox',checked:!!ROLL,click:()=>toggleRoll()},
@@ -8758,6 +8791,7 @@ const FEATS=[
  {k:'nick',n:L3('🏷️ 我的昵称…','🏷️ My nickname…','🏷️ Mein Spitzname…'),w:'昵称 名字 改名 nickname name spitzname',act:()=>askNick(),where:L3('设置 → 通用','Settings → General','Einstellungen → Allgemein')},
  {k:'fsz',n:L3('🔤 字号','🔤 Text size','🔤 Schriftgröße'),w:'字号 字体 字 大小 小 中 大 看不清 font text size schrift größe',tab:'myhome',where:L3('☰ 设置页最上面','Top of ☰ Settings','Ganz oben in ☰ Einstellungen')},
  {k:'size',n:SL(T('螃蟹大小'),L3('它的大小','Its size','Seine Größe')),w:'大小 尺寸 size größe',act:()=>popMenu(sizeMenu()),where:L3('设置 → 外观和大小','Settings → Looks & size','Einstellungen → Aussehen & Größe')},
+ {k:'follow',n:L3('🐾 跟着鼠标跑','🐾 Follow the mouse','🐾 Der Maus folgen'),w:'跟随 跟着 鼠标 光标 追 跑 follow cursor mouse maus folgen zeiger',st:()=>FOLLOW?L3('开','On','An'):L3('关','Off','Aus'),act:()=>toggleFollow(),where:L3('设置 → 玩法','Settings → Play','Einstellungen → Spiel')},
  {k:'range',n:L3('活动范围','Roaming area','Aktionsbereich'),w:'活动范围 位置 区域 画框 全屏 桌面边 roaming area position',act:()=>popMenu(rangeMenu()),where:L3('设置 → 玩法','Settings → Play','Einstellungen → Spiel')},
  {k:'reboot',n:L3('🔁 重启小钳','🔁 Restart Xiaoqian','🔁 Xiaoqian neu starten'),w:'重启 刷新 卡 卡住 卡死 连不上 掉线 restart reload stuck neustart hängt',act:()=>reboot(),where:L3('面板右上角','Top right of the panel','Oben rechts im Panel')},
  {k:'update',n:L3('🔄 检查更新','🔄 Check for updates','🔄 Nach Updates suchen'),w:'更新 检查更新 新版本 update',act:()=>liteCheck(true),where:L3('右键菜单','Right-click menu','Rechtsklick-Menü')},
