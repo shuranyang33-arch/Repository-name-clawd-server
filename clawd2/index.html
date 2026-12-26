@@ -2845,6 +2845,11 @@ function bumpInto(){const els=frEls();if(!els.length)return;const el=ySide>0?els
    名单里有 TA 自己的螃蟹，TA 的螃蟹也会真的爬上去。动画用 style.translate / style.rotate，不碰原来的 transform。 */
 var TOWER=0,stkLast=0,towerDirty=false,towerTopple=()=>{};
 const TOWER_MAX=5;
+/*SLINGDUE*/
+/* 弹弓别老冒出来：自己点的叠罗汉每次都给；自动叠的、朋友那边发起的，15 分钟最多给一次，其余叠好晃一晃就下来 */
+var slingLast=0;const SLING_EVERY=15*60e3;
+function slingDue(byHand,now){if(!byHand&&now-slingLast<SLING_EVERY)return false;slingLast=now;return true}
+/*/SLINGDUE*/
 const twCur=el=>{const m=String(el.style.translate||'').match(/-?[\d.]+/g);return m?[+m[0]||0,+(m[1]||0)||0]:[0,0]};
 function twMove(el,to,dur,arc,tok,done){const from=twCur(el),t0=performance.now(),dir=Math.sign(to[0]-from[0]),fr=el._st;let fin=false;
   const step=now=>{if(fin||TOWER!==tok)return;const p=Math.min(1,Math.max(0,(now-t0)/dur)),e=p<.5?2*p*p:1-Math.pow(-2*p+2,2)/2;
@@ -2873,7 +2878,7 @@ function runTower(base,ups,opt={}){if(TOWER||!base||!ups.length||[base,...ups].s
   towerTopple=()=>{if(k>=plan.length)fall()};
   const wobble=()=>{if(TOWER!==tok||fallen)return;if(base===pet)hop();else hopEl(base);sfx('back');const top=plan[plan.length-1].el;setTimeout(()=>fxAt(top,'emo','✨'),400);setTimeout(()=>fxAt(top,'emo',['🏯','🦀','👏'][Math.random()*3|0]),900);
     const amp=1+Math.max(0,plan.length-2)*.45;wob=setInterval(()=>{const k=Math.sin(performance.now()/260)*amp;base.style.rotate=(k*.7).toFixed(1)+'deg';plan.forEach(o=>{o.el.style.rotate=(k*(.8+o.lvl*.9)).toFixed(1)+'deg'})},30);
-    if(typeof slingShow!=='function'){setTimeout(()=>{if(fallen||TOWER!==tok)return;clearInterval(wob);down(plan.length-1)},2600);return}
+    if(typeof slingShow!=='function'||!slingDue(!!opt.hand,Date.now())){setTimeout(()=>{if(fallen||TOWER!==tok)return;clearInterval(wob);down(plan.length-1)},2600);return}
     const members=[base,...plan.map(o=>o.el)];
     unsling=slingShow(members,(hitAtLvl,dir)=>{if(TOWER!==tok||fallen)return;fallen=true;clearInterval(wob);unsling();sfx('poke');
       const from=Math.max(1,hitAtLvl);say(L3('打中啦！🎯','Bullseye! 🎯','Volltreffer! 🎯'),1800);fxAt(members[hitAtLvl],'emo','💥');
@@ -2897,7 +2902,7 @@ function stackUp(force,climb){const now=Date.now();if(TOWER||OUT||meeting||askin
   const g=twGuests();if(!g.length)return false;stkLast=now;
   const base=climb?g[0]:pet,ups=climb?[...g.slice(1,TOWER_MAX),pet]:g.slice(0,TOWER_MAX);
   const fall=false; // 塔要站稳了给弹弓打
-  const ok=runTower(base,ups,{fall,after:n=>say(T('叠起来啦！')+n+T(' 层 🏯'),1800)});if(!ok)return false;
+  const ok=runTower(base,ups,{fall,hand:!!force,after:n=>say(T('叠起来啦！')+n+T(' 层 🏯'),1800)});if(!ok)return false;
   say([T('叠罗汉！上来上来'),T('我在最下面，稳住！'),SL(T('来，踩我头上 🦀'),L3('来，踩我头上 ✨','Come on, stand on my head ✨','Komm, stell dich auf meinen Kopf ✨'))][Math.random()*3|0],1100);
   const me=myBy();const who=el=>el===pet?me:el._p.by;
   if(room&&me)room.emit('poke',{to:'*',tw:{b:who(base),u:ups.map(who).filter(Boolean).slice(0,TOWER_MAX),f:fall?1:0}}).catch(()=>{});
