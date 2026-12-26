@@ -2152,7 +2152,7 @@ pet.addEventListener('pointermove',e=>{
   if(!d){if(e.buttons)return;rub+=Math.min(40,Math.abs(e.movementX||0)+Math.abs(e.movementY||0));if(rub>120&&Date.now()-lastRub>350){rub=0;lastRub=Date.now();love(1,true)}return}
   const dx=e.screenX-d.sx,dy=e.screenY-d.sy;if(Math.abs(dx)+Math.abs(dy)>5)d.moved=true;
   (d.tr=d.tr||[]).push([e.timeStamp,e.screenX,e.screenY]);if(d.tr.length>40)d.tr.shift();
-  if(d.moved&&(d.p||d.wsPet)&&!raf)raf=requestAnimationFrame(()=>{raf=0;if(!d)return;if(d.wsPet){if(!desktop?.window){const ww=wrap.clientWidth||380,wh=wrap.clientHeight||600;wsPetOff={x:Math.round(Math.max(-ww+60,Math.min(ww-60,d.off.x+dx))),y:Math.round(Math.max(-wh+140,Math.min(60,d.off.y+dy)))}}else if(d.p){const a=WA(),ph2=Math.round(PW*.6875);wsPetOff={x:Math.round(Math.max(a.x-d.p.x,Math.min(a.x+a.w-PW-d.p.x,d.off.x+dx))),y:Math.round(Math.max(a.y+hatPx()+8-d.p.y,Math.min(a.y+a.h-ph2-8-d.p.y,d.off.y+dy)))}}lastSize='';fit()}else if(d.p){P={x:d.p.x+dx,y:d.p.y+dy};fit()}});
+  if(d.moved&&(d.p||d.wsPet)&&!raf)raf=requestAnimationFrame(()=>{raf=0;if(!d)return;if(d.wsPet){if(!desktop?.window){const ww=wrap.clientWidth||380,wh=wrap.clientHeight||600;wsPetOff={x:Math.round(Math.max(-ww+60,Math.min(ww-60,d.off.x+dx))),y:Math.round(Math.max(-wh+140,Math.min(60,d.off.y+dy)))}}else if(d.p){const a=WA(),ph2=Math.round(PW*.6875);wsPetOff={x:Math.round(Math.max(a.x-d.p.x,Math.min(a.x+a.w-PW-d.p.x,d.off.x+dx))),y:Math.round(Math.max(a.y+hatPx()+8-d.p.y,Math.min(a.y+a.h-ph2-8-d.p.y,d.off.y+dy)))}}lastSize='';fit()}else if(d.p){ghStart();P={x:d.p.x+dx,y:d.p.y+dy};fit()}});
 });
 pet.addEventListener('pointerleave',()=>{rub=0});
 /* 安装包版：面板标题栏也能拖（整只螃蟹连面板一起挪） */
@@ -2190,6 +2190,18 @@ const hoverLast={},hoverTimers={};
 function hoverSay(key,fn,delay=700,cool=12000){clearTimeout(hoverTimers[key]);hoverTimers[key]=setTimeout(()=>{const now=Date.now();if(now-(hoverLast[key]||0)<cool)return;const t=fn();if(t)hoverLast[key]=now},delay)}
 function hoverCancel(key){clearTimeout(hoverTimers[key])}
 let petTip='';pet.addEventListener('pointerenter',()=>hoverSay('pet',()=>{if(mode==='pet'&&petTip&&!busy&&!meeting){say(petTip,2600);return true}}));pet.addEventListener('pointerleave',()=>hoverCancel('pet'));
+/* 拖自己的时候，朋友、宝宝和地面留在原地：以前整块一起挪，甩飞时朋友会跟着抖一下。
+   松手后是甩飞 → 他们一步都没动；是搬家 → 再一起滑到新位置。用叠加动画顶住，不碰他们自己的样式 */
+let GHOLD=null;
+function ghEls(){const m=new Map();document.querySelectorAll('#friends > *').forEach((e,i)=>m.set(e.dataset.peer||e.className||'n'+i,e));['ground','baby','baby2'].forEach(k=>{const e=$(k);if(e&&!e.hidden)m.set(k,e)});return m}
+function ghStart(){if(GHOLD||!petCanFly())return;const h=GHOLD={m:new Map()};ghEls().forEach((e,k)=>{const r=e.getBoundingClientRect();h.m.set(k,{r:[r.left,r.top],d:[0,0],e,a:null})});
+  const loop=()=>{if(GHOLD!==h)return;if(!d&&!h.done)ghEnd(true); /* 拖动被打断、松手事件丢了，也在这里收尾 */ghTick();requestAnimationFrame(loop)};requestAnimationFrame(loop);
+  /* 窗口一挪（wrap 的位置一变）马上对齐：监听回调在画面刷新前就跑，不会闪一帧 */
+  h.ob=new MutationObserver(ghTick);h.ob.observe(wrap,{attributes:true,attributeFilter:['style','class']})}
+function ghTick(){const h=GHOLD;if(!h)return;ghEls().forEach((e,k)=>{const o=h.m.get(k);if(!o)return;if(o.e!==e){o.a?.cancel();o.a=null;o.e=e;o.d=[0,0]} /* 朋友中途重画过，接到新的那只上 */
+  const r=e.getBoundingClientRect(),x=o.r[0]-r.left,y=o.r[1]-r.top;if(o.a&&Math.abs(x)<.3&&Math.abs(y)<.3)return;o.d=[o.d[0]+x,o.d[1]+y];const kf=[{translate:o.d[0]+'px '+o.d[1]+'px'},{translate:o.d[0]+'px '+o.d[1]+'px'}];
+  if(o.a)o.a.effect.setKeyframes(kf);else o.a=e.animate(kf,{duration:1e8,fill:'both',composite:'add'})})}
+function ghEnd(move){const h=GHOLD;if(!h||h.done)return;h.done=true;setTimeout(()=>{if(GHOLD!==h)return;ghTick();h.ob.disconnect();GHOLD=null;h.m.forEach(o=>{if(!o.a)return;o.a.cancel();if(move&&o.e.isConnected&&Math.hypot(o.d[0],o.d[1])>1)o.e.animate([{translate:o.d[0]+'px '+o.d[1]+'px'},{translate:'0px 0px'}],{duration:Math.min(900,350+Math.hypot(o.d[0],o.d[1])*.8),easing:'ease-in-out',composite:'add'})})},move?60:500)}
 /*FLICK*/
 /* 拖自己：慢慢拖、停一下再松手 = 搬家；快速一甩就松手 = 扔出去，再坐飞机 / 火箭 / 云飞回抓起来之前的位置。
    只看松手前 90ms 的速度，不看拖了多远；松手前停住（60ms 没动）也算搬家 */
@@ -2200,15 +2212,15 @@ function flickOf(tr,t){const a=(tr||[]).filter(q=>t-q[0]<=90);if(a.length<2||t-a
 function petCanFly(){return !!(desktop?.window?.virtual&&mode==='pet'&&!OUT&&!TOWER&&!meeting&&!asking&&!PLAY&&!ST_MENU)}
 async function petFling(p0,v){const x=P.x-p0.x,y=P.y-p0.y;frFly.add(pet);wake();pet.classList.add('fly');pet.style.translate=x+'px '+y+'px';
   P={...p0}; /* 存位置、摆窗口由松手那里接着做 */
-  /* 朋友、宝宝刚才是跟着一起挪的：滑回原地，不要瞬移 */
-  ['friends','ground','baby','baby2'].forEach(id=>{try{$(id)?.animate([{translate:x+'px '+y+'px'},{translate:'0px 0px'}],{duration:450,easing:'ease-out'})}catch(_){}});
+  /* 朋友、宝宝拖的时候就没动（ghStart）；万一没顶住（旧情况），再滑回原地，不要瞬移 */
+  if(GHOLD)ghEnd(false);else ['friends','ground','baby','baby2'].forEach(id=>{try{$(id)?.animate([{translate:x+'px '+y+'px'},{translate:'0px 0px'}],{duration:450,easing:'ease-out'})}catch(_){}});
   try{await new Promise(r=>setTimeout(r,16));for(let i=0;i<20&&(fitBusy||fitAgain);i++)await new Promise(r=>setTimeout(r,16));
     const ax=Math.abs(v.vx),how=v.vy>ax?'rocket':-v.vy>ax?'ride':'plane';await frThrow(pet,x,y,v.vx<0?-1:1,how)}
   catch(e){console.error('飞回来失败',e)}finally{pet.querySelectorAll('.flyart').forEach(a=>a.remove());if(frFly.has(pet))flyDone(pet)}}
 /* 拖动被打断（系统取消指针、丢了捕获、窗口失焦）：和松手一样收尾，只是不算点一下 */
 function endDrag(){if(!d)return;const m=d.moved,wp=d.wsPet;d=null;cancelAnimationFrame(raf);raf=0;if(m){if(wp)store.set('clawd-wspetoff',wsPetOff);else savePos();lastSize='';fit()}}
 pet.addEventListener('pointercancel',endDrag);pet.addEventListener('lostpointercapture',endDrag);addEventListener('blur',endDrag);
-pet.addEventListener('pointerup',e=>{if(!d)return;const m=d.moved,bt=d.beachTap,wp=d.wsPet,p0=d.p,tr=d.tr;d=null;if(m){const v=!wp&&!bt&&p0&&petCanFly()?flickOf(tr,e.timeStamp):null;if(v)petFling(p0,v);if(wp)store.set('clawd-wspetoff',wsPetOff);else savePos();lastSize='';fit();return}if(bt){if(OUT&&(beachTrip()||OUT.beachSeen||OUT.party||OUT.with)){taps=0;clearTimeout(tapT);beachSceneOpen()}return} /* 赶海中点螃蟹只开赶海框，不再双击开菜单（真机双击卡机已回退，菜单靠右键/☰） */if(OUT)return;
+pet.addEventListener('pointerup',e=>{if(!d)return;const m=d.moved,bt=d.beachTap,wp=d.wsPet,p0=d.p,tr=d.tr;d=null;if(m){const v=!wp&&!bt&&p0&&petCanFly()?flickOf(tr,e.timeStamp):null;if(v)petFling(p0,v);else ghEnd(true);if(wp)store.set('clawd-wspetoff',wsPetOff);else savePos();lastSize='';fit();return}if(bt){if(OUT&&(beachTrip()||OUT.beachSeen||OUT.party||OUT.with)){taps=0;clearTimeout(tapT);beachSceneOpen()}return} /* 赶海中点螃蟹只开赶海框，不再双击开菜单（真机双击卡机已回退，菜单靠右键/☰） */if(OUT)return;
   taps++;clearTimeout(tapT);if(taps>=2){taps=0;if(mode==='chat'&&$('panel').classList.contains('ws-open')&&(wsPetOff.x||wsPetOff.y)){wsPetOff={x:0,y:0};store.set('clawd-wspetoff',wsPetOff);lastSize='';fit();return}setChat(mode!=='chat');return}
   tapT=setTimeout(()=>{taps=0;sfx('poke');hop();love(1,true)},250)});
 pet.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();setChat(mode!=='chat')}else if(e.key===' '){e.preventDefault();hop();love(1,true)}});
@@ -2618,8 +2630,14 @@ function flySeat(u){const D=cxDim(u),C=cxCol(u),p=cxPx(u),top=new Map();let y0=9
 /*/FLYMY*/
 /* 自己这边认得这件作品（自己画的 / 买的 / 商店里有）就报名字，不认得还是原来那句 */
 function flyYell(name,look,zh,en,de){const k=FLYK[name],u=look?.cx?.[k],n=u&&(ITEMS.find(x=>x.k===k&&x.u===u)||SHOP.find(x=>x.k===k&&x.u===u))?.n;if(!n)return L3(zh,en,de);const e={plane:'✈️',rocket:'🚀',cloud:'☁️'}[name];return L3((name==='cloud'?'：踩着「':'：坐着「')+n+'」回来啦 '+e,': Back on “'+n+'” '+e,': Zurück mit „'+n+'“ '+e)}
-function flyArt(name,px,look){const e=document.createElement('div'),k=FLYK[name],u=look?.cx?.[k];e.className='flyart '+name;if(!u){e.style.width=px+'px';e.innerHTML=pixSvg(FLY_ART[name]);return e}
-  const F=flyFrames(u);const W=flySize(name,px,F.w,F.h)*(SIZE_FACTOR[look.cxZ?.[k]]||1);e.style.width=W.toFixed(1)+'px';e.style.marginTop=(flySeat(flyDefU(name))*px/FLY_ART[name][0].length-flySeat(u)*W/F.w).toFixed(1)+'px';e.innerHTML=F.svg[0];if(F.svg.length>1)e._fly={svg:F.svg,ms:look.cxFps?.[k]||300,i:0};return e}
+/* 画出来的角色比螃蟹低多少、宽多少：整个小人的脚常常画到方块外面，按螃蟹的高度摆，飞机就卡在腿上。先摆正再量 */
+function flyBody(el){const svg=el?.querySelector('svg');if(!svg)return{drop:0,k:1};const rot=el.style.rotate;el.style.rotate='';const b=svg.getBoundingClientRect(),p=paintRect(el),c=b.left+b.width/2,q=b.width*.3;let foot=0;
+  /* 只看正中间那一段最低的格子＝脚；垂在旁边的尾巴、裙摆不算 */svg.querySelectorAll('g rect,g path').forEach(r=>{const t=r.getBoundingClientRect();if(t.width>0&&t.right>c-q&&t.left<c+q)foot=Math.max(foot,t.bottom)});el.style.rotate=rot;
+  return{drop:Math.max(0,(foot||p.bottom)-b.bottom),k:b.width>0?Math.max(1,Math.min(1.5,p.width/b.width)):1}}
+function flyArt(name,px0,look,el){const e=document.createElement('div'),k=FLYK[name],u=look?.cx?.[k],B=flyBody(el),px=px0*B.k,cols=FLY_ART[name][0].length,seat=flySeat(flyDefU(name));e.className='flyart '+name;
+  const put=(W,sit)=>{e.style.width=W.toFixed(1)+'px';e.style.marginTop=(seat*px0/cols-sit+B.drop).toFixed(1)+'px'};
+  if(!u){put(px,seat*px/cols);e.innerHTML=pixSvg(FLY_ART[name]);return e}
+  const F=flyFrames(u),W=flySize(name,px,F.w,F.h)*(SIZE_FACTOR[look.cxZ?.[k]]||1);put(W,flySeat(u)*W/F.w);e.innerHTML=F.svg[0];if(F.svg.length>1)e._fly={svg:F.svg,ms:look.cxFps?.[k]||300,i:0};return e}
 /* 多帧的飞行器跟着飞行动画自己的逐帧走，不另开定时器 */
 function flyFlip(now){document.querySelectorAll('.flyart').forEach(e=>{const f=e._fly;if(!f)return;const i=Math.floor(now/f.ms)%f.svg.length;if(i!==f.i){f.i=i;e.innerHTML=f.svg[i]}})}
 /* 试飞：关掉面板，原地替他甩一下 */
@@ -2638,15 +2656,15 @@ async function frThrow(el,x,y,vx,how){const at=(X,Y,r)=>{el.style.translate=X.to
   yell([L3('：啊啊啊——',': Aaaah!',': Aaaah!'),L3('：救命呀！',': Help!',': Hilfe!')][Math.random()*2|0],1400);sfx('back');
   if(way==='rocket'){await flyRun(Math.max(500,(below-y)*1.1),p=>at(x+vx*p*120,y+(below-y)*p*p,(vx<0?-1:1)*p*540));await new Promise(res=>setTimeout(res,700))}
   else if(way==='plane'){const dir=left?-1:1,out=dir>0?innerWidth-homeLeft+80:-(homeLeft+w+80);await flyRun(800,p=>at(x+(out-x)*p*p,y-70*4*p*(1-p)+90*p*p,dir*p*720));await new Promise(res=>setTimeout(res,700))}
-  if(way==='ride'){const art=flyArt('cloud',w*1.6,look);el.appendChild(art);const top=Math.min(me?y-160:y,-160);yell(flyYell('cloud',look,'：踩着云回来啦 ☁️',': Riding a cloud ☁️',': Auf der Wolke ☁️'),2200);
+  if(way==='ride'){const art=flyArt('cloud',w*1.6,look,el);el.appendChild(art);const top=Math.min(me?y-160:y,-160);yell(flyYell('cloud',look,'：踩着云回来啦 ☁️',': Riding a cloud ☁️',': Auf der Wolke ☁️'),2200);
     await flyRun(350,p=>at(x,y+(top-y)*p,0));await flyRun(3600,p=>{const k=Math.sin(p*Math.PI*5)*(1-p);at(x*(1-p)+k*60,top*(1-p)+Math.sin(p*Math.PI*9)*5*(1-p),k*9)});art.remove()}
-  else if(way==='rocket'){const art=flyArt('rocket',w*1.15,look);el.appendChild(art);yell(flyYell('rocket',look,'：发射！🚀',': Lift off! 🚀',': Start! 🚀'),1800);sfx('pop');
+  else if(way==='rocket'){const art=flyArt('rocket',w*1.15,look,el);el.appendChild(art);yell(flyYell('rocket',look,'：发射！🚀',': Lift off! 🚀',': Start! 🚀'),1800);sfx('pop');
     const peak=-Math.min(260,homeTop-10);await flyRun(1500,p=>{const e=p*p*(3-2*p);at(Math.sin(p*60)*3*(1-p),below+(peak-below)*e,0)});
     await flyRun(900,p=>at(0,peak*(1-p*p*(3-2*p)),Math.sin(p*Math.PI*3)*6*(1-p)));art.remove()}
   else{const side=left?-1:1,sx=side>0?innerWidth-homeLeft+60:-(homeLeft+w+60),high=-Math.min(220,homeTop-10);
-    const art=flyArt('plane',w*1.7,look);if(side>0)art.classList.add('left');el.appendChild(art);yell(flyYell('plane',look,'：坐飞机回来咯 ✈️',': Flying home ✈️',': Ich fliege heim ✈️'),2200);
+    const art=flyArt('plane',w*1.7,look,el);if(side>0)art.classList.add('left');el.appendChild(art);yell(flyYell('plane',look,'：坐飞机回来咯 ✈️',': Flying home ✈️',': Ich fliege heim ✈️'),2200);
     await flyRun(2400,p=>{const e=1-(1-p)*(1-p);at(sx*(1-e),high+Math.sin(p*Math.PI*4)*8,side*-4*(1-p))});
-    art.remove();const gone=flyArt('plane',w*1.7,look),gw=parseFloat(gone.style.width);if(side>0)gone.classList.add('left');document.body.appendChild(gone);
+    art.remove();const gone=flyArt('plane',w*1.7,look,el),gw=parseFloat(gone.style.width);if(side>0)gone.classList.add('left');document.body.appendChild(gone);
     const g=el.getBoundingClientRect(),gx=g.left+g.width/2-gw/2,gy=g.bottom-6+(parseFloat(gone.style.marginTop)||0);gone.style.cssText+=';position:fixed;left:'+gx+'px;top:'+gy+'px;bottom:auto;margin:0';
     flyRun(1400,p=>{gone.style.translate=(-side*p*p*(innerWidth*.7))+'px '+(-p*p*120)+'px'}).then(()=>gone.remove());
     await flyRun(620,p=>at(0,high*(1-p*p),side*-360*p))}
