@@ -2630,10 +2630,10 @@ function tinted(p){return rects(pixels(false,false,lookOf(p),0))}
 let peersUIT=0;const schedulePeersUI=()=>{if(peersUIT)return;peersUIT=setTimeout(()=>{peersUIT=0;try{renderFriends()}catch(e){}},120)}; /* presence 频繁变化时合并重建，别一帧刷好几次 */
 function renderFriends(){
   if(typeof TOWER!=='undefined'&&(TOWER||frFly.size)){towerDirty=true;return}
-  const box=$('friends');box.innerHTML='';
+  const box=$('friends'),keepG=new Map([...(box.children||[])].map(e=>[e.dataset?.peer,e.querySelector?.('svg>g')]).filter(([k,g])=>k&&g?._art));box.innerHTML='';
   const oi=p=>{const i=yardOrder.indexOf(p.peer);return i<0?1e9:i};const row=MATCH&&!meeting?friends.slice():friends.map((p,k)=>[p,k]).sort((a,b)=>oi(a[0])-oi(b[0])||a[1]-b[1]).map(x=>x[0]);yardOrder=row.map(p=>p.peer);
   row.forEach(p=>{const el=document.createElement('div');el.className='fr';el.dataset.peer=p.peer;el.setAttribute('aria-label',petName(p)+T('（')+nameOf(p)+T(' 的）· 单击戳，右键发纸条'));
-    el.innerHTML='<svg viewBox="0 0 14 10"><g></g></svg>';{const tg=document.createElement('span');tg.className='frtag stbub';el.appendChild(tg);stBubSet(tg,frStatusText(p))}const st=frState[p.peer]||(frState[p.peer]={ox:0,tx:null,f:0,walk:0,key:''});st.key='';el._st=st;el._p=p;if(PLAY?.kind==='duel'&&PLAY.duel&&[...PLAY.duel.mates].some(([peer,q])=>peer===p.peer||(q.by&&q.by===p.by))){el.style.visibility='hidden';el.dataset.duelHide='1'}if(st.jx){el.style.translate=st.jx+'px 0';el._jx=1}{const m=frPad(p);el.style.margin=m?'0 '+m+'px':''}drawFr(el);
+    el.innerHTML='<svg viewBox="0 0 14 10"><g></g></svg>';{const g0=keepG.get(p.peer);if(g0)el.querySelector('g').replaceWith(g0)} /* 沿用已经画好的图：重建时不会先消失一下 */{const tg=document.createElement('span');tg.className='frtag stbub';el.appendChild(tg);stBubSet(tg,frStatusText(p))}const st=frState[p.peer]||(frState[p.peer]={ox:0,tx:null,f:0,walk:0,key:''});st.key='';el._st=st;el._p=p;if(PLAY?.kind==='duel'&&PLAY.duel&&[...PLAY.duel.mates].some(([peer,q])=>peer===p.peer||(q.by&&q.by===p.by))){el.style.visibility='hidden';el.dataset.duelHide='1'}if(st.jx){el.style.translate=st.jx+'px 0';el._jx=1}{const m=frPad(p);el.style.margin=m?'0 '+m+'px':''}drawFr(el);
     const hit=()=>{const q=frNow(el)||p;if(q.presence?.out){say(petName(q)+(q.presence.out==='work'?T(' 去打工了，一会儿回来'):T(' 去赶海了，一会儿回来')),2000);return}poke(p)};
     /* 按下去就戳，不等松开：螃蟹在走动时，按下和松开之间它已经挪走了，浏览器就不算一次点击，所以老是「按了没反应」。click 只留给键盘 / 读屏 */
     el.onpointerdown=e=>{if(e.button!==0)return;el._pd=Date.now();if(TOWER){towerTopple();return}if(frFly.has(el))return;if(frNow(el)?.presence?.out){hit();return}frGrab(el,e,()=>{el._pd=Date.now();hit()})};el.onclick=()=>{if(Date.now()-(el._pd||0)<700)return;hit()};el.oncontextmenu=e=>{e.preventDefault();e.stopPropagation();friendMenu(p)};
@@ -7280,15 +7280,21 @@ function castleOn(){return !!CASTLE&&!!HM&&mode==='pet'}
 function addInv(id,n=1){HM.inv[id]=(HM.inv[id]|0)+n;if(HM.inv[id]<=0)delete HM.inv[id]}
 function addCustomInventory(it,once=false){if(!it||!['d','q'].includes(it.k))return;const id=customHomeId(it.k,it);if(once&&it.homeGranted===id)return;addInv(id);if(once){it.homeGranted=id;store.set('clawd-items',ITEMS);cloudSave()}saveHome();homeRefresh?.()}
 function dropCustomInventory(it,k){const id=customHomeId(k,it);delete HM.inv[id];HM.slots=HM.slots.map(x=>x===id?null:x);saveHome();homeRefresh?.()}
-function ensureCustomOwned(x){if(!['d','q'].includes(x.k))return;let it=ITEMS.find(i=>i.shopId===x.id||(i.u===x.oldU&&i.k===x.k)||(i.u===x.u&&i.k===x.k));if(it){it.shopId=x.id;if(x.remixOf){it.remixOf=x.remixOf;it.origN=x.origN;it.origA=x.origA||it.origA||''}it.n=x.n||it.n;it.u=x.u;it.k=x.k;it.z=validSize(x.z);it.sleep=typeof x.sleep==='string'&&UOK.test(x.sleep)?x.sleep:'';store.set('clawd-items',ITEMS)}else{it=addItem(x.n,x.u,x.k,'',x.z,x.sleep);it.got=true;it.mine=false;it.shopId=x.id;if(x.remixOf){it.remixOf=x.remixOf;it.origN=x.origN;it.origA=x.origA||it.origA||''}store.set('clawd-items',ITEMS)}addCustomInventory(it,true)}
-function ensureShopOwned(x){
+/* 商店同步每 3 分钟把买过的每件都核对一遍。以前每件都重存一次全部作品，买得多的人整个程序会僵几秒；现在一样的直接跳过 */
+function ownedSame(it,x){return !!it&&it.shopId===x.id&&it.u===x.u&&it.k===x.k&&it.n===(x.n||it.n)&&it.z===validSize(x.z)&&(it.sleep||'')===(x.sleep||'')&&(!!it.mine||!!it.got)&&(!x.remixOf||it.remixOf===x.remixOf&&it.origN===x.origN&&(!x.origA||it.origA===x.origA))}
+/* 一口气核对很多件：中途都先不存，最后有改动才存一次 */
+function batchItems(fn){const set=store.set,dirty=new Set();store.set=(k,v)=>k==='clawd-items'||k==='clawd-epk'?(dirty.add(k),true):set(k,v);
+  try{fn()}finally{store.set=set;if(dirty.has('clawd-items'))set('clawd-items',ITEMS);if(dirty.has('clawd-epk'))pkSave()}}
+function ensureCustomOwned(x){if(!['d','q'].includes(x.k))return;let it=ITEMS.find(i=>i.shopId===x.id||(i.u===x.oldU&&i.k===x.k)||(i.u===x.u&&i.k===x.k));if(ownedSame(it,x)&&it.homeGranted===customHomeId(it.k,it))return;if(it){it.shopId=x.id;if(x.remixOf){it.remixOf=x.remixOf;it.origN=x.origN;it.origA=x.origA||it.origA||''}it.n=x.n||it.n;it.u=x.u;it.k=x.k;it.z=validSize(x.z);it.sleep=typeof x.sleep==='string'&&UOK.test(x.sleep)?x.sleep:'';store.set('clawd-items',ITEMS)}else{it=addItem(x.n,x.u,x.k,'',x.z,x.sleep);it.got=true;it.mine=false;it.shopId=x.id;if(x.remixOf){it.remixOf=x.remixOf;it.origN=x.origN;it.origA=x.origA||it.origA||''}store.set('clawd-items',ITEMS)}addCustomInventory(it,true)}
+function ensureShopOwned(x,quiet){
   if(!x)return;
-  if(x.k==='e'){const s=pkParse(x.u);if(!s)return;let p=PACKS.find(y=>y.shopId===x.id||pkStr(y)===x.oldU);if(p){p.shopId=x.id;p.n=x.n;p.s=s.map(y=>({l:y.l,u:y.u}))}else{p={id:Date.now().toString(36)+Math.random().toString(36).slice(2,5),n:x.n,s:s.map(y=>({l:y.l,u:y.u})),got:true,shopId:x.id};PACKS.push(p)}pkSave();return}
+  if(x.k==='e'){const s=pkParse(x.u);if(!s)return;let p=PACKS.find(y=>y.shopId===x.id||pkStr(y)===x.oldU);if(p&&p.shopId===x.id&&p.n===x.n&&pkStr(p)===x.u)return;if(p){p.shopId=x.id;p.n=x.n;p.s=s.map(y=>({l:y.l,u:y.u}))}else{p={id:Date.now().toString(36)+Math.random().toString(36).slice(2,5),n:x.n,s:s.map(y=>({l:y.l,u:y.u})),got:true,shopId:x.id};PACKS.push(p)}pkSave();return}
   if(['d','q'].includes(x.k)){ensureCustomOwned(x);return}
   let it=ITEMS.find(i=>i.shopId===x.id||(i.u===x.oldU&&i.k===x.k)||(i.u===x.u&&i.k===x.k));
+  if(ownedSame(it,x)&&!(x.oldU&&x.oldU!==x.u&&LOOK.cx?.[x.k]===x.oldU))return;
   if(it){it.shopId=x.id;if(x.remixOf){it.remixOf=x.remixOf;it.origN=x.origN;it.origA=x.origA||it.origA||''}it.n=x.n||it.n;it.u=x.u;it.k=x.k;it.z=validSize(x.z);it.sleep=typeof x.sleep==='string'&&UOK.test(x.sleep)?x.sleep:'';if(!it.mine){it.got=true;it.mine=false}store.set('clawd-items',ITEMS)}else{it=addItem(x.n,x.u,x.k,'',x.z,x.sleep);it.got=true;it.mine=false;it.shopId=x.id;if(x.remixOf){it.remixOf=x.remixOf;it.origN=x.origN;it.origA=x.origA||it.origA||''}store.set('clawd-items',ITEMS)}
   if((typeof shopCanUse!=='function'||shopCanUse(x))&&(LOOK.cx?.[x.k]===x.oldU||it.shopId===x.id&&LOOK.cx?.[x.k]===it.u))wear(it);
-  if(tab==='dress'&&mode==='chat'&&!wsLook)buildDress();
+  if(!quiet&&tab==='dress'&&mode==='chat'&&!wsLook)buildDress();
 }
 const HAUL=[['s1',25],['h1',22],['w1',20],['d1',16],['g1',12],['t1',8],['bottle',4.5],['pearl',1]];
 function pickHaul(){let r=Math.random()*HAUL.reduce((a,x)=>a+x[1],0);for(const h of HAUL){r-=h[1];if(r<0)return h[0]}return 's1'}
@@ -7408,7 +7414,7 @@ async function shopSyncPart(round){try{const have={};const seen=shopSync.seen||(
   /* 直接上架，没有审核队列：旧版留下的 sub 标记清掉，状态只认商店里有没有 */
   {let dirty=false;ITEMS.forEach(it=>{if(it.sub){delete it.sub;dirty=true}});PACKS.forEach(pk=>{if(pk.sub){delete pk.sub;dirty=true}});if(dirty){store.set('clawd-items',ITEMS);pkSave()}}
   if(Array.isArray(r.pn))r.pn.slice(0,5).forEach((x,i)=>setTimeout(()=>{const n=cleanName(x?.n)||'';wake();hop();heart(x.ok?4:2);sfx('msg');say(x.ok?L3('🎉 原作者允许啦！你的二创「'+n+'」已经分享到商店，拥有原版的人都能使用','🎉 The author allowed it! Your remix “'+n+'” is now shared in the shop for owners of the original','🎉 Erlaubt! Deine Version „'+n+'“ ist jetzt im Shop, nutzbar mit dem Original'):L3('原作者看过你的二创「'+n+'」，这次没有允许','The author saw your remix “'+n+'” and did not allow it this time','Deine Version „'+n+'“ wurde diesmal nicht erlaubt'),5500)},i*6500));
-  if(Array.isArray(r.o)){OWN=new Set(r.o.filter(x=>typeof x==='string').slice(0,500));store.set('clawd-own',[...OWN]);if(!more&&typeof shopPruneFalseOwned==='function')shopPruneFalseOwned();if(!more)SHOP.filter(x=>OWN.has(x.id)).forEach(ensureShopOwned)}
+  if(Array.isArray(r.o)){OWN=new Set(r.o.filter(x=>typeof x==='string').slice(0,500));store.set('clawd-own',[...OWN]);if(!more&&typeof shopPruneFalseOwned==='function')shopPruneFalseOwned();if(!more)batchItems(()=>SHOP.filter(x=>OWN.has(x.id)).forEach(x=>ensureShopOwned(x,true)))}
   const e=r.e,ec=Number.isSafeInteger(e?.c)&&e.c>0?e.c:0;if(ec){HM.coins+=ec;saveHome();homeRefresh?.();const l=Array.isArray(e.l)?e.l:[];const who=[...new Set(l.map(x=>cleanName(x?.b)||'').filter(Boolean))].slice(0,3).join('、');const what=cleanName(l[l.length-1]?.n)||'';
     setTimeout(()=>{wake();hop();heart(3);sfx('msg');say('💰 '+(who||T('有人'))+T(' 买了你的「')+what+'」'+(l.length>1?T(' 等 ')+l.length+T(' 件'):'')+T('，你赚了 🐚')+ec,6000);moment(L3('卖出上架装扮，赚了 🐚'+ec,'Sold a listed outfit, earned 🐚'+ec,'Verkauft, 🐚'+ec+' verdient'))},1500)}
   if((!more||round===0)&&tab==='dress'&&mode==='chat'&&!wsLook)buildDress();

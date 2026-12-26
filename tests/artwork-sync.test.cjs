@@ -5,7 +5,7 @@ const path = require('node:path');
 const vm = require('node:vm');
 
 const html = fs.readFileSync(path.join(__dirname, '..', 'clawd2', 'index.html'), 'utf8');
-const owned = html.slice(html.indexOf('function ensureShopOwned(x)'), html.indexOf('const HAUL='));
+const owned = html.slice(html.indexOf('function ownedSame(it,x)'), html.indexOf('const HAUL='));
 const event = html.slice(html.indexOf("  room.on('shopEdit',"), html.indexOf("  room.on('itemFit',"));
 const sync = html.slice(html.indexOf('async function shopSync()'), html.indexOf('setInterval(()=>{shopSync()'));
 
