@@ -15,3 +15,13 @@ test('默认关着；开了就不自己乱逛；打游戏看视频时不跟；�
   assert.match(s, /FOLLOW=!!store\.get\('clawd-follow',false\)/); assert.match(s, /walkOn&&!FOLLOW&&/); assert.match(s, /screenLast==='game'\|\|screenLast==='media'/);
   assert.match(s, /flwOn\)followEnd\(\);walking=false/); assert.match(s, /🐾 跟着鼠标跑','🐾 Follow the mouse','🐾 Der Maus folgen'\),type:'checkbox/); assert.match(s, /k:'follow'/); assert.match(s, /frFly\.size\|\|FOLLOW&&mode==='pet'\)return;/); assert.match(s, /flwSize=\(\)=>Math\.max\(36,Math\.round\(PWW\*\.62\)\)/); assert.match(s, /PW=on\?Math\.min\(flwSize\(\),maxPW\(0\)\):PWW/);
 });
+
+test('开着跟随：小钳不自己出门；朋友去赶海、睡着、半路才来，也都顺着跟', () => {
+  assert.match(s, /function plazaGo\(manual[^\n]*?if\(!manual&&typeof FOLLOW!=='undefined'&&FOLLOW/);
+  assert.match(s, /function combJoin\(m,p\)\{if\(isDnd\(\)\|\|typeof FOLLOW/);
+  const f = s.slice(s.indexOf('function followFriends('), s.indexOf('function followEnd('));
+  assert.ok(!f.includes("contains('out')")); assert.match(f, /if\(!st\.fw\)\{/); assert.match(s, /html\.flw \.fr\.out svg\{opacity:1\}/);
+});
+test('跟着跑时朋友状态一变被重建：从原地接着跑，不闪跳', () => {
+  assert.match(s, /on=el\.style\.transform\?1:0/); assert.match(s, /if\(st\.fw&&\(st\.ox\|\|st\.oy\)\)el\.style\.transform='translate\('/);
+});
