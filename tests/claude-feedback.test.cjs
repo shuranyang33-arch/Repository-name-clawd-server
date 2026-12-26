@@ -13,7 +13,7 @@ test('toast: one window only, no duplicate bubble in pet mode',()=>{
 });
 test('status: job 0 is work, not beach; popup matches sign',()=>{
   assert.match(html,/const beachTrip=\(\)=>!!OUT&&OUT\.job==null/);
-  assert.match(html,/OUT\.job!=null\)\{pet\.classList\.remove\('beach'\)/);
+  assert.match(html,/OUT\.job!=null\|\|typeof flwing==='function'&&flwing\(\)\)\{pet\.classList\.remove\('beach'\)/);
   assert.match(html,/if\(o\.kind==='job'\)\{const sp=/);
   assert.match(html,/螃蟹正在打工呢，要叫它回来吗/);
   assert.doesNotMatch(html,/if\(!b\|\|!OUT\|\|OUT\.job\)/);

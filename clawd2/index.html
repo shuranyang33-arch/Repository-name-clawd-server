@@ -525,7 +525,7 @@ textarea:focus{outline:2px solid var(--c);outline-offset:0}
 .fr.hop svg{animation:hop .58s linear}
 .fr{transition:none;will-change:transform}
 /* 跟着鼠标：挨紧一点，状态小云朵先收起来，鼠标放上去才看 */
-html.flw .fr.out svg{opacity:1}html.flw #friends{gap:calc(var(--pw)*.03)}html.flw .frtag,html.flw #petst{opacity:0;pointer-events:none;transition:opacity .2s}html.flw .fr:hover .frtag,html.flw #pet:hover #petst{opacity:1}
+html.flw .fr.out svg,html.flw #pet.out svg{opacity:1;filter:none}html.flw #pet.out #petst{opacity:1}html.flw #friends{gap:calc(var(--pw)*.03)}html.flw .frtag,html.flw #petst{opacity:0;pointer-events:none;transition:opacity .2s}html.flw .fr:hover .frtag,html.flw #pet:hover #petst{opacity:1}
 #pet svg,.fr svg{transform-origin:50% 100%}
 .emo-dance svg{animation:dance .5s ease-in-out 4!important}
 .emo-spin svg{animation:spin .7s ease-in-out 2!important}
@@ -2026,8 +2026,9 @@ var flwStep=(dx,dy,near,v,dt)=>{const D=Math.hypot(dx,dy),left=D-near;if(left<=4
   const goal=Math.min(760,90+left*3.2),nv=v+(goal-v)*Math.min(1,dt*9),m=Math.min(left,nv*dt);return{x:dx/D*m,y:dy/D*m,v:nv,done:false}};
 var flwBack=(tr,s)=>{for(let i=tr.length-1;i>0;i--){const a=tr[i],b=tr[i-1],L=Math.hypot(a.x-b.x,a.y-b.y);if(L>=s){const k=L?s/L:0;return{x:a.x+(b.x-a.x)*k,y:a.y+(b.y-a.y)*k}}s-=L}return null}; /* 沿着走过的路往回数 s 像素 */
 /*/FOLLOW-PURE*/
-const flwSize=()=>Math.max(36,Math.round(PWW*.62)),flwNear=()=>PW*.5+15+petPad(),flwIdleOK=()=>FOLLOW&&P&&!OUT&&!meeting&&!TOWER&&!frFly.size&&!PLAY&&mode==='pet'&&!d&&!asking&&!document.querySelector('#beachscene.on')&&!(typeof screenLast!=='undefined'&&(screenLast==='game'||screenLast==='media'));
-function followKick(c){if(!FOLLOW||!c)return;flwC={x:c.x,y:c.y};if(flwOn||Date.now()<flwRest||!flwIdleOK())return;const ph=PW*.6875,D=Math.hypot(c.x-P.x-PW/2,c.y-P.y-ph/2);
+const flwing=()=>FOLLOW&&!!desktop?.window?.virtual; /* 开着跟随：赶海、打工照去，人还在桌面上跟着鼠标，不弹窗打断 */
+const flwSize=()=>Math.max(36,Math.round(PWW*.62)),flwNear=()=>PW*.5+15+petPad(),flwIdleOK=()=>FOLLOW&&P&&!meeting&&!TOWER&&!frFly.size&&!PLAY&&mode==='pet'&&!d&&!asking&&!document.querySelector('#beachscene.on')&&!(typeof screenLast!=='undefined'&&(screenLast==='game'||screenLast==='media'));
+function followKick(c){if(!FOLLOW||!c)return;flwC={x:c.x,y:c.y};if(flwOn||!flwIdleOK())return;const ph=PW*.6875,D=Math.hypot(c.x-P.x-PW/2,c.y-P.y-ph/2);
   if(D<flwNear()+34||flwStuck&&Math.hypot(c.x-flwStuck.x,c.y-flwStuck.y)<30)return;if(sleeping)wake();followStart()}
 function flwBase(el){const st=el._st,q=el.getBoundingClientRect(),on=el.style.transform?1:0;return{x:q.left+q.width/2-(st.ox||0)*on,y:q.bottom-(st.oy||0)*on}} /* 朋友状态一变会重建，刚建好的还没加偏移，别多减一次（会闪跳一下） */ /* 它在院子里本来的位置（去掉偏移） */
 function followStart(){stopWalk();settleJump();walking=true;flwOn=true;flwV=0;flwStuck=null;idle=0;pet.classList.remove('bob');flwTrail=[];let still=0;
@@ -2040,7 +2041,7 @@ function followStart(){stopWalk();settleJump();walking=true;flwOn=true;flwV=0;fl
     const moved=Math.hypot(P.x-x0,P.y-y0);still=moved<.3?still+dt:0;if(still>.35){flwStuck={x:flwC.x,y:flwC.y};stopWalk();return false} /* 到边了过不去：等鼠标挪开再说 */
     flwLeg+=k*Math.min(3,flwV/170);if(flwLeg>=4){flwLeg%=4;frame+=4;draw()}
     followFriends(dt);flwRun+=dt;
-    if(flwRun>9){flwRun=0;flwRest=Date.now()+3200;stopWalk();cls(pet,'squish',500);fx('z','💦',PW*.7,0);say([L3('呼…呼…等等我','Huff… wait for me','Puh… warte auf mich'),L3('腿软了，坐一下','Need a break','Kurze Pause'),L3('你的鼠标也太快了','Your mouse is too fast','Deine Maus ist zu schnell')][Math.random()*3|0],2200);return false}})}
+    if(flwRun>12){flwRun=0;if(Date.now()>flwRest){flwRest=Date.now()+45000; /* 只说一句、脚不停；45 秒内不重复念叨 */fx('z','💦',PW*.7,0);say([L3('呼…呼…等等我','Huff… wait for me','Puh… warte auf mich'),L3('你动得太快啦','You’re moving too fast','Du bist zu schnell'),L3('你的鼠标也太快了','Your mouse is too fast','Deine Maus ist zu schnell')][Math.random()*3|0],1800)}}})}
 function followFriends(dt){const a=WA(),ph=PW*.6875,now=Date.now();flwTrail.push({x:P.x+PW/2,y:P.y+ph});let L=0;for(let i=flwTrail.length-1;i>0;i--){L+=Math.hypot(flwTrail[i].x-flwTrail[i-1].x,flwTrail[i].y-flwTrail[i-1].y);if(L>PW*8){flwTrail.splice(0,i-1);break}}
   const els=frEls(),off=desktop?.window?.virtual?a:{x:0,y:0};let s=PW*.36+petPad();
   els.forEach((el,i)=>{const st=el._st;if(!st)return;if(!st.fw){st.stk=null;st.tx=null;st.jump=null;const b=flwBase(el);st.fw={x:b.x+(st.ox||0),y:b.y+(st.oy||0)}} /* 半路来的朋友也接到队伍后面；出门赶海的照样跟 */
@@ -2049,9 +2050,9 @@ function followFriends(dt){const a=WA(),ph=PW*.6875,now=Date.now();flwTrail.push
     const b=flwBase(el);st.ox=st.fw.x-b.x;st.oy=st.fw.y-b.y;el.style.transform='translate('+st.ox.toFixed(1)+'px,'+st.oy.toFixed(1)+'px)'})}
 function followEnd(){flwOn=false;flwV=0;const t=performance.now();frEls().forEach((el,i)=>{const st=el._st;if(!st||!st.fw)return;st.fw=null;const D=Math.hypot(st.ox||0,st.oy||0);if(D<1){st.ox=0;st.oy=0;return}
   st.stk={t0:t+i*60,dur:Math.min(900,260+D*1.3),x0:st.ox||0,x1:0,y0:st.oy||0,y1:0,h:14}})} /* 一只只跳回自己的位置 */
-function flwLook(){const on=FOLLOW&&!!desktop?.window?.virtual;document.documentElement.classList.toggle('flw',on);PW=on?Math.min(flwSize(),maxPW(0)):PWW;document.documentElement.style.setProperty('--pw',PW+'px');lastSize=''}
+function flwLook(){const on=FOLLOW&&!!desktop?.window?.virtual;document.documentElement.classList.toggle('flw',on);PW=on?Math.min(flwSize(),maxPW(0)):PWW;document.documentElement.style.setProperty('--pw',PW+'px');lastSize='';if(OUT)beachShow()}
 if(FOLLOW)setTimeout(()=>{try{flwLook();walkFit()}catch(e){}},0);
-function toggleFollow(v){FOLLOW=v===undefined?!FOLLOW:!!v;store.set('clawd-follow',FOLLOW);flwRest=0;flwRun=0;flwStuck=null;if(flwOn)stopWalk();{const o=PW;flwLook();P&&(P.x+=(o-PW)/2,P.y+=(o-PW)*.6875);walkFit();renderFriends()}if(!FOLLOW){say(L3('好，我就在这儿待着','Okay, I’ll stay here','Okay, ich bleibe hier'),1800)}else if(OUT&&(OUT.job!=null||OUT.manual)){say(OUT.job!=null?L3('等我打完工就来跟着你 🐾','I’ll follow you after work 🐾','Nach der Arbeit komme ich mit 🐾'):L3('赶完海就来跟着你 🐾','I’ll follow you after the beach 🐾','Nach dem Strand komme ich mit 🐾'),2400)}else{if(OUT)plazaBack(true);wake();hop();say(L3('你去哪我去哪 🐾','I’ll go wherever you go 🐾','Ich komme überall mit 🐾'),2200)}}
+function toggleFollow(v){FOLLOW=v===undefined?!FOLLOW:!!v;store.set('clawd-follow',FOLLOW);flwRest=0;flwRun=0;flwStuck=null;if(flwOn)stopWalk();{const o=PW;flwLook();P&&(P.x+=(o-PW)/2,P.y+=(o-PW)*.6875);walkFit();renderFriends()}if(!FOLLOW){say(L3('好，我就在这儿待着','Okay, I’ll stay here','Okay, ich bleibe hier'),1800)}else{wake();hop();say(L3('你去哪我去哪 🐾','I’ll go wherever you go 🐾','Ich komme überall mit 🐾'),2200)}}
 function stopWalk(){if(!walking)return;if(typeof flwOn!=='undefined'&&flwOn)followEnd();walking=false;walkStop(walkT);walkT=null;walkDir=1;face();pet.classList.add('bob');savePos()}
 setTimeout(()=>{try{rangeClampP();renderRangeBox()}catch(e){}},800);
 setInterval(()=>{if(walkOn&&!FOLLOW&&desktop?.window&&!walking&&mode==='pet'&&!sleeping&&!d&&Math.random()<.4){startWalk(3000+Math.random()*6000);if(Math.random()<.3)say([T('溜达溜达～'),T('出去走走'),SL(T('巡逻中 🦀'),L3('巡逻中 ✨','On patrol ✨','Auf Patrouille ✨')),T('看看你在干嘛')][Math.random()*4|0],1600)}},25000);
@@ -6365,7 +6366,7 @@ function beachLine(kind,look){const nc=look?!!look.cx?.b:isNonCrab();
   if(kind==='wait')return nc?L3('好，我在家等你们 🏠','OK, I will wait at home 🏠','Gut, ich warte zu Hause 🏠'):L3('好，我在家磨钳子等你们 🏠','OK, I will wait at home polishing my claws 🏠','Gut, ich warte zu Hause und poliere meine Scheren 🏠');
   if(kind==='back')return nc?L3('海边回来啦，捡了好多东西 ✨','Back from the beach with lots of finds ✨','Zurück vom Strand mit vielen Funden ✨'):L3('赶海回来啦，钳子里都是宝贝 🦀','Back from beachcombing, claws full of treasure 🦀','Zurück vom Strand, Scheren voller Schätze 🦀');
   return nc?L3('海风好舒服，想捡贝壳 ✨','Lovely sea breeze, let us find shells ✨','Schöne Meeresbrise, Muscheln suchen ✨'):L3('钳子痒痒，想捡贝壳 🦀','My claws are itching to find shells 🦀','Meine Scheren jucken, Muscheln suchen 🦀')}
-function beachShow(){const b=$('beach');if(!b||!OUT||OUT.job!=null){pet.classList.remove('beach');return}
+function beachShow(){const b=$('beach');if(!b||!OUT||OUT.job!=null||typeof flwing==='function'&&flwing()){pet.classList.remove('beach');const sv=pet.querySelector('svg');if(sv&&b)sv.style.translate='';return}
   /* 同行名单：多人 party（最多 3 位朋友+自己=4 只）；沙滩伙伴/居民也算一位 */
   const party=(Array.isArray(OUT.party)?OUT.party.slice(0,3):OUT.with?[OUT.with]:OUT.p?[OUT.p]:OUT.res!=null&&RESIDENTS[OUT.res]?[{pn:rName(RESIDENTS[OUT.res]),res:OUT.res}]:[]);
   const u=PW/14,ph=PW*.6875,own=beachBox(LOOK),ownW=own.w*u;
@@ -6390,7 +6391,7 @@ function beachShow(){const b=$('beach');if(!b||!OUT||OUT.job!=null){pet.classLis
 let beachPending=false;
 function beachTrove(icon){beachPending=false;if(mode!=='pet')return;const tr=$('btrove');tr.textContent=icon||'🐚✨';
   pet.classList.remove('trove');void pet.offsetWidth;pet.classList.add('trove');setTimeout(()=>pet.classList.remove('trove'),2600)}
-function beachHide(trove){beachSceneClose(true);beachSrvLeave();const was=pet.classList.contains('beach');pet.classList.remove('beach');pet.removeAttribute('title');
+function beachHide(trove){beachSceneClose(true);beachSrvLeave();const was=pet.classList.contains('beach')||typeof flwing==='function'&&flwing();pet.classList.remove('beach');pet.removeAttribute('title');
   pet.style.removeProperty('--bsc');const sv=pet.querySelector('svg');if(sv)sv.style.translate='';
   /* 先等 homeHaul 定收获：有特别战利品举专属图标，没有就举贝壳（900ms 没消息按普通收获） */
   if(was&&trove&&mode==='pet'){beachPending=true;setTimeout(()=>{if(beachPending)beachTrove('🐚✨')},900)}}
@@ -6931,9 +6932,9 @@ $('brClose').onclick=()=>beachSceneClose(true); /* ✕ 关掉就关掉：直接�
 $('brHome').onclick=()=>{const un=!!OUT?.unlimited;beachSceneClose(true);plazaBack(!un)}; /* 不限时点回家是正常结算，不是提前叫回 */
 $('brScene').addEventListener('pointerdown',e=>{if(e.target.closest('.br-item,.bactor'))return;if(BR.sel){BR.sel='';brActs();document.querySelectorAll('#brScene .bactor.sel').forEach(a=>a.classList.remove('sel'))}const r=$('brScene').getBoundingClientRect();
   brWalkTo((e.clientX-r.left-BR.cam.x)/r.width*100,((r.bottom-e.clientY)+BR.cam.y)/(BR_YK*(BR.scale||1)*r.height))});
-function outVisual(sayText,sign){try{renderFriends()}catch(e){}stopWalk();sleeping=false;const trip=OUT;if(idle<60000&&sayText)say(sayText,1800);setTimeout(()=>{if(!OUT||OUT!==trip)return;pet.classList.add('out');stNow=OUT.sign||sign;stBubSet(document.getElementById('petst'),stNow);beachShow();if(beachTrip()&&BAUTO&&!trip.beachClosed&&!trip.beachSeen)beachSceneOpen() /* 开关开着新出发都弹、不看 idle；但本趟已打开过/已手动关掉就不再重弹盖菜单 */},idle<60000&&sayText?1600:0);pushMe();homeRefresh()}
+function outVisual(sayText,sign){try{renderFriends()}catch(e){}stopWalk();sleeping=false;const trip=OUT;if(idle<60000&&sayText)say(sayText,1800);setTimeout(()=>{if(!OUT||OUT!==trip)return;pet.classList.add('out');stNow=OUT.sign||sign;stBubSet(document.getElementById('petst'),stNow);beachShow();if(beachTrip()&&BAUTO&&!trip.beachClosed&&!trip.beachSeen&&!flwing())beachSceneOpen() /* 开关开着新出发都弹、不看 idle；但本趟已打开过/已手动关掉就不再重弹盖菜单 */},idle<60000&&sayText?1600:0);pushMe();homeRefresh()}
 function combMates(){const seen=new Set(),inYard=new Set(friends.map(f=>f.by));return allFriends.filter(p=>{if(!p.by||p.isMe||seen.has(p.by)||!isFriend(p)||BLOCK[p.by]||p.presence?.out||p.presence?.mob||!p.presence?.cb)return false;seen.add(p.by);return true}).sort((x,y)=>(inYard.has(y.by)?1:0)-(inYard.has(x.by)?1:0))}
-function plazaGo(manual,forceBeach,inviteP){if(OUT||!manual&&!(PLAZA||COMB||LIFE.on))return;if(!manual&&typeof FOLLOW!=='undefined'&&FOLLOW&&desktop?.window?.virtual)return; /* 开着「跟着鼠标跑」就不自己出门，你点赶海才去 */if(!manual&&LIFE.on&&lifeJobOK()&&(!(PLAZA||COMB)||Math.random()<persJobP())){lifeJobGo();return}if(!manual&&!(PLAZA||COMB))return;/* 手动赶海不限次数（Shuran 2026-12-20 取消体力限制）；HM.en/enT 老存档字段保留不动，兼容回退 */const c=PLAZA&&!forceBeach&&!inviteP?plazaPref(plazaCands()):[];const z=pz();lastTrip=Date.now();
+function plazaGo(manual,forceBeach,inviteP){if(OUT||!manual&&!(PLAZA||COMB||LIFE.on))return;if(!manual&&LIFE.on&&lifeJobOK()&&(!(PLAZA||COMB)||Math.random()<persJobP())){lifeJobGo();return}if(!manual&&!(PLAZA||COMB))return;/* 手动赶海不限次数（Shuran 2026-12-20 取消体力限制）；HM.en/enT 老存档字段保留不动，兼容回退 */const c=PLAZA&&!forceBeach&&!inviteP?plazaPref(plazaCands()):[];const z=pz();lastTrip=Date.now();
   const dur=(manual?20+Math.random()*15:35+Math.random()*40)*1000;
   OUT={t:Date.now(),dur,kind:'beach',manual:!!manual,unlimited:!!manual,picked:0, /* 主动赶海不限时：dur 只作名义时长（结算比例/服务器首波浪），不设定时回家 */pi:Math.random()*z.pl.length|0,ai:Math.random()*z.ac.length|0};
   if(!c.length&&PLAZA&&!forceBeach&&!inviteP&&Math.random()<.7)OUT.res=Math.random()*RESIDENTS.length|0;
@@ -6958,8 +6959,8 @@ function inviteBeach(p){ /* 好友卡「邀请一起赶海」：走现有 comb �
   if(OUT){say(L3('我正在外面忙呢，回来再邀请赶海 🌊','I am out right now; invite after I return 🌊','Ich bin gerade unterwegs; später einladen 🌊'),2600);return}
   plazaGo(true,true,p);say(L3('邀请发出去啦，我先出发，'+petName(p)+' 来不来都等 TA 🌊','Invitation sent; I am heading out and waiting for '+petName(p)+' 🌊','Einladung raus; ich gehe schon mal und warte auf '+petName(p)+' 🌊'),2800)}
 let lastJoin=0;const lastCombInv={};
-async function combJoin(m,p){if(isDnd()||typeof FOLLOW!=='undefined'&&FOLLOW&&desktop?.window?.virtual){room?.emit('poke',{to:m.peer,fr:'combno'}).catch(()=>{});return}if(!COMB||OUT||asking||d||Date.now()-lastJoin<120000)return;
-  if(mode==='pet'&&idle<60000&&!sleeping){const v=await choose(petName(p)+T('（')+nameOf(p)+T('家的）要去赶海啦 🌊\n要一起去吗？'),[{label:L3('在家等','Stay home','Zu Hause bleiben'),value:0},{label:L3('一起去 🌊','Go together 🌊','Mitkommen 🌊'),value:1,go:true}],false,20000);
+async function combJoin(m,p){if(isDnd()){room?.emit('poke',{to:m.peer,fr:'combno'}).catch(()=>{});return}if(!COMB||OUT||asking||d||Date.now()-lastJoin<120000)return;
+  if(mode==='pet'&&idle<60000&&!sleeping&&!flwing()){const v=await choose(petName(p)+T('（')+nameOf(p)+T('家的）要去赶海啦 🌊\n要一起去吗？'),[{label:L3('在家等','Stay home','Zu Hause bleiben'),value:0},{label:L3('一起去 🌊','Go together 🌊','Mitkommen 🌊'),value:1,go:true}],false,20000);
     if(v!==1){room.emit('poke',{to:m.peer,fr:'combno'}).catch(()=>{});say(beachLine('wait'),2200);return}
     if(OUT)return}
   lastJoin=Date.now();

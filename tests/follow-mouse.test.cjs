@@ -16,12 +16,18 @@ test('默认关着；开了就不自己乱逛；打游戏看视频时不跟；�
   assert.match(s, /flwOn\)followEnd\(\);walking=false/); assert.match(s, /🐾 跟着鼠标跑','🐾 Follow the mouse','🐾 Der Maus folgen'\),type:'checkbox/); assert.match(s, /k:'follow'/); assert.match(s, /frFly\.size\|\|FOLLOW&&mode==='pet'\)return;/); assert.match(s, /flwSize=\(\)=>Math\.max\(36,Math\.round\(PWW\*\.62\)\)/); assert.match(s, /PW=on\?Math\.min\(flwSize\(\),maxPW\(0\)\):PWW/);
 });
 
-test('开着跟随：小钳不自己出门；朋友去赶海、睡着、半路才来，也都顺着跟', () => {
-  assert.match(s, /function plazaGo\(manual[^\n]*?if\(!manual&&typeof FOLLOW!=='undefined'&&FOLLOW/);
-  assert.match(s, /function combJoin\(m,p\)\{if\(isDnd\(\)\|\|typeof FOLLOW/);
+test('开着跟随：赶海照去、人还跟着鼠标，不弹窗打断；朋友去赶海、睡着、半路才来，也都顺着跟', () => {
+  const ok = s.slice(s.indexOf('flwIdleOK=()=>'), s.indexOf('\n', s.indexOf('flwIdleOK=()=>'))); assert.ok(!ok.includes('!OUT'));
+  assert.match(s, /!sleeping&&!flwing\(\)\)\{const v=await choose/); assert.match(s, /!trip\.beachSeen&&!flwing\(\)\)beachSceneOpen/); assert.match(s, /html\.flw #pet\.out svg\{opacity:1/);
   const f = s.slice(s.indexOf('function followFriends('), s.indexOf('function followEnd('));
-  assert.ok(!f.includes("contains('out')")); assert.match(f, /if\(!st\.fw\)\{/); assert.match(s, /html\.flw \.fr\.out svg\{opacity:1\}/);
+  assert.ok(!f.includes("contains('out')")); assert.match(f, /if\(!st\.fw\)\{/); assert.match(s, /html\.flw \.fr\.out svg,/);
 });
 test('跟着跑时朋友状态一变被重建：从原地接着跑，不闪跳', () => {
   assert.match(s, /on=el\.style\.transform\?1:0/); assert.match(s, /if\(st\.fw&&\(st\.ox\|\|st\.oy\)\)el\.style\.transform='translate\('/);
+});
+
+test('跟随不歇脚：跑久了只冒一句话，不停下', () => {
+  const s = require('node:fs').readFileSync(require('node:path').join(__dirname, '..', 'clawd2/index.html'), 'utf8');
+  const i = s.indexOf('if(flwRun>12)'), b = s.slice(i, s.indexOf('function followFriends', i));
+  assert.ok(i > 0); assert.ok(!b.includes('stopWalk')); assert.ok(!b.includes('return false')); assert.ok(!s.includes('Date.now()<flwRest'));
 });
