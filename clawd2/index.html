@@ -1147,6 +1147,7 @@ svg.px{width:1.2em;height:1.2em;display:inline-block;vertical-align:-.22em}
 /* 抓起来的朋友和它的交通工具 */
 .fr{touch-action:none}.fr.fly{z-index:40;overflow:visible}.fr.fly .frtag{display:none}
 .flyart{position:absolute;left:50%;transform:translateX(-50%);pointer-events:none;z-index:41}.flyart svg{display:block;width:100%;height:auto}
+button.card svg.px,button.card.fx svg.px,button.card.lock svg.px{width:1.2em;height:1.2em;opacity:1;flex:none}
 .fr .flyart svg,.flyart svg{animation:none}
 .flyav svg{width:100%;height:100%}.flytip{font-size:12px;line-height:1.45;opacity:.8;margin:4px 0 6px}
 .fr .flyart{z-index:-1}.flyart.cloud{top:80%}.flyart.rocket{top:90%}.flyart.plane{top:68%}.flyart.plane.left svg{transform:scaleX(-1)}#pet.fly{z-index:40;overflow:visible}#pet.fly #petst{display:none}#pet .flyart{z-index:-1}#pet .flyart svg{height:auto;animation:none!important;filter:none}
@@ -4861,7 +4862,11 @@ function itemBtns(row,k){ITEMS.filter(it=>it.k===k).forEach(it=>{const w=el('spa
     if(it.code){const c=el('button','cp','📋');c.type='button';c.title=T('复制兑换码');c.setAttribute('aria-label',T('复制「')+it.n+T('」的兑换码'));c.onclick=()=>copyText(it.code,T('「')+it.n+T('」的兑换码已复制，发给朋友吧'),c);w.appendChild(c)}
     if(it.sk){const r=el('button','cp','🚩');r.type='button';r.title=T('这个不太好：举报并删掉');r.onclick=()=>reportSea(it);w.appendChild(r)}
     row.appendChild(w)})}
-function artSvg(u){const D=cxDim(u),C=cxCol(u),p=cxPx(u);const list=[];let x0=99,y0=99,x1=-99,y1=-99;[...p].forEach((ch,i)=>{const c=C(ch);if(!c)return;const x=(i%D.w)*D.s+D.x0,y=(i/D.w|0)*D.s+D.y0;list.push([x,y,c,D.s,D.s]);x0=Math.min(x0,x);y0=Math.min(y0,y);x1=Math.max(x1,x+D.s);y1=Math.max(y1,y+D.s)});const o=rects(list);if(x1<x0)return'<svg viewBox="-5 -10 24 20" preserveAspectRatio="xMidYMid meet" style="image-rendering:pixelated"></svg>';return'<svg style="--aw:60px" viewBox="'+x0+' '+y0+' '+(x1-x0)+' '+(y1-y0)+'" preserveAspectRatio="xMidYMid meet" style="image-rendering:pixelated" aria-hidden="true">'+o+'</svg>'}
+function artSvg(u){const mv=typeof artMove==='function'?artMove(u):'';if(mv)return mv;const D=cxDim(u),C=cxCol(u),p=cxPx(u);const list=[];let x0=99,y0=99,x1=-99,y1=-99;[...p].forEach((ch,i)=>{const c=C(ch);if(!c)return;const x=(i%D.w)*D.s+D.x0,y=(i/D.w|0)*D.s+D.y0;list.push([x,y,c,D.s,D.s]);x0=Math.min(x0,x);y0=Math.min(y0,y);x1=Math.max(x1,x+D.s);y1=Math.max(y1,y+D.s)});const o=rects(list);if(x1<x0)return'<svg viewBox="-5 -10 24 20" preserveAspectRatio="xMidYMid meet" style="image-rendering:pixelated"></svg>';return'<svg style="--aw:60px" viewBox="'+x0+' '+y0+' '+(x1-x0)+' '+(y1-y0)+'" preserveAspectRatio="xMidYMid meet" style="image-rendering:pixelated" aria-hidden="true">'+o+'</svg>'}
+/* 多帧作品自己会动（家具、食物、飞行器的卡片都用）：每帧一层，用 SVG 自带的动画轮流显示，不开定时器。太大的只显示第一帧，免得卡 */
+function artLayers(fr,ms){const n=fr.length,dur=(n*ms/1000).toFixed(2)+'s';return fr.map((g,i)=>'<g visibility="'+(i?'hidden':'visible')+'">'+g+'<animate attributeName="visibility" calcMode="discrete" dur="'+dur+'" repeatCount="indefinite" values="'+fr.map((_,j)=>j===i?'visible':'hidden').join(';')+'"/></g>').join('')}
+const artMs=u=>{const f=ITEMS.find(x=>x.u===u)?.fps;return f>=80&&f<=1000?f:300},artCanMove=u=>{const f=cxFr(u);return f.length>1&&f.length*f[0].length<=60000};
+function artMove(u){if(!artCanMove(u))return'';const F=flyFrames(u);if(!(F.w>0))return'';const box=/viewBox="[^"]+"/.exec(F.svg[0])[0];return'<svg style="--aw:60px;image-rendering:pixelated" '+box+' preserveAspectRatio="xMidYMid meet" aria-hidden="true">'+artLayers(F.svg.map(x=>x.replace(/^<svg[^>]*>|<\/svg>$/g,'')),artMs(u))+'</svg>'}
 function artEl(u,cls='he'){const d=el('span',cls);d.innerHTML=artSvg(u);return d}
 /* 创作者改了已上架作品（画布设置/大小/类别）：同步到商店，买过的人不用重新买。
    条目认 shopId，不只认内容：改过一次后商店条目挂在旧 key 下、内容也变了，只按 u 找会找不到，
@@ -6998,7 +7003,8 @@ const customHomeId=(k,it)=>k+'_'+it.id;
 function customHomeItem(k,id){return ITEMS.find(it=>it.k===k&&customHomeId(k,it)===id)}
 function homeItem(id){return HI[id]||customHomeItem('d',id)||customHomeItem('q',id)}
 function isFurniture(id){return !!HI[id]?.f||!!customHomeItem('d',id)}
-function furnitureRects(it,x0,yBottom,maxW=12,maxH=10){const D=cxDim(it.u),C=cxCol(it.u),p=cxPx(it.u),pts=[];let ax=99,ay=99,bx=-99,by=-99;[...p].forEach((ch,i)=>{const c=C(ch);if(!c)return;const x=(i%D.w)*D.s+D.x0,y=(i/D.w|0)*D.s+D.y0;pts.push([x,y,c]);ax=Math.min(ax,x);ay=Math.min(ay,y);bx=Math.max(bx,x+D.s);by=Math.max(by,y+D.s)});if(!pts.length)return'';const scale=Math.min(maxW/(bx-ax),maxH/(by-ay));return pts.map(([x,y,c])=>`<rect x="${x0+(x-ax)*scale}" y="${yBottom-(by-ay)*scale+(y-ay)*scale}" width="${D.s*scale}" height="${D.s*scale}" fill="${c}"/>`).join('')}
+function furnitureRects(it,x0,yBottom,maxW=12,maxH=10){if(artCanMove(it.u)){const F=flyFrames(it.u);if(F.w>0){const [vx,vy]=/viewBox="([^"]+)"/.exec(F.svg[0])[1].split(' ').map(Number),k=Math.min(maxW/F.w,maxH/F.h);return '<g transform="translate('+(x0-vx*k)+' '+(yBottom-(vy+F.h)*k)+') scale('+k+')">'+artLayers(F.svg.map(x=>x.replace(/^<svg[^>]*>|<\/svg>$/g,'')),artMs(it.u))+'</g>'}}
+  const D=cxDim(it.u),C=cxCol(it.u),p=cxPx(it.u),pts=[];let ax=99,ay=99,bx=-99,by=-99;[...p].forEach((ch,i)=>{const c=C(ch);if(!c)return;const x=(i%D.w)*D.s+D.x0,y=(i/D.w|0)*D.s+D.y0;pts.push([x,y,c]);ax=Math.min(ax,x);ay=Math.min(ay,y);bx=Math.max(bx,x+D.s);by=Math.max(by,y+D.s)});if(!pts.length)return'';const scale=Math.min(maxW/(bx-ax),maxH/(by-ay));return pts.map(([x,y,c])=>`<rect x="${x0+(x-ax)*scale}" y="${yBottom-(by-ay)*scale+(y-ay)*scale}" width="${D.s*scale}" height="${D.s*scale}" fill="${c}"/>`).join('')}
 var HM=store.get('clawd-home',null);
 if(!HM||typeof HM!=='object')HM={};if(!HM.inv||typeof HM.inv!=='object')HM.inv={};HM.coins=Number.isSafeInteger(HM.coins)?Math.max(0,HM.coins):0;if(!Array.isArray(HM.slots))HM.slots=[];HM.slots=HSLOT.map((_,i)=>FSP[HM.slots[i]]||customHomeItem('d',HM.slots[i])?HM.slots[i]:null);HM.unl=Math.min(HSLOT.length,Math.max(5,HM.unl|0));
 Object.keys(HM.inv).forEach(k=>{if((!HI[k]&&!customHomeItem('d',k)&&!customHomeItem('q',k))||!(HM.inv[k]>0))delete HM.inv[k]});
@@ -7343,8 +7349,10 @@ function shopPruneRestore(){const bak=store.get('clawd-shop-prune-backup',[]);co
   (Array.isArray(last.packs)?last.packs:[]).forEach(pk=>{if(pk&&Array.isArray(pk.s)&&!PACKS.some(p=>p.id===pk.id)){PACKS=[pk,...PACKS];n++}});
   if(n){store.set('clawd-items',ITEMS);pkSave()}
   store.set('clawd-shop-prune-backup',list.slice(0,-1));return n}
-async function shopSync(){if(!btlOK())return;try{const r=await room._request({t:'shopList',canvas2:1},8000);if(!r?.ok||!Array.isArray(r.l))return;
-  SHOP= shopDedup(r.l.filter(okShop).map(x=>({id:String(x.id||'').slice(0,40),n:cleanName(x.n)||T('无名装扮'),k:x.k,u:x.u,oldU:typeof x.oldU==='string'?x.oldU:'',z:validSize(x.z),sleep:typeof x.sleep==='string'&&UOK.test(x.sleep)?x.sleep:'',a:cleanName(x.a)||'',p:x.remixOf?0:(Number.isSafeInteger(x.p)&&x.p>=0?x.p:10),m:!!x.m,remixOf:typeof x.remixOf==='string'?x.remixOf:'',origN:cleanName(x.origN)||'',origA:cleanName(x.origA)||'',canUse:x.canUse!==false}))).slice(0,500);store.set('clawd-shop',SHOP);shopHealOwn();
+async function shopSync(){if(!btlOK())return;try{const have={};SHOP.forEach(x=>{if(x.hv&&x.u)have[x.id]=x.hv});const r=await room._request({t:'shopList',canvas2:1,have},30000);if(!r?.ok||!Array.isArray(r.l))return;
+  /* 没变的作品服务器不再发图，从本机存的那份补上 */
+  {const old=new Map(SHOP.map(x=>[x.id,x]));r.l.forEach(x=>{if(x?.same){const o=old.get(x.id);if(o){x.u=o.u;x.sleep=o.sleep}}})}
+  SHOP= shopDedup(r.l.filter(okShop).map(x=>({id:String(x.id||'').slice(0,40),n:cleanName(x.n)||T('无名装扮'),k:x.k,u:x.u,oldU:typeof x.oldU==='string'?x.oldU:'',z:validSize(x.z),sleep:typeof x.sleep==='string'&&UOK.test(x.sleep)?x.sleep:'',a:cleanName(x.a)||'',p:x.remixOf?0:(Number.isSafeInteger(x.p)&&x.p>=0?x.p:10),m:!!x.m,remixOf:typeof x.remixOf==='string'?x.remixOf:'',origN:cleanName(x.origN)||'',origA:cleanName(x.origA)||'',canUse:x.canUse!==false,hv:typeof x.hv==='string'?x.hv.slice(0,12):''}))).slice(0,500);store.set('clawd-shop',SHOP);shopHealOwn();
   if(typeof r.king==='string')setKing(r.king);
   /* 直接上架，没有审核队列：旧版留下的 sub 标记清掉，状态只认商店里有没有 */
   {let dirty=false;ITEMS.forEach(it=>{if(it.sub){delete it.sub;dirty=true}});PACKS.forEach(pk=>{if(pk.sub){delete pk.sub;dirty=true}});if(dirty){store.set('clawd-items',ITEMS);pkSave()}}

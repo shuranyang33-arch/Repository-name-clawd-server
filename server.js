@@ -1289,9 +1289,13 @@ function lobbyFix(obj, rc) {
   const fx = l => Array.isArray(l) ? l.map(p => p && p.presence && typeof p.presence === 'object' ? { ...p, presence: { ...p.presence, grp: g, gc: true } } : p) : l;
   return { ...obj, joined: fx(obj.joined), updated: fx(obj.updated), peers: fx(obj.peers) };
 }
-function toRoom(room, obj, except) {
+/* 省流量：造型（自己画的图）最大能有几百 KB，没变就不重发。
+   lookHash 和 app/shim.js 里的一模一样，两边对得上才省；对不上就让客户端重发整张 */
+function lookHash(t) { let h = 5381; for (let i = 0; i < t.length; i++) h = (h * 33 ^ t.charCodeAt(i)) >>> 0; return t.length + '-' + h.toString(36); }
+const slimPeer = p => { const { look, ...rest } = p.presence || {}; return { ...p, presence: { ...rest, ls: 1 } }; };
+function toRoom(room, obj, except, slim) {
   const s = JSON.stringify(obj);
-  for (const c of rooms.get(room) || []) if (c !== except && c.ws.readyState === 1) { if (obj.topic === 'shopEdit' && needsCustomCanvas(obj.data) && !c.canvas2) continue; const f = lobbyFix(obj, c); c.ws.send(f ? JSON.stringify(f) : s); }
+  for (const c of rooms.get(room) || []) if (c !== except && c.ws.readyState === 1) { if (obj.topic === 'shopEdit' && needsCustomCanvas(obj.data) && !c.canvas2) continue; const o2 = slim && c.slim ? slim : obj, f = lobbyFix(o2, c); if (o2 === slim) { c.ws.send(JSON.stringify(f || slim)); continue; } c.ws.send(f ? JSON.stringify(f) : s); }
 }
 
 // 每个在线主人的家是独立房间；只有主动匹配时才接待陌生人。
@@ -1648,12 +1652,12 @@ wss.on('connection', (ws, req) => {
   const iid = (u.searchParams.get('iid') || '').replace(/[^a-z0-9]/gi, '').slice(0, 32);
   // 光 terminate 不够：close 事件是异步的，新连接的 welcome 名单里还会带着旧的自己，桌面上就多出一只「另一个窗口」。先同步从房间删掉并广播 left，再断开
   if (iid.length >= 8 && rooms.has(room)) for (const x of [...rooms.get(room)]) if (x.by === by && x.iid === iid) { rooms.get(room).delete(x); matchDetach(x); toRoom(room, { t: 'peers', left: [x.peer] }); try { x.ws.terminate(); } catch {} }
-  const c = { ws, room, by, iid: iid.length >= 8 ? iid : '', ip: clientIp(req), peer: crypto.randomBytes(6).toString('hex'), t0: Date.now(), presence: {}, mob: u.searchParams.get('mob') === '1', alive: true, bucket: 40, last: Date.now() };
+  const c = { ws, room, by, iid: iid.length >= 8 ? iid : '', ip: clientIp(req), peer: crypto.randomBytes(6).toString('hex'), t0: Date.now(), presence: {}, mob: u.searchParams.get('mob') === '1', slim: u.searchParams.get('ls') === '1', alive: true, bucket: 40, last: Date.now() };
   // 手机网页连进来：一开始就标好「在手机上」，朋友家的螃蟹不会把它当成来串门的
   if (c.mob) c.presence = { mob: 1, vis: false };
   if (!rooms.has(room)) rooms.set(room, new Set());
   rooms.get(room).add(c);
-  send(ws, { t: 'welcome', persist: PERSIST, ai: !!AI_KEY, peer: c.peer, peers: [...rooms.get(room)].map(info) });
+  send(ws, { t: 'welcome', ls: 1, persist: PERSIST, ai: !!AI_KEY, peer: c.peer, peers: [...rooms.get(room)].map(info) });
   toRoom(room, { t: 'peers', joined: [info(c)] }, c);
   if (by && !c.mob) setTimeout(() => { if (ws.readyState === 1) notifyOwners('hello', c); }, 12000).unref();
 
@@ -1672,6 +1676,11 @@ wss.on('connection', (ws, req) => {
     if (m.t === 'presence') {
       if (!m.data || typeof m.data !== 'object' || JSON.stringify(m.data).length > 1500000) return;
       if (m.data.offline) { c.bye = true; rooms.get(room)?.delete(c); toRoom(room, { t: 'peers', left: [c.peer] }); try { c.ws.close(1000, 'offline'); } catch {} return; }
+      let sameLook = false;
+      if (m.data.ls != null) { // 客户端说「造型没变」：核对得上就沿用，对不上（比如上次那条太大被丢了）请它重发整张
+        if (!c.presence.look || m.data.ls !== c.lookH) return send(ws, { t: 'needLook' });
+        m.data.look = c.presence.look; delete m.data.ls; sameLook = true;
+      } else if (m.data.look) { const h = lookHash(JSON.stringify(m.data.look)); if (c.presence.look && h === c.lookH) { m.data.look = c.presence.look; sameLook = true; } c.lookH = h; }
       c.presence = c.mob ? { ...m.data, mob: 1, vis: false } : m.data;
       if (by && now - (c.ls || 0) > 1800000) { c.ls = now; LASTSEEN.set(by, now); }
       // 动态列表封顶：最近 10 条、每条 80 字，免得有人塞一大包广播给全房间
@@ -1683,7 +1692,7 @@ wss.on('connection', (ws, req) => {
       if (c.presence.dn && typeof c.presence.dn === 'object' && ['conduct','glow','disco','swing'].includes(c.presence.dn.s)) c.presence.dn = { s: c.presence.dn.s, b: Math.min(300, Math.max(1, Math.round(c.presence.dn.b) || 0)) };
       else delete c.presence.dn;
       if (c.presence.vis === false || c.presence.out) matchLeave(c, 'closed'); // 原房间逻辑不动：出门（含赶海）照旧离房，在家标签靠 presence 显示
-      toRoom(room, { t: 'peers', updated: [info(c)] });
+      toRoom(room, { t: 'peers', updated: [info(c)] }, null, sameLook ? { t: 'peers', updated: [slimPeer(info(c))] } : null);
     } else if (m.t === 'emit') {
       if (!TOPICS.has(m.topic) || JSON.stringify(m.data || null).length > 1500000) return;
       const out = { t: 'msg', topic: m.topic, data: m.data, peer: c.peer, by: c.by };
@@ -1927,7 +1936,10 @@ wss.on('connection', (ws, req) => {
       const o = (by && SHOP_O.get(by)) || [];
       const pn = (by && PROP_N.get(by)) || []; if (pn.length) PROP_N.delete(by);
       const q = by ? [...SUBQ.values()].filter(v => v.by === by).map(v => ({ k: v.k, u: v.u })) : []; // 我还在排队审核的投稿：客户端据此知道哪些「审核中」已经有结果了
-      send(ws, { t: 'res', id: m.id, ok: true, q, pn, l: [...SHOP].filter(([id, v]) => !shopHidden(id) && (m.canvas2 === 1 || !needsCustomCanvas(v))).map(([id, v]) => ({ id, n: v.n, k: v.k, u: v.u, oldU: v.oldU || undefined, z: v.z || 'm', sleep: v.sleep, a: v.nick || '', p: v.remixOf ? 0 : shopP(v), m: !!by && v.by === by, remixOf: v.remixOf || undefined, origN: v.origN || undefined, origA: v.remixOf ? (SHOP.get(v.remixOf)?.nick || undefined) : undefined, canUse: !v.remixOf || (!!by && (v.by === by || SHOP.get(v.remixOf)?.by === by || (SHOP_O.get(by) || []).includes(v.remixOf))) })), n, o, e, king: shopKing() });
+      /* 客户端带上它已经有的（id → 图的指纹），没变的就不再发图，只发名字价格这些 */
+      const have = m.have && typeof m.have === 'object' ? m.have : {}, hv = v => crypto.createHash('sha1').update(v.u + '|' + (v.sleep || '')).digest('hex').slice(0, 10);
+      const slimArt = x => { x.hv = hv(x); if (have[x.id] === x.hv) { delete x.u; delete x.sleep; x.same = 1; } return x; };
+      send(ws, { t: 'res', id: m.id, ok: true, q, pn, l: [...SHOP].filter(([id, v]) => !shopHidden(id) && (m.canvas2 === 1 || !needsCustomCanvas(v))).map(([id, v]) => slimArt({ id, n: v.n, k: v.k, u: v.u, oldU: v.oldU || undefined, z: v.z || 'm', sleep: v.sleep, a: v.nick || '', p: v.remixOf ? 0 : shopP(v), m: !!by && v.by === by, remixOf: v.remixOf || undefined, origN: v.origN || undefined, origA: v.remixOf ? (SHOP.get(v.remixOf)?.nick || undefined) : undefined, canUse: !v.remixOf || (!!by && (v.by === by || SHOP.get(v.remixOf)?.by === by || (SHOP_O.get(by) || []).includes(v.remixOf))) })), n, o, e, king: shopKing() });
     } else if (m.t === 'refMy') {
       if (!by || c.mob) return send(ws, { t: 'res', id: m.id, ok: false, err: 'bad' });
       let k = REFM.get(by);
@@ -2234,12 +2246,12 @@ wss.on('connection', (ws, req) => {
 });
 
 // 心跳：掉线的连接清理掉。慢网（比如国内连过来）收商店那一大包时，应答会堵在后面，
-// 以前 15 秒没应答就踢，踢了重连又要重新收，永远连不稳。现在：还在往外送数据的不算掉线，其余连续 4 次（约一分钟）没动静才踢
+// 以前 15 秒没应答就踢，踢了重连又要重新收，永远连不稳。现在：还在往外送数据的不算掉线，其余连续 6 次（约一分半）没动静才踢
 /*BEAT*/
 function beatDead(c) {
   const buf = c.ws.bufferedAmount || 0, moving = buf > 0 && c.lastBuf != null && buf !== c.lastBuf;
   c.lastBuf = buf; c.miss = c.alive || moving ? 0 : (c.miss || 0) + 1; c.alive = false;
-  return c.miss >= 4;
+  return c.miss >= 6;
 }
 /*/BEAT*/
 setInterval(() => {
