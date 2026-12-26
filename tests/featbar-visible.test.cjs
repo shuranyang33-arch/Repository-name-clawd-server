@@ -6,9 +6,11 @@ t('找功能搜索框一直显示，不收进放大镜',()=>{
   assert(html.includes('#featbar{display:block}'));
   assert(html.includes('id="featq"'));
 });
-t('放大镜点一下聚焦搜索框，不会把搜索框藏起来',()=>{
-  const line=html.split('\n').find(l=>l.includes("$('findb').onclick"));
-  assert(line&&line.includes("$('featq').focus()"),line);
-  assert(!line.includes('toggle'),line);
+t('右上角不再放重复的放大镜，只留搜索框',()=>{
+  assert(!html.includes('findb'));
+});
+t('点名字能打开「小钳的一天」：标题栏抓住鼠标后把点击补给名字，拖动不算点',()=>{
+  assert(html.includes("ttlTap=e.target.closest('#ttl')?s0:null"));
+  assert(html.includes("if(tap)$('ttl').onclick(e)"));
 });
 console.log(n+' passed');
