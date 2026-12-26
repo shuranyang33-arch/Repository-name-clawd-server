@@ -421,7 +421,7 @@ const SHOES={red:'R',boot:'N',white:'W',gold:'G'};
 /* 调色板/帧解析缓存：大画装扮的调色板可达上万色，pixels() 每 500ms 重绘时不能每次重解析 */
 const CXFR_C=new Map(),CXPAL_C=new Map();
 const CUS='ACDEFHIJ'+Array.from({length:17273},(_,i)=>String.fromCharCode(0x4000+i)).join(''),cxHeader=u=>/^@([1-9]\d?)x([1-9]\d?)([de]):/.exec(u),cxFr=u=>{let v=CXFR_C.get(u);if(!v){v=u.replace(/^@[1-9]\d?x[1-9]\d?[de]:/,'').split('~')[0].split('^');if(CXFR_C.size>128)CXFR_C.clear();CXFR_C.set(u,v)}return v},cxPx=u=>cxFr(u)[0],ASENT='a1fa00fa1a5e',ALPHA_HEX={70:'b3',40:'66',20:'33'},colAlpha=c=>{if(typeof c!=='string'||c.length!==9)return 100;const a=parseInt(c.slice(7),16);return a>=217?100:a>=140?70:a>=77?40:20},cxPal=u=>{const hit=CXPAL_C.get(u);if(hit)return hit;const h=u.split('~')[1]||'',m={};let end=Math.ceil(h.length/6);for(let i=0;i+1<end;i++)if(h.slice(i*6,i*6+12)===ASENT){end=i;break}const t=h.slice(end*6+12);for(let i=0;i<CUS.length&&i<end;i++){const a=t.slice(i*2,i*2+2);const hx=h.slice(i*6,i*6+6);if(/^[0-9a-f]{6}$/i.test(hx))m[CUS[i]]='#'+hx+(/^[0-9a-f]{2}$/.test(a)&&a!=='ff'?a:'')}if(CXPAL_C.size>128)CXPAL_C.clear();CXPAL_C.set(u,m);return m},cxCol=u=>{const p=cxPal(u);return ch=>PAL[ch]||p[ch]};
-const UOK={test(u){if(typeof u!=='string')return false;const m=/^@([1-9]\d?)x([1-9]\d?)([de]):/.exec(u);if(!m)return /^(?:[.WRrKGgPpBbNnSYLlACDEFHIJ\u4000-\u8378]{256}(?:\^[.WRrKGgPpBbNnSYLlACDEFHIJ\u4000-\u8378]{256}){0,23}|[.WRrKGgPpBbNnSYLlACDEFHIJ\u4000-\u8378]{480}(?:\^[.WRrKGgPpBbNnSYLlACDEFHIJ\u4000-\u8378]{480}){0,23}|[.WRrKGgPpBbNnSYLlACDEFHIJ\u4000-\u8378]{1920}(?:\^[.WRrKGgPpBbNnSYLlACDEFHIJ\u4000-\u8378]{1920}){0,23})(?:~(?:[0-9a-f]{6}){1,17281})?$/.test(u);const w=+m[1],h=+m[2];if(w>96||h>80)return false;const parts=u.slice(m[0].length).split('~');if(parts.length>2||(parts.length===2&&!/^(?:[0-9a-f]{6}){1,17281}$/.test(parts[1])))return false;const frames=parts[0].split('^');return frames.length<=24&&frames.every(f=>f.length===w*h&&/^[.WRrKGgPpBbNnSYLlACDEFHIJ\u4000-\u8378]+$/.test(f))}},cxDim=u=>{const m=cxHeader(u);if(m){const w=+m[1],h=+m[2],s=m[3]==='e'?.5:Math.min(24/w,20/h);return{w,x0:7-w*s/2,y0:-(h*s)/2,s}}return cxPx(u).length===1920?{w:48,x0:-5,y0:-10,s:.5}:cxPx(u).length===480?{w:24,x0:-5,y0:-10,s:1}:{w:16,x0:-1,y0:-6,s:1}},CXK=['f','g','s','x','h','u','v','b'],SIZE_FACTOR={s:.8,m:1,l:1.25},validSize=z=>Object.hasOwn(SIZE_FACTOR,z)?z:'m';
+const UOK={test(u){if(typeof u!=='string')return false;const m=/^@([1-9]\d?)x([1-9]\d?)([de]):/.exec(u);if(!m)return /^(?:[.WRrKGgPpBbNnSYLlACDEFHIJ\u4000-\u8378]{256}(?:\^[.WRrKGgPpBbNnSYLlACDEFHIJ\u4000-\u8378]{256}){0,23}|[.WRrKGgPpBbNnSYLlACDEFHIJ\u4000-\u8378]{480}(?:\^[.WRrKGgPpBbNnSYLlACDEFHIJ\u4000-\u8378]{480}){0,23}|[.WRrKGgPpBbNnSYLlACDEFHIJ\u4000-\u8378]{1920}(?:\^[.WRrKGgPpBbNnSYLlACDEFHIJ\u4000-\u8378]{1920}){0,23})(?:~(?:[0-9a-f]{6}){1,17281})?$/.test(u);const w=+m[1],h=+m[2];if(w>96||h>80)return false;const parts=u.slice(m[0].length).split('~');if(parts.length>2||(parts.length===2&&!/^(?:[0-9a-f]{6}){1,17281}$/.test(parts[1])))return false;const frames=parts[0].split('^');return frames.length<=24&&frames.every(f=>f.length===w*h&&/^[.WRrKGgPpBbNnSYLlACDEFHIJ\u4000-\u8378]+$/.test(f))}},cxDim=u=>{const m=cxHeader(u);if(m){const w=+m[1],h=+m[2],s=m[3]==='e'?.5:Math.min(24/w,20/h);return{w,x0:7-w*s/2,y0:-(h*s)/2,s}}return cxPx(u).length===1920?{w:48,x0:-5,y0:-10,s:.5}:cxPx(u).length===480?{w:24,x0:-5,y0:-10,s:1}:{w:16,x0:-1,y0:-6,s:1}},CXK=['f','g','s','x','h','u','v','b','i','j','k'],FLYKS=['i','j','k'],SIZE_FACTOR={s:.8,m:1,l:1.25},validSize=z=>Object.hasOwn(SIZE_FACTOR,z)?z:'m';
 const own=(o,k)=>typeof k==='string'&&Object.prototype.hasOwnProperty.call(o,k);
 const FIT_DEFAULT={crab:{scale:1,dx:0,dy:0},person:{scale:1,dx:0,dy:0}},FIT_K=['f','g','s','x','h','u','v'];
 function cleanItemFit(v){if(!v||typeof v!=='object')return null;const role=k=>{const x=v[k]&&typeof v[k]==='object'?v[k]:{},num=(n,d,min,max,step)=>Number.isFinite(x[n])?Math.max(min,Math.min(max,Math.round(x[n]/step)*step)):d;return{scale:num('scale',1,.5,2,.1),dx:num('dx',0,-8,8,.5),dy:num('dy',0,-8,8,.5)}};return{crab:role('crab'),person:role('person')}}
@@ -443,7 +443,7 @@ function pixels(look,sleep,fr){const cb=look.cx?.b,customSleep=sleep&&look.cxSle
     if(k==='f'){const sh=SHOES[look.f];if(sh)[...legs[1]].forEach((ch,i)=>{if(ch==='X'){const a=adapt('f',i-.25,8.55,.55,1.5);out.push([a[0],a[1],PAL[sh],a[2],a[3]])}});return}
     const T={x:GLASSES,s:SCARF,g:GLOVES,h:HATS}[k];if(!T)return;const f=T[look[k]];if(f)f().forEach(([x,y,c])=>{const a=adapt(k,x,y+(cb&&(k==='h'||k==='x')?dy:0));out.push([a[0],a[1],c,a[2],a[3]])})};
   for(const k of ['u','f','g','s','x','h','v']){
-    if(k==='h'&&!cb&&look.h==='none'&&!(look.cx&&Object.values(look.cx).some(u=>/[^.]/.test(cxPx(u).slice(0,cxDim(u).w*Math.ceil(-cxDim(u).y0/cxDim(u).s)))))){const s=fr%2?.25:0,y=v=>v+dy;out.push([0,0,col,0,0,'M7 '+y(.3)+' C7 '+y(-1.4)+' '+(7.4+s)+' '+y(-2.6)+' '+(8.5+s)+' '+y(-2.5)+' S'+(9.6+s)+' '+y(-1.5)+' '+(8.9+s)+' '+y(-1.2)])}
+    if(k==='h'&&!cb&&look.h==='none'&&!(look.cx&&Object.entries(look.cx).some(([q,u])=>!FLYKS.includes(q)&&/[^.]/.test(cxPx(u).slice(0,cxDim(u).w*Math.ceil(-cxDim(u).y0/cxDim(u).s)))))){const s=fr%2?.25:0,y=v=>v+dy;out.push([0,0,col,0,0,'M7 '+y(.3)+' C7 '+y(-1.4)+' '+(7.4+s)+' '+y(-2.6)+' '+(8.5+s)+' '+y(-2.5)+' S'+(9.6+s)+' '+y(-1.5)+' '+(8.9+s)+' '+y(-1.2)])}
     if(!(k==='h'&&look.cx?.h))official(k);
     const u=look.cx?.[k];if(u){const D=cxDim(u),C=cxCol(u),F=cxFr(u);[...F[sleep?0:fr%F.length]].forEach((ch,i)=>{const c=C(ch);if(c){const a=adapt(k,(i%D.w)*D.s+D.x0,(i/D.w|0)*D.s+D.y0+dy,D.s,D.s);out.push([a[0],a[1],c,a[2],a[3]])}})}
   }
@@ -487,7 +487,7 @@ const STK=[['开心','hop'],['哭哭','sob'],['生气','mad'],['爱你','beat'],
 const STKRE=/^\[贴纸:([^\]]{1,4})\]$/;
 function stkOf(t){const m=STKRE.exec(String(t||'').trim());return m&&STK.some(s=>s[0]===m[1])?m[1]:null}
 function stkGlyph(rows,x0,y0,c){const o=[];rows.forEach((r,j)=>[...r].forEach((ch,i)=>{if(ch==='X')o.push([x0+i,y0+j,c])}));return o}
-function ownFace(l){if(!l?.cx)return false;if(l.cx.b)return true;return Object.entries(l.cx).some(([k,u])=>{const D=cxDim(u),p=cxPx(u);for(let i=0;i<p.length;i++)if(p[i]!=='.'){const x=(i%D.w)*D.s+D.x0,y=(i/D.w|0)*D.s+D.y0;if(x>=3&&x<=10&&y>=1&&y<=4)return true}return false})}
+function ownFace(l){if(!l?.cx)return false;if(l.cx.b)return true;return Object.entries(l.cx).some(([k,u])=>{if(FLYKS.includes(k))return false;const D=cxDim(u),p=cxPx(u);for(let i=0;i<p.length;i++)if(p[i]!=='.'){const x=(i%D.w)*D.s+D.x0,y=(i/D.w|0)*D.s+D.y0;if(x>=3&&x<=10&&y>=1&&y<=4)return true}return false})}
 function stkPix(id,base,E,look){const own=ownFace(look),eL=look?.e||E,eR=look?.e2||eL;
   const keep=own||id==='晚安'||id==='疑问'||id==='哭哭';let o=keep?base.slice():base.filter(p=>!((p[2]===eL&&p[0]===4||p[2]===eR&&p[0]===9)&&p[1]>=2&&p[1]<=4));
   const add=a=>{a=a.filter(p=>!own||!(p[0]>=0&&p[0]<=13&&p[1]>=0&&p[1]<=7));o=o.concat(a.map(p=>p[2]===E?[p[0],p[1],p[1]<4.5&&p[0]>6.5?eR:eL,...p.slice(3)]:p))};
@@ -1844,7 +1844,7 @@ let CRS=16;const CR_SIZES={s:[16,16,24],m:[24,20,16],l:[48,40,10]},CR_BASE=['#ff
 let MOBILE_ARTS=ls.get('arts',[]);if(!Array.isArray(MOBILE_ARTS))MOBILE_ARTS=[];
 let mbState='unknown',mbT=null,mbSent='',mbOffer=null,mbPersist=null,mbSt={},mbFail=false,mbBad=[];
 {let noId=false;MOBILE_ARTS=MOBILE_ARTS.map(x=>{if(x&&typeof x==='object'&&!x.id){noId=true;return{...x,id:Date.now().toString(36)+Math.random().toString(36).slice(2,6)}}return x});if(noId)ls.set('arts',MOBILE_ARTS)}
-MOBILE_ARTS=MOBILE_ARTS.filter(x=>x&&typeof x.n==='string'&&['b','h','x','s','g','f','u','v','d','q','e'].includes(x.k)&&typeof x.u==='string'&&UOK.test(x.u)).map(x=>({...x,z:validSize(x.z)})).slice(0,100);
+MOBILE_ARTS=MOBILE_ARTS.filter(x=>x&&typeof x.n==='string'&&['b','h','x','s','g','f','u','v','d','q','e','i','j','k'].includes(x.k)&&typeof x.u==='string'&&UOK.test(x.u)).map(x=>({...x,z:validSize(x.z)})).slice(0,100);
 const CR_PARTS=[['h','帽子'],['x','眼镜'],['s','围巾'],['g','手套'],['f','鞋子'],['u','其他']];
 const crCurrentKind=()=>crType==='outfit'?crPart:crType;
 function crSetSize(z){z=CR_SIZES[z]?z:'m';crSize=z;[crW,crH,CRS]=CR_SIZES[z];const cv=$('crCanvas');cv.width=crW*CRS;cv.height=crH*CRS;cv.style.aspectRatio=crW+'/'+crH;crGrid=(crDrafts[z]&&crDrafts[z].length===crW*crH)?crDrafts[z]:Array(crW*crH).fill(null);crUndoStack=[];crRedoStack=[];crSel=null;crLasso=null;crDraw()}
@@ -1927,7 +1927,7 @@ function crCode(art){const head=cxHeader(art.u)?.[0]||'',sp=art.u.slice(head.len
   if(art.k==='e'){const lbl=[...String(art.n||'').replace(/[:|~\u0000-\u001f\u007f-\u009f]/g,'').trim()].slice(0,4).join('').trim()||'贴纸';return 'CLAWD-PACK-'+crB64({v:1,n:String(art.n||'').slice(0,12),u:lbl+':'+art.u})}
   return 'CLAWD-'+crB64({n:String(art.n||'').slice(0,12),k:art.k,z:validSize(art.z),u:head+crRle(sp[0])+(sp[1]?'~'+sp[1]:'')})}
 async function crCopy(text){try{await navigator.clipboard.writeText(text);return true}catch(e){try{const t=document.createElement('textarea');t.value=text;t.style.cssText='position:fixed;opacity:0';document.body.appendChild(t);t.select();const ok=document.execCommand('copy');t.remove();return ok}catch(x){return false}}}
-const CR_KIND_NAME=k=>k==='b'?'整个小人':k==='d'?'沙堡家具':k==='q'?'食物':k==='v'?'特效':k==='e'?'表情包':(CR_PARTS.find(p=>p[0]===k)?.[1]||'装扮');
+const CR_KIND_NAME=k=>k==='b'?'整个小人':k==='d'?'沙堡家具':k==='q'?'食物':k==='v'?'特效':k==='i'?'飞机':k==='j'?'火箭':k==='k'?'云朵':k==='e'?'表情包':(CR_PARTS.find(p=>p[0]===k)?.[1]||'装扮');
 /* ---------- 作品备份到服务器：身份和电脑是同一个，换浏览器后重新扫电脑上的二维码就能找回 ---------- */
 const mbPack=()=>JSON.stringify({a:MOBILE_ARTS,l:MOBILE_LOOK||null});
 function mbDirty(){try{clearTimeout(mbT);mbT=setTimeout(mbPush,4000)}catch(e){}}
@@ -1962,7 +1962,7 @@ function crApplyArt(art){const l=myLook(),cx={...(l.cx||{})},cxZ={...(l.cxZ||{})
   svMutate(d=>{d.profile.look=nl}).catch(()=>{});mbDirty();$('crReset').hidden=true;drawMe();renderHome()}
 let crCopySrc=null;
 function crLoadArt(art){crCopySrc=null;crType=['b','v','d','q','e'].includes(art.k)?art.k:'outfit';crDrafts={};crSetSize(art.k==='e'?'m':(()=>{const fl=(cxFr(art.u)[0]||'').length;return fl===256?'s':fl===1920?'l':fl===480?'m':validSize(art.z)})());if(crType==='outfit')crPart=art.k;const C=cxCol(art.u),P=[...cxFr(art.u)[0]];crGrid=P.map(ch=>C(ch)||null);if(crGrid.length!==crW*crH)crGrid=Array(crW*crH).fill(null);$('crName').value=art.n;crUndoStack=[];crRedoStack=[];crSel=null;crDraw();crRenderTypes()}
-function stripOutfits(look){const l={...look},cx={...(l.cx||{})},cxZ={...(l.cxZ||{})},cxFit={...(l.cxFit||{})},cxFps={...(l.cxFps||{})};for(const k of CXK){if(k==='b')continue;delete cx[k];delete cxZ[k];delete cxFit[k];delete cxFps[k];if(k!=='v')l[k]='none'}delete l.u;l.cx=cx;l.cxZ=cxZ;l.cxFit=cxFit;l.cxFps=cxFps;return cleanLook(l,ME.c)}
+function stripOutfits(look){const l={...look},cx={...(l.cx||{})},cxZ={...(l.cxZ||{})},cxFit={...(l.cxFit||{})},cxFps={...(l.cxFps||{})};for(const k of CXK.filter(q=>!FLYKS.includes(q))){if(k==='b')continue;delete cx[k];delete cxZ[k];delete cxFit[k];delete cxFps[k];if(k!=='v')l[k]='none'}delete l.u;l.cx=cx;l.cxZ=cxZ;l.cxFit=cxFit;l.cxFps=cxFps;return cleanLook(l,ME.c)}
 let crInited=false;
 function initCreator(){$('crStrip').textContent=L3('🧹 一键脱掉装扮','🧹 Remove all outfits','🧹 Alle Outfits ausziehen');$('crReset').hidden=!MOBILE_LOOK;
   if(!crInited){crInited=true;crDrafts={};crSetSize('m');crUndoStack=[];crRedoStack=[];crTool='brush';crSel=null;crLasso=null;crRef=null;crUi();$('crName').value='';crRenderTypes()}
@@ -2115,7 +2115,7 @@ const BABY_OUTFIT_M={h:{santa:['圣诞帽','Santa hat','Weihnachtsmütze'],top:[
   f:{red:['小红鞋','Red shoes','Rote Schuhe'],boot:['小靴子','Boots','Stiefel'],
     white:['白球鞋','White sneakers','Weiße Sneaker'],gold:['金鞋子','Gold shoes','Goldene Schuhe']}};
 function babyLookM(b){const o=cleanLook({...(b?.look&&typeof b.look==='object'?b.look:{}),c:b?.c},b?.c);
-  if(o.cx){delete o.cx.b;delete o.cx.v;if(!Object.keys(o.cx).length)delete o.cx}
+  if(o.cx){delete o.cx.b;delete o.cx.v;FLYKS.forEach(q=>delete o.cx[q]);if(!Object.keys(o.cx).length)delete o.cx}
   delete o.cxSleep;return o}
 function babyOutfitLineM(b){const o=babyLookM(b),parts=[];
   for(const k of['h','x','s','g','f','u']){if(o.cx?.[k])parts.push(L3('✨ 自己画的装扮','✨ Custom outfit','✨ Selbstgemachtes Outfit'));

@@ -198,7 +198,7 @@ const $=id=>document.getElementById(id);
 const el=(t,c,x)=>{const e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e};
 document.addEventListener('pointerdown',e=>{if(e.pointerType!=='mouse'&&e.target.closest?.('button:not(:disabled)'))navigator.vibrate?.(10)},{passive:true});
 const PAL={W:'#ffffff',R:'#d63a3a',r:'#a92a2a',K:'#26232b',G:'#f2c14e',g:'#c99a24',P:'#f28ab2',p:'#d9668f',B:'#4f7fd9',b:'#3a5fa8',N:'#8a5a3b',n:'#6b432a',S:'#9fd6ef',Y:'#ffe58a',L:'#7cc47c',l:'#4f9a55'};
-const PART={h:'帽子',x:'眼镜',s:'围巾',g:'手套',f:'鞋子',u:'其他',v:'特效',b:'整个小人',d:'沙堡家具',q:'食物',e:'表情包'};
+const PART={h:'帽子',x:'眼镜',s:'围巾',g:'手套',f:'鞋子',u:'其他',v:'特效',b:'整个小人',d:'沙堡家具',q:'食物',i:'飞机',j:'火箭',k:'云朵',e:'表情包'};
 const BODY=["..XXXXXXXXXX..","..XXXXXXXXXX..","..XXEXXXXEXX..","XXXXEXXXXEXXXX","XXXXXXXXXXXXXX","..XXXXXXXXXX..","..XXXXXXXXXX..","..X.X....X.X..","..X.X....X.X.."];
 /* 图：16×16 老格式、24×20 或 48×40 高清格式；整个小人（b）不画螃蟹底 */
 function draw(cv,u,k){let pack=[];if(k==='e'){pack=String(u).split('|');const first=pack[0],sep=first.indexOf(':');u=first.slice(sep+1);k='b';cv.title=pack.map(p=>p.slice(0,p.indexOf(':'))).join(' · ')+'（共 '+pack.length+' 张，动态预览第一张）'}const [encoded,h='']=String(u).split('~'),head=/^@([1-9]\d?)x([1-9]\d?)([de]):/.exec(encoded),frames=encoded.slice(head?head[0].length:0).split('^'),px=frames[0],hd=!head&&px.length===1920,big=!head&&px.length===480,w=head?+head[1]:hd?48:big?24:16,height=head?+head[2]:hd?40:w,top=big?2:0,scale=head?(head[3]==='e'?2:Math.max(w/24,height/20)):hd?2:1;cv.width=w;cv.height=height+(big?4:0);cv.style.aspectRatio=`${cv.width}/${cv.height}`;const g=cv.getContext('2d');
