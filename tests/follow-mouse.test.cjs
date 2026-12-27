@@ -135,3 +135,11 @@ test('打游戏鼠标被藏起来：钉在正中间、总被弹回去、中间�
   for (let k = 0; k < 600000; k += 40) { if (hold > 0) hold -= 40; else { px = Math.max(0, Math.min(1920, px + (rnd() - .5) * 260)); py = Math.max(0, Math.min(1080, py + (rnd() - .5) * 200)); if (rnd() < .1) hold = rnd() * 6000; } if (lock(S2, { x: Math.round(px), y: Math.round(py) }, k, C, true)) bad++; }
   assert.equal(bad, 0);
 });
+
+test('会动的角色穿到小人偶身上照样动；小人偶也能扔；飞走有人补位，回来先让位', () => {
+  const src = s.slice(s.indexOf('const DOLLA='), s.indexOf('function paradeDoll(')), art = new Function('cxFr', 'cxHeader', 'FLYKS', 'pixels', src + ';return dollArt')(u => u.replace(/^@\d+x\d+d:/, '').split('~')[0].split('^'), u => /^@\d+x\d+d:/.exec(u), ['i'], (a, b, l) => [[0, 0, l.cx ? l.cx.b : 'leg', 1, 1]]);
+  const A = art({ cx: { b: '@1x1d:A^C^D~ff00ff', i: 'x^y^z^w' }, cxFps: { b: 200 } }); assert.equal(A.N, 3); assert.equal(A.ms, 200); assert.equal(A.legs, 1); assert.deepEqual(A.F.map(L => L[0][2]), ['@1x1d:A~ff00ff', '@1x1d:C~ff00ff', '@1x1d:D~ff00ff']);
+  assert.equal(art({}).F.length, 2);
+  assert.match(s, /frGrab\(e,ev,\(\)=>dollAct\(o,'poke'\)\)/); assert.match(s, /if\(way!=='ride'\)el\._gone=true/); assert.ok(s.indexOf('el._gone=true') < s.indexOf('el._gone=false; /* 要回来了'));
+  assert.match(s, /n\.r=el\._gone\?0:w/); assert.match(s, /o\.r=o\.e\._gone\?0:o\.w\/2/);
+});
