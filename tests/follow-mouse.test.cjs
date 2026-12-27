@@ -150,3 +150,9 @@ test('小人偶显示上限：朋友至少一只，总数不超，先给自己',
   assert.deepEqual(f(0, [5, 0], 12), { m: 0, f: [5, 0] }); assert.deepEqual(f(20, [], 5), { m: 5, f: [] }); assert.deepEqual(f(9, [2, 2, 2, 2, 2, 2], 5), { m: 1, f: [1, 1, 1, 1, 1, 1] });
   assert.match(s, /DOLL_PUB=5,/);
 });
+
+test('单独收起一只：记得住、不发给朋友、不占位子', () => {
+  const f = new Function(s.slice(s.indexOf('/*DOLL-PURE*/'), s.indexOf('/*/DOLL-PURE*/')) + ';return{cleanDolls}')();
+  const c = f.cleanDolls([{ id: 'a', n: 'x', look: {}, off: 1 }, { id: 'b', n: 'y', look: {} }], 20, x => x, x => x); assert.equal(c[0].off, 1); assert.ok(!('off' in c[1]));
+  assert.match(s, /dollPack\(dollsOut\(\)/); assert.match(s, /mine=dollsOut\(\)/); assert.match(s, /💤 收起这一只/); assert.match(s, /look:x\.look,\.\.\.\(x\.off\?\{off:1\}:\{\}\)\},z=/);
+});

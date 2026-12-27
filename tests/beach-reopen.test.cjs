@@ -7,3 +7,8 @@ test('beach: clicking pet while beachcombing opens scene, never recall dialog',(
 test('beach: stale recall dialog does not block reopening scene',()=>{
   assert.match(html,/function beachSceneOpen\(\)\{if\(!beachTrip\(\)\)return;if\(asking&&\$\('ask'\)\.classList\.contains\('recall'\)/);
 });
+test('beach: tap toggles beach and panel, opening the panel never stays hidden behind the beach',()=>{
+  assert.match(html,/if\(beachOn\(\)\)setChat\(true\);else beachSceneOpen\(\)/);
+  assert.match(html,/function setChat\(v\)\{if\(v&&beachOn\(\)\)beachSceneClose\(false\)/);
+  assert.match(html,/id="brMenu"/);
+});

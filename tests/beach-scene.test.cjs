@@ -179,8 +179,8 @@ test('驮朋友先申请：拒绝明显、10秒规则按自动跟去、拒绝后
   assert.match(desk, /10 秒不确认就过期，不会上身/);
 });
 
-test('叠罗汉不错位盖人：错开偏移、缩放、名字牌错开、最多5层', () => {
-  assert.match(desk, /ups\.slice\(0,TOWER_MAX\)\.map/);
+test('叠罗汉不错位盖人：错开偏移、缩放、名字牌错开、最多5层（有小人偶12层）', () => {
+  assert.match(desk, /ups\.slice\(0,twMaxOf\(ups\)\)\.map/); assert.match(desk, /TOWER_MAX=5,TOWER_DOLLS=12/); assert.match(desk, /twIsDoll\(el\)\?null:el\._p\.by/);
   assert.match(desk, /offAcc\+=\(i%2\?1:-1\)\*Math\.round\(br\.width\*\.17\)/);
   assert.match(desk, /const sc=Math\.min\(\[\.94,\.87,\.8,\.75,\.7\]\[i\]/);
   assert.match(desk, /h\+=r\.height\*sc\*\.84/);
