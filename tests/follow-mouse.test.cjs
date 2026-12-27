@@ -1,6 +1,6 @@
 const test = require('node:test'), assert = require('node:assert/strict'), fs = require('node:fs'), path = require('node:path');
 const s = fs.readFileSync(path.join(__dirname, '..', 'clawd2', 'index.html'), 'utf8');
-const { flwStep, ropeSolve } = new Function(s.slice(s.indexOf('/*FOLLOW-PURE*/'), s.indexOf('/*/FOLLOW-PURE*/')) + ';return{flwStep,ropeSolve}')();
+const { flwStep, ropeSolve, flwBack, flwPath, flwLine } = new Function(s.slice(s.indexOf('/*FOLLOW-PURE*/'), s.indexOf('/*/FOLLOW-PURE*/')) + ';return{flwStep,ropeSolve,flwBack,flwPath,flwLine}')();
 test('跟着鼠标跑：越远越快，停在旁边，不踩到鼠标上', () => {
   let x = 0, y = 0, v = 0, t = 0, top = 0; const c = { x: 900, y: 300 }, near = 80;
   for (; t < 10; t += 1 / 60) { const q = flwStep(c.x - x, c.y - y, near, v, 1 / 60); if (q.done) break; x += q.x; y += q.y; v = q.v; top = Math.max(top, v); assert.ok(Math.hypot(c.x - x, c.y - y) >= near - 1e-6); }
@@ -71,7 +71,7 @@ test('跟随时不出弹弓', () => {
 test('跟随时什么都不打断：不自动叠罗汉，互动、说话、提醒、出门脚不停', () => {
   const s = require('node:fs').readFileSync(require('node:path').join(__dirname, '..', 'clawd2/index.html'), 'utf8');
   assert.match(s, /function runTower\(base,ups,opt=\{\}\)\{if\(flwing\(\)&&!opt\.hand\)return false/);
-  const m = s.slice(s.indexOf('function meet(p,act'), s.indexOf('meeting=true', s.indexOf('function meet(p,act'))); assert.match(m, /if\(flwing\(\)&&!MATCH&&mode==='pet'\)/);
+  const m = s.slice(s.indexOf('function meet(p,act'), s.indexOf('meeting=true', s.indexOf('function meet(p,act'))); assert.match(m, /if\(flwing\(\)&&mode==='pet'\)/);
   assert.match(s, /function calmWalk\(\)\{if\(!flwOn\)stopWalk\(\)\}/); assert.ok((s.match(/calmWalk\(\)/g) || []).length >= 8);
 });
 
@@ -82,4 +82,24 @@ test('碰不到模式：默认关；开着时点击穿过小钳和朋友，点�
   const src = s.slice(s.indexOf('function hitAt('), s.indexOf('\n', s.indexOf('function hitAt(')));
   const run = (hit, ghost, cat) => new Function('document', 'pet', 'HIT_SEL', 'mode', '$', 'ghostOn', 'screenLast', src + ';return hitAt(1,1)')({ elementFromPoint: () => ({ closest: q => q.includes(hit) }) }, { contains: () => hit === 'pet' }, '.fr,#ask', 'pet', () => ({ contains: () => false }), () => ghost, cat);
   assert.equal(run('pet', false), true); assert.equal(run('pet', true), false); assert.equal(run('.fr', true), false); assert.equal(run('#ask', true), true); assert.equal(run('#ask', true, 'game'), false);
+});
+
+test('整队沿着路走：间距均匀不乱漂，鼠标小晃整队不动；朋友联机时也照样排队', () => {
+  const Q = { t: flwLine([{ x: 455, y: 400 }, { x: 413, y: 400 }], 500, 400) };
+  for (let i = 0; i < 20; i++) { flwPath(Q, 500 - (i % 2) * 12, 400 + (i % 3) * 4, 46); } const n = Q.t.length; for (let i = 0; i < 20; i++) flwPath(Q, 500 - (i % 2) * 12, 400 + (i % 3) * 4, 46); assert.ok(Q.t.length - n <= 1);
+  let hx = 500, hy = 400, prev = null, mx = 0;
+  for (let i = 0; i < 400; i++) { hx = 500 + 600 * Math.sin(i / 60); hy = 400 + 250 * Math.sin(i / 37); flwPath(Q, hx, hy, 46); const N = Array.from({ length: 12 }, (_, k) => flwBack(Q.t, k * 42)); if (prev && i > 60) N.forEach((g, k) => mx = Math.max(mx, Math.hypot(g.x - prev[k].x, g.y - prev[k].y))); prev = N; }
+  assert.ok(mx < 14, '没有突然跳 ' + mx);
+  assert.ok(!s.slice(s.indexOf('const flwHold='), s.indexOf('function followFriends(')).split('/*')[0].includes('MATCH'));
+});
+
+test('小人偶转身直接翻面，不会被压成一条线', () => { assert.match(s, /fx=o\.fx<0\?-1:1;/); assert.ok(!s.includes('<.12?')); });
+
+test('固定模式：小人偶站成一排不重叠，角落里也不出屏幕，挪一点不会换边', () => {
+  const dollLine = new Function(s.slice(s.indexOf('/*FOLLOW-PURE*/'), s.indexOf('/*/FOLLOW-PURE*/')) + ';return dollLine')(), box = { x0: 0, x1: 1600, y0: 40, y1: 900 };
+  for (const [hx, F] of [[1550, []], [40, []], [800, []], [1300, [{ tx: 1210, r: 36 }, { tx: 1130, r: 36 }]]]) {
+    const S = {}, D = Array.from({ length: 20 }, () => ({ r: 19 })), head = { tx: hx, ty: 860, r: 38 }; dollLine(S, D, head, F, box); const side = S.side;
+    D.forEach((a, i) => { assert.ok(a.tx >= 19 && a.tx <= 1581); D.forEach((b, j) => j > i && assert.ok(Math.hypot(a.tx - b.tx, a.ty - b.ty) >= 37.9)); [head, ...F].forEach(q => assert.ok(Math.abs(a.tx - q.tx) >= q.r + 18.9)); });
+    head.tx += 6; F.forEach(f => f.tx += 6); dollLine(S, D, head, F, box); assert.equal(S.side, side);
+  }
 });
