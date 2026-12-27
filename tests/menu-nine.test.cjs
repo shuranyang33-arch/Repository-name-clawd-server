@@ -2,7 +2,7 @@ const test=require('node:test');const assert=require('node:assert/strict');const
 const html=fs.readFileSync(path.join(__dirname,'..','clawd2','index.html'),'utf8');
 test('right menu: quick actions only incl check updates, hide above exit, phone in settings',()=>{
   const pet=html.slice(html.indexOf('function petMenu'),html.indexOf("pet.addEventListener('contextmenu'"));
-  const order=['📋 打开面板','📝 提醒我','⚙️ 设置','🔁 重启小钳','🔄 检查更新','🎈 玩点什么','🐾 跟着鼠标跑','🧸 小人偶','👻 碰不到我','🫥 藏起来','🚪 退出 小钳','🎭 做个动作','🏯 叠罗汉','❄️ 打雪仗'];
+  const order=['📋 打开面板','📝 提醒我','⚙️ 设置','🔁 重启小钳','🔄 检查更新','🎈 玩点什么','🐾 跟着鼠标跑','🧸 我的小人偶出来玩','👻 碰不到我','🫥 藏起来','🚪 退出 小钳','🎭 做个动作','🏯 叠罗汉','❄️ 打雪仗'];
   let last=-1;for(const k of order){const i=pet.indexOf(k);assert.ok(i>last,k+' order');last=i}
   assert.ok(!pet.includes("label:T('手机 📱')")); // 手机不在第一层
   assert.ok(!pet.includes('玩法设置'));assert.ok(!pet.includes('全部设置'));
@@ -26,5 +26,8 @@ test('分隔线不重复，也不在头尾',()=>{const f=new Function(/function 
 });
 
 test('小人偶总开关在第一层，直接勾选',()=>{const a=html.indexOf('function petMenuItems'),b=html.slice(a,html.indexOf('function playSub(',a));
-  assert.match(b,/🧸 小人偶出来玩'[^}]*type:'checkbox',checked:!!DOLLON,click:\(\)=>toggleDolls\(\)/);assert.match(html,/🧸 全部收起来/);
+  assert.match(b,/🧸 我的小人偶出来玩'[^}]*type:'checkbox',checked:!!DOLLON,click:\(\)=>toggleDolls\(\)/);assert.match(html,/🧸 我的全部收起来/);
 });
+
+test('关掉我的小人偶，朋友的照样看得到；两个开关互不影响',()=>{const src=/function paradeItems\(\)\{[\s\S]*?return L\}/.exec(html)[0],f=(on,fr)=>new Function('DOLLON','DOLLFR','friends','dollsOf','dollsOut','dollShare','DOLLCAP','petName',src+';return paradeItems().map(x=>x.own?"f":"m").join("")')(on,fr,[{by:'a',peer:'a'}],()=>({l:[{n:'x',look:{}}]}),()=>[{id:1,n:'y',look:{}}],(m,l)=>({m,f:l}),12,()=>'江');
+  assert.equal(f(true,true),'mf');assert.equal(f(false,true),'f');assert.equal(f(true,false),'m');assert.equal(f(false,false),'')});

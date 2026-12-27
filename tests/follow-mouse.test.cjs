@@ -154,7 +154,7 @@ test('小人偶显示上限：朋友至少一只，总数不超，先给自己',
 test('单独收起一只：记得住、不发给朋友、不占位子', () => {
   const f = new Function(s.slice(s.indexOf('/*DOLL-PURE*/'), s.indexOf('/*/DOLL-PURE*/')) + ';return{cleanDolls}')();
   const c = f.cleanDolls([{ id: 'a', n: 'x', look: {}, off: 1 }, { id: 'b', n: 'y', look: {} }], 20, x => x, x => x); assert.equal(c[0].off, 1); assert.ok(!('off' in c[1]));
-  assert.match(s, /dollPack\(dollsOut\(\)/); assert.match(s, /mine=dollsOut\(\)/); assert.match(s, /💤 收起这一只/); assert.match(s, /look:x\.look,\.\.\.\(x\.off\?\{off:1\}:\{\}\)\},z=/);
+  assert.match(s, /dollPack\(dollsOut\(\)/); assert.match(s, /mine=DOLLON\?dollsOut\(\):\[\]/); assert.match(s, /💤 收起这一只/); assert.match(s, /look:x\.look,\.\.\.\(x\.off\?\{off:1\}:\{\}\)\},z=/);
 });
 
 test('跟随快慢五档越来越快，远近五档越来越远', () => {
@@ -163,8 +163,11 @@ test('跟随快慢五档越来越快，远近五档越来越远', () => {
 });
 
 test('跟得近不抢点击：跑着或停在手边时穿过去，特意挪上去才点得到', () => {
-  const src = /function flwYield\(.*/.exec(s)[0], el = { closest: () => null }, run = (on, at, x, F = true) => new Function('FOLLOW', 'mode', 'pet', 'flwOn', 'flwHere', 'WA', 'el', 'x', src + ';return flwYield(el,x,0)')(F, 'pet', { contains: () => true }, on, at, () => ({ x: 100, y: 0 }), el, x);
-  assert.equal(run(true, null, 0), true); assert.equal(run(false, { x: 105, y: 0 }, 0), true); assert.equal(run(false, { x: 105, y: 0 }, 25), false); assert.equal(run(true, null, 0, false), false);
+  const src = /function flwYield\([\s\S]*?return flwOn\|\|near\}/.exec(s)[0], el = { closest: () => ({}) }, pet = me => ({ contains: () => me, getBoundingClientRect: () => ({ left: 0, top: 0, width: 48, height: 30 }) });
+  const run = (me, gap, on, at, x, F = true) => new Function('FOLLOW', 'mode', 'pet', 'FGAP', 'flwOn', 'flwHere', 'WA', 'el', 'x', 'const flwNear=()=>23;' + src + ';return flwYield(el,x,15)')(F, 'pet', pet(me), gap, on, at, () => ({ x: 100, y: 0 }), el, x);
+  const H = { x: 105, y: 15 };
+  assert.equal(run(false, 1, true, null, 0), true); assert.equal(run(false, 1, false, H, 0), true); assert.equal(run(false, 1, false, H, 25), false); assert.equal(run(false, 1, true, null, 0, false), false);
+  assert.equal(run(true, 1, false, { x: 124, y: 15 }, 24), false, '压在身上就是点它，刚停下也算'); assert.equal(run(true, 1, true, null, 24), false); assert.equal(run(true, 1, false, H, 1), true, '边缘擦到的不算'); assert.equal(run(true, 0, false, { x: 124, y: 15 }, 24), true);
 });
 
 test('只是半天没动鼠标而让到角落的：一动就回来，来回多少次都不用等', () => {
