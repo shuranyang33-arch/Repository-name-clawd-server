@@ -103,3 +103,9 @@ test('固定模式：小人偶站成一排不重叠，角落里也不出屏幕�
     head.tx += 6; F.forEach(f => f.tx += 6); dollLine(S, D, head, F, box); assert.equal(S.side, side);
   }
 });
+
+test('精细角色也流畅：尺寸算一次就记住，换衣服会重算；跑的时候只挪图层，别处排版会先清零', () => {
+  const src = s.slice(s.indexOf('const lookMemo='), s.indexOf('\n', s.indexOf('const lookMemo='))); let n = 0; const m = new Function(src + ';return lookMemo')()(l => { n++; return l.cx.b.length; });
+  const a = { h: 'none', cx: { b: 'xx' }, cxZ: { b: 'm' } }; m(a); m({ ...a }); m(a); assert.equal(n, 1); assert.equal(m({ ...a, cx: { b: 'xxx' } }), 3); m({ ...a, cxZ: { b: 'l' } }); assert.equal(n, 3); a.cx.b = 'yyyy'; assert.equal(m(a), 4);
+  assert.match(s, /function fit\(\)\{if\(typeof flwLift==='function'&&flwLift\(\)\)return;/); assert.match(s, /if\(flwOn&&!flwT\.go\)\{flwT\.re=true;return true\}/);
+});

@@ -526,6 +526,7 @@ textarea:focus{outline:2px solid var(--c);outline-offset:0}
 .fr{transition:none;will-change:transform}
 /* 跟着鼠标：挨紧一点，状态小云朵先收起来，鼠标放上去才看 */
 .pdtag{position:absolute;left:0;top:0;opacity:0;transition:opacity .15s;padding:2px 8px;border-radius:999px;background:var(--paper);color:var(--ink);border:1px solid var(--line);font-size:12px;white-space:nowrap}.pdtag.on{opacity:1}
+#wrap.flrun{will-change:transform}
 #parade{position:fixed;inset:0;pointer-events:none;overflow:hidden}.pdoll{position:absolute;left:0;top:0;width:0;height:0;will-change:transform}.pdoll canvas{position:absolute;image-rendering:pixelated;transform-origin:50% 100%}#parade.idle .pdoll canvas{animation:pdoll 2.4s ease-in-out var(--d,0s) infinite}@keyframes pdoll{0%,100%{transform:none}50%{transform:scale(1.03,.95)}}@media(prefers-reduced-motion:reduce){#parade.idle .pdoll canvas{animation:none}}
 html.flw .fr.out svg,html.flw #pet.out svg{opacity:1;filter:none}html.flw #pet.out #petst{opacity:1}html.flw #friends{gap:calc(var(--pw)*.03)}html.flw .frtag,html.flw #petst{opacity:0;pointer-events:none;transition:opacity .2s}html.flw .fr:hover .frtag,html.flw #pet:hover #petst{opacity:1}
 #pet svg,.fr svg{transform-origin:50% 100%}
@@ -1335,11 +1336,14 @@ const ANIM=300,FPSL=[[500,'慢','Slow','Langsam'],[300,'标准','Normal','Normal
 const cxDim=u=>{const m=cxHeader(u);if(m){const w=+m[1],h=+m[2],s=m[3]==='e'?.5:Math.min(24/w,20/h);return{w,x0:7-w*s/2,y0:-(h*s)/2,s}}return cxPx(u).length===1920?{w:48,x0:-5,y0:-10,s:.5}:cxPx(u).length===480?{w:24,x0:-5,y0:-10,s:1}:{w:16,x0:-1,y0:-6,s:1}};
 const cxTop=u=>{const D=cxDim(u);return cxPx(u).slice(0,D.w*Math.ceil(-D.y0/D.s))}; // 头顶以上那几行
 const LKC=new WeakMap(),FRL=new WeakSet(),CHC=new WeakMap();
-function cxHigh(l){if(l&&FRL.has(l)){let v=CHC.get(l);if(v===undefined){v=cxHigh0(l);CHC.set(l,v)}return v}return cxHigh0(l)}
+function cxHigh(l){if(l&&FRL.has(l)){let v=CHC.get(l);if(v===undefined){v=cxHigh0(l);CHC.set(l,v)}return v}return cxHighM(l)}
 function cxHigh0(l){let m=0;if(l?.cx)Object.entries(l.cx).forEach(([k,u])=>{if(FLYKS.includes(k))return;const D=cxDim(u);cxFr(u).forEach(p=>{const i=p.search(/[^.]/);if(i>=0){const y=k==='b'?4+((Math.floor(i/D.w)*D.s+D.y0)-4):fitPoint(l,k,(i%D.w)*D.s+D.x0,(i/D.w|0)*D.s+D.y0)[1];m=Math.max(m,-y)}})});return m} // 画到头顶上几格
 const CWC=new WeakMap();
-function cxWide(l){if(l&&FRL.has(l)){let v=CWC.get(l);if(v===undefined){v=cxWide0(l);CWC.set(l,v)}return v}return cxWide0(l)}
+/* 自己的样子：衣服没换就用上次算好的（精细画有几千格，以前每走一步都从头数好几遍，跟着鼠标跑时又慢又卡）。比的是每件衣服本身，换一件、调大小、调位置都会重算 */
+const lookMemo=f=>{let S=[];return l=>{if(!l?.cx)return f(l);const E=Object.entries(l.cx),z=JSON.stringify([l.h,l.cxZ,l.cxFit]);let h=S.find(x=>x.z===z&&x.E.length===E.length&&x.E.every(([k,u],i)=>k===E[i][0]&&u===E[i][1]));if(!h){h={z,E,v:f(l)};S=[h,...S].slice(0,4)}return h.v}};
+function cxWide(l){if(l&&FRL.has(l)){let v=CWC.get(l);if(v===undefined){v=cxWide0(l);CWC.set(l,v)}return v}return cxWideM(l)}
 function cxWide0(l){let m=0;if(l?.cx)Object.entries(l.cx).forEach(([k,u])=>{if(FLYKS.includes(k))return;const D=cxDim(u);cxFr(u).forEach(p=>{for(let i=0;i<p.length;i++)if(p[i]!=='.'){const x=k==='b'?6.5+(((i%D.w)*D.s+D.x0)-6.5):fitPoint(l,k,(i%D.w)*D.s+D.x0,(i/D.w|0)*D.s+D.y0)[0];if(-x>m)m=-x;if(x-13>m)m=x-13}})});return m} // 左右伸出身体几格
+const cxWideM=lookMemo(cxWide0),cxHighM=lookMemo(cxHigh0);
 function cxBig(a){if(!a)return null;a=[...a];if(a.length===480)return a;if(a.length!==256)return null;const o=Array(480).fill('.');a.forEach((ch,i)=>{o[((i/16|0)+4)*24+(i%16)+4]=ch});return o}
 function cxBig48(a){if(!a)return null;a=[...a];if(a.length===1920)return a;const p=cxBig(a);if(!p)return null;const o=Array(1920).fill('.');p.forEach((ch,i)=>{const x=i%24,y=i/24|0,j=y*2*48+x*2;o[j]=o[j+1]=o[j+48]=o[j+49]=ch});return o}
 function scalePixelArt(u,ratio){if(!UOK.test(String(u||''))||!Number.isFinite(ratio)||ratio<=0)return u;const pal=String(u).split('~')[1]||'',frames=cxFr(u),out=frames.map(p=>{const src=cxBig48([...p]);if(!src)return Array(1920).fill('.').join('');let x0=48,y0=40,x1=-1,y1=-1;for(let y=0;y<40;y++)for(let x=0;x<48;x++)if(src[y*48+x]!=='.'){x0=Math.min(x0,x);x1=Math.max(x1,x);y0=Math.min(y0,y);y1=Math.max(y1,y)}if(x1<0)return Array(1920).fill('.').join('');const bw=x1-x0+1,bh=y1-y0+1,nw=Math.max(1,Math.min(48,Math.round(bw*ratio))),nh=Math.max(1,Math.min(40,Math.round(bh*ratio))),ox=Math.floor((48-nw)/2),oy=Math.floor((40-nh)/2),dst=Array(1920).fill('.');for(let dy=0;dy<nh;dy++)for(let dx=0;dx<nw;dx++){const sx=x0+Math.floor(dx*bw/nw),sy=y0+Math.floor(dy*bh/nh),c=src[sy*48+sx];if(c!=='.')dst[(oy+dy)*48+ox+dx]=c}return dst.join('')});return out.join('^')+(pal?'~'+pal:'')}
@@ -1476,7 +1480,8 @@ let wsPetOff=store.get('clawd-wspetoff',null);if(!wsPetOff||!Number.isFinite(wsP
 let ySide=1,yGap=8,yardMoveUntil=0,meeting=false;const frState={};let yardOrder=[];
 let DISPU=null,DISPL=null; /* 多屏幕：所有屏工作区的并集（外壳 displays 接口）；旧外壳拿不到就退回单屏 avail，和以前一样 */
 function WA(){if(DISPU)return DISPU;const sc=window.screen;return {x:sc.availLeft??0,y:sc.availTop??0,w:sc.availWidth||1280,h:sc.availHeight||800}}
-const topped=l=>l.h!=='none'||(!!l.cx&&Object.entries(l.cx).some(([q,u])=>!FLYKS.includes(q)&&/[^.]/.test(cxTop(u))));
+const toppedM=lookMemo(l=>Object.entries(l.cx||{}).some(([q,u])=>!FLYKS.includes(q)&&/[^.]/.test(cxTop(u))));
+const topped=l=>l.h!=='none'||(!!l.cx&&toppedM(l)); /* 飞行器（FLYKS）不算 */
 function hatPx(){return Math.round(PW/14*(topped(LOOK)?Math.max(6,cxHigh(LOOK)):3))}
 function clampP(){const a=WA(),ph=Math.round(PW*.6875),hp=hatPx();P.x=Math.min(Math.max(P.x,a.x+4),a.x+a.w-PW-4);P.y=Math.min(Math.max(P.y,a.y+hp+8),a.y+a.h-ph-8)}
 /* 字号三档（12-25 加回来）：小＝之前统一的 342×423、zoom .9；默认中。没拖过大小的面板按字号等比放大，拖过的保持主人拖的大小 */
@@ -1503,7 +1508,7 @@ document.addEventListener('focusout',()=>setTimeout(()=>{typing=isTyper(document
 window.addEventListener('blur',()=>{typing=false;setTimeout(syncFocus,0)});
 function syncFocus(){const need=((typing||hoverTyper)&&(mode==='chat'||!!asking||ST_MENU))||asking==='in';window.__focOn=need;if(need===focOn)return;focOn=need;try{const r=desktop?.window?.setFocusable?.(need);r&&r.catch&&r.catch(()=>{})}catch(e){}}
 setInterval(syncFocus,400);
-function fit(){syncFocus();pwClamp();
+function fit(){if(typeof flwLift==='function'&&flwLift())return;syncFocus();pwClamp();
   const hp=hatPx();document.documentElement.style.setProperty('--hat',hp+'px');document.documentElement.style.setProperty('--pex',petPad()+'px');
   if(!desktop?.window){/* 网页版没有外壳窗口可扩：角色直接 transform 拖开，面板不动 */
     const wsOffW=(mode==='chat'&&!wsViewMode&&$('panel').classList.contains('ws-open')&&(wsPetOff.x||wsPetOff.y))?wsPetOff:null;
@@ -2021,7 +2026,15 @@ function startWalk(ms){if(!P||OUT||walking||meeting||TOWER||frFly.size||PLAY||mo
         const MAXG=Math.round(PW*(friends.length?1.5:4.5));if(yGap>MAXG){yGap=MAXG;if(castleOn())turn(-walkDir);else yardMoveUntil=Date.now()+250}}
       if(P.x<=a.x+6){P.x=a.x+6;turn(1)}else if(P.x>=a.x+a.w-PW-6){P.x=a.x+a.w-PW-6;turn(-1)}}
     if(Date.now()>walkEnd||mode!=='pet'||d||asking){stopWalk();return false}walkFit()})}
-function walkFit(){fit()} /* 走一步，窗口跟一步 */
+/* 走一步，窗口跟一步。跟着鼠标跑时不每步重新排版：排好一次以后整块用 transform 挪（和小人偶一样只挪图层），
+   停下、朋友变了、气泡换边时再排一次；别处一调用排版，挪动量先清零，不会叠两遍 */
+var flwT=null;
+function flwLift(){if(!flwT)return false;if(flwOn&&!flwT.go){flwT.re=true;return true} /* 正在跑：先记着，下一步连同朋友的位置一起排，不然会闪跳一帧 */
+  flwT=null;wrap.style.transform='';wrap.classList.remove('flrun');lastSize='';return false}
+function walkFit(){const L=flwOn&&!!desktop?.window?.virtual;
+  if(L&&flwT&&!flwT.re&&!(wrap.classList.contains('bubbling')&&performance.now()-flwT.t>700)){wrap.style.transform='translate('+(P.x-flwT.x).toFixed(1)+'px,'+(P.y-flwT.y).toFixed(1)+'px)';return}
+  if(flwT)flwT.go=true;fit();if(L)flwT={x:P.x,y:P.y,t:performance.now(),b:new Map(frEls().map(e=>[e,flwBase(e)]))};wrap.classList.toggle('flrun',L)}
+const flwAt=el=>{const b=flwT?.b.get(el);return b?{x:b.x+P.x-flwT.x,y:b.y+P.y-flwT.y}:flwBase(el)};
 /* ---------- 跟着鼠标跑：离远了才追，追到旁边就停（不踩在鼠标上挡点击）；朋友排成一串跟在后面 ---------- */
 var FOLLOW=!!store.get('clawd-follow',false),flwOn=false,flwV=0,flwRun=0,flwRest=0,flwLeg=0,flwStuck=null,flwC={x:0,y:0};
 /*FOLLOW-PURE*/
@@ -2082,10 +2095,10 @@ function queueStep(dt){if(!P)return 0;const a=WA(),off=desktop?.window?.virtual?
     if(qN++<2)dollLine(qP,D,{tx:hx,ty:hy,r:hr},F,box)}
   let busy=qN<16?1:0;const now=Date.now();
   F.forEach(n=>{if(n.fix)return;const st=n.el._st,q=prSpring(n,n.tx,n.ty,26,dt);n.x=q.x;n.y=q.y;n.vx=q.vx;n.vy=q.vy;const v=Math.hypot(n.vx,n.vy);if(Math.abs(n.vx)>18)st.dir=Math.sign(n.vx);if(v>14)st.walk=now+150;if(v>3||Math.hypot(n.tx-n.x,n.ty-n.y)>.6)busy=1;
-    const b=flwBase(n.el);st.ox=n.x-b.x;st.oy=n.y-b.y;n.el.style.transform='translate('+st.ox.toFixed(1)+'px,'+st.oy.toFixed(1)+'px)'});
+    const b=flwAt(n.el);st.ox=n.x-b.x;st.oy=n.y-b.y;n.el.style.transform='translate('+st.ox.toFixed(1)+'px,'+st.oy.toFixed(1)+'px)'});
   if(D.length&&paradePlace(dt))busy=1;return busy}
 /* 小钳到了，队伍留在原地，不再跳回自己的格子；关掉跟随、开面板时才各回各位 */
-function followEnd(){flwOn=false;flwV=0;if(!flwing()||mode!=='pet')flwHome()}
+function followEnd(){flwOn=false;flwV=0;if(flwT){walkFit();if(flwHold())queueStep(0)}if(!flwing()||mode!=='pet')flwHome()}
 function flwHome(){const t=performance.now();frEls().forEach((el,i)=>{const st=el._st;if(!st||!st.fw)return;st.fw=null;const D=Math.hypot(st.ox||0,st.oy||0);if(D<1){st.ox=0;st.oy=0;return}
   st.stk={t0:t+i*60,dur:Math.min(900,260+D*1.3),x0:st.ox||0,x1:0,y0:st.oy||0,y1:0,h:14}})}
 function flwLook(){const on=FOLLOW&&!!desktop?.window?.virtual;document.documentElement.classList.toggle('flw',on);PW=on?Math.min(flwSize(),maxPW(0)):PWW;document.documentElement.style.setProperty('--pw',PW+'px');lastSize='';if(OUT)beachShow()}
@@ -2741,6 +2754,8 @@ async function reboot(){if(rebooting)return;
   if($('panel').classList.contains('ws-open')&&(wsEditItem||wsPack)&&wsHist.length){const v=await choose(L3('这幅画的修改还没保存，重启会丢掉。现在重启吗？','Your changes to this drawing are not saved and would be lost. Restart now?','Deine Änderungen sind nicht gespeichert und gehen verloren. Jetzt neu starten?'),[{label:L3('重启','Restart','Neu starten'),value:'go'},{label:T('算了'),value:null,go:true}]);if(v!=='go')return}
   rebooting=true;try{wsDraftTick()}catch(e){}try{if(OUT){const {tm,...trip}=OUT;localStorage.setItem('clawd-update-trip',JSON.stringify(trip))}}catch(e){}
   store.set('clawd-rebooted',Date.now());toast(L3('重启中，马上回来…','Restarting…','Neustart …'),2500);
+  /* 先看一眼有没有新版本，有就这一次直接换上（以前要重启两次：第一次才下载，第二次才换）。最多等 12 秒，连不上就照常重启 */
+  if(LITE&&!updPend&&window.lite?.invoke){toast(L3('顺便看看有没有新版本…','Checking for a new version…','Suche nach einer neuen Version…'),12000);try{const r=await Promise.race([window.lite.invoke('checkUpdate'),new Promise(r=>setTimeout(()=>r(null),12000))]);if(r?.st==='ready')updPend='page'}catch(e){}}
   if(updPend==='page'||updPend===true){try{const ok=await Promise.race([window.lite.invoke('applyUpdate'),new Promise(r=>setTimeout(()=>r(false),2500))]);if(ok!==false)return}catch(e){}}
   setTimeout(()=>location.reload(),250)}
 if(Date.now()-store.get('clawd-rebooted',0)<60000){store.set('clawd-rebooted',0);setTimeout(()=>say(L3('我重启好啦，继续玩！','Restarted, good to go!','Neu gestartet, weiter geht’s!'),2400),2500)}
@@ -2909,6 +2924,9 @@ function frStatusText(p){const o=partyBys().has(p?.by)?'comb':p?.presence?.out;
   if(typeof p?.presence?.st==='string'&&p.presence.st)return stView(p.presence.st,typeof LANG!=='undefined'?LANG:'zh');
   return L3('🏠 在家','🏠 Home','🏠 Zu Hause')}
 const frNow=el=>allFriends.find(x=>x.peer===el.dataset.peer)||el._p;const frZz=el=>!(typeof flwOn!=='undefined'&&flwOn)&&!!frNow(el)?.presence?.zz; /* 跟着跑的时候睡着的也先醒一下，不然像被拖着走 */
+/* 朋友抬左脚、抬右脚、动画第几帧：同一张图拼过一次就记住，不用每抬一次脚都把几千格重拼 */
+const FRA=new WeakMap();
+function frArt(l,zz,leg,an){let m=FRA.get(l);if(!m)FRA.set(l,m=new Map());const k=(zz?1:0)+':'+leg+':'+an;let h=m.get(k);if(h===undefined){h=rects(pixels(zz,false,l,leg?4:0,true));if(m.size>=48)m.clear();m.set(k,h)}return h}
 function drawFr(el){stBubSet(el.querySelector('.frtag'),frStatusText(frNow(el)));const dn=danceCleanDn(frNow(el)?.presence?.dn);
   ['conduct','glow','disco','swing'].forEach(k=>el.classList.toggle('mdance-'+k,!!dn&&dn.s===k));
   if(dn&&dn.b){el.style.setProperty('--mdur',(DANCE_BEATS[dn.s]*60/dn.b).toFixed(3)+'s');el.style.setProperty('--mnote',(60/dn.b).toFixed(3)+'s')}
@@ -2921,7 +2939,7 @@ function drawFr(el){stBubSet(el.querySelector('.frtag'),frStatusText(frNow(el)))
   const lkA=!zz&&frNow(el)?.presence?.look?lookOf(frNow(el)):null,cxA=lkA&&lkA.cx;let an=0;
   if(cxA&&typeof cxA==='object'){let s='';for(const k in cxA){const u=cxA[k];if(typeof u==='string'&&u.includes('^'))s+=animIx(cxFr(u).length,lkA.cxFps?.[k])+'.'}an=s}
   const dir=st.dir||(-ySide),leg=moving&&Math.floor(st.f)%8>=4?1:0,key=dir+':'+leg+':'+zz+':'+an;if(key===st.key)return;st.key=key;
-  const g=el.querySelector('g');g.setAttribute('transform',dir<0?'translate(14,0) scale(-1,1)':'');setArt(g,rects(pixels(zz,false,lookOf(frNow(el)),leg?4:0,true)));bubAvoid()}
+  const g=el.querySelector('g');g.setAttribute('transform',dir<0?'translate(14,0) scale(-1,1)':'');setArt(g,frArt(lookOf(frNow(el)),zz,leg,an));bubAvoid()}
 var frK=1,frT0=0,frMv=1,frMoving=true;
 function frTick(now){let k=frT0?(now-frT0)/70:1;if(k<.2)return;frT0=now;frK=k=Math.min(k,4);frMv=0; // k：过了几个 70ms 拍
   frEls().forEach(el=>{const st=el._st;if(!st)return;

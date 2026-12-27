@@ -13,3 +13,8 @@ test('一键重启：面板右上角、右键菜单、找功能都有，先存�
   assert.match(src, /id="rebootb"/); assert.ok((src.match(/click:\(\)=>reboot\(\)/g) || []).length >= 2); assert.match(src, /\{k:'reboot',/);
   assert.match(/async function reboot\(\)\{[\s\S]*?location\.reload/.exec(src)[0], /wsDraftTick\(\)/);
 });
+
+test('重启会先查新版本，一次就换上；连不上最多等 12 秒照常重启', () => {
+  const h = require('node:fs').readFileSync(require('node:path').join(__dirname, '..', 'clawd2/index.html'), 'utf8'), b = h.slice(h.indexOf('async function reboot('), h.indexOf("location.reload(),250)"));
+  assert.match(b, /invoke\('checkUpdate'\)/); assert.match(b, /r\(null\),12000/); assert.match(b, /r\?\.st==='ready'\)updPend='page'/); assert.ok(b.indexOf("'checkUpdate'") < b.indexOf("'applyUpdate'"));
+});
