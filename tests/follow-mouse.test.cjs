@@ -38,15 +38,25 @@ test('新装的默认跟随，教程第一页能选；老用户没选过的不�
   assert.match(s, /store\.get\('clawd-follow',false\)/); assert.match(s, /if\(s\.pick\)b\.appendChild\(tourPick\(\)\)/);
 });
 
-test('小人偶火车：先上自己画的，没画过也能凑 6 只；最多 20 只，不挡鼠标，默认关', () => {
+test('小人偶：自己做的才出现，朋友能看到前 8 只，太大的不发，不挡鼠标', () => {
   const s = require('node:fs').readFileSync(require('node:path').join(__dirname, '..', 'clawd2/index.html'), 'utf8');
-  assert.match(s, /store\.get\('clawd-parade',false\)/); assert.match(s, /#parade\{position:fixed;inset:0;pointer-events:none/); assert.match(s, /followFriends\(dt\);paradeStep\(dt\)/);
-  const i = s.indexOf('const PR_MIN='), src = s.slice(i, s.indexOf('function paradeDoll', i));
-  const run = items => new Function('ITEMS', 'CXK', 'FLYKS', 'PR_MAX', 'shopCanUse', 'HATS', src + ';return paradeItems()')(items, ['b', 'h', 'i'], ['i'], 20, x => !x.remixOf, { none: 0, cap: 1, crown: 1 });
-  const mk = (n, o) => Array.from({ length: n }, (_, k) => ({ id: 'a' + k, k: 'h', u: 'x', ...o }));
-  assert.equal(run([]).length, 6);
-  assert.equal(run(mk(30, { mine: true })).length, 20);
-  const m = run([...mk(3, { got: true }), ...mk(1, { mine: true }), ...mk(1, { remixOf: 'q' }), { id: 'fly', k: 'i', mine: true }]);
-  assert.equal(m.length, 6); assert.ok(m[0].mine); assert.equal(m.filter(x => x.got).length, 3); assert.ok(!m.some(x => x.remixOf || x.k === 'i'));
-  assert.ok(run([...mk(7, { mine: true }), ...mk(3, { got: true })]).every(x => x.mine));
+  assert.match(s, /#parade\{position:fixed;inset:0;pointer-events:none/); assert.match(s, /look:myLookPub\(\)/); assert.match(s, /\['doll',L3\('🧸 小人偶'/);
+  const f = new Function(s.slice(s.indexOf('/*DOLL-PURE*/'), s.indexOf('/*/DOLL-PURE*/')) + ';return{cleanDolls,dollPack}')();
+  const L = Array.from({ length: 30 }, (_, i) => ({ id: 'a' + i, n: 'n' + i, look: { c: i === 2 ? 'x'.repeat(30000) : 'y' } }));
+  const c = f.cleanDolls([...L, null, 5, { n: 'x' }], 20, x => x, x => x); assert.equal(c.length, 20);
+  const o = f.dollPack(c, 8, 20000, 90000); assert.equal(o.length, 8); assert.ok(!o.some(x => x.n === 'n2'));
+  assert.equal(f.cleanDolls(o, 8, x => x, x => x)[0].n, 'n0'); assert.deepEqual(f.cleanDolls('bad', 8, x => x, x => x), []);
+  assert.ok(!/ITEMS[^\n]*paradeItems/.test(s));
+});
+
+test('小人偶火车：弹簧跟随不冲过头、掉帧也稳、停下能到齐', () => {
+  const s = require('node:fs').readFileSync(require('node:path').join(__dirname, '..', 'clawd2/index.html'), 'utf8');
+  const sp = new Function(s.slice(s.indexOf('/*PR-SPRING*/'), s.indexOf('/*/PR-SPRING*/')) + ';return prSpring')();
+  for (const dt of [1 / 144, 1 / 60, .05]) { let o = { x: 0, y: 0, vx: 0, vy: 0 }, mx = 0; for (let t = 0; t < 1.5; t += dt) { o = sp(o, 300, -80, 11, dt); mx = Math.max(mx, o.x); }
+    assert.ok(mx <= 300.01, 'overshoot ' + mx); assert.ok(Math.abs(o.x - 300) < .5 && Math.abs(o.y + 80) < .5); }
+});
+
+test('跟随时不出弹弓', () => {
+  const s = require('node:fs').readFileSync(require('node:path').join(__dirname, '..', 'clawd2/index.html'), 'utf8');
+  assert.match(s, /flwing\(\)\|\|!slingDue\(/);
 });
