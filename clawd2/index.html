@@ -2781,11 +2781,12 @@ async function toggleGhost(v){const on=v===undefined?!GHOST:!!v;
   GHOST=false;store.set('clawd-ghost',false);say(L3('又能戳我啦','You can poke me again','Du kannst mich wieder anstupsen'),2000)}
 function ghostWake(){const hid=ghostHid;ghostHid=false;if(!GHOST||mode!=='pet')return false;ghostTill=Date.now()+15000;if(!hid)petMenu();say(L3('15 秒内可以点我','You can click me for 15 seconds','15 Sekunden lang kannst du mich anklicken'),2600);return true}
 if(GHOST)setTimeout(()=>hideState().then(st=>{if(!GHOST)return;if(!st||!st.tray&&!st.key){GHOST=false;return}say(L3('我还在「碰不到」模式 👻 ','Still in ghost mode 👻 ','Noch im Durchklick-Modus 👻 ')+ghostHow(st),5200,{raw:true})}).catch(()=>{}),6000);
-/* 第一层只放最常用的，一共九样，三样一段：打开和设置 / 玩 / 让开和退出。玩的全收进「玩点什么」，更新和重启放在「设置」最下面 */
+/* 第一层只放最常用的，分三段：打开和设置 / 玩 / 让开和退出。玩的全收进「玩点什么」，检查更新要一眼看得到，留在第一层；重启放在「设置」最下面 */
 function petMenuItems(){const S={type:'separator'};return menuTidy([
     ...(mode==='chat'&&!beachOn()?[{label:noAI()?L3('📋 收起面板','📋 Close panel','📋 Panel schließen'):L3('💬 收起聊天','💬 Close chat','💬 Chat schließen'),click:()=>setChat(false)}]:[{label:L3('📋 打开面板','📋 Open panel','📋 Panel öffnen'),click:()=>setChat(true)}]),
     {label:L3('📝 提醒我','📝 Remind me','📝 Erinnere mich'),click:()=>remOpen()},
-    {label:L3('⚙️ 设置','⚙️ Settings','⚙️ Einstellungen'),submenu:menuTidy([...settingsMenu(true),S,...(LITE&&window.lite?.onUpdate?[{label:L3('🔄 检查更新','🔄 Check for updates','🔄 Nach Updates suchen'),click:()=>liteCheck(true)}]:[]),
+    ...(LITE&&window.lite?.onUpdate?[{label:L3('🔄 检查更新','🔄 Check for updates','🔄 Nach Updates suchen'),click:()=>liteCheck(true)}]:[]),
+    {label:L3('⚙️ 设置','⚙️ Settings','⚙️ Einstellungen'),submenu:menuTidy([...settingsMenu(true),S,
       {label:L3('🔁 重启小钳','🔁 Restart Xiaoqian','🔁 Xiaoqian neu starten'),click:()=>reboot()}])},
     S,
     {label:L3('🎈 玩点什么','🎈 Play something','🎈 Was spielen'),submenu:playSub()},
@@ -9009,7 +9010,7 @@ const FEATS=[
  {k:'follow',n:L3('🐾 跟着鼠标跑','🐾 Follow the mouse','🐾 Der Maus folgen'),w:'跟随 跟着 鼠标 光标 追 跑 follow cursor mouse maus folgen zeiger',st:()=>FOLLOW?L3('开','On','An'):L3('关','Off','Aus'),act:()=>toggleFollow(),where:L3('右键小钳','Right-click the pet','Rechtsklick auf das Haustier')},
  {k:'range',n:L3('活动范围','Roaming area','Aktionsbereich'),w:'活动范围 位置 区域 画框 全屏 桌面边 roaming area position',act:()=>popMenu(rangeMenu()),where:L3('设置 → 玩法','Settings → Play','Einstellungen → Spiel')},
  {k:'reboot',n:L3('🔁 重启小钳','🔁 Restart Xiaoqian','🔁 Xiaoqian neu starten'),w:'重启 刷新 卡 卡住 卡死 连不上 掉线 restart reload stuck neustart hängt',act:()=>reboot(),where:L3('面板右上角','Top right of the panel','Oben rechts im Panel')},
- {k:'update',n:L3('🔄 检查更新','🔄 Check for updates','🔄 Nach Updates suchen'),w:'更新 检查更新 新版本 update',act:()=>liteCheck(true),where:L3('右键 → 设置','Right-click → Settings','Rechtsklick → Einstellungen')},
+ {k:'update',n:L3('🔄 检查更新','🔄 Check for updates','🔄 Nach Updates suchen'),w:'更新 检查更新 新版本 update',act:()=>liteCheck(true),where:L3('右键菜单','Right-click menu','Rechtsklick-Menü')},
  {k:'ghost',n:L3('👻 碰不到我','👻 Ghost mode','👻 Durchklicken'),w:'碰不到 按不到 点不到 穿透 鼠标穿过 打游戏 误点 误触 ghost unclickable game durchklicken spiel',st:()=>GHOST?L3('开','On','An'):L3('关','Off','Aus'),act:()=>toggleGhost(),where:L3('右键菜单','Right-click menu','Rechtsklick-Menü')},
  {k:'hide',n:L3('🫥 藏起来','🫥 Hide','🫥 Verstecken'),w:'藏起来 隐藏 hide verstecken',act:()=>hideCrab(),where:L3('右键菜单','Right-click menu','Rechtsklick-Menü')},
  {k:'quit',n:L3('🚪 退出 小钳','🚪 Quit Xiaoqian','🚪 Xiaoqian beenden'),w:'退出 关闭 quit beenden',act:()=>window.lite?.invoke('quit'),where:L3('右键菜单','Right-click menu','Rechtsklick-Menü')},
