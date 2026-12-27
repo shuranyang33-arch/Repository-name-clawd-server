@@ -109,3 +109,17 @@ test('精细角色也流畅：尺寸算一次就记住，换衣服会重算；�
   const a = { h: 'none', cx: { b: 'xx' }, cxZ: { b: 'm' } }; m(a); m({ ...a }); m(a); assert.equal(n, 1); assert.equal(m({ ...a, cx: { b: 'xxx' } }), 3); m({ ...a, cxZ: { b: 'l' } }); assert.equal(n, 3); a.cx.b = 'yyyy'; assert.equal(m(a), 4);
   assert.match(s, /function fit\(\)\{if\(typeof flwLift==='function'&&flwLift\(\)\)return;/); assert.match(s, /if\(flwOn&&!flwT\.go\)\{flwT\.re=true;return true\}/);
 });
+
+test('小人偶能摸能玩：好感加给主人；打雪仗、叠罗汉、排球都算它；碰不到模式照样穿过去', () => {
+  const src = s.slice(s.indexOf('function dollAct('), s.indexOf('function dollMenu('));
+  const run = (o, act, friends) => { const log = []; new Function('o', 'act', 'friends', 'allFriends', 'log', "let sleeping=false,idle=9;const PNAME='小钳',sfx=()=>{},cls=()=>{},hopEl=()=>{},fxAt=()=>{},setTimeout=()=>{},L3=a=>a,petName=p=>p.n,bump=(p,n)=>log.push(p.n+n),love=n=>log.push('me'+n),dollSay=(o,t)=>log.push(t);" + src + ';dollAct(o,act)')(o, act, friends, friends, log); return log; };
+  assert.equal(run({ e: {} }, 'poke', [])[0], 'me1');
+  const f = run({ e: {}, by: 'b1' }, 'hug', [{ by: 'b0', n: 'A' }, { by: 'b1', n: '江月' }]); assert.equal(f[0], '江月2'); assert.match(f[1], /♥\+2 江月/);
+  assert.equal(run({ e: {}, by: 'gone' }, 'poke', []).length, 1);
+  assert.match(s, /concat\(typeof dollCrew==='function'\?dollCrew\(\):\[\]\)/); assert.match(s, /HIT_SEL='[^']*\.pdoll/); assert.match(s, /#parade\.idle \.pdoll\{pointer-events:auto/); assert.match(s, /closest\?\.\('\.fr,\.pdoll'\)/);
+});
+
+test('跟随时平稳滑行：小人偶不蹦不歪，精细角色不一格一格上下跳', () => {
+  const b = s.slice(s.indexOf('function paradePlace('), s.indexOf('/*PR-SPRING*/')); assert.ok(!/rotate\(|\bup\b|tilt/.test(b)); assert.match(b, /o\.y\.toFixed\(1\)/);
+  assert.match(s, /typeof flwing==='function'&&flwing\(\)\)\?0:\(fr%8<4\?0:-\.25\)/); assert.match(s, /html\.flw \.fr svg,html\.flw #pet\.bob svg/); assert.match(s, /\+\(flwing\(\)\?'f':''\)/);
+});
