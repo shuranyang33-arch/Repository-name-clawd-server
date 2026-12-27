@@ -2039,8 +2039,9 @@ const flwAt=el=>{const b=flwT?.b.get(el);return b?{x:b.x+P.x-flwT.x,y:b.y+P.y-fl
 /* ---------- 跟着鼠标跑：离远了才追，追到旁边就停（不踩在鼠标上挡点击）；朋友排成一串跟在后面 ---------- */
 var FOLLOW=!!store.get('clawd-follow',false),flwOn=false,flwV=0,flwRun=0,flwRest=0,flwLeg=0,flwStuck=null,flwC={x:0,y:0};
 /*FOLLOW-PURE*/
-var flwStep=(dx,dy,near,v,dt)=>{const D=Math.hypot(dx,dy),left=D-near;if(left<=4)return{x:0,y:0,v:0,done:true}; /* 离得越远跑得越快，快到了自己慢下来 */
-  const goal=Math.min(3200,140+left*9),nv=v+(goal-v)*Math.min(1,dt*16),m=Math.min(left,nv*dt);return{x:dx/D*m,y:dy/D*m,v:nv,done:false}};
+var FLW_SPD=[[420,70,2.2,8],[900,100,4.5,10],[3200,140,9,16],[4500,200,14,22],[8000,300,24,30]]; /* 五档：最高速、起步、离得远时加多少、加速有多快 */
+var flwStep=(dx,dy,near,v,dt,S=FLW_SPD[2])=>{const D=Math.hypot(dx,dy),left=D-near;if(left<=4)return{x:0,y:0,v:0,done:true}; /* 离得越远跑得越快，快到了自己慢下来 */
+  const goal=Math.min(S[0],S[1]+left*S[2]),nv=v+(goal-v)*Math.min(1,dt*S[3]),m=Math.min(left,nv*dt);return{x:dx/D*m,y:dy/D*m,v:nv,done:false}};
 var flwBack=(tr,s)=>{for(let i=tr.length-1;i>0;i--){const a=tr[i],b=tr[i-1],L=Math.hypot(a.x-b.x,a.y-b.y);if(L>=s){const k=L?s/L:0;return{x:a.x+(b.x-a.x)*k,y:a.y+(b.y-a.y)*k}}s-=L}return tr[0]||null}; /* 沿着走过的路往回数 s 像素 */
 /* 整队沿着路走：小钳后面拖着一个「挂钩」，离远了才被拉动（鼠标小晃它不动，整队就不动），挂钩走过的线就是大家走的路 */
 var flwPath=(Q,hx,hy,L0)=>{const T=Q.t,e=T[T.length-1],dx=e.x-hx,dy=e.y-hy,D=Math.hypot(dx,dy);if(D<=L0+.3)return false;T.push({x:hx+dx/D*L0,y:hy+dy/D*L0});return true};
@@ -2071,14 +2072,15 @@ var dollLine=(S,D,head,F,box)=>{let l=head.tx-head.r,r=head.tx+head.r;F.forEach(
   const d=S.side,x0=d<0?l:r;let x=x0,y=head.ty,h=0;D.forEach(o=>{const w=o.r*2+2;if(x!==x0&&(d<0?x-w<box.x0:x+w>box.x1)){x=x0;y=Math.max(box.y0,y-h)}h=Math.max(h,o.r*2.1);o.tx=Math.max(box.x0+o.r,Math.min(box.x1-o.r,x+d*(o.r+2)));o.ty=y;x+=d*w})};
 /*/FOLLOW-PURE*/
 const flwing=()=>FOLLOW&&!!desktop?.window?.virtual; /* 开着跟随：赶海、打工照去，人还在桌面上跟着鼠标，不弹窗打断 */
-const flwSize=()=>Math.max(36,Math.round(PWW*.62)),flwNear=()=>PW*.42+3+petPad(),flwIdleOK=()=>FOLLOW&&P&&!meeting&&!TOWER&&!frFly.has(pet)&&!hdrag&&!PLAY&&mode==='pet'&&!d&&!asking&&!document.querySelector('#beachscene.on');
+const flwLv=(k,d)=>{const v=store.get(k,d);return Number.isInteger(v)&&v>=0&&v<5?v:d};let FSPD=flwLv('clawd-follow-spd',2),FGAP=flwLv('clawd-follow-gap',1);
+const flwSize=()=>Math.max(36,Math.round(PWW*.62)),FLW_GAP=[-3,3,18,48,95],flwNear=()=>PW*.42+FLW_GAP[FGAP]+petPad(),flwIdleOK=()=>FOLLOW&&P&&!meeting&&!TOWER&&!frFly.has(pet)&&!hdrag&&!PLAY&&mode==='pet'&&!d&&!asking&&!document.querySelector('#beachscene.on');
 var flwS={},flwAway=false;
 /* 所有屏幕的正中心：游戏全屏按整块屏幕算，系统只告诉我们去掉任务栏的范围，所以任务栏几种常见高度都算上 */
 function flwCenters(){const sc=window.screen,o=[{x:(sc.availLeft||0)+sc.width/2,y:(sc.availTop||0)+sc.height/2}];(DISPL.length?DISPL:[WA()]).forEach(d=>{const w=d.width??d.w,h=d.height??d.h;[0,20,24,30].forEach(k=>o.push({x:d.x+w/2,y:d.y+h/2+k}))});return o}
 function flwCorner(c){const D=(DISPL.length?DISPL:[WA()]),d=D.find(q=>c.x>=q.x&&c.x<q.x+(q.width??q.w)&&c.y>=q.y-60&&c.y<q.y+(q.height??q.h)+60)||D[0];return{d,x:d.x+(d.width??d.w)+30,y:d.y+(d.height??d.h)+30}}
 function flwDodge(c){const k=flwCorner(c),d=k.d,w=d.width??d.w,h=d.height??d.h,mid=Math.abs(c.x-d.x-w/2)<w*.3&&Math.abs(c.y-d.y-h/2)<h*.3,game=typeof SCREEN_CAT!=='undefined'&&SCREEN_CAT==='game'&&Date.now()-SCREEN_CAT_AT<180000;
   const was=flwAway;flwAway=flwLock(flwS,c,performance.now(),flwCenters(),mid)||game;if(was!==flwAway)flwStuck=null;return flwAway?k:c}
-function followKick(c){try{paradeTick(c);queueTick()}catch(e){}if(!FOLLOW||!c)return;c=flwDodge(c);flwC={x:c.x,y:c.y};if(flwOn||!flwIdleOK())return;const ph=PW*.6875,D=Math.hypot(c.x-P.x-PW/2,c.y-P.y-ph/2);
+function followKick(c){try{paradeTick(c);queueTick()}catch(e){}if(!FOLLOW||!c)return;c=flwDodge(c);flwC={x:c.x,y:c.y};if(!flwOn&&flwHere&&Date.now()-flwHere.t<400&&Math.hypot(c.x-flwHere.x,c.y-flwHere.y)>1)flwHere={x:c.x,y:c.y,t:Date.now()}; /* 它先站定、鼠标还在收尾的那几步，也算停在手边 */if(flwOn||!flwIdleOK())return;const ph=PW*.6875,D=Math.hypot(c.x-P.x-PW/2,c.y-P.y-ph/2);
   if(D<flwNear()+20||flwStuck&&Math.hypot(c.x-flwStuck.x,c.y-flwStuck.y)<30)return;if(sleeping){if(flwAway)return;wake()}followStart()}
 /* 朋友在院子里本来的位置（去掉排队的偏移）。正在被抓着、飞着、转着圈的，按中心点算，再去掉飞的那一段 */
 function flwBase(el){const st=el._st,q=el.getBoundingClientRect(),on=el.style.transform?1:0,ox=(st.ox||0)*on,oy=(st.oy||0)*on;
@@ -2086,8 +2088,8 @@ function flwBase(el){const st=el._st,q=el.getBoundingClientRect(),on=el.style.tr
 function followStart(){stopWalk();settleJump();walking=true;flwOn=true;flwV=0;flwStuck=null;idle=0;pet.classList.remove('bob');let still=0;
   frEls().forEach(el=>{const st=el._st;if(!st)return;if(st.stk?.done){const f=st.stk.done;st.stk.done=null;f()}st.done=null;flwJoin(el)});
   walkT=walkLoop(k=>{if(!walking||!flwOn)return false;if(!flwIdleOK()||sleeping){stopWalk();return false}
-    const dt=k*.06,ph=PW*.6875,dx=flwC.x-P.x-PW/2,dy=flwC.y-P.y-ph/2,q=flwStep(dx,dy,flwNear(),flwV,dt);flwV=q.v;
-    if(q.done){flwRun=Math.max(0,flwRun-1);stopWalk();if(Math.random()<.25)hop();return false}
+    const dt=k*.06,ph=PW*.6875,dx=flwC.x-P.x-PW/2,dy=flwC.y-P.y-ph/2,q=flwStep(dx,dy,flwNear(),flwV,dt,FLW_SPD[FSPD]);flwV=q.v;
+    if(q.done){flwHere={x:flwC.x,y:flwC.y,t:Date.now()};flwRun=Math.max(0,flwRun-1);stopWalk();if(Math.random()<.25)hop();return false}
     const x0=P.x,y0=P.y;if(Math.abs(dx)>14){const nd=dx>0?1:-1;if(nd!==walkDir&&Date.now()-walkTurnAt>220){walkDir=nd;walkTurnAt=Date.now();face()}ySide=-walkDir} /* 朋友待在身后那一侧，停下来不会挡在鼠标底下 */
     P.x+=q.x;P.y+=q.y;if(RANGE.mode==='box')rangeClampP();clampP();idle=0;walkFit();
     const moved=Math.hypot(P.x-x0,P.y-y0);still=moved<.3?still+dt:0;if(still>.35){flwStuck={x:flwC.x,y:flwC.y};stopWalk();return false} /* 到边了过不去：等鼠标挪开再说 */
@@ -2249,7 +2251,7 @@ function setThrough(v){if(v&&isPicking())v=false;if(!overlayOK||!desktop?.window
   through=v;thruSentAt=Date.now();try{if(window.__dgAdd&&window.__dgThru!==v){window.__dgThru=v;window.__dgAdd('setThrough '+v)}}catch(_){}const seq=++thruSeq;desktop.window.setIgnoreMouseEvents(v,v?{forward:true}:undefined).catch(e=>{console.error('切换鼠标穿透失败',e);if(typeof window!=='undefined')window.__dgFail=(window.__dgFail|0)+1;if(seq===thruSeq){through=null;thruRetryAt=Date.now()+1000}})}
 /* 可点名单只写这一份：hitAt 逐点判断和 hotRect 外接框共用，免得加了新件只进一边、又点不到（礼物弹窗、浮漂、弹弓都栽过） */
 const HIT_SEL='.sling,.play-hit,#ask,.pdoll,.fr,.fr .frtag,.more,.castle,#bub.invite,#ground,.pgrip,#rangeDraw,.br-photo,#petst,#stmenu,#remnote,#mailsign';
-function hitAt(x,y){const el=document.elementFromPoint(x,y);if(!el)return false;if(typeof ghostOn==='function'&&ghostOn())return !(typeof screenLast!=='undefined'&&screenLast==='game')&&!!el.closest('#ask,#remnote,.br-photo');return pet.contains(el)||!!el.closest(HIT_SEL)||(mode==='chat'&&$('panel').contains(el))}
+function hitAt(x,y){const el=document.elementFromPoint(x,y);if(!el)return false;if(typeof flwYield==='function'&&flwYield(el,x,y))return false;if(typeof ghostOn==='function'&&ghostOn())return !(typeof screenLast!=='undefined'&&screenLast==='game')&&!!el.closest('#ask,#remnote,.br-photo');return pet.contains(el)||!!el.closest(HIT_SEL)||(mode==='chat'&&$('panel').contains(el))}
 document.addEventListener('mousemove',e=>{if(!d&&!dragOS&&!hdrag)setThrough(!hitAt(e.clientX,e.clientY))});
 /* 桌面版真窗口铺满全屏，只有 want 那一块接鼠标。礼物 / 照片弹在屏幕正中、浮漂 / 弹弓 / 对手飘在小钳旁边、提醒纸条和状态菜单探出小钳框，都不在那一块里，点击会穿过去：把可点名单里所有看得见的件都并进可点区域（外壳看门狗用同一块）。区域只是外接框，真正接不接点击仍由 hitAt 逐点判断，框里的空白照样穿透 */
 function hotRect(){if(!want||!desktop?.window?.virtual)return want;
@@ -2750,7 +2752,15 @@ function generalMenu(menu){return menuTidy([ /* menu：右键菜单里更新和�
     ...(noAI()?[]:[{label:L3('🗑️ 清空和我的聊天…','🗑️ Clear our chat…','🗑️ Unseren Chat löschen…'),click:()=>clearChat()}]),
     {label:T('☕ 打赏作者'),click:()=>openTip()},
     ...(menu?[]:[{label:L3('🔁 重启小钳','🔁 Restart Xiaoqian','🔁 Xiaoqian neu starten'),click:()=>reboot()}])])}
+/* 跟得近的时候别抢点击：正在跑、或者停在你手边而鼠标没再挪开 10 像素，点的都是底下的东西；把鼠标特意挪到它身上才算点它 */
+let flwHere=null;function flwYield(el,x,y){if(!FOLLOW||mode!=='pet'||!(pet.contains(el)||el.closest('.fr,.pdoll,.more')))return false;if(flwOn)return true;if(!flwHere)return false;const a=WA();return Math.hypot(x+a.x-flwHere.x,y+a.y-flwHere.y)<10}
+/* 跟着鼠标跑的松紧：快慢、远近各五档，改了马上生效 */
+function followMenu(){const row=(names,cur,set)=>names.map((n,i)=>({label:n,type:'radio',checked:cur===i,click:()=>set(i)})),poke=()=>{flwStuck=null;const c=typeof flwC!=='undefined'&&flwC;if(c)followKick(c)};return [
+    {label:L3('跟着鼠标跑','Follow the mouse','Der Maus folgen'),type:'checkbox',checked:!!FOLLOW,click:()=>toggleFollow()},
+    {label:L3('跑多快','How fast','Wie schnell'),submenu:row([L3('慢悠悠','Stroll','Gemütlich'),L3('慢一点','Slower','Langsamer'),L3('正常','Normal','Normal'),L3('快','Fast','Schnell'),L3('飞快','Super fast','Rasend')],FSPD,i=>{FSPD=i;store.set('clawd-follow-spd',i);poke()})},
+    {label:L3('离鼠标多近','How close to the mouse','Wie nah an der Maus'),submenu:row([L3('贴着','Touching','Ganz dicht'),L3('很近','Very close','Sehr nah'),L3('近','Close','Nah'),L3('远一点','Further','Weiter weg'),L3('很远','Far','Weit weg')],FGAP,i=>{FGAP=i;store.set('clawd-follow-gap',i);poke()})}]}
 function settingsMenu(menu){return [
+    ...(desktop?.window?.virtual?[{label:L3('🐾 跟着鼠标','🐾 Following','🐾 Folgen'),submenu:followMenu()}]:[]),
     {label:T('🎮 玩法'),submenu:playMenu()},
     {label:L3('🏠 谁能来串门','🏠 Who can visit','🏠 Wer darf zu Besuch kommen'),submenu:visitMenu()},
     {label:T('🎨 外观和大小'),submenu:looksMenu()},
@@ -4887,6 +4897,7 @@ async function friendMenu(p){
   const stranger=!!MATCH&&MATCH.members.some(x=>x.peer===p.peer)&&!FRIENDS[p.by]&&!p.isMe;
   const acts=[...Object.entries(ACTS).map(([k,v])=>[v.n,()=>interact(p,k)]),...(!stranger?[[T('发小纸条 ✉️'),()=>note(p)]]:[]),[T('猜拳 ✊✌️🖐'),()=>rpsStart(p)]];
   if(stranger&&p.by)acts.push([L3('加好友 🤝','Add friend 🤝','Freund hinzufügen 🤝'),()=>reqFriend(p)],[L3('屏蔽','Block','Blockieren'),()=>blockBy(p.by)]);
+  if(p.by&&!p.isMe&&(!MATCH||MATCH.host===myPeer))acts.push([L3('👋 请出房间','👋 Ask to leave','👋 Hinausbitten'),()=>sendOff(p)]);
   if(p.by&&FRIENDS[p.by]&&!p.isMe)acts.push([T('送礼物 🎁'),()=>giftMenu({by:p.by,peer:p.peer,pn:petName(p),name:nameOf(p)})]);
   if(p.by&&FRIENDS[p.by]&&!p.isMe)acts.push([T('关系 💞')+(relOf(p.by)||crelOf(p.by)?T('（')+[relOf(p.by)&&RELS[relOf(p.by)][0],crelOf(p.by)&&'🦀'+RELS[crelOf(p.by)][0]].filter(Boolean).join(' · ')+T('）'):''),()=>relMenu(p)],[T('删除好友'),()=>unfriend(p)]);
   if(desktop?.Menu){desktop.Menu.popup([{label:petName(p)+(persOf(p)?' · '+PERS[persOf(p)].n:'')+T(' · 和你 ♥ ')+fond(p),enabled:false},{type:'separator'},...acts.map(([label,click])=>({label,click}))]).catch(()=>{});return}
@@ -6090,7 +6101,7 @@ function buildRel0(){const box=$('rel');const top=box.scrollTop;box.innerHTML=''
       const profile=isF?FRIENDS[by]?.profile:null;if(profile){const cardLine=[profile.country,profile.city].filter(Boolean).join(' · ');const langs=profile.l?.filter(x=>LNM[x]).map(x=>LNM[x]).join('/');const detail=[cardLine,langs].filter(Boolean).join(' · ');if(detail)dd.appendChild(el('div','sub',T('🪪 名片：')+detail))}
       if(p&&Array.isArray(p.presence?.cs)){const fc=el('div','fcastle');fc.innerHTML=castleMini(p.presence.cs.filter(x=>HD[x]),!!p.presence.cs.includes('umb'),true);fc.append(el('span',null,T('🏰 TA 的沙堡')+(p.presence.cs.filter(x=>HD[x]).length?T('：')+p.presence.cs.filter(x=>HD[x]).map(x=>HD[x].e).join(''):'')));dd.appendChild(fc)}const ac=el('div','ra');const B=(txt,fn,cls)=>{const x=el('button','hostb'+(cls?' '+cls:''),txt);x.type='button';x.onclick=fn;ac.appendChild(x);return x};
       if(p&&isF&&!p.isMe){const here=friends.some(x=>x.peer===p.peer),atHome=MATCH?.host===myPeer;
-        if((!homeReady||atHome)&&(!here||atHome||VMODE==='pick'))B(here?T('送回家'):T('请来玩'),()=>setHost(p,!here),here?'':'on');
+        if((!homeReady||atHome)&&(!here||atHome||VMODE==='pick'))B(here?L3('👋 请出房间','👋 Ask to leave','👋 Hinausbitten'):T('请来玩'),()=>setHost(p,!here),here?'':'on');
         else if(MATCH&&p.presence?.vis!==false&&visOn)B(L3('🏠 回家请 TA 来','Go home & invite','Heim & einladen'),()=>inviteFromHome(p),'on');
         if(MATCH?.host!==p.peer)B(L3('🏠 去 TA 家','🏠 Visit','🏠 Besuchen'),()=>matchVisit(p))
         else{const hs=hereOf(p),me=myBy();if(!(me&&hs.some(x=>x[2]===me))&&p.presence?.vis!==false)B(knockT[p.by]?T('已敲门'):T('求邀请'),()=>knock(p))}
@@ -8662,10 +8673,10 @@ if(!HOSTP||typeof HOSTP!=='object')HOSTP={};
 /* 没有「屏蔽」这回事：自动模式好友都能来；只请我邀请的人模式只有 HOSTP[by]==='in' 的来。以前存下的 'out' 不再起作用 */
 const wantHere=p=>p.isMe||(VMODE!=='pick'||HOSTP[p.by]==='in');
 async function setHost(p,v){if(!p?.by)return;if(v&&!visOn){say(T('先打开「开门迎客」才能请朋友来哦'),2400);return}if(v&&p.presence?.vis===false){say(T('TA 已经关门了，来不了 🚪'),2400);return}
+  if(!v)return sendOff(p);delete SENT[p.by];
   if(MATCH){if(MATCH.host!==myPeer){say(L3('先回自己家再邀请朋友','Return home before inviting a friend','Kehre vor einer Einladung nach Hause zurück'),2500);return}
-    if(!v){try{const r=await room._request({t:'matchKick',by:p.by},8000);if(!r?.ok)throw new Error(r?.err||'offline');say(T('回家啦 👋'),2000)}catch(e){console.warn('送访客回家失败：',e);say(L3('暂时送不回去，请稍后再试','Could not send the visitor home','Gast konnte nicht nach Hause geschickt werden'),2800)}return}
     HOSTP[p.by]='in';store.set('clawd-hostp',HOSTP);try{const data=matchData(),r=await room._request({t:'matchUpdate',...data},8000);if(!r?.ok)throw new Error(r?.err||'offline');matchSent=JSON.stringify(data);await room.emit('poke',{to:p.peer,fr:'inv'});say(L3('邀请发出啦，等朋友答应','Invitation sent; waiting for your friend','Einladung gesendet'),2500)}catch(e){console.warn('邀请失败：',e);say(T('发不出去，可能没有互动权限'),2400)}return}
-  if(v)HOSTP[p.by]='in';else delete HOSTP[p.by];store.set('clawd-hostp',HOSTP);if(!v)matchQueue();if(v&&room)room.emit('poke',{to:p.peer,fr:'inv'}).catch(()=>{});refreshYard();if(tab==='rel'&&mode==='chat')buildRel();say(petName(p)+T(v?'来玩啦 🏠':'回家啦 👋'),2000)}
+  HOSTP[p.by]='in';store.set('clawd-hostp',HOSTP);if(room)room.emit('poke',{to:p.peer,fr:'inv'}).catch(()=>{});refreshYard();if(tab==='rel'&&mode==='chat')buildRel();say(petName(p)+T(v?'来玩啦 🏠':'回家啦 👋'),2000)}
 function setVMode(m){VMODE=m;store.set('clawd-vmode',m);refreshYard();if(m==='auto')setTimeout(matchGather,500);say(MATCH?(m==='auto'?L3('好友上线后可以自动聚会','Friends can gather automatically when online','Freunde können sich online automatisch treffen'):L3('只有你允许的好友可以来','Only allowed friends can visit','Nur erlaubte Freunde können dich besuchen')):m==='auto'?T('好，以后好友上线就自动来串门'):T('好，想见谁就去「朋友」里请 TA 来玩'),2600)}
 const hereList=()=>{if(homeReady&&MATCH?.host!==myPeer)return[];const inRoom=MATCH?new Set(MATCH.members.map(x=>x.by)):null;return friends.filter(p=>!p.isMe&&isFriend(p)&&!BLOCK[p.by]&&(!inRoom||inRoom.has(p.by))).slice(0,6).map(p=>[petName(p).slice(0,12),rawName(p).slice(0,20),String(p.by||'').slice(0,40)])}; /* 院子里露面兜底的在线好友还没真进房间，不能广播成「在我家」 */
 let hereKey='',hereT=null;const myBy=()=>room?.peers?.().find(x=>x.sameTab)?.by||'';
@@ -8677,6 +8688,7 @@ function placeRel(box){if(!room)return;const inRoom=new Set((MATCH?.members||[])
   info.appendChild(el('div','rn',guestAt?L3('🏠 你现在在 '+petName(guestAt)+' 家','🏠 You are at '+petName(guestAt)+'’s home','🏠 Du bist bei '+petName(guestAt)+' zu Hause'):L3('🏠 你在自己家','🏠 You are at your own home','🏠 Du bist zu Hause')));
   if(guestAt)info.appendChild(el('div','sub',L3('你在别人家时不能邀请朋友，要邀请请点「回家请 TA 来」','While visiting you cannot invite; use “Go home & invite”','Zu Besuch kannst du niemanden einladen; nutze „Heim & einladen“')));
   info.appendChild(el('div','st',n?L3('在场 '+n+' 位朋友：','Here: ','Anwesend: ')+MATCH.members.map(x=>allFriends.find(f=>f.peer===x.peer)).filter(f=>f&&f.peer!==myPeer).map(f=>petName(f)).join(L3('、',', ',', ')):L3('还没有朋友在这里','No friends here yet','Noch keine Freunde hier')));
+  if(n&&!guestAt){const w=el('div','opts');MATCH.members.map(x=>allFriends.find(f=>f.peer===x.peer)).filter(f=>f&&f.peer!==myPeer&&!f.isMe).forEach(f=>{const b=el('button',null,L3('👋 请 '+petName(f)+' 出去','👋 Ask '+petName(f)+' to leave','👋 '+petName(f)+' hinausbitten'));b.type='button';b.onclick=()=>sendOff(f);w.append(b)});info.appendChild(w)}
   if(duelHere().length>1){const all=el('button','hb go',L3('❄️ 一起打雪仗','❄️ Snowball fight','❄️ Schneeballschlacht'));all.type='button';all.onclick=()=>duelInvite(duelHere());info.appendChild(all)}
   card.appendChild(info);box.appendChild(card);
   allFriends.filter(p=>isFriend(p)&&!p.isMe&&!BLOCK[p.by]&&p.presence?.vis!==false&&!inRoom.has(p.peer)).slice(0,5).forEach(p=>{const at=whereIs(p),out=p.presence?.out,line=el('div','note');
@@ -8689,10 +8701,16 @@ function hereOf(p){const h=p?.presence?.here;return Array.isArray(h)?h.filter(x=
 let FOF=store.get('clawd-fof',1),matchAskT=null;
 function setFof(v){FOF=v;store.set('clawd-fof',v);matchQueue();say(v===0?L3('朋友的朋友不能来你家','Friends of friends cannot visit','Freunde von Freunden dürfen nicht kommen'):v===1?L3('朋友的朋友来之前会先问你','You will be asked first','Du wirst vorher gefragt'):L3('朋友的朋友可以直接来','Friends of friends may come right in','Freunde von Freunden dürfen direkt kommen'),2600)}
 let matchFail=0;
+/* 被我请出去的人：我再请 TA、或我点头让 TA 进来之前，不自动聚到一起，也不垫在我院子里；小钳重启后清空 */
+let SENT={};const inMyRoom=p=>!!MATCH&&MATCH.members.some(x=>x.peer===p.peer||p.by&&x.by===p.by);
+async function sendOff(p){if(!p?.by||p.isMe)return;if(MATCH&&MATCH.host!==myPeer){say(L3('这里是别人家，只有主人能请人出去','Only the host can ask someone to leave','Nur der Gastgeber kann jemanden hinausbitten'),2800);return}
+  if(MATCH&&inMyRoom(p)){try{const r=await room._request({t:'matchKick',by:p.by},8000);if(!r?.ok&&r?.err!=='bad')throw new Error(r?.err||'offline')}catch(e){console.warn('请出房间失败：',e);say(L3('暂时请不出去，请稍后再试','Could not do that right now, try again soon','Geht gerade nicht, versuch es gleich noch mal'),2800);return}}
+  SENT[p.by]=1;delete HOSTP[p.by];store.set('clawd-hostp',HOSTP);if(MATCH&&MATCH.members.some(x=>x.by===p.by))MATCH={...MATCH,members:MATCH.members.filter(x=>x.by!==p.by)};matchQueue();refreshYard();if(tab==='rel'&&mode==='chat')buildRel();
+  say(petName(p)+L3(' 回家啦 👋 想 TA 了就去「朋友」里点「请来玩」',' went home 👋 To invite them back, use Friends → Invite over',' ist zu Hause 👋 Zurück einladen unter Freunde'),4200)}
 let MATCH=null,matchSent='',matchBusy=false,matchTimer=null,homeReady=false,homeOpening=false,homePeer='';
 let roomPeerCache=new Map(),lastMatchMembers=[],matchGoneAt=0; /* presence 先走、房间宽限还没到时，朋友不要先从院子消失 */
 function regularVisitors(){const seen=new Set();return visOn?allFriends.filter(p=>{const k=p.isMe?p.peer:(p.by||p.peer);if(seen.has(k)||(p.isMe&&p.snap)||!isFriend(p)||p.presence?.vis===false||!wantHere(p))return false;seen.add(k);return true}):[]}
-function matchData(){const valid=by=>/^[a-z0-9]{8,40}$/i.test(by);return{blocked:Object.keys(BLOCK).filter(valid).slice(0,500),allowed:Object.keys(FRIENDS).filter(by=>valid(by)&&!BLOCK[by]&&(VMODE==='pick'?HOSTP[by]==='in':true)).slice(0,500),auto:VMODE==='auto'&&visOn?1:0,fof:FOF}}
+function matchData(){const valid=by=>/^[a-z0-9]{8,40}$/i.test(by);return{blocked:Object.keys(BLOCK).filter(valid).slice(0,500),allowed:Object.keys(FRIENDS).filter(by=>valid(by)&&!BLOCK[by]&&(VMODE==='pick'?HOSTP[by]==='in':true)).slice(0,500),auto:VMODE==='auto'&&visOn?1:0,fof:FOF,out:Object.keys(SENT).filter(valid).slice(0,100)}}
 function matchQueue(){if(!MATCH)return;clearTimeout(matchTimer);matchTimer=setTimeout(matchSync,300)}
 async function matchSync(){if(!MATCH||!room?._request)return;if(matchBusy){matchQueue();return}const data=matchData(),key=JSON.stringify(data);if(key===matchSent)return;matchBusy=true;
   try{const r=await room._request({t:'matchUpdate',...data},8000);if(!r?.ok)throw new Error(r?.err||'offline');matchSent=key;matchFail=0;if(!r.active)matchApply(r)}
@@ -8701,7 +8719,7 @@ async function matchSync(){if(!MATCH||!room?._request)return;if(matchBusy){match
   finally{matchBusy=false}}
 function matchApply(x){const old=MATCH;if(old?.host!==(x?.active?x.host:undefined))settleJump();if(!x?.active){if(old&&x?.reason==='disconnected'){lastMatchMembers=old.members;matchGoneAt=Date.now()}else{lastMatchMembers=[];matchGoneAt=0}MATCH=null;matchSent='';if(old&&x?.reason==='disconnected')say(L3('连接断开，串门结束了','Disconnected; the visit ended','Verbindung getrennt; der Besuch ist beendet'),3000)}
   else{if(typeof x.host!=='string'||!Array.isArray(x.members)||x.members.length>11||x.members.some(p=>!p||typeof p.peer!=='string'||typeof p.by!=='string')){console.warn('串门房间数据不正确');return}
-    MATCH={host:x.host,matching:!!x.matching,members:x.members};lastMatchMembers=x.members;matchGoneAt=0;if(!old)matchSent='';
+    MATCH={host:x.host,matching:!!x.matching,members:x.members};lastMatchMembers=x.members;matchGoneAt=0;if(!old)matchSent='';x.members.forEach(m=>{delete SENT[m.by]});
     if(x.reason==='host-left')say(L3('主人关门了，你回家啦','The host closed the room; you returned home','Der Gastgeber hat geschlossen; du bist zu Hause'),3000);
     else if(x.reason==='blocked'||x.reason==='removed'){if(x.reason==='removed')gatherPause=Date.now()+10*60e3;say(L3('串门结束，你回家啦','The visit ended; you returned home','Der Besuch ist beendet; du bist zu Hause'),3000)}}
   refreshYard();if((tab==='home'||tab==='myhome')&&mode==='chat')buildHome()}
@@ -8749,7 +8767,7 @@ function pickFriends(){const regular=regularVisitors(),now=Date.now();
   /* 自动聚会没凑上（对方挑人模式/没互相允许/房间刚失效）时，在线好友不能就此从院子消失：
      自己在家还没客人、或房间暂时没了，就让守规矩的在线好友先露面（regularVisitors 已挡关门和没邀请的），
      真进房间后仍以房间名单为准；在别人家做客的好友不抢过来显示。 */
-  const fallback=()=>OUT?[]:regular.filter(p=>p.isMe||typeof whereIs!=='function'||!whereIs(p));
+  const fallback=()=>OUT?[]:regular.filter(p=>p.isMe||!SENT[p.by]&&(typeof whereIs!=='function'||!whereIs(p)));
   if(!MATCH){const grace=matchGoneAt&&now-matchGoneAt<=35000&&lastMatchMembers.length>1?roomMembers(lastMatchMembers):null;
     eligible=grace&&grace.length?grace:fallback();friends=eligible.slice(0,grace&&grace.length?10:6)}
   else{eligible=roomMembers(MATCH.members); // 房间里的先后顺序：所有人看到的左右顺序一致（房主在最前，然后是进来的先后）

@@ -208,3 +208,16 @@ test('after the grace period, or when the user closes the app on purpose, the vi
   other.bye = true; other.ws.readyState = 3; s.detach(other);
   assert.equal(s.state(other).active, false);
 });
+
+test('someone asked to leave is not gathered back automatically, may only return when the host says yes or invites again', () => {
+  const s = createServer(), host = person(0), guest = person(1);
+  s.open(host, [], [guest.by], true); s.open(guest, [], [host.by], true, true);
+  assert.equal(s.state(guest).host, host.peer);
+  host.matchOut = new Set([guest.by]); s.leave(guest, 'removed', true);
+  assert.equal(s.open(guest, [], [host.by], true, true).host, guest.peer, 'guest side does not gather back');
+  assert.equal(s.open(host, [], [guest.by], true, true).host, host.peer, 'host side does not follow the guest either');
+  assert.equal(s.visit(guest, host.by).err, 'asked');
+  s.answer(host, guest.by, true); assert.equal(s.state(guest).host, host.peer); assert.equal(host.matchOut.has(guest.by), false);
+  host.matchOut = new Set([guest.by]); s.leave(guest, 'removed', true); host.matchOut = new Set();
+  assert.equal(s.visit(guest, host.by).host, host.peer, 'invited again: walks right in');
+});

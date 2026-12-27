@@ -156,3 +156,13 @@ test('单独收起一只：记得住、不发给朋友、不占位子', () => {
   const c = f.cleanDolls([{ id: 'a', n: 'x', look: {}, off: 1 }, { id: 'b', n: 'y', look: {} }], 20, x => x, x => x); assert.equal(c[0].off, 1); assert.ok(!('off' in c[1]));
   assert.match(s, /dollPack\(dollsOut\(\)/); assert.match(s, /mine=dollsOut\(\)/); assert.match(s, /💤 收起这一只/); assert.match(s, /look:x\.look,\.\.\.\(x\.off\?\{off:1\}:\{\}\)\},z=/);
 });
+
+test('跟随快慢五档越来越快，远近五档越来越远', () => {
+  const F = new Function(s.slice(s.indexOf('/*FOLLOW-PURE*/'), s.indexOf('/*/FOLLOW-PURE*/')) + ';return{flwStep,FLW_SPD}')(), T = F.FLW_SPD.map(k => { let l = 900, v = 0, n = 0; while (n < 2000) { const q = F.flwStep(l, 0, 0, v, 1 / 60, k); if (q.done) break; l -= q.x; v = q.v; n++ } return n });
+  for (let i = 1; i < 5; i++) assert.ok(T[i] < T[i - 1], T.join()); const g = JSON.parse(/FLW_GAP=(\[[^\]]+\])/.exec(s)[1]); for (let i = 1; i < 5; i++) assert.ok(g[i] > g[i - 1]);
+});
+
+test('跟得近不抢点击：跑着或停在手边时穿过去，特意挪上去才点得到', () => {
+  const src = /function flwYield\(.*/.exec(s)[0], el = { closest: () => null }, run = (on, at, x, F = true) => new Function('FOLLOW', 'mode', 'pet', 'flwOn', 'flwHere', 'WA', 'el', 'x', src + ';return flwYield(el,x,0)')(F, 'pet', { contains: () => true }, on, at, () => ({ x: 100, y: 0 }), el, x);
+  assert.equal(run(true, null, 0), true); assert.equal(run(false, { x: 105, y: 0 }, 0), true); assert.equal(run(false, { x: 105, y: 0 }, 25), false); assert.equal(run(true, null, 0, false), false);
+});

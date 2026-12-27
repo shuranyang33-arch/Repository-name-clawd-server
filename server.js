@@ -1561,16 +1561,19 @@ function matchOpen(c, blocked, allowed, auto = false, autoJoin = false) {
 function matchAutoJoin(c, allowed) {
   if (c.presence?.vis === false || c.presence?.out) return null;
   const candidates = [...MATCH_ROOMS.values()].filter(r => r.host.matchAuto && allowed.has(r.host.by) &&
-    r.host.matchAllowed.has(c.by) && matchCanEnter(c, r));
+    r.host.matchAllowed.has(c.by) && !matchSentOff(r.host, c.by) && ![...r.members].some(x => matchSentOff(c, x.by)) && matchCanEnter(c, r));
   candidates.sort((a, b) => b.members.size - a.members.size);
   return candidates.length ? matchEnter(c, candidates[0]) : null;
 }
+// 主人请出去的人：不再自动聚到一起，直到主人重新邀请（名单由主人的客户端带来）
+function matchSentOff(c, by) { return !!c.matchOut && c.matchOut.has(by); }
 function matchCanEnter(c, r) {
   return r && r.host !== c && r.host.room === c.room && r.host.ws.readyState === 1 && r.host.presence?.vis !== false && !r.host.presence?.out && r.members.size < 11 &&
     [...r.members].every(x => x.by !== c.by && !x.matchBlocked.has(c.by) && !c.matchBlocked.has(x.by));
 }
 function matchEnter(c, r) {
   matchLeave(c, 'away');
+  if (r.host.matchOut) r.host.matchOut.delete(c.by);
   r.members.add(c); MATCH_USERS.set(c.by, r); matchBroadcast(r);
   return { ok: true, ...matchState(c) };
 }
@@ -1587,6 +1590,7 @@ function matchVisit(c, by) {
   const current = MATCH_USERS.get(c.by), target = MATCH_USERS.get(by);
   if (!current || !current.members.has(c)) return { ok: false, err: 'inactive' };
   if (!target || target.host.by !== by) return { ok: false, err: 'closed' };
+  if (matchSentOff(target.host, c.by)) return target.host.presence?.vis === false || target.host.presence?.out ? { ok: false, err: 'closed' } : matchAsk(c, target); // 刚被主人请出去的，想回来得主人点头
   if (!target.host.matchAllowed.has(c.by)) {
     // 朋友的朋友：我的好友已经在他家里。房主三档：0 不让进，1 要房主同意（默认），2 直接进
     const viaFriend = [...target.members].some(m => m !== target.host && c.matchAllowed.has(m.by) && m.matchAllowed.has(c.by));
@@ -1723,6 +1727,7 @@ wss.on('connection', (ws, req) => {
       if (m.t === 'matchKick') {
         const r = MATCH_USERS.get(c.by), target = r && [...r.members].find(x => x.by === m.by && x !== c);
         if (!r || r.host !== c || !target) return send(ws, { t: 'res', id: m.id, ok: false, err: 'bad' });
+        c.matchOut = new Set([...(c.matchOut || []), target.by]);
         matchLeave(target, 'removed', true); return send(ws, { t: 'res', id: m.id, ok: true });
       }
       if (m.t === 'matchStop') {
@@ -1733,6 +1738,7 @@ wss.on('connection', (ws, req) => {
       const blocked = matchIds(m.blocked), allowed = matchIds(m.allowed);
       if (!blocked || !allowed) return send(ws, { t: 'res', id: m.id, ok: false, err: 'bad' });
       const auto = m.auto === 1;
+      c.matchOut = matchIds(m.out) || new Set();
       c.matchFof = m.fof === 0 || m.fof === 1 || m.fof === 2 ? m.fof : 1;
       const result = m.t === 'matchOpen' ? matchOpen(c, blocked, allowed, auto, m.autoJoin === 1) : matchUpdate(c, blocked, allowed, auto);
       send(ws, { t: 'res', id: m.id, ...result });

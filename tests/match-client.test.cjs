@@ -5,7 +5,7 @@ const path = require('node:path');
 const vm = require('node:vm');
 
 const source = fs.readFileSync(path.join(__dirname, '..', 'clawd2', 'index.html'), 'utf8');
-const start = source.indexOf('let MATCH=null,matchSent=');
+const start = source.indexOf('let SENT={};');
 const end = source.indexOf('\nfunction refreshYard()', start);
 const hereStart = source.indexOf('const hereList=()=>');
 const hereEnd = source.indexOf('\nlet hereKey', hereStart);
@@ -32,7 +32,7 @@ function createClient() {
     globalThis.allowedNow=()=>matchData().allowed;
     globalThis.setFriends=x=>{FRIENDS=x};
     globalThis.gather=matchGather;
-    globalThis.request=()=>requestData;
+    globalThis.request=()=>requestData;globalThis.off=sendOff;globalThis.dataOut=()=>matchData().out;const store={set(){}},buildRel=()=>{};
   `, context);
   return context;
 }
@@ -208,4 +208,14 @@ test('own brief disconnect does not clear the room from the yard during the grac
   c.setPeers([]);
   c.apply({ active: false, reason: 'disconnected' });
   assert.deepEqual(Array.from(c.pick()), ['p1']);
+});
+
+test('asking a friend to leave removes them from the yard at once and keeps them out until they are back in the room', async () => {
+  const c = createClient(), f = peer(1, true); c.enableHome(); c.configure('auto', true); c.setPeers([f]);
+  c.apply({ active: true, host: 'host', members: [{ peer: 'host', by: 'host00000001' }, { peer: 'p1', by: f.by }] });
+  assert.deepEqual(Array.from(c.pick()), ['p1']); await c.off(f); assert.equal(c.request().t, 'matchKick');
+  c.apply({ active: true, host: 'host', members: [{ peer: 'host', by: 'host00000001' }] });
+  assert.deepEqual(Array.from(c.pick()), []); assert.deepEqual(Array.from(c.dataOut()), [f.by]);
+  c.apply({ active: true, host: 'host', members: [{ peer: 'host', by: 'host00000001' }, { peer: 'p1', by: f.by }] });
+  assert.deepEqual(Array.from(c.pick()), ['p1']); assert.equal(c.dataOut().length, 0);
 });
