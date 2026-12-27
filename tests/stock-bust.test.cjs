@@ -32,7 +32,14 @@ test('bankruptcy: 2-day slide to near zero, 2 days delisted at 0, then pricier n
 });
 test('bankruptcy is rare: a few per year across all stocks, not every week',()=>{
   const c=setup();let ev=0;for(const[id]of c.LIFE_STOCKS)for(let e=0;e<18;e++)if(c.bkEvent(id,e)!=null)ev++;
-  assert.ok(ev>=8&&ev<=45,'events in ~1y: '+ev);
+  assert.ok(ev>=3&&ev<=9,'events in ~1y: '+ev);
+  // 首轮：邮局、海藻已出事保留；珊瑚、小钳、珍珠不再破产
+  assert.ok(c.bkEvent('mail',0)&&c.bkEvent('kelp',0));for(const id of['coral','xq','pearl'])assert.equal(c.bkEvent(id,0),null);
+  // 电脑、手机、服务器三份规则一致
+  const run=src=>vm.runInNewContext(src+';(id,e)=>bkHit(id,e)');
+  const cut=(s,a,b)=>s.slice(s.indexOf(a),s.indexOf(b,s.indexOf(a)));
+  const F=[run(cut(html,'const LPH=','const lpN=')+cut(html,'const bkHit=','function bkEvent')),run(cut(phone,'const LPH=','const lpN=')+cut(phone,'const bkHit=','function bkEvent')),run(cut(server,'const bkPH =','function bkNews'))];
+  for(const[id]of c.LIFE_STOCKS)for(let e=0;e<60;e++)assert.equal(new Set(F.map(f=>!!f(id,e))).size,1,id+e);
 });
 test('settlement: holdings wiped, long margin gone, short paid in full',()=>{
   const c=setup();const{id,t0}=findBust(c);const gen=c.lifeStockState(id,t0).gen;
