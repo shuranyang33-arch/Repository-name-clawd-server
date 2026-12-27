@@ -2070,7 +2070,7 @@ var dollLine=(S,D,head,F,box)=>{let l=head.tx-head.r,r=head.tx+head.r;F.forEach(
   const d=S.side,x0=d<0?l:r;let x=x0,y=head.ty,h=0;D.forEach(o=>{const w=o.r*2+2;if(x!==x0&&(d<0?x-w<box.x0:x+w>box.x1)){x=x0;y=Math.max(box.y0,y-h)}h=Math.max(h,o.r*2.1);o.tx=Math.max(box.x0+o.r,Math.min(box.x1-o.r,x+d*(o.r+2)));o.ty=y;x+=d*w})};
 /*/FOLLOW-PURE*/
 const flwing=()=>FOLLOW&&!!desktop?.window?.virtual; /* 开着跟随：赶海、打工照去，人还在桌面上跟着鼠标，不弹窗打断 */
-const flwSize=()=>Math.max(36,Math.round(PWW*.62)),flwNear=()=>PW*.5+15+petPad(),flwIdleOK=()=>FOLLOW&&P&&!meeting&&!TOWER&&!frFly.size&&!PLAY&&mode==='pet'&&!d&&!asking&&!document.querySelector('#beachscene.on');
+const flwSize=()=>Math.max(36,Math.round(PWW*.62)),flwNear=()=>PW*.5+15+petPad(),flwIdleOK=()=>FOLLOW&&P&&!meeting&&!TOWER&&!frFly.has(pet)&&!hdrag&&!PLAY&&mode==='pet'&&!d&&!asking&&!document.querySelector('#beachscene.on');
 var flwS={},flwAway=false;
 /* 所有屏幕的正中心：游戏全屏按整块屏幕算，系统只告诉我们去掉任务栏的范围，所以任务栏几种常见高度都算上 */
 function flwCenters(){const sc=window.screen,o=[{x:(sc.availLeft||0)+sc.width/2,y:(sc.availTop||0)+sc.height/2}];(DISPL.length?DISPL:[WA()]).forEach(d=>{const w=d.width??d.w,h=d.height??d.h;[0,20,24,30].forEach(k=>o.push({x:d.x+w/2,y:d.y+h/2+k}))});return o}
@@ -2079,7 +2079,9 @@ function flwDodge(c){const k=flwCorner(c),d=k.d,w=d.width??d.w,h=d.height??d.h,m
   const was=flwAway;flwAway=flwLock(flwS,c,performance.now(),flwCenters(),mid)||game;if(was!==flwAway)flwStuck=null;return flwAway?k:c}
 function followKick(c){try{paradeTick(c);queueTick()}catch(e){}if(!FOLLOW||!c)return;c=flwDodge(c);flwC={x:c.x,y:c.y};if(flwOn||!flwIdleOK())return;const ph=PW*.6875,D=Math.hypot(c.x-P.x-PW/2,c.y-P.y-ph/2);
   if(D<flwNear()+34||flwStuck&&Math.hypot(c.x-flwStuck.x,c.y-flwStuck.y)<30)return;if(sleeping){if(flwAway)return;wake()}followStart()}
-function flwBase(el){const st=el._st,q=el.getBoundingClientRect(),on=el.style.transform?1:0;return{x:q.left+q.width/2-(st.ox||0)*on,y:q.bottom-(st.oy||0)*on}} /* 朋友状态一变会重建，刚建好的还没加偏移，别多减一次（会闪跳一下） */ /* 它在院子里本来的位置（去掉偏移） */
+/* 朋友在院子里本来的位置（去掉排队的偏移）。正在被抓着、飞着、转着圈的，按中心点算，再去掉飞的那一段 */
+function flwBase(el){const st=el._st,q=el.getBoundingClientRect(),on=el.style.transform?1:0,ox=(st.ox||0)*on,oy=(st.oy||0)*on;
+  if(el.style.translate||el.style.rotate){const[tx,ty]=twCur(el);return{x:q.left+q.width/2-tx-ox,y:q.top+q.height/2+el.offsetHeight/2-ty-oy}}return{x:q.left+q.width/2-ox,y:q.bottom-oy}}
 function followStart(){stopWalk();settleJump();walking=true;flwOn=true;flwV=0;flwStuck=null;idle=0;pet.classList.remove('bob');let still=0;
   frEls().forEach(el=>{const st=el._st;if(!st)return;if(st.stk?.done){const f=st.stk.done;st.stk.done=null;f()}st.done=null;flwJoin(el)});
   walkT=walkLoop(k=>{if(!walking||!flwOn)return false;if(!flwIdleOK()||sleeping){stopWalk();return false}
@@ -2094,25 +2096,26 @@ function followStart(){stopWalk();settleJump();walking=true;flwOn=true;flwV=0;fl
 /* 朋友排进队伍：从现在站的地方开始算；半路来的、出门赶海的都一样 */
 function flwJoin(el){const st=el._st;if(!st)return null;st.stk=null;st.tx=null;st.jump=null;const b=flwBase(el),x=b.x+(st.ox||0),y=b.y+(st.oy||0);return st.fw=st.fw&&Math.hypot(st.fw.x-x,st.fw.y-y)<3?st.fw:{x,y,tx:x,ty:y,vx:0,vy:0}}
 const flwHold=()=>flwing()&&mode==='pet'&&!TOWER&&!PLAY&&!meeting&&!(flwAway&&!flwOn); /* 让到角落以后朋友和小人偶贴着底边站好，不拖成一条线挡在中间。朋友在线时 MATCH 一直有值，不能拿它当「不排队」 */
-function followFriends(){const N=[],hold=flwHold();frEls().forEach(el=>{const st=el._st;if(!st)return;if(typeof frFly!=='undefined'&&frFly.has(el)){st.fw=null;return}
-    const w=(el.offsetWidth||PW)*.5+(parseFloat(el.style.marginLeft)||0);if(hold){if(!st.fw)flwJoin(el);const n=st.fw;n.r=w;n.el=el;N.push(n)}else{const q=el.getBoundingClientRect();N.push({fix:1,r:w,tx:q.left+q.width/2,ty:q.bottom})}});if(!hold){const m=$('friends')?.querySelector('.more');if(m){const q=m.getBoundingClientRect();if(q.width)N.push({fix:1,r:q.width/2,tx:q.left+q.width/2,ty:q.bottom})}}return N}
+function followFriends(){const N=[],hold=flwHold();frEls().forEach(el=>{const st=el._st;if(!st)return;
+    const w=(el.offsetWidth||PW)*.5+(parseFloat(el.style.marginLeft)||0);if(hold){if(!st.fw)flwJoin(el);const n=st.fw;n.r=el._gone?0:w;n.el=el;N.push(n)}else{const q=flwBase(el);N.push({fix:1,r:w,tx:q.x+(st.ox||0),ty:q.y+(st.oy||0)})}});if(!hold){const m=$('friends')?.querySelector('.more');if(m){const q=m.getBoundingClientRect();if(q.width)N.push({fix:1,r:q.width/2,tx:q.left+q.width/2,ty:q.bottom})}}return N}
 var qSig='',qN=0,qIds='',qTidy=false,qP={t:[]};
 /* 走一帧：小钳是头，后面先朋友、再小人偶。头没动、人没变，就不重新排（站定了就真的不动） */
 function queueStep(dt){if(!P)return 0;const a=WA(),off=desktop?.window?.virtual?a:{x:0,y:0},hx=P.x-off.x+PW/2,hy=P.y-off.y+PW*.6875,F=followFriends(),D=prShow()?prL:[],N=F.concat(D);if(!N.length)return 0;
-  D.forEach((o,i)=>{o.r=o.w/2;if(o.tx==null){const b=i?D[i-1]:F[F.length-1]||{tx:hx,ty:hy,r:PW*.5},sd=hx>a.w/2?-1:1;o.tx=o.x=b.tx+sd*(b.r+o.r);o.ty=o.y=b.ty;o.vx=o.vy=0;o.fx=o.dir;o.lift=0}});
+  D.forEach((o,i)=>{o.r=o.e._gone?0:o.w/2;if(o.tx==null){const b=i?D[i-1]:F[F.length-1]||{tx:hx,ty:hy,r:PW*.5},sd=hx>a.w/2?-1:1;o.tx=o.x=b.tx+sd*(b.r+o.r);o.ty=o.y=b.ty;o.vx=o.vy=0;o.fx=o.dir;o.lift=0}});
   const box={x0:off===a?0:-1e4,x1:off===a?a.w:1e4,y0:off===a?PW*.8:-1e4,y1:off===a?a.h:1e4},hr=PW*.5+petPad(),ids=N.map(n=>(n.key||n.el?._p?.by||n.el?._p?.peer||'')+Math.round(n.r)).join();
   if(flwHold()){
     /* 人变了、换过大小、刚让过位：从大家现在站的地方重新接一条路 */
-    if(ids!==qIds||!qP.t.length||qTidy&&Math.hypot(N[0].tx-hx,N[0].ty-hy)>hr+N[0].r+2.5){qIds=ids;qTidy=false;qP.t=flwLine(N.map(n=>({x:n.tx,y:n.ty})),hx,hy);qSig=''}
+    if(ids!==qIds||!qP.t.length||qTidy&&Math.hypot(N[0].tx-hx,N[0].ty-hy)>hr+N[0].r+2.5){qIds=ids;qTidy=false;{const f=N[0],L0=hr+f.r+2,D=Math.hypot(f.tx-hx,f.ty-hy);if(D<L0){const a=D>.5?Math.atan2(f.ty-hy,f.tx-hx):Math.PI;f.tx=hx+Math.cos(a)*L0;f.ty=hy+Math.sin(a)*L0}} /* 排头回来了，先从小钳身上挪开 */
+      qP.t=flwLine(N.map(n=>({x:n.tx,y:n.ty})),hx,hy);qSig=''}
     const mv=flwPath(qP,hx,hy,hr+N[0].r+2);
     if(mv||!qSig){qSig='path';qN=0;qTidy=false;let s=0;N.forEach((n,i)=>{if(i)s+=N[i-1].r+n.r+2;const g=flwBack(qP.t,s);n.tx=Math.max(box.x0+n.r,Math.min(box.x1-n.r,g.x));n.ty=Math.max(box.y0,Math.min(box.y1,g.y))});
       const need=s+300;let L=0;for(let i=qP.t.length-1;i>1;i--){L+=Math.hypot(qP.t[i].x-qP.t[i-1].x,qP.t[i].y-qP.t[i-1].y);if(L>need){qP.t.splice(0,i-1);break}}}
-    else if(++qN===14&&!qTidy){for(let k=0;k<12;k++)ropeSolve({tx:hx,ty:hy,r:hr},N,box);qTidy=true}} /* 停稳了再看有没有踩到谁，只有踩到的才让开 */
+    else if(++qN===14&&!qTidy){const M=N.filter(n=>n.r>0);for(let k=0;k<12;k++)ropeSolve({tx:hx,ty:hy,r:hr},M,box);qTidy=true}} /* 停稳了再看有没有踩到谁，只有踩到的才让开 */
   else{qIds='';const sig=[hx,hy,PW*9,...F.filter(n=>n.fix).map(n=>n.tx+n.ty)].map(v=>Math.round(v*2)).join()+'|'+ids;if(sig!==qSig){qSig=sig;qN=0}
     if(qN++<2)dollLine(qP,D,{tx:hx,ty:hy,r:hr},F,box)}
   let busy=qN<16?1:0;const now=Date.now();
   F.forEach(n=>{if(n.fix)return;const st=n.el._st,q=prSpring(n,n.tx,n.ty,26,dt);n.x=q.x;n.y=q.y;n.vx=q.vx;n.vy=q.vy;const v=Math.hypot(n.vx,n.vy);if(Math.abs(n.vx)>18)st.dir=Math.sign(n.vx);if(v>14)st.walk=now+150;if(v>3||Math.hypot(n.tx-n.x,n.ty-n.y)>.6)busy=1;
-    const b=flwAt(n.el);st.ox=n.x-b.x;st.oy=n.y-b.y;n.el.style.transform='translate('+st.ox.toFixed(1)+'px,'+st.oy.toFixed(1)+'px)'});
+    const b=flwAt(n.el);st.ox=n.x-b.x;st.oy=n.y-b.y;n.el.style.transform='translate('+st.ox.toFixed(1)+'px,'+st.oy.toFixed(1)+'px)';if(frFly.has(n.el))n.el.style.transformOrigin='calc(50% + '+st.ox.toFixed(1)+'px) calc(50% + '+st.oy.toFixed(1)+'px)'}); /* 飞着打转要绕自己转，不是绕原来的格子转 */
   if(D.length&&paradePlace(dt))busy=1;return busy}
 /* 小钳到了，队伍留在原地，不再跳回自己的格子；关掉跟随、开面板时才各回各位 */
 function followEnd(){flwOn=false;flwV=0;if(flwT){walkFit();if(flwHold())queueStep(0)}if(!flwing()||mode!=='pet'||flwAway)flwHome()}
@@ -2136,14 +2139,20 @@ const dollFr=new WeakMap();let dollFrN=0;
 function dollsOf(p){const src=p?.presence?.look?.dolls;if(!Array.isArray(src))return null;let c=dollFr.get(src);if(!c){c={k:++dollFrN,l:cleanDolls(src,DOLL_PUB,cleanLook,x=>{const n=cleanName(x);return SEA_BAD.test(n.replace(/\s/g,''))?'':n})};dollFr.set(src,c)}return c}
 /* 队伍名单：自己的在前，屏幕上的朋友的接在后面，朋友的合起来最多 20 只 */
 function paradeItems(){const L=dollsInit().map(x=>({key:'me'+x.id,id:x.id,n:x.n,look:x.look}));let m=0;(friends||[]).forEach(p=>{const c=dollsOf(p);c?.l.forEach((x,i)=>{if(m++<20)L.push({key:(p.by||p.peer)+i,n:x.n,own:petName(p),peer:p.peer,by:p.by,look:x.look})})});return L}
-function paradeDoll(it){const wide=[0,4].map(f=>pixels(false,false,it.look,it.look.cx?.b?0:f).filter(e=>Number.isFinite(e[0])&&Number.isFinite(e[1])));
-  let x0=0,y0=0,x1=14,y1=9;wide.flat().forEach(([x,y,,h,w])=>{x0=Math.min(x0,x);y0=Math.min(y0,y);x1=Math.max(x1,x+(w||1));y1=Math.max(y1,y+(h||1))});
-  const dw=Math.min(PW,flwSize())*.8,u=dw/14,R=Math.max(1,Math.min(3,devicePixelRatio||1))*2,e=el('div','pdoll');
-  wide.forEach((L,i)=>{const c=document.createElement('canvas');c.width=Math.ceil((x1-x0)*u*R);c.height=Math.ceil((y1-y0)*u*R);const g=c.getContext('2d'),q=v=>Math.round(v*u*R);
-    L.forEach(([x,y,col,h,w])=>{g.fillStyle=col;const a=q(x-x0),b=q(y-y0);g.fillRect(a,b,Math.max(1,q(x-x0+(w||1))-a),Math.max(1,q(y-y0+(h||1))-b))});
-c.style.cssText='width:'+(x1-x0)*u+'px;height:'+(y1-y0)*u+'px;left:0;top:0';if(i)c.style.visibility='hidden';e.append(c)});
+/* 会动的角色：每一帧单独画成一张图，按它自己的快慢轮流亮；没有自绘整身的再加抬左脚/抬右脚。算过的样子记住，不重复画 */
+const DOLLA=new WeakMap();
+function dollArt(l){let A=DOLLA.get(l);if(A)return A;let N=1,ms=0;Object.entries(l.cx||{}).forEach(([k,u])=>{const n=FLYKS.includes(k)?1:cxFr(u).length;if(n>N){N=n;ms=l.cxFps?.[k]||0}});
+  const at=i=>N<2?l:{...l,cx:Object.fromEntries(Object.entries(l.cx).map(([k,u])=>{const f=cxFr(u),p=u.split('~')[1];return[k,f.length<2?u:(cxHeader(u)?.[0]||'')+f[i%f.length]+(p?'~'+p:'')]}))},legs=l.cx?.b?1:2,F=[];
+  let x0=0,y0=0,x1=14,y1=9;for(let i=0;i<N;i++){const li=at(i);for(let g=0;g<legs;g++){const L=pixels(false,false,li,g*4).filter(e=>Number.isFinite(e[0])&&Number.isFinite(e[1]));for(const [x,y,,h,w] of L){x0=Math.min(x0,x);y0=Math.min(y0,y);x1=Math.max(x1,x+(w||1));y1=Math.max(y1,y+(h||1))}F.push(L)}}
+  A={N,ms,legs,F,x0,y0,x1,y1};DOLLA.set(l,A);return A}
+function paradeDoll(it){const A=dollArt(it.look),{x0,y0,x1,y1}=A,dw=Math.min(PW,flwSize())*.8,u=dw/14,R=Math.max(1,Math.min(3,devicePixelRatio||1))*2,e=el('div','pdoll');
   e.style.cssText='width:'+(x1-x0)*u+'px;height:'+(y1-y0)*u+'px;left:'+(x0-7)*u+'px;top:'+(y0-9)*u+'px;--po:'+(7-x0)*u+'px '+(9-y0)*u+'px';const at=el('div','pdat');at.append(e); /* 外层管站哪，里层管跳、转、被砸飞、叠罗汉，两边不打架 */
-  return{at,e,w:Math.max(dw,Math.min(dw*1.6,(x1-x0)*u)),x:null,y:null,dir:1,leg:0}}
+  const o={at,e,A,w:Math.max(dw,Math.min(dw*1.6,(x1-x0)*u)),x:null,y:null,dir:1,leg:0,cv:[],cur:-1};
+  o.show=k=>{if(o.cur===k)return;let c=o.cv[k];if(!c){c=o.cv[k]=document.createElement('canvas');c.width=Math.ceil((x1-x0)*u*R);c.height=Math.ceil((y1-y0)*u*R);const g=c.getContext('2d'),q=v=>Math.round(v*u*R);
+      A.F[k].forEach(([x,y,col,h,w])=>{g.fillStyle=col;const a=q(x-x0),b=q(y-y0);g.fillRect(a,b,Math.max(1,q(x-x0+(w||1))-a),Math.max(1,q(y-y0+(h||1))-b))});c.style.cssText='width:'+(x1-x0)*u+'px;height:'+(y1-y0)*u+'px;left:0;top:0';e.append(c)}
+    if(o.cv[o.cur])o.cv[o.cur].style.visibility='hidden';c.style.visibility='';o.cur=k};dollStep(o);return o}
+/* 现在该亮哪一张：第几帧 × 抬哪只脚 */
+function dollStep(o){const A=o.A;o.show(animIx(A.N,A.ms)*A.legs+(A.legs>1&&Math.floor(o.leg/(o.w*.5))&1))}
 function paradeBuild(){if(!prBox){prBox=el('div');prBox.id='parade';prBox.setAttribute('aria-hidden','true');document.body.prepend(prBox);prTag=el('span','pdtag')}
   const old=new Map(prL.map(o=>[o.key,o]));prBox.textContent='';prL=paradeItems().map((it,i)=>{const o=paradeDoll(it),q=old.get(it.key);o.key=it.key;o.id=it.id;o.n=it.n;o.own=it.own;o.by=it.by;o.peer=it.peer;dollLive(o,it);if(q?.tx!=null)['x','y','tx','ty','vx','vy','dir','fx','leg','lift'].forEach(k=>o[k]=q[k]);o.e.style.setProperty('--d',(i*-.37%2.4).toFixed(2)+'s');prBox.append(o.at);return o});prBox.append(prTag);qSig='';paradeRun()}
 const prShow=()=>DOLLON&&prL.length>0&&!!prBox&&prBox.style.display!=='none';
@@ -2151,7 +2160,7 @@ const prShow=()=>DOLLON&&prL.length>0&&!!prBox&&prBox.style.display!=='none';
 function paradePlace(dt){let busy=0;prL.forEach((o,i)=>{const gx=o.tx,gy=o.ty;
     const q=prSpring(o,gx,gy,Math.max(15,25-i*.5),dt);o.x=q.x;o.y=q.y;o.vx=q.vx;o.vy=q.vy;const v=Math.hypot(o.vx,o.vy),mv=Math.min(1,v/110);
     if(Math.abs(o.vx)>18)o.dir=Math.sign(o.vx);o.fx=o.dir; /* 和小钳、朋友一样直接翻面，不压扁 */ o.leg+=v*dt;o.lift+=(mv-o.lift)*Math.min(1,dt*12);
-    const ph=o.leg/(o.w*.5)+i*.35,f=Math.floor(ph)&1,c=o.e.children;if(o.f!==f){o.f=f;c[0].style.visibility=f?'hidden':'';c[1].style.visibility=f?'':'hidden'}
+    dollStep(o);
     const fx=o.fx<0?-1:1;
     if(v>3||o.lift>.02||Math.hypot(gx-o.x,gy-o.y)>.6)busy=1;
     o.at.style.transform='translate('+o.x.toFixed(1)+'px,'+o.y.toFixed(1)+'px)';o.e.style.transform=fx<0?'scaleX(-1)':'' /* 平稳滑过去：不蹦、不歪、不压扁，只有小脚在走 */});return busy}
@@ -2164,19 +2173,19 @@ function paradeRun(){if(prRun)return;prRun=true;prBox?.classList.remove('idle');
 var qAt='';
 /* 小钳挪了地方（自己散步、被你拎走、窗口换边）就让队伍跟上 */
 function queueTick(){if(!P||flwOn)return;const els=frEls(),h=flwHold();if(!h&&!TOWER&&els.some(e=>e._st?.fw))flwHome();
-  const k=Math.round(P.x)+','+Math.round(P.y)+','+h+','+els.length+','+prL.length+(h?els.map(e=>{const f=e._st?.fw;if(!f)return'n';const b=flwBase(e);return Math.hypot(b.x+(e._st.ox||0)-f.x,b.y+(e._st.oy||0)-f.y)>2?Date.now():''}).join():'');if(k!==qAt){qAt=k;if(h||prL.length)paradeRun()}}
+  const k=Math.round(P.x)+','+Math.round(P.y)+','+h+','+els.length+','+prL.length+','+[...frFly].map(e=>e._gone?1:0).join('')+(h?els.map(e=>{const f=e._st?.fw;if(!f)return'n';const b=flwBase(e);return Math.hypot(b.x+(e._st.ox||0)-f.x,b.y+(e._st.oy||0)-f.y)>2?Date.now():''}).join():'');if(k!==qAt){qAt=k;if(h||prL.length)paradeRun()}}
 pet.addEventListener('pointerdown',()=>{if(prL.length||flwHold()&&frEls().length)paradeRun()});
 /* 名单、样子、大小变了就重排；开着面板、大海滩、全屏游戏时收起来；鼠标靠近哪只就显示哪只的名字 */
 function paradeTick(c){const on=DOLLON&&!!desktop?.window?.virtual&&!!P&&mode==='pet'&&!document.querySelector('#beachscene.on')&&!(typeof screenLast!=='undefined'&&screenLast==='game');
   if(prBox)prBox.style.display=on?'':'none';if(!on)return;if(prBox)prBox.style.zIndex=asking||bub.classList.contains('on')&&!TOWER?'':'1'; /* 平时在上层才点得到；有气泡、有问题框时让到后面 */
   if(Date.now()-prAt>1500&&!TOWER&&!PLAY&&!frFly.size){prAt=Date.now();const g=PW+'|'+dollsInit().map(x=>x.id+x.n+(x._k||(x._k=++dollFrN))).join()+'|'+(friends||[]).map(p=>(p.by||p.peer)+(dollsOf(p)?.k||0)).join();if(g!==prSig){prSig=g;if(prL.length||paradeItems().length)paradeBuild()}}
-  if(!prL.length)return;
+  if(!prL.length)return;prL.forEach(o=>o.A.N>1&&dollStep(o)); /* 站着不动时动画也照样播 */
   {const a=WA(),talk=prTag._till>Date.now()&&prL.includes(prTag._o)?prTag._o:null,o=talk||(c&&!prRun&&!TOWER&&!PLAY?prL.find(o=>Math.abs(o.x-c.x+a.x)<o.w*.55&&Math.abs(o.y-PW*.3-c.y+a.y)<PW*.5):null),t=talk?prTag._t:o?dollName(o)+(o.own?' · '+o.own:''):'';prTag.classList.toggle('on',!!t);if(t){prTag.textContent=t;prTag.style.transform='translate('+o.x.toFixed(0)+'px,'+(o.y-(o.e.offsetHeight||PW)-6).toFixed(0)+'px) translate(-50%,-100%)'}}}
 /* ---------- 小人偶能摸、能互动：好感加给它的主人（朋友的加给那位朋友，自己的加给小钳） ---------- */
 const dollName=o=>o.n||L3('小人偶','Doll','Figur');
 const dollCrew=()=>prShow()?prL.filter(o=>!frFly.has(o.e)).map(o=>o.e):[];
 function dollLive(o,it){const e=o.e;e._doll=o;e._st={jx:0,ox:0,oy:0};e._p={isDoll:true,presence:{pn:dollName(o),look:it.look}};
-  e.onpointerdown=ev=>{if(ev.button!==0)return;ev.preventDefault();ev.stopPropagation();if(TOWER){towerTopple();return}if(!frFly.has(e))dollAct(o,'poke')};
+  e.onpointerdown=ev=>{if(ev.button!==0)return;ev.preventDefault();ev.stopPropagation();if(TOWER){towerTopple();return}if(!frFly.has(e))frGrab(e,ev,()=>dollAct(o,'poke'))}; /* 和朋友一样：点一下是戳，抓起来能扔出去 */
   e.oncontextmenu=ev=>{ev.preventDefault();ev.stopPropagation();if(!TOWER&&!PLAY)dollMenu(o)}}
 function dollSay(o,t,ms=1700){prTag._o=o;prTag._t=t;prTag._till=Date.now()+ms}
 function dollAct(o,act){if(sleeping)wake();idle=0;sfx('poke');const e=o.e,hug=act==='hug',n=hug?2:1,owner=o.by&&(friends.find(p=>p.by===o.by)||allFriends.find(p=>p.by===o.by));
@@ -2879,7 +2888,7 @@ async function flyTry(name){setChat(false);await new Promise(r=>setTimeout(r,450
   petFling({...P},{plane:{vx:3,vy:0},rocket:{vx:.1,vy:3},cloud:{vx:.1,vy:-3}}[name])}
 function flyRun(dur,step){return new Promise(res=>{const t0=performance.now();let fin=false;const run=now=>{if(fin)return;const p=Math.min(1,Math.max(0,(now-t0)/dur));step(p);flyFlip(now);if(p>=1){fin=true;res();return}requestAnimationFrame(run)};
   requestAnimationFrame(run);setTimeout(()=>run(performance.now()+dur),dur+300)})} // 窗口看不见时逐帧会停，到点也要走完
-function flyDone(el){frFly.delete(el);el.classList.remove('fly');el.style.rotate='';const j=el._st?.jx;el.style.translate=j?j+'px 0':'';
+function flyDone(el){el._gone=false;if(el._st?.fw)el.style.transformOrigin='';frFly.delete(el);el.classList.remove('fly');el.style.rotate='';const j=el._st?.jx;el.style.translate=j?j+'px 0':'';
   if(el._st){el._st.walk=0;el._st.key=''}if(!frFly.size&&towerDirty&&!TOWER){towerDirty=false;renderFriends()}}
 async function frThrow(el,x,y,vx,how){const at=(X,Y,r)=>{el.style.translate=X.toFixed(1)+'px '+Y.toFixed(1)+'px';el.style.rotate=r?r.toFixed(1)+'deg':''};
   const r=el.getBoundingClientRect(),homeTop=r.top-y,homeLeft=r.left-x,w=r.width;
@@ -2887,9 +2896,11 @@ async function frThrow(el,x,y,vx,how){const at=(X,Y,r)=>{el.style.translate=X.to
   if(!me&&Math.hypot(x,y)<70&&!(y>18)){await flyRun(380,p=>at(x*(1-p),y*(1-p)-30*4*p*(1-p),0));cls(el,'squish',500);return flyDone(el)}
   /* 拽的方向决定怎么回来：往下 → 掉下去再骑火箭冲上来；往上 → 踩着云朵飘下来；往两边 → 甩出去再坐飞机回来 */
   const dx=Math.abs(x-(el._st?.jx||0)),way=how||(y>18&&y>=dx*.35?'rocket':y<0&&-y>=dx?'ride':'plane');
+  if(way!=='ride')el._gone=true; /* 飞走了：别人补上它的空位 */
   yell([L3('：啊啊啊——',': Aaaah!',': Aaaah!'),L3('：救命呀！',': Help!',': Hilfe!')][Math.random()*2|0],1400);sfx('back');
   if(way==='rocket'){await flyRun(Math.max(500,(below-y)*1.1),p=>at(x+vx*p*120,y+(below-y)*p*p,(vx<0?-1:1)*p*540));await new Promise(res=>setTimeout(res,700))}
   else if(way==='plane'){const dir=left?-1:1,out=dir>0?innerWidth-homeLeft+80:-(homeLeft+w+80);await flyRun(800,p=>at(x+(out-x)*p*p,y-70*4*p*(1-p)+90*p*p,dir*p*720));await new Promise(res=>setTimeout(res,700))}
+  el._gone=false; /* 要回来了：大家先把位子让出来，落地就不会叠在一起 */
   if(way==='ride'){const art=flyArt('cloud',w*1.6,look,el);el.appendChild(art);const top=Math.min(me?y-160:y,-160);yell(flyYell('cloud',look,'：踩着云回来啦 ☁️',': Riding a cloud ☁️',': Auf der Wolke ☁️'),2200);
     await flyRun(350,p=>at(x,y+(top-y)*p,0));await flyRun(3600,p=>{const k=Math.sin(p*Math.PI*5)*(1-p);at(x*(1-p)+k*60,top*(1-p)+Math.sin(p*Math.PI*9)*5*(1-p),k*9)});art.remove()}
   else if(way==='rocket'){const art=flyArt('rocket',w*1.15,look,el);el.appendChild(art);yell(flyYell('rocket',look,'：发射！🚀',': Lift off! 🚀',': Start! 🚀'),1800);sfx('pop');
@@ -2960,7 +2971,8 @@ function frStatusText(p){const o=partyBys().has(p?.by)?'comb':p?.presence?.out;
 const frNow=el=>allFriends.find(x=>x.peer===el.dataset.peer)||el._p;const frZz=el=>!(typeof flwOn!=='undefined'&&flwOn)&&!!frNow(el)?.presence?.zz; /* 跟着跑的时候睡着的也先醒一下，不然像被拖着走 */
 /* 朋友抬左脚、抬右脚、动画第几帧：同一张图拼过一次就记住，不用每抬一次脚都把几千格重拼 */
 const FRA=new WeakMap();
-function frArt(l,zz,leg,an){let m=FRA.get(l);if(!m)FRA.set(l,m=new Map());const k=(zz?1:0)+':'+leg+':'+an+(flwing()?'f':'');let h=m.get(k);if(h===undefined){h=rects(pixels(zz,false,l,leg?4:0,true));if(m.size>=48)m.clear();m.set(k,h)}return h}
+function frArt(l,zz,leg,an){let m=FRA.get(l);if(!m)FRA.set(l,m=new Map());const k=(zz?1:0)+':'+leg+':'+an+(flwing()?'f':'');let h=m.get(k);if(h===undefined){h=rects(pixels(zz,false,l,leg?4:0,true));if(m.size>=48)m.clear();if(!an||frAn(l)===an)m.set(k,h)}return h}
+function frAn(l){let s='';const cx=l?.cx;if(cx&&typeof cx==='object')for(const k in cx){const u=cx[k];if(typeof u==='string'&&u.includes('^'))s+=animIx(cxFr(u).length,l.cxFps?.[k])+'.'}return s}
 function drawFr(el){stBubSet(el.querySelector('.frtag'),frStatusText(frNow(el)));const dn=danceCleanDn(frNow(el)?.presence?.dn);
   ['conduct','glow','disco','swing'].forEach(k=>el.classList.toggle('mdance-'+k,!!dn&&dn.s===k));
   if(dn&&dn.b){el.style.setProperty('--mdur',(DANCE_BEATS[dn.s]*60/dn.b).toFixed(3)+'s');el.style.setProperty('--mnote',(60/dn.b).toFixed(3)+'s')}
@@ -3149,7 +3161,7 @@ function runTower(base,ups,opt={}){if(flwing()&&!opt.hand)return false; /* 跟�
       setTimeout(end,800)});
     setTimeout(()=>{if(fallen||TOWER!==tok)return;unsling();clearInterval(wob);down(plan.length-1)},20000)};
   base.classList.add('tower');base.style.setProperty('--twx',(-Math.round(base.offsetWidth*.55))+'px');
-  let k=0;const next=()=>{if(TOWER!==tok)return;if(k>=plan.length){wobble();return}const o=plan[k++];o.el.style.transformOrigin='50% 100%';o.el.style.zIndex=String(20+o.lvl);
+  let k=0;const next=()=>{if(TOWER!==tok)return;if(k>=plan.length){wobble();return}const o=plan[k++];{const q=o.el._st,on=o.el.classList.contains('fr')&&o.el.style.transform;o.el.style.transformOrigin=on?'calc(50% + '+(q?.ox||0)+'px) calc(100% + '+(q?.oy||0)+'px)':'50% 100%'}o.el.style.zIndex=String(20+o.lvl);
     o.el.classList.add('tower');o.el.style.scale=String(o.sc);o.el.style.setProperty('--twx',(o.off>0?Math.round(o.el.offsetWidth*.55):-Math.round(o.el.offsetWidth*.55))+'px');
     cls(o.el,'squish',220);setTimeout(()=>twMove(o.el,[o.x,o.y],560,Math.max(18,o.el.offsetHeight*.75),tok,()=>{sfx('pop');
       [base,...plan.slice(0,o.lvl-1).map(p=>p.el)].reverse().forEach((el,i)=>setTimeout(()=>{if(TOWER===tok)cls(el,'squish',500)},i*70));bubAvoid(true);setTimeout(next,240)}),180)};
