@@ -3931,7 +3931,7 @@ function lifeEnsureReports(){const day=new Date().toDateString();if(LIFE.rd===da
   LIFE.rd=day;LIFE.reports=Array.from({length:count},(_,i)=>{const j=Math.random()*pool.length|0,text=pool.splice(j,1)[0];return{id:now.toString(36)+i,text,at:first+i*step,sent:false,replied:false}});
   saveLife()}
 lifeEnsureReports();
-setInterval(()=>{if($('lifeMarket'))lifeMarketTick(true)},30000); // 打开着交易所时，行情每 2 分钟的新一档会自己刷出来
+setInterval(()=>{if($('lifeMarket'))lifeMarketTick(true);try{if(LIFE.on)bkWarn()}catch(e){}},30000); /* 股市没打开也要查：手里的股票快破产了就提醒 */ // 打开着交易所时，行情每 2 分钟的新一档会自己刷出来
 function lifeDeliverReports(){lifeEnsureReports();const r=LIFE.reports.find(x=>!x.sent&&x.at<=Date.now());if(!r)return;r.sent=true;r.sentAt=Date.now();lifeRemember('report',r.text);saveLife();queueProactive('report',r.text+adviceFollowup(),{rid:r.id,preview:true})}
 function lifeReplyReport(id,reply){const r=LIFE.reports.find(x=>x.id===id);if(!r||!r.sent||r.replied)return;r.replied=true;lifeRemember('reply',reply);saveLife();say(persReplyLine(),3000)}
 const LIFE_STOCKS=[['kelp',['海藻科技','KelpTech','AlgenTech'],12,.18],['pearl',['珍珠重工','Pearl Works','Perlenwerke'],18,.11],['coral',['珊瑚地产','Coral Estates','Korallen-Immobilien'],24,.08],['mail',['深海邮局','Deep-Sea Post','Tiefsee-Post'],8,.25],['xq',['小钳股票','Xiaoqian Corp','Xiaoqian AG'],3000,.1]];
@@ -4054,6 +4054,18 @@ function bustCheck(now=Date.now()){lifeMarketEnsure();const m=LIFE.market,s=Math
         :L3('💥 '+nm+' 破产归零，杠杆本金 🐚'+Math.round(x.margin)+' 没了。','💥 '+nm+' hit zero; leveraged margin 🐚'+Math.round(x.margin)+' gone.','💥 '+nm+' auf null; Hebel-Einsatz 🐚'+Math.round(x.margin)+' weg.');
       try{moment(t,'trade')}catch(e){} try{say(t,4600)}catch(e){} try{mktReport(id,profit,x.side==='short'?undefined:'liq')}catch(e){}}});
   if(changed){saveHome();saveLife();try{homeRefresh()}catch(e){}try{marketToPhones()}catch(e){}}return changed}
+/* 手里有的股票开始破产滑落：小钳主动提醒一次（同一次破产只说一遍）。睡着/开着面板/勿扰时先不说，等人在了再说；已经跌到 0 卖不掉就不说了 */
+function bkWarn(now=Date.now()){const m=LIFE.market,s=Math.floor(now/LIFE_SLOT);
+  if(!m?.pos||typeof mode!=='undefined'&&mode!=='pet'||typeof sleeping!=='undefined'&&sleeping||typeof asking!=='undefined'&&asking||typeof isDnd==='function'&&isDnd())return false;
+  for(const[id]of LIFE_STOCKS){const st=lifeStockState(id,s);if(st.phase!=='distress'||!lifeStockPrice(id,s))continue;
+    const n=m.pos[id]?.n||0,lv=(m.lev||[]).some(x=>x.id===id&&x.side==='long');if(!n&&!lv)continue;
+    const key=id+st.t0,seen=store.get('clawd-bkwarn',[]);if(Array.isArray(seen)&&seen.includes(key))continue;
+    store.set('clawd-bkwarn',[...(Array.isArray(seen)?seen:[]),key].slice(-10));
+    const nm=lifeStockName(id,s),at=l=>new Date(st.t0*LIFE_SLOT).toLocaleString(l,{month:'short',day:'numeric',hour:'2-digit',minute:'2-digit'});
+    /* 气泡只有三行，话要短；几点归零写进动态 */
+    const t=L3('⚠️ '+nm[0]+'要破产啦！'+(n?'手里 '+n+' 股快卖掉':'快把杠杆单平掉'),'⚠️ '+nm[1]+' is going bankrupt! '+(n?'Sell your '+n+' shares':'Close your trade'),'⚠️ '+nm[2]+' geht pleite! '+(n?'Verkauf deine '+n+' Aktien':'Schließ deinen Hebel-Handel'));
+    moment(L3('⚠️ '+nm[0]+'要破产了，'+at('zh-CN')+' 前跌到零','⚠️ '+nm[1]+' is going bankrupt, at zero by '+at('en-GB'),'⚠️ '+nm[2]+' geht pleite, bis '+at('de-DE')+' auf null'),'trade');say(t,9000);try{sfx('remind')}catch(e){}return true}
+  return false}
 function levCheck(now=Date.now()){lifeMarketEnsure();bustCheck(now);const m=LIFE.market;let changed=false;
   for(let i=m.lev.length-1;i>=0;i--){const x=m.lev[i],days=Math.floor((now-(x.lastInt||x.at))/86400000);
     if(days>0){x.debt=Math.round((x.debt+(x.side==='long'?x.debt:x.n*x.entry)*LEV_RATE*days)*100)/100;x.lastInt=(x.lastInt||x.at)+days*86400000;changed=true}
@@ -4406,7 +4418,7 @@ function lifeMarketView(d){lifeMarketEnsure();lifeMarketTick(false);const m=LIFE
     [L3('平仓','Close','Schließen'),L3('把这单结束掉，拿回剩下的钱。','End this trade and take back what is left.','Diesen Handel beenden und den Rest zurücknehmen.')],
     [L3('爆仓','Liquidation','Liquidation'),L3('亏到线了，系统强制结束，本金没了。','Losses hit the line, it ends automatically and your stake is gone.','Der Verlust erreicht die Grenze, es endet automatisch und der Einsatz ist weg.')],
     [L3('内幕消息','Tip','Tipp'),L3('花钱买小道消息，猜明天涨跌，不一定真。','Pay for a rumor about tomorrow’s move; it may not be true.','Für ein Gerücht über morgen zahlen; es muss nicht stimmen.')],
-    [L3('破产退市','Bankruptcy','Pleite'),L3('偶尔有公司破产：先一天一路跌向零，然后退市归零、持仓清零，做空的赚满；过两天新公司上市补位。买卖收 0.3% 手续费。','Sometimes a company goes bankrupt: it slides toward zero for a day, then delists at zero — holdings wiped, shorts win big; a new company lists two days later. Trades cost 0.3% fee.','Manchmal geht eine Firma pleite: einen Tag fällt sie gegen null, dann Delisting bei null — Bestand weg, Shorts gewinnen groß; zwei Tage später kommt eine neue Firma. Handel kostet 0,3 % Gebühr.')]]
+    [L3('破产退市','Bankruptcy','Pleite'),L3('偶尔有公司破产：先用两天一路跌向零（会标 ⚠️，这时还能卖），然后退市归零、持仓清零，做空的赚满；过两天新公司上市补位。买卖收 0.3% 手续费。','Sometimes a company goes bankrupt: it slides toward zero for two days (marked ⚠️, you can still sell), then delists at zero — holdings wiped, shorts win big; a new company lists two days later. Trades cost 0.3% fee.','Manchmal geht eine Firma pleite: zwei Tage fällt sie gegen null (mit ⚠️ markiert, Verkauf noch möglich), dann Delisting bei null — Bestand weg, Shorts gewinnen groß; zwei Tage später kommt eine neue Firma. Handel kostet 0,3 % Gebühr.')]]
    .forEach(([k,v])=>{const r=el('div','market-help-r');r.append(el('b',null,k),el('span',null,v));help.appendChild(r)});stockBody.appendChild(help)}
   {const tipRow=el('div','market-tip'),tipPrice=lifeTipPrice(),tipBtn=duoBtn('hb',L3('🤫 买小道消息 🐚'+tipPrice,'🤫 Buy a rumor 🐚'+tipPrice,'🤫 Gerücht kaufen 🐚'+tipPrice),L3('内幕消息','Insider tip','Insider-Tipp'));tipBtn.title=L3('花钱买小道消息，猜明天涨跌，不一定真','Pay for a rumor about tomorrow; it may not be true','Für ein Gerücht über morgen zahlen; es muss nicht stimmen');tipBtn.disabled=!LIFE.on||HM.coins<tipPrice;tipBtn.onclick=()=>lifeTipBuy();
    const tipTxt=m.tip&&m.tip.day===new Date().toDateString()?L3('🤫 '+L3(...lifeStockName(m.tip.id,Math.floor(Date.now()/LIFE_SLOT)))+' 明天可能'+(m.tip.up?'涨':'跌')+'（约五成半真）','🤫 '+L3(...lifeStockName(m.tip.id,Math.floor(Date.now()/LIFE_SLOT)))+' may '+(m.tip.up?'rise':'fall')+' tomorrow (~55% true)','🤫 '+L3(...lifeStockName(m.tip.id,Math.floor(Date.now()/LIFE_SLOT)))+' morgen '+(m.tip.up?'rauf':'runter')+' (~55 % wahr)'):L3('小道消息，买的人越多越贵','Tips get pricier as more buy','Tipps werden teurer, je mehr kaufen');

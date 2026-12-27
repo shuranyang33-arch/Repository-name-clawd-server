@@ -75,3 +75,17 @@ test('volatility gentler: daily p5/p95 within -35%/+45%, median near 0, still li
 });
 test('danger zone counts unchanged',()=>{for(const[p,n]of[['fit(',48],['setBounds',2],['through',20],['poll(',6],['setInterval',52],['resize',12],['unhandledrejection',1]])
   assert.equal(html.split(p).length-1,n,p)});
+
+test('holder gets one proactive warning when a stock starts sliding; not when asleep, not without shares, not at zero',()=>{
+  const c=setup();const kv={};c.store={get:(k,d)=>k in kv?kv[k]:d,set:(k,v)=>{kv[k]=v}};c.mode='pet';c.sleeping=false;c.message='';
+  vm.runInContext('globalThis.bkWarn=bkWarn',c);c.lifeMarketEnsure();
+  assert.match(html,/setInterval\(\(\)=>\{if\(\$\('lifeMarket'\)\)lifeMarketTick\(true\);try\{if\(LIFE\.on\)bkWarn\(\)/); // 股市没打开也会提醒
+  const t0=c.bkEvent('coral',0),at=(t0-1400)*120000,m=c.LIFE.market;
+  assert.equal(c.bkWarn(at),false); // 没持仓不打扰
+  m.pos.coral={n:12,c:200,g:0};
+  assert.equal(c.bkWarn((t0-1500)*120000),false); // 还没开始滑
+  c.sleeping=true;assert.equal(c.bkWarn(at),false);c.sleeping=false;
+  assert.equal(c.bkWarn(at),true);assert.match(c.message,/珊瑚地产要破产啦.*12 股/);
+  assert.equal(c.bkWarn(at+120000),false); // 同一次只说一遍
+  delete kv['clawd-bkwarn'];assert.equal(c.lifeStockPrice('coral',t0-1),0);assert.equal(c.bkWarn((t0-1)*120000),false);
+});
