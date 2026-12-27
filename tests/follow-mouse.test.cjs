@@ -143,3 +143,10 @@ test('会动的角色穿到小人偶身上照样动；小人偶也能扔；飞�
   assert.match(s, /frGrab\(e,ev,\(\)=>dollAct\(o,'poke'\)\)/); assert.match(s, /if\(way!=='ride'\)el\._gone=true/); assert.ok(s.indexOf('el._gone=true') < s.indexOf('el._gone=false; /* 要回来了'));
   assert.match(s, /n\.r=el\._gone\?0:w/); assert.match(s, /o\.r=o\.e\._gone\?0:o\.w\/2/);
 });
+
+test('小人偶显示上限：朋友至少一只，总数不超，先给自己', () => {
+  const f = new Function(s.slice(s.indexOf('var dollShare='), s.indexOf('/*/DOLL-PURE*/')) + ';return dollShare')();
+  assert.deepEqual(f(20, [5, 5, 3], 12), { m: 9, f: [1, 1, 1] }); assert.deepEqual(f(2, [5, 5, 1], 12), { m: 2, f: [5, 4, 1] });
+  assert.deepEqual(f(0, [5, 0], 12), { m: 0, f: [5, 0] }); assert.deepEqual(f(20, [], 5), { m: 5, f: [] }); assert.deepEqual(f(9, [2, 2, 2, 2, 2, 2], 5), { m: 1, f: [1, 1, 1, 1, 1, 1] });
+  assert.match(s, /DOLL_PUB=5,/);
+});

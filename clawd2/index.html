@@ -2128,18 +2128,23 @@ function toggleFollow(v){FOLLOW=v===undefined?!FOLLOW:!!v;store.set('clawd-follo
 /* ---------- 小人偶：在「装扮 → 小人偶」里自己捏、自己打扮、起名字，做好就排成一串跟在小钳后面。
    朋友的小人偶也接在队伍后面（夹在 presence.look.dolls 里发，样子没变就不重发，不用改服务器）。
    不接鼠标，不挡点击。每只先画成两张小图（抬左脚/抬右脚），跑的时候只挪位置 ---------- */
-var DOLL_MAX=20,DOLL_PUB=8,DOLLON=store.get('clawd-dolls-on',true)!==false,dollEd='',dollT=0,dollPubC=null,prBox=null,prTag=null,prL=[],prSig='',prAt=0,prRun=false;
+var DOLL_MAX=20,DOLL_PUB=5,DOLL_CAPS=[5,8,12,20,30],DOLLCAP=DOLL_CAPS.includes(store.get('clawd-dolls-cap',12))?store.get('clawd-dolls-cap',12):12,DOLLON=store.get('clawd-dolls-on',true)!==false,dollEd='',dollT=0,dollPubC=null,prBox=null,prTag=null,prL=[],prSig='',prAt=0,prRun=false;
 /*DOLL-PURE*/
 var cleanDolls=(v,max,cl,cn)=>(Array.isArray(v)?v:[]).filter(x=>x&&typeof x==='object'&&(x.look||x.l)&&typeof(x.look||x.l)==='object').slice(0,max).map((x,i)=>({id:typeof x.id==='string'&&/^[a-z0-9]{1,24}$/i.test(x.id)?x.id:'d'+i,n:cn(x.n)||'',look:cl(x.look||x.l)}));
 var dollPack=(L,max,each,all)=>{const o=[];let t=0;for(const x of L){if(o.length>=max)break;const e={n:x.n,l:x.look},z=JSON.stringify(e).length;if(z>each||t+z>all)continue;t+=z;o.push(e)}return o}; /* 发给朋友的：画得特别大的跳过，别拖慢网络 */
+/* 屏幕上一共最多几只：每个朋友先保底一只，我自己也至少一只；剩下的位子先给我的，再给朋友们轮流加，都从最前面的开始，超过的不出来 */
+var dollShare=(mine,fr,cap)=>{const f=fr.map(n=>n>0?1:0);let left=cap-f.reduce((a,b)=>a+b,0);const m=Math.min(mine,Math.max(mine?1:0,left));left-=m;
+  for(let go=true;go&&left>0;){go=false;for(let i=0;i<fr.length&&left>0;i++)if(f[i]<fr[i]){f[i]++;left--;go=true}}return{m,f}};
 /*/DOLL-PURE*/
 var DOLLS=null;const dollsInit=()=>{if(!DOLLS)DOLLS=cleanDolls(store.get('clawd-dolls',[]),DOLL_MAX,cleanLook,cleanName);return DOLLS};
 function myLookPub(){if(!DOLLON||!dollsInit().length)return LOOK;if(!dollPubC)dollPubC=dollPack(DOLLS,DOLL_PUB,20000,90000);return dollPubC.length?{...LOOK,dolls:dollPubC}:LOOK}
 function dollSave(){dollPubC=null;prAt=0;store.set('clawd-dolls',DOLLS);clearTimeout(dollT);dollT=setTimeout(()=>pushMe(),1200)}
 const dollFr=new WeakMap();let dollFrN=0;
 function dollsOf(p){const src=p?.presence?.look?.dolls;if(!Array.isArray(src))return null;let c=dollFr.get(src);if(!c){c={k:++dollFrN,l:cleanDolls(src,DOLL_PUB,cleanLook,x=>{const n=cleanName(x);return SEA_BAD.test(n.replace(/\s/g,''))?'':n})};dollFr.set(src,c)}return c}
-/* 队伍名单：自己的在前，屏幕上的朋友的接在后面，朋友的合起来最多 20 只 */
-function paradeItems(){const L=dollsInit().map(x=>({key:'me'+x.id,id:x.id,n:x.n,look:x.look}));let m=0;(friends||[]).forEach(p=>{const c=dollsOf(p);c?.l.forEach((x,i)=>{if(m++<20)L.push({key:(p.by||p.peer)+i,n:x.n,own:petName(p),peer:p.peer,by:p.by,look:x.look})})});return L}
+/* 队伍名单：自己的在前，屏幕上的朋友的接在后面；每个朋友最多 DOLL_PUB 只，一共最多 DOLLCAP 只 */
+function paradeItems(){const F=(friends||[]).map(p=>({p,l:dollsOf(p)?.l||[]})).filter(x=>x.l.length),mine=dollsInit(),q=dollShare(mine.length,F.map(x=>x.l.length),DOLLCAP),L=mine.slice(0,q.m).map(x=>({key:'me'+x.id,id:x.id,n:x.n,look:x.look}));
+  F.forEach(({p,l},k)=>l.slice(0,q.f[k]).forEach((x,i)=>L.push({key:(p.by||p.peer)+i,n:x.n,own:petName(p),peer:p.peer,by:p.by,look:x.look})));return L}
+function setDollCap(n){DOLLCAP=n;store.set('clawd-dolls-cap',n);prSig='';prAt=0;paradeTick()}
 /* 会动的角色：每一帧单独画成一张图，按它自己的快慢轮流亮；没有自绘整身的再加抬左脚/抬右脚。算过的样子记住，不重复画 */
 const DOLLA=new WeakMap();
 function dollArt(l){let A=DOLLA.get(l);if(A)return A;let N=1,ms=0;Object.entries(l.cx||{}).forEach(([k,u])=>{const n=FLYKS.includes(k)?1:cxFr(u).length;if(n>N){N=n;ms=l.cxFps?.[k]||0}});
@@ -2699,6 +2704,7 @@ function playMenu(){return [
     ...(xmasSeason()?[{label:L3('🎄 圣诞彩灯','🎄 Christmas lights','🎄 Weihnachtslichter'),type:'checkbox',checked:!!XMAS,click:()=>toggleXmas()}]:[]),
     {type:'separator'},
     {label:SL(T('让螃蟹去沙滩交朋友 🏖️'),L3('让它去沙滩交朋友 🏖️','Let it make friends at the beach 🏖️','Es am Strand Freunde finden lassen 🏖️')),type:'checkbox',checked:!!PLAZA,click:()=>togglePlaza()},
+    {label:L3('偶尔邀请我玩','Invite me to play now and then','Ab und zu zum Spielen einladen'),type:'checkbox',checked:playAskOn(),click:()=>{store.set('clawd-playask',!playAskOn());playAskDrop()}},
     {label:T('好友上线提醒'),type:'checkbox',checked:!!onlAlert,click:()=>{onlAlert=!onlAlert;store.set('clawd-onl',onlAlert)}}]}
 const xmasSeason=()=>{const d=new Date();return d.getMonth()===11&&d.getDate()<=26}; /* 圣诞项12月26日后自动隐藏 */
 function toggleXmas(sayIt){XMAS=!XMAS;store.set('clawd-xmas',XMAS);draw();renderFriends();if(sayIt)say(XMAS?L3('🎄 圣诞彩灯开啦','🎄 Christmas lights on','🎄 Weihnachtslichter an'):L3('🎄 圣诞彩灯关啦','🎄 Christmas lights off','🎄 Weihnachtslichter aus'),1800)}
@@ -2716,10 +2722,10 @@ function looksMenu(){return [
     {label:SL(T('螃蟹大小'),L3('它的大小','Its size','Seine Größe'))+'（'+sizeName()+'）',submenu:sizeMenu()},
     {label:L3('角色透明度（透过它看桌面）','Character opacity (see the desktop through it)','Transparenz der Figur (Desktop durchscheinen)'),submenu:[100,80,60,40,20].map(v=>({label:v+'%'+(v===100?L3('（不透明）',' (solid)',' (deckend)'):''),type:'radio',checked:POPA===v,click:()=>setPetOpa(v)}))}]}
 const appVer=()=>(window.lite&&window.lite.version)||L3('网页版','web version','Webversion'); /* 版本号只读外壳传进来的（单一来源 app/package.json），不手写死；网页版没外壳就明说 */
-function generalMenu(){return [
+function generalMenu(menu){return menuTidy([ /* menu：右键菜单里更新和重启已经在上一层了，这里不重复 */
     {label:L3('🦀 小钳版本 ','🦀 Xiaoqian version ','🦀 Xiaoqian-Version ')+appVer(),enabled:false},
     {type:'separator'},
-    {label:L3('📖 新手教程','📖 Tutorial','📖 Anleitung'),click:()=>tour(0)},...(LITE&&window.lite?.onUpdate?[{label:L3('🔄 检查更新','🔄 Check for updates','🔄 Nach Updates suchen'),click:()=>liteCheck(true)}]:[]),
+    {label:L3('📖 新手教程','📖 Tutorial','📖 Anleitung'),click:()=>tour(0)},...(!menu&&LITE&&window.lite?.onUpdate?[{label:L3('🔄 检查更新','🔄 Check for updates','🔄 Nach Updates suchen'),click:()=>liteCheck(true)}]:[]),
     {type:'separator'},
     {label:L3('💾 备份 / 搬家','💾 Backup / move','💾 Backup / Umzug'),submenu:backupMenu()},
     {label:L3('💬 一键反馈…','💬 Feedback…','💬 Feedback…'),click:()=>askFeedback()},
@@ -2736,14 +2742,14 @@ function generalMenu(){return [
     {type:'separator'},
     ...(noAI()?[]:[{label:L3('🗑️ 清空和我的聊天…','🗑️ Clear our chat…','🗑️ Unseren Chat löschen…'),click:()=>clearChat()}]),
     {label:T('☕ 打赏作者'),click:()=>openTip()},
-    {label:L3('🔁 重启小钳','🔁 Restart Xiaoqian','🔁 Xiaoqian neu starten'),click:()=>reboot()}]}
-function settingsMenu(){return [
+    ...(menu?[]:[{label:L3('🔁 重启小钳','🔁 Restart Xiaoqian','🔁 Xiaoqian neu starten'),click:()=>reboot()}])])}
+function settingsMenu(menu){return [
     {label:T('🎮 玩法'),submenu:playMenu()},
     {label:L3('🏠 谁能来串门','🏠 Who can visit','🏠 Wer darf zu Besuch kommen'),submenu:visitMenu()},
     {label:T('🎨 外观和大小'),submenu:looksMenu()},
     {label:L3('🔔 音效','🔔 Sounds','🔔 Töne'),submenu:soundMenu()},
     {label:L3('📱 手机','📱 Phone','📱 Handy'),submenu:phoneMenu()},
-    {label:L3('⚙️ 通用','⚙️ General','⚙️ Allgemein'),submenu:generalMenu()}]}
+    {label:L3('⚙️ 通用','⚙️ General','⚙️ Allgemein'),submenu:generalMenu(menu)}]}
 function allMenu(){return settingsMenu()} /* 玩法设置+全部设置已合并 */
 function phoneMenu(){return [
       {label:T('在手机上打开（扫码）'),click:()=>openPhone()},
@@ -2771,19 +2777,29 @@ async function toggleGhost(v){const on=v===undefined?!GHOST:!!v;
   GHOST=false;store.set('clawd-ghost',false);say(L3('又能戳我啦','You can poke me again','Du kannst mich wieder anstupsen'),2000)}
 function ghostWake(){const hid=ghostHid;ghostHid=false;if(!GHOST||mode!=='pet')return false;ghostTill=Date.now()+15000;if(!hid)petMenu();say(L3('15 秒内可以点我','You can click me for 15 seconds','15 Sekunden lang kannst du mich anklicken'),2600);return true}
 if(GHOST)setTimeout(()=>hideState().then(st=>{if(!GHOST)return;if(!st||!st.tray&&!st.key){GHOST=false;return}say(L3('我还在「碰不到」模式 👻 ','Still in ghost mode 👻 ','Noch im Durchklick-Modus 👻 ')+ghostHow(st),5200,{raw:true})}).catch(()=>{}),6000);
-function petMenuItems(){return [
+/* 第一层只放最常用的，一共九样，三样一段：打开和设置 / 玩 / 让开和退出。玩的全收进「玩点什么」，更新和重启放在「设置」最下面 */
+function petMenuItems(){const S={type:'separator'};return menuTidy([
     ...(mode==='chat'?[{label:noAI()?L3('📋 收起面板','📋 Close panel','📋 Panel schließen'):L3('💬 收起聊天','💬 Close chat','💬 Chat schließen'),click:()=>setChat(false)}]:[{label:L3('📋 打开面板','📋 Open panel','📋 Panel öffnen'),click:()=>setChat(true)}]),
     {label:L3('📝 提醒我','📝 Remind me','📝 Erinnere mich'),click:()=>remOpen()},
-    {label:L3('🎈 桌面玩法','🎈 Desktop games','🎈 Desktop-Spiele'),submenu:[...PLAY_LIST().map(([k,n])=>({label:n,click:()=>playStart(k)})),{type:'separator'},...(duelHere().length>1?[{label:L3('❄️ 邀请在场所有人打雪仗（'+duelHere().length+' 位）','❄️ Snowball fight with everyone here ('+duelHere().length+')','❄️ Schneeballschlacht mit allen hier ('+duelHere().length+')'),click:()=>duelInvite(duelHere())}]:[]),...(duelFriends().length?duelFriends().slice(0,6).map(p=>({label:L3('❄️ 和 '+petName(p)+' 打雪仗','❄️ Snowball fight with '+petName(p),'❄️ Schneeballschlacht mit '+petName(p)),click:()=>duelInvite(p)})):[{label:L3('❄️ 打雪仗：好友都不在线','❄️ Snowball fight: no friend online','❄️ Schneeballschlacht: niemand online'),enabled:false}]),{label:L3('🦀 和沙滩居民打雪仗（AI 角色，没人在也能玩）','🦀 Snowball fight with beach residents (AI, works alone)','🦀 Schneeballschlacht mit Strand-Bewohnern (KI, auch allein)'),click:()=>gangCome(true)},GANG?{label:L3('👋 送沙滩居民回去','👋 Send the residents home','👋 Bewohner nach Hause schicken'),click:()=>{if(PLAY?.kind==='snow')playStop();gangGo()}}:{label:L3('🦀 叫 3 只沙滩居民来玩（AI 角色）','🦀 Invite 3 beach residents (AI)','🦀 3 Strand-Bewohner einladen (KI)'),click:()=>gangCome(false)},{type:'separator'},{label:L3('偶尔邀请我玩','Invite me to play now and then','Ab und zu zum Spielen einladen'),type:'checkbox',checked:playAskOn(),click:()=>{store.set('clawd-playask',!playAskOn());playAskDrop()}},...(PLAY?[{type:'separator'},{label:L3('结束玩耍','Stop playing','Spiel beenden'),click:()=>playStop()}]:[])]},
-    ...(desktop?.window?.virtual?[{label:L3('🐾 跟着鼠标跑','🐾 Follow the mouse','🐾 Der Maus folgen'),type:'checkbox',checked:!!FOLLOW,click:()=>toggleFollow()},{label:L3('🧸 小人偶','🧸 Dolls','🧸 Figuren'),submenu:[{label:L3('＋ 做个小人偶…','＋ Make a doll…','＋ Figur basteln…'),click:()=>openDolls()},{label:L3('出来玩（朋友的也显示）','Show them (friends’ too)','Anzeigen (auch die von Freunden)'),type:'checkbox',checked:!!DOLLON,click:()=>toggleDolls()}]}]:[]),
-    {label:L3('🎭 做个动作','🎭 Do a move','🎭 Mach was'),submenu:[...Object.entries(EMOS).map(([k,n])=>({label:n,click:()=>emote(k)})),{label:T('叠罗汉 🏯'),click:()=>askStack(false)},{label:L3('叠罗汉（我爬上去）','Crab tower (I climb)','Krabbenturm (ich klettere)'),click:()=>askStack(true)},...(noAI()?[]:[{type:'separator'},{label:T('找我聊聊 💬'),click:()=>invite()}])]},
-    {label:L3('🔁 重启小钳','🔁 Restart Xiaoqian','🔁 Xiaoqian neu starten'),click:()=>reboot()},
-    ...(LITE&&window.lite?.onUpdate?[{label:L3('🔄 检查更新','🔄 Check for updates','🔄 Nach Updates suchen'),click:()=>liteCheck(true)}]:[]),
-    {label:L3('⚙️ 设置','⚙️ Settings','⚙️ Einstellungen'),submenu:settingsMenu()},
-    {type:'separator'},
+    {label:L3('⚙️ 设置','⚙️ Settings','⚙️ Einstellungen'),submenu:menuTidy([...settingsMenu(true),S,...(LITE&&window.lite?.onUpdate?[{label:L3('🔄 检查更新','🔄 Check for updates','🔄 Nach Updates suchen'),click:()=>liteCheck(true)}]:[]),
+      {label:L3('🔁 重启小钳','🔁 Restart Xiaoqian','🔁 Xiaoqian neu starten'),click:()=>reboot()}])},
+    S,
+    {label:L3('🎈 玩点什么','🎈 Play something','🎈 Was spielen'),submenu:playSub()},
+    ...(desktop?.window?.virtual?[{label:L3('🐾 跟着鼠标跑','🐾 Follow the mouse','🐾 Der Maus folgen'),type:'checkbox',checked:!!FOLLOW,click:()=>toggleFollow()},{label:L3('🧸 小人偶','🧸 Dolls','🧸 Figuren'),submenu:[{label:L3('＋ 做个小人偶…','＋ Make a doll…','＋ Figur basteln…'),click:()=>openDolls()},{label:L3('出来玩（朋友的也显示）','Show them (friends’ too)','Anzeigen (auch die von Freunden)'),type:'checkbox',checked:!!DOLLON,click:()=>toggleDolls()},{label:L3('最多显示几只','How many at most','Höchstens anzeigen'),submenu:DOLL_CAPS.map(n=>({label:L3(n+' 只',''+n,''+n),type:'radio',checked:DOLLCAP===n,click:()=>setDollCap(n)}))}]}]:[]),
+    S,
     ...(LITE&&desktop?.window?.virtual?[{label:L3('👻 碰不到我（点击穿过去）','👻 Ghost mode (clicks pass me)','👻 Durchklicken (nicht anklickbar)'),type:'checkbox',checked:!!GHOST,click:()=>toggleGhost()}]:[]),
-    ...(LITE?[{label:L3('🫥 藏起来（Ctrl+Shift+H）','🫥 Hide (Ctrl+Shift+H)','🫥 Verstecken (Ctrl+Shift+H)'),click:()=>hideCrab()},
-    {label:L3('🚪 退出 小钳','🚪 Quit Xiaoqian','🚪 Xiaoqian beenden'),click:()=>window.lite.invoke('quit')}]:[])]}
+    ...(LITE?[{label:L3('🫥 藏起来（Ctrl+Shift+H）','🫥 Hide (Ctrl+Shift+H)','🫥 Verstecken (Ctrl+Shift+H)'),click:()=>hideCrab()}]:[]),
+    ...(LITE?[{label:L3('🚪 退出 小钳','🚪 Quit Xiaoqian','🚪 Xiaoqian beenden'),click:()=>window.lite.invoke('quit')}]:[])])}
+function playSub(){const S={type:'separator'};return menuTidy([
+    ...(PLAY?[{label:L3('结束玩耍','Stop playing','Spiel beenden'),click:()=>playStop()},S]:[]),
+    ...PLAY_LIST().map(([k,n])=>({label:n,click:()=>playStart(k)})),
+    S,
+    {label:L3('🎭 做个动作','🎭 Do a move','🎭 Mach was'),submenu:[...Object.entries(EMOS).map(([k,n])=>({label:n,click:()=>emote(k)})),...(noAI()?[]:[{type:'separator'},{label:T('找我聊聊 💬'),click:()=>invite()}])]},
+    {label:L3('🏯 叠罗汉','🏯 Crab tower','🏯 Krabbenturm'),submenu:[{label:L3('大家叠我头上','Everyone on top of me','Alle auf mich drauf'),click:()=>askStack(false)},{label:L3('叠罗汉（我爬上去）','Crab tower (I climb)','Krabbenturm (ich klettere)'),click:()=>askStack(true)}]},
+    {label:L3('❄️ 打雪仗','❄️ Snowball fight','❄️ Schneeballschlacht'),submenu:[...(duelHere().length>1?[{label:L3('❄️ 邀请在场所有人打雪仗（'+duelHere().length+' 位）','❄️ Snowball fight with everyone here ('+duelHere().length+')','❄️ Schneeballschlacht mit allen hier ('+duelHere().length+')'),click:()=>duelInvite(duelHere())}]:[]),...(duelFriends().length?duelFriends().slice(0,6).map(p=>({label:L3('❄️ 和 '+petName(p)+' 打雪仗','❄️ Snowball fight with '+petName(p),'❄️ Schneeballschlacht mit '+petName(p)),click:()=>duelInvite(p)})):[{label:L3('❄️ 打雪仗：好友都不在线','❄️ Snowball fight: no friend online','❄️ Schneeballschlacht: niemand online'),enabled:false}]),{label:L3('🦀 和沙滩居民打雪仗（AI 角色，没人在也能玩）','🦀 Snowball fight with beach residents (AI, works alone)','🦀 Schneeballschlacht mit Strand-Bewohnern (KI, auch allein)'),click:()=>gangCome(true)}]},
+    GANG?{label:L3('👋 送沙滩居民回去','👋 Send the residents home','👋 Bewohner nach Hause schicken'),click:()=>{if(PLAY?.kind==='snow')playStop();gangGo()}}:{label:L3('🦀 叫 3 只沙滩居民来玩（AI 角色）','🦀 Invite 3 beach residents (AI)','🦀 3 Strand-Bewohner einladen (KI)'),click:()=>gangCome(false)}])}
+/* 有些项在有的版本里没有：把挨在一起的、最前最后的分隔线去掉 */
+function menuTidy(a){const sep=x=>x?.type==='separator';const o=[];for(const x of a)if(x&&!(sep(x)&&(!o.length||sep(o[o.length-1]))))o.push(x);while(sep(o[o.length-1]))o.pop();return o}
 /* 记常用必须用 allFeats 去重后留项的 k（如换装记 dress 不是 menu:/👒 换装），不然搜索常用永远对不上；按 featCore 对，带（已同步）这类后缀也对得上 */
 function menuUseWrap(items,path){(items||[]).forEach(it=>{if(!it||it.type==='separator'||!it.label)return;const label=String(it.label);
   if(it.submenu)menuUseWrap(it.submenu,[...path,label.replace(/^[^\p{L}\p{N}]+/u,'')]);
@@ -8988,7 +9004,7 @@ const FEATS=[
  {k:'follow',n:L3('🐾 跟着鼠标跑','🐾 Follow the mouse','🐾 Der Maus folgen'),w:'跟随 跟着 鼠标 光标 追 跑 follow cursor mouse maus folgen zeiger',st:()=>FOLLOW?L3('开','On','An'):L3('关','Off','Aus'),act:()=>toggleFollow(),where:L3('右键小钳','Right-click the pet','Rechtsklick auf das Haustier')},
  {k:'range',n:L3('活动范围','Roaming area','Aktionsbereich'),w:'活动范围 位置 区域 画框 全屏 桌面边 roaming area position',act:()=>popMenu(rangeMenu()),where:L3('设置 → 玩法','Settings → Play','Einstellungen → Spiel')},
  {k:'reboot',n:L3('🔁 重启小钳','🔁 Restart Xiaoqian','🔁 Xiaoqian neu starten'),w:'重启 刷新 卡 卡住 卡死 连不上 掉线 restart reload stuck neustart hängt',act:()=>reboot(),where:L3('面板右上角','Top right of the panel','Oben rechts im Panel')},
- {k:'update',n:L3('🔄 检查更新','🔄 Check for updates','🔄 Nach Updates suchen'),w:'更新 检查更新 新版本 update',act:()=>liteCheck(true),where:L3('右键菜单','Right-click menu','Rechtsklick-Menü')},
+ {k:'update',n:L3('🔄 检查更新','🔄 Check for updates','🔄 Nach Updates suchen'),w:'更新 检查更新 新版本 update',act:()=>liteCheck(true),where:L3('右键 → 设置','Right-click → Settings','Rechtsklick → Einstellungen')},
  {k:'ghost',n:L3('👻 碰不到我','👻 Ghost mode','👻 Durchklicken'),w:'碰不到 按不到 点不到 穿透 鼠标穿过 打游戏 误点 误触 ghost unclickable game durchklicken spiel',st:()=>GHOST?L3('开','On','An'):L3('关','Off','Aus'),act:()=>toggleGhost(),where:L3('右键菜单','Right-click menu','Rechtsklick-Menü')},
  {k:'hide',n:L3('🫥 藏起来','🫥 Hide','🫥 Verstecken'),w:'藏起来 隐藏 hide verstecken',act:()=>hideCrab(),where:L3('右键菜单','Right-click menu','Rechtsklick-Menü')},
  {k:'quit',n:L3('🚪 退出 小钳','🚪 Quit Xiaoqian','🚪 Xiaoqian beenden'),w:'退出 关闭 quit beenden',act:()=>window.lite?.invoke('quit'),where:L3('右键菜单','Right-click menu','Rechtsklick-Menü')},
@@ -9107,6 +9123,7 @@ function buildDolls(d){const o=dollNow();if(!o){dollEd='';
     const b=el('button','hb go',L3('＋ 做个小人偶','＋ Make a doll','＋ Figur basteln'));b.type='button';b.onclick=dollNew;hero.append(copy,b);d.appendChild(hero);
     if(DOLLS.length)d.appendChild(cardGrid(DOLLS.map(x=>({n:x.n||L3('没名字','No name','Ohne Namen'),svg:miniSvg(x.look),f:()=>{dollEd=x.id;buildDress();d.scrollTop=0}}))));
     d.appendChild(el('div','note',L3(DOLLS.length+' / '+DOLL_MAX+' 只，朋友能看到前 '+DOLL_PUB+' 只。点一只可以改。',DOLLS.length+' / '+DOLL_MAX+'. Friends see the first '+DOLL_PUB+'. Tap one to change it.',DOLLS.length+' / '+DOLL_MAX+'. Freunde sehen die ersten '+DOLL_PUB+'. Zum Ändern antippen.')));
+    {const w=el('div','opts');w.append(el('span','sub',L3('屏幕上最多','On screen, at most','Auf dem Bildschirm höchstens')));DOLL_CAPS.forEach(n=>{const b=el('button',DOLLCAP===n?'on':'',String(n));b.type='button';b.setAttribute('aria-pressed',DOLLCAP===n);b.onclick=()=>{setDollCap(n);buildDress()};w.append(b)});d.append(w,el('div','note',L3('连朋友的一起算。每个朋友至少留一只，超过的先不出来。','Friends’ dolls count too. Each friend keeps at least one; the rest stay in.','Die von Freunden zählen mit. Von jedem bleibt mindestens eine, der Rest wartet.')))}
     if(DOLLS.length){const t=el('button','hb',DOLLON?L3('先收起来','Hide them for now','Erst mal einpacken'):L3('放出来玩','Let them out','Rauslassen'));t.type='button';t.onclick=()=>{toggleDolls();buildDress()};d.appendChild(t)}return}
   const top=el('div','opts'),bk=el('button',null,L3('‹ 做好了','‹ Done','‹ Fertig'));bk.type='button';bk.onclick=()=>{dollEd='';buildDress();d.scrollTop=0};
   const nm=el('input','dolln');nm.maxLength=12;nm.value=o.n;nm.placeholder=L3('给它起个名字','Give it a name','Gib ihr einen Namen');nm.setAttribute('aria-label',nm.placeholder);nm.oninput=()=>{o.n=cleanName(nm.value);dollSave()};

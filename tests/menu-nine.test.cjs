@@ -2,7 +2,7 @@ const test=require('node:test');const assert=require('node:assert/strict');const
 const html=fs.readFileSync(path.join(__dirname,'..','clawd2','index.html'),'utf8');
 test('right menu: quick actions only incl check updates, hide above exit, phone in settings',()=>{
   const pet=html.slice(html.indexOf('function petMenu'),html.indexOf("pet.addEventListener('contextmenu'"));
-  const order=['📋 打开面板','📝 提醒我','🎭 做个动作','🔄 检查更新','⚙️ 设置','🫥 藏起来','🚪 退出 小钳'];
+  const order=['📋 打开面板','📝 提醒我','⚙️ 设置','🔄 检查更新','🔁 重启小钳','🎈 玩点什么','🐾 跟着鼠标跑','🧸 小人偶','👻 碰不到我','🫥 藏起来','🚪 退出 小钳','🎭 做个动作','🏯 叠罗汉','❄️ 打雪仗'];
   let last=-1;for(const k of order){const i=pet.indexOf(k);assert.ok(i>last,k+' order');last=i}
   assert.ok(!pet.includes("label:T('手机 📱')")); // 手机不在第一层
   assert.ok(!pet.includes('玩法设置'));assert.ok(!pet.includes('全部设置'));
@@ -18,4 +18,9 @@ test('right menu: quick actions only incl check updates, hide above exit, phone 
   assert.ok(!pet.includes('🧭 去逛逛')); // 逛逛类入口都在面板标签里
   assert.match(html,/🎄 圣诞彩灯/);assert.match(html,/xmasSeason\(\)/);
   assert.match(html,/getMonth\(\)===11&&d\.getDate\(\)<=26/);
+});
+
+test('分隔线不重复，也不在头尾',()=>{const f=new Function(/function menuTidy\(a\)\{.*\}/.exec(html)[0]+';return menuTidy')(),S={type:'separator'};
+  assert.deepEqual(f([S,S,1,S,S,2,null,S]),[1,S,2]);
+  assert.match(html,/generalMenu\(menu\)/);
 });
