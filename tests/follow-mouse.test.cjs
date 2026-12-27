@@ -166,3 +166,8 @@ test('跟得近不抢点击：跑着或停在手边时穿过去，特意挪上�
   const src = /function flwYield\(.*/.exec(s)[0], el = { closest: () => null }, run = (on, at, x, F = true) => new Function('FOLLOW', 'mode', 'pet', 'flwOn', 'flwHere', 'WA', 'el', 'x', src + ';return flwYield(el,x,0)')(F, 'pet', { contains: () => true }, on, at, () => ({ x: 100, y: 0 }), el, x);
   assert.equal(run(true, null, 0), true); assert.equal(run(false, { x: 105, y: 0 }, 0), true); assert.equal(run(false, { x: 105, y: 0 }, 25), false); assert.equal(run(true, null, 0, false), false);
 });
+
+test('只是半天没动鼠标而让到角落的：一动就回来，来回多少次都不用等', () => {
+  const F = new Function(s.slice(s.indexOf('/*FOLLOW-PURE*/'), s.indexOf('/*/FOLLOW-PURE*/')) + ';return flwLock')(), S = {}, ctr = [{ x: 800, y: 450 }]; let t = 0;
+  for (let k = 0; k < 6; k++) { let on; for (let i = 0; i < 540; i++) on = F(S, { x: 700 + k, y: 400 }, t += 40, ctr, true); assert.equal(on, true); assert.equal(F(S, { x: 730 + k, y: 400 }, t += 40, ctr, true), false, '第' + k + '次'); for (let i = 1; i < 10; i++) F(S, { x: 730 + i * 20, y: 420 + i }, t += 40, ctr, true) }
+});
