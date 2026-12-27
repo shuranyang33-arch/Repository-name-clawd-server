@@ -4,7 +4,7 @@ const { flwStep, ropeSolve, flwBack, flwPath, flwLine } = new Function(s.slice(s
 test('跟着鼠标跑：越远越快，停在旁边，不踩到鼠标上', () => {
   let x = 0, y = 0, v = 0, t = 0, top = 0; const c = { x: 900, y: 300 }, near = 80;
   for (; t < 10; t += 1 / 60) { const q = flwStep(c.x - x, c.y - y, near, v, 1 / 60); if (q.done) break; x += q.x; y += q.y; v = q.v; top = Math.max(top, v); assert.ok(Math.hypot(c.x - x, c.y - y) >= near - 1e-6); }
-  assert.ok(t < 5, '几秒内追到'); assert.ok(Math.hypot(c.x - x, c.y - y) <= near + 5); assert.ok(top > 400 && top <= 980);
+  assert.ok(t < 5, '几秒内追到'); assert.ok(Math.hypot(c.x - x, c.y - y) <= near + 5); assert.ok(top > 400 && top <= 3200);
   assert.equal(flwStep(0, 0, near, 0, .016).done, true);
 });
 test('队伍像松绳：小晃不动，拉远了才跟，掉头也不重叠，站定了不抖', () => {

@@ -2040,7 +2040,7 @@ const flwAt=el=>{const b=flwT?.b.get(el);return b?{x:b.x+P.x-flwT.x,y:b.y+P.y-fl
 var FOLLOW=!!store.get('clawd-follow',false),flwOn=false,flwV=0,flwRun=0,flwRest=0,flwLeg=0,flwStuck=null,flwC={x:0,y:0};
 /*FOLLOW-PURE*/
 var flwStep=(dx,dy,near,v,dt)=>{const D=Math.hypot(dx,dy),left=D-near;if(left<=4)return{x:0,y:0,v:0,done:true}; /* 离得越远跑得越快，快到了自己慢下来 */
-  const goal=Math.min(980,100+left*4.6),nv=v+(goal-v)*Math.min(1,dt*11),m=Math.min(left,nv*dt);return{x:dx/D*m,y:dy/D*m,v:nv,done:false}};
+  const goal=Math.min(3200,140+left*9),nv=v+(goal-v)*Math.min(1,dt*16),m=Math.min(left,nv*dt);return{x:dx/D*m,y:dy/D*m,v:nv,done:false}};
 var flwBack=(tr,s)=>{for(let i=tr.length-1;i>0;i--){const a=tr[i],b=tr[i-1],L=Math.hypot(a.x-b.x,a.y-b.y);if(L>=s){const k=L?s/L:0;return{x:a.x+(b.x-a.x)*k,y:a.y+(b.y-a.y)*k}}s-=L}return tr[0]||null}; /* 沿着走过的路往回数 s 像素 */
 /* 整队沿着路走：小钳后面拖着一个「挂钩」，离远了才被拉动（鼠标小晃它不动，整队就不动），挂钩走过的线就是大家走的路 */
 var flwPath=(Q,hx,hy,L0)=>{const T=Q.t,e=T[T.length-1],dx=e.x-hx,dy=e.y-hy,D=Math.hypot(dx,dy);if(D<=L0+.3)return false;T.push({x:hx+dx/D*L0,y:hy+dy/D*L0});return true};
