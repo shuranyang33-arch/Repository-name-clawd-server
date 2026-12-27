@@ -206,12 +206,10 @@ function mktNewsClean(v) {
 /* 破产/新股上市通告由服务器按同一套破产日程合成（和客户端 lifeStockState 一致），保证只上一次小报 */
 const BK_T0 = 14981040, BK_EP = 14400, BK_GONE = 1440;
 const bkPH = (k, i) => { let h = 2166136261; for (let c = 0; c < k.length; c++) { h ^= k.charCodeAt(c); h = Math.imul(h, 16777619); } h ^= i | 0; h = Math.imul(h ^ h >>> 15, 2246822507); h = Math.imul(h ^ h >>> 13, 3266489909); h ^= h >>> 16; return (h >>> 0) / 4294967296; };
-// 和客户端 bkHit 同一条规则：第 0 轮只有邮局和海藻，之后每轮 6%
-const bkHit = (id, e) => e === 0 ? id === 'mail' || id === 'kelp' : bkPH(id + 'bk', e) < .06;
 function bkNews(now = Date.now()) { const out = [], s = Math.floor(now / 120000); if (s < BK_T0) return out;
   const eNow = Math.floor((s - BK_T0) / BK_EP);
   for (const id of MKT_STOCKS) for (let e = Math.max(0, eNow - 1); e <= eNow; e++) {
-    if (!bkHit(id, e)) continue;
+    if (bkPH(id + 'bk', e) >= .35) continue;
     const t0 = BK_T0 + e * BK_EP + 2400 + Math.floor(bkPH(id + 'bt', e) * 9600);
     if (s >= t0 && s < t0 + 5040) out.push({ t: t0 * 120000, name: '', kind: 'bust', stock: id, amt: 0, cum: 0, loss: 0 });
     if (s >= t0 + BK_GONE && s < t0 + BK_GONE + 5040) out.push({ t: (t0 + BK_GONE) * 120000, name: '', kind: 'ipo', stock: id, amt: 0, cum: 0, loss: 0 }); }
@@ -702,8 +700,8 @@ function admBubble(id, s) { const off = Math.floor(aPH(id + 'o', 0) * ADM_CY), c
 const ADM_NAMES = { kelp: ['海藻科技', '海带动力', '藻类工坊', '深海绿能'], pearl: ['珍珠重工', '贝母制造', '珍珠港务', '明珠机械'], coral: ['珊瑚地产', '礁湖置业', '珊瑚湾开发', '红礁地产'], mail: ['深海邮局', '海流快递', '潮汐邮政', '贝壳速递'], xq: ['小钳股票', '小钳控股', '钳子集团', '小钳实业'] };
 function admStockState(id, s) { if (s < BK_T0) return { gen: 0, phase: 'ok', t0: 0 };
   const eNow = Math.floor((s - BK_T0) / BK_EP); let gen = 0;
-  for (let e = 0; e < eNow; e++) if (bkHit(id, e)) gen++;
-  if (bkHit(id, eNow)) { const t0 = BK_T0 + eNow * BK_EP + 2400 + Math.floor(bkPH(id + 'bt', eNow) * 9600);
+  for (let e = 0; e < eNow; e++) if (bkPH(id + 'bk', e) < .35) gen++;
+  if (bkPH(id + 'bk', eNow) < .35) { const t0 = BK_T0 + eNow * BK_EP + 2400 + Math.floor(bkPH(id + 'bt', eNow) * 9600);
     if (s >= t0 + BK_GONE) gen++;
     else if (s >= t0) return { gen, phase: 'gone', t0 };
     else if (s >= t0 - 1440) return { gen, phase: 'distress', t0 }; }

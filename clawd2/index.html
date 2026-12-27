@@ -3945,15 +3945,13 @@ xq:[['小钳股票','Xiaoqian Corp','Xiaoqian AG'],['小钳控股','Xiaoqian Hol
 /* 全服同价：价格是「时间」的固定函数（每 2 分钟一档），所有人算出来都一样，不需要服务器。
    组成：小抖动 + 几小时的顺风/逆风 + 半天的趋势 + 全市场的大盘风向 + 偶尔的突发行情（带模糊的小道消息）
    + 每只股票各自约 3 天一轮的「泡沫」：一路慢慢涨高，然后某个时刻突然大跌，再慢慢缓过来。
-   破产：每 20 天一轮、每只约 6% 概率出事——先用 2 天一路滑向零（预警期，还能卖/做空），
+   破产：每 20 天一轮、每只约 35% 概率有一家公司出事——先用 2 天一路滑向零（预警期，还能卖/做空），
    然后退市 2 天股价为零，之后新公司上市补位（换名字、换一条行情曲线）。持仓在退市时清零，做空赚满。 */
 const LIFE_SLOT=120000,LIFE_CY=2160;
 const BK_T0=14981040,BK_EP=14400,BK_SLIDE=1440,BK_GONE=1440; /* BK_T0=2026-12-20 起算破产日程 */
 const LPH=(k,i)=>{let h=2166136261;for(let c=0;c<k.length;c++){h^=k.charCodeAt(c);h=Math.imul(h,16777619)}h^=i|0;h=Math.imul(h^h>>>15,2246822507);h=Math.imul(h^h>>>13,3266489909);h^=h>>>16;return(h>>>0)/4294967296};
 const lpN=(k,x)=>{const i=Math.floor(x),f=x-i,u=f*f*(3-2*f);return(LPH(k,i)*(1-u)+LPH(k,i+1)*u)*2-1};
-/* 破产概率：第 0 轮只有已经出事的邮局和海藻，其余取消；第 1 轮起每轮 6%（全服大约两三个月一家）。server.js 里有同一份，要一起改 */
-const bkHit=(id,e)=>e===0?id==='mail'||id==='kelp':LPH(id+'bk',e)<.06;
-function bkEvent(id,e){if(e<0||!bkHit(id,e))return null;return BK_T0+e*BK_EP+2400+Math.floor(LPH(id+'bt',e)*9600)}
+function bkEvent(id,e){if(e<0||LPH(id+'bk',e)>=.35)return null;return BK_T0+e*BK_EP+2400+Math.floor(LPH(id+'bt',e)*9600)}
 /* 某时刻这只股票的状态：gen=第几家公司，phase=ok/distress(滑向零)/gone(退市为零)，t0=退市时刻 */
 const bkCache={};
 function lifeStockState(id,s){if(s<BK_T0)return{gen:0,phase:'ok',t0:0};
@@ -4408,7 +4406,7 @@ function lifeMarketView(d){lifeMarketEnsure();lifeMarketTick(false);const m=LIFE
     [L3('平仓','Close','Schließen'),L3('把这单结束掉，拿回剩下的钱。','End this trade and take back what is left.','Diesen Handel beenden und den Rest zurücknehmen.')],
     [L3('爆仓','Liquidation','Liquidation'),L3('亏到线了，系统强制结束，本金没了。','Losses hit the line, it ends automatically and your stake is gone.','Der Verlust erreicht die Grenze, es endet automatisch und der Einsatz ist weg.')],
     [L3('内幕消息','Tip','Tipp'),L3('花钱买小道消息，猜明天涨跌，不一定真。','Pay for a rumor about tomorrow’s move; it may not be true.','Für ein Gerücht über morgen zahlen; es muss nicht stimmen.')],
-    [L3('破产退市','Bankruptcy','Pleite'),L3('很少见，一年大概几次：公司先用两天一路跌向零（会标 ⚠️，这时还能卖），然后退市归零、持仓清零，做空的赚满；过两天新公司上市补位。买卖收 0.3% 手续费。','Rare, a few times a year: a company slides toward zero for two days (marked ⚠️, you can still sell), then delists at zero — holdings wiped, shorts win big; a new company lists two days later. Trades cost 0.3% fee.','Selten, ein paar Mal im Jahr: Eine Firma fällt zwei Tage gegen null (mit ⚠️ markiert, Verkauf noch möglich), dann Delisting bei null — Bestand weg, Shorts gewinnen groß; zwei Tage später kommt eine neue Firma. Handel kostet 0,3 % Gebühr.')]]
+    [L3('破产退市','Bankruptcy','Pleite'),L3('偶尔有公司破产：先一天一路跌向零，然后退市归零、持仓清零，做空的赚满；过两天新公司上市补位。买卖收 0.3% 手续费。','Sometimes a company goes bankrupt: it slides toward zero for a day, then delists at zero — holdings wiped, shorts win big; a new company lists two days later. Trades cost 0.3% fee.','Manchmal geht eine Firma pleite: einen Tag fällt sie gegen null, dann Delisting bei null — Bestand weg, Shorts gewinnen groß; zwei Tage später kommt eine neue Firma. Handel kostet 0,3 % Gebühr.')]]
    .forEach(([k,v])=>{const r=el('div','market-help-r');r.append(el('b',null,k),el('span',null,v));help.appendChild(r)});stockBody.appendChild(help)}
   {const tipRow=el('div','market-tip'),tipPrice=lifeTipPrice(),tipBtn=duoBtn('hb',L3('🤫 买小道消息 🐚'+tipPrice,'🤫 Buy a rumor 🐚'+tipPrice,'🤫 Gerücht kaufen 🐚'+tipPrice),L3('内幕消息','Insider tip','Insider-Tipp'));tipBtn.title=L3('花钱买小道消息，猜明天涨跌，不一定真','Pay for a rumor about tomorrow; it may not be true','Für ein Gerücht über morgen zahlen; es muss nicht stimmen');tipBtn.disabled=!LIFE.on||HM.coins<tipPrice;tipBtn.onclick=()=>lifeTipBuy();
    const tipTxt=m.tip&&m.tip.day===new Date().toDateString()?L3('🤫 '+L3(...lifeStockName(m.tip.id,Math.floor(Date.now()/LIFE_SLOT)))+' 明天可能'+(m.tip.up?'涨':'跌')+'（约五成半真）','🤫 '+L3(...lifeStockName(m.tip.id,Math.floor(Date.now()/LIFE_SLOT)))+' may '+(m.tip.up?'rise':'fall')+' tomorrow (~55% true)','🤫 '+L3(...lifeStockName(m.tip.id,Math.floor(Date.now()/LIFE_SLOT)))+' morgen '+(m.tip.up?'rauf':'runter')+' (~55 % wahr)'):L3('小道消息，买的人越多越贵','Tips get pricier as more buy','Tipps werden teurer, je mehr kaufen');
