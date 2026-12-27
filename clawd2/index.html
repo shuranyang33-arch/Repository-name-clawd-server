@@ -2204,8 +2204,11 @@ function dollAct(o,act){if(sleeping)wake();idle=0;sfx('poke');const e=o.e,hug=ac
 function dollMenu(o){const acts=Object.entries(ACTS).map(([k,v])=>({label:v.n,click:()=>dollAct(o,k)})),busy=()=>!!(OUT||meeting||asking||TOWER);
   desktop?.Menu?.popup([{label:'🧸 '+dollName(o)+(o.own?L3('（'+o.own+' 做的）',' (by '+o.own+')',' (von '+o.own+')'):''),enabled:false},{type:'separator'},...acts,{type:'separator'},
     {label:L3('❄️ 一起打雪仗','❄️ Snowball fight','❄️ Schneeballschlacht'),enabled:!busy(),click:()=>playStart('snow')},{label:L3('🏯 一起叠罗汉','🏯 Stack up','🏯 Turm bauen'),enabled:!busy(),click:()=>stackUp(true)},
-    ...(o.id?[{type:'separator'},{label:L3('👗 打扮它','👗 Dress it up','👗 Anziehen'),click:()=>{dollEd=o.id;openDolls()}},{label:L3('💤 收起这一只','💤 Put this one away','💤 Diese einpacken'),click:()=>{const x=dollsInit().find(x=>x.id===o.id);if(x){dollOff(x,true);say(L3('收好啦，在 装扮 → 小人偶 里能放出来','Put away. Bring it back in Outfits → Dolls','Eingepackt. Zurück unter Outfits → Figuren'),3000)}}}]:[])]).catch(()=>{})}
-function toggleDolls(v){DOLLON=v===undefined?!DOLLON:!!v;store.set('clawd-dolls-on',DOLLON);prAt=0;dollPubC=null;pushMe();paradeTick();say(DOLLON?L3('小人偶们出来玩啦 🧸','The dolls are out to play 🧸','Die Figuren kommen raus 🧸'):L3('小人偶们收起来啦','Dolls packed away','Figuren eingepackt'),2200)}
+    ...(o.id?[{type:'separator'},{label:L3('👗 打扮它','👗 Dress it up','👗 Anziehen'),click:()=>{dollEd=o.id;openDolls()}},{label:L3('💤 收起这一只','💤 Put this one away','💤 Diese einpacken'),click:()=>{const x=dollsInit().find(x=>x.id===o.id);if(x){dollOff(x,true);say(L3('收好啦，在 装扮 → 小人偶 里能放出来','Put away. Bring it back in Outfits → Dolls','Eingepackt. Zurück unter Outfits → Figuren'),3000)}}}]:[]),{type:'separator'},{label:L3('🧸 全部收起来','🧸 Put all dolls away','🧸 Alle einpacken'),click:()=>toggleDolls(false)}]).catch(()=>{})}
+/* 总开关：右键第一层、小人偶页、右键小人偶都能一键开关。打开时要是自己的全单独收着，就一起放出来；一只都没有就带去做一只 */
+function toggleDolls(v){DOLLON=v===undefined?!DOLLON:!!v;store.set('clawd-dolls-on',DOLLON);if(DOLLON&&dollsInit().length&&!dollsOut().length){DOLLS.forEach(x=>{delete x.off});dollSave()}prAt=0;prSig='';dollPubC=null;pushMe();paradeTick();if(tab==='dress'&&DSUB==='doll'&&mode==='chat')buildDress();
+  if(DOLLON&&!paradeItems().length){openDolls();say(L3('还没有小人偶，先做一只吧 🧸','No dolls yet. Make one first 🧸','Noch keine Figuren. Bastle erst eine 🧸'),2600);return}
+  say(DOLLON?L3('小人偶们出来玩啦 🧸','The dolls are out to play 🧸','Die Figuren kommen raus 🧸'):L3('小人偶们收起来啦','Dolls packed away','Figuren eingepackt'),2200)}
 function openDolls(){DSUB='doll';store.set('clawd-dsub',DSUB);if(mode!=='chat'||beachOn())setChat(true);setTab('dress');buildDress()}
 function calmWalk(){if(!flwOn)stopWalk()} /* 说话、做表情、提醒、出门：自己散步就停一下；跟着鼠标跑时脚不停 */
 function stopWalk(){if(!walking)return;if(typeof flwOn!=='undefined'&&flwOn)followEnd();walking=false;walkStop(walkT);walkT=null;walkDir=1;face();pet.classList.add('bob');savePos()}
@@ -2790,14 +2793,14 @@ function petMenuItems(){const S={type:'separator'};return menuTidy([
       {label:L3('🔁 重启小钳','🔁 Restart Xiaoqian','🔁 Xiaoqian neu starten'),click:()=>reboot()}])},
     S,
     {label:L3('🎈 玩点什么','🎈 Play something','🎈 Was spielen'),submenu:playSub()},
-    ...(desktop?.window?.virtual?[{label:L3('🐾 跟着鼠标跑','🐾 Follow the mouse','🐾 Der Maus folgen'),type:'checkbox',checked:!!FOLLOW,click:()=>toggleFollow()},{label:L3('🧸 小人偶','🧸 Dolls','🧸 Figuren'),submenu:[{label:L3('＋ 做个小人偶…','＋ Make a doll…','＋ Figur basteln…'),click:()=>openDolls()},{label:L3('出来玩（朋友的也显示）','Show them (friends’ too)','Anzeigen (auch die von Freunden)'),type:'checkbox',checked:!!DOLLON,click:()=>toggleDolls()},{label:L3('最多显示几只','How many at most','Höchstens anzeigen'),submenu:DOLL_CAPS.map(n=>({label:L3(n+' 只',''+n,''+n),type:'radio',checked:DOLLCAP===n,click:()=>setDollCap(n)}))}]}]:[]),
+    ...(desktop?.window?.virtual?[{label:L3('🐾 跟着鼠标跑','🐾 Follow the mouse','🐾 Der Maus folgen'),type:'checkbox',checked:!!FOLLOW,click:()=>toggleFollow()},{label:L3('🧸 小人偶出来玩','🧸 Dolls out to play','🧸 Figuren draußen'),type:'checkbox',checked:!!DOLLON,click:()=>toggleDolls()}]:[]),
     S,
     ...(LITE&&desktop?.window?.virtual?[{label:L3('👻 碰不到我（点击穿过去）','👻 Ghost mode (clicks pass me)','👻 Durchklicken (nicht anklickbar)'),type:'checkbox',checked:!!GHOST,click:()=>toggleGhost()}]:[]),
     ...(LITE?[{label:L3('🫥 藏起来（Ctrl+Shift+H）','🫥 Hide (Ctrl+Shift+H)','🫥 Verstecken (Ctrl+Shift+H)'),click:()=>hideCrab()}]:[]),
     ...(LITE?[{label:L3('🚪 退出 小钳','🚪 Quit Xiaoqian','🚪 Xiaoqian beenden'),click:()=>window.lite.invoke('quit')}]:[])])}
 function playSub(){const S={type:'separator'};return menuTidy([
     ...(PLAY?[{label:L3('结束玩耍','Stop playing','Spiel beenden'),click:()=>playStop()},S]:[]),
-    ...PLAY_LIST().map(([k,n])=>({label:n,click:()=>playStart(k)})),
+    ...PLAY_LIST().map(([k,n])=>({label:n,click:()=>playStart(k)})),S,...(desktop?.window?.virtual?[{label:L3('🧸 做小人偶、改数量…','🧸 Make dolls, set how many…','🧸 Figuren basteln, Anzahl…'),click:()=>openDolls()}]:[]),
     S,
     {label:L3('🎭 做个动作','🎭 Do a move','🎭 Mach was'),submenu:[...Object.entries(EMOS).map(([k,n])=>({label:n,click:()=>emote(k)})),...(noAI()?[]:[{type:'separator'},{label:T('找我聊聊 💬'),click:()=>invite()}])]},
     {label:L3('🏯 叠罗汉','🏯 Crab tower','🏯 Krabbenturm'),submenu:[{label:L3('大家叠我头上','Everyone on top of me','Alle auf mich drauf'),click:()=>askStack(false)},{label:L3('叠罗汉（我爬上去）','Crab tower (I climb)','Krabbenturm (ich klettere)'),click:()=>askStack(true)}]},
@@ -9127,10 +9130,11 @@ function dollWear(o,k,c){const l=o.look,z=q=>{const m={...(l[q]||{})};delete m[k
 function buildDolls(d){const o=dollNow();if(!o){dollEd='';
     const hero=el('div','creator-hero'),copy=el('div','copy');copy.append(el('strong',null,L3('🧸 小人偶','🧸 Dolls','🧸 Figuren')),el('span','sub',L3('自己捏小人，自己打扮。做好就跟在小钳后面跑，朋友也看得到。','Make little dolls and dress them up. They run along behind your pet, and friends can see them.','Bastle kleine Figuren und zieh sie an. Sie laufen deinem Haustier nach, auch Freunde sehen sie.')));
     const b=el('button','hb go',L3('＋ 做个小人偶','＋ Make a doll','＋ Figur basteln'));b.type='button';b.onclick=dollNew;hero.append(copy,b);d.appendChild(hero);
+    {const w=el('div','opts'),t=el('button',DOLLON?'on':'',DOLLON?L3('🧸 小人偶：开着，点一下全收起来','🧸 Dolls: on, tap to put all away','🧸 Figuren: an, tippen zum Einpacken'):L3('🧸 小人偶：关着，点一下全放出来','🧸 Dolls: off, tap to let them out','🧸 Figuren: aus, tippen zum Rauslassen'));t.type='button';t.setAttribute('aria-pressed',DOLLON);t.onclick=()=>toggleDolls();w.append(t);d.append(w)}
     if(DOLLS.length)d.appendChild(cardGrid(DOLLS.map(x=>({n:x.n||L3('没名字','No name','Ohne Namen'),...(x.off?{cls:'dolloff',sub:L3('💤 收着','💤 Away','💤 Eingepackt')}:{}),svg:miniSvg(x.look),f:()=>{dollEd=x.id;buildDress();d.scrollTop=0}}))));
     d.appendChild(el('div','note',L3(DOLLS.length+' / '+DOLL_MAX+' 只，朋友能看到前 '+DOLL_PUB+' 只。点一只可以改。',DOLLS.length+' / '+DOLL_MAX+'. Friends see the first '+DOLL_PUB+'. Tap one to change it.',DOLLS.length+' / '+DOLL_MAX+'. Freunde sehen die ersten '+DOLL_PUB+'. Zum Ändern antippen.')));
     {const w=el('div','opts');w.append(el('span','sub',L3('屏幕上最多','On screen, at most','Auf dem Bildschirm höchstens')));DOLL_CAPS.forEach(n=>{const b=el('button',DOLLCAP===n?'on':'',String(n));b.type='button';b.setAttribute('aria-pressed',DOLLCAP===n);b.onclick=()=>{setDollCap(n);buildDress()};w.append(b)});d.append(w,el('div','note',L3('连朋友的一起算。每个朋友至少留一只，超过的先不出来。','Friends’ dolls count too. Each friend keeps at least one; the rest stay in.','Die von Freunden zählen mit. Von jedem bleibt mindestens eine, der Rest wartet.')))}
-    if(DOLLS.length){const t=el('button','hb',DOLLON?L3('全部先收起来','Hide them all for now','Erst mal alle einpacken'):L3('放出来玩','Let them out','Rauslassen'));t.type='button';t.onclick=()=>{toggleDolls();buildDress()};d.appendChild(t)}return}
+    return}
   const top=el('div','opts'),bk=el('button',null,L3('‹ 返回','‹ Back','‹ Zurück'));bk.type='button';bk.onclick=()=>{dollEd='';buildDress();d.scrollTop=0};
   const nm=el('input','dolln');nm.maxLength=12;nm.value=o.n;nm.placeholder=L3('给它起个名字','Give it a name','Gib ihr einen Namen');nm.setAttribute('aria-label',nm.placeholder);nm.oninput=()=>{o.n=cleanName(nm.value);dollSave()};
   const rd=el('button',null,L3('🎲 随便穿','🎲 Surprise me','🎲 Zufall'));rd.type='button';rd.onclick=()=>{const pick=(T,p)=>{const k=Object.keys(T).filter(x=>x!=='none');return Math.random()<p?k[Math.random()*k.length|0]:'none'};dollPut(o,{c:COLORS[Math.random()*COLORS.length|0][1],h:pick(HATS,.8),x:pick(GLASSES,.4),s:pick(SCARF,.4),g:pick(GLOVES,.25),f:pick(SHOES,.35)})};

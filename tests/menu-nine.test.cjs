@@ -24,3 +24,7 @@ test('分隔线不重复，也不在头尾',()=>{const f=new Function(/function 
   assert.deepEqual(f([S,S,1,S,S,2,null,S]),[1,S,2]);
   assert.match(html,/generalMenu\(menu\)/);
 });
+
+test('小人偶总开关在第一层，直接勾选',()=>{const a=html.indexOf('function petMenuItems'),b=html.slice(a,html.indexOf('function playSub(',a));
+  assert.match(b,/🧸 小人偶出来玩'[^}]*type:'checkbox',checked:!!DOLLON,click:\(\)=>toggleDolls\(\)/);assert.match(html,/🧸 全部收起来/);
+});
