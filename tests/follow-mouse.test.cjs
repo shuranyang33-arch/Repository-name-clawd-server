@@ -1,17 +1,24 @@
 const test = require('node:test'), assert = require('node:assert/strict'), fs = require('node:fs'), path = require('node:path');
 const s = fs.readFileSync(path.join(__dirname, '..', 'clawd2', 'index.html'), 'utf8');
-const { flwStep, flwBack } = new Function(s.slice(s.indexOf('/*FOLLOW-PURE*/'), s.indexOf('/*/FOLLOW-PURE*/')) + ';return{flwStep,flwBack}')();
+const { flwStep, ropeSolve } = new Function(s.slice(s.indexOf('/*FOLLOW-PURE*/'), s.indexOf('/*/FOLLOW-PURE*/')) + ';return{flwStep,ropeSolve}')();
 test('跟着鼠标跑：越远越快，停在旁边，不踩到鼠标上', () => {
   let x = 0, y = 0, v = 0, t = 0, top = 0; const c = { x: 900, y: 300 }, near = 80;
   for (; t < 10; t += 1 / 60) { const q = flwStep(c.x - x, c.y - y, near, v, 1 / 60); if (q.done) break; x += q.x; y += q.y; v = q.v; top = Math.max(top, v); assert.ok(Math.hypot(c.x - x, c.y - y) >= near - 1e-6); }
   assert.ok(t < 5, '几秒内追到'); assert.ok(Math.hypot(c.x - x, c.y - y) <= near + 5); assert.ok(top > 400 && top <= 760);
   assert.equal(flwStep(0, 0, near, 0, .016).done, true);
 });
-test('朋友沿着走过的路排成一串；路还不够长就先等着', () => {
-  const tr = [{ x: 0, y: 0 }, { x: 100, y: 0 }, { x: 100, y: 100 }];
-  assert.deepEqual(flwBack(tr, 50), { x: 100, y: 50 }); assert.deepEqual(flwBack(tr, 150), { x: 50, y: 0 }); assert.equal(flwBack(tr, 500), null); assert.equal(flwBack([{ x: 1, y: 1 }], 5), null);
+test('队伍像松绳：小晃不动，拉远了才跟，掉头也不重叠，站定了不抖', () => {
+  const head = { tx: 500, ty: 400, r: 24 }, N = Array.from({ length: 20 }, (_, i) => ({ tx: 455 - i * 40, ty: 400, r: 20 })), box = { x0: 0, x1: 1600, y0: 40, y1: 900 };
+  const gap = () => { let m = 1e9; const Q = [head, ...N]; Q.forEach((a, i) => Q.forEach((b, j) => { if (j > i) m = Math.min(m, Math.hypot(a.tx - b.tx, a.ty - b.ty) - a.r - b.r); })); return m; };
+  for (let i = 0; i < 50; i++) ropeSolve(head, N, box); let k = JSON.stringify(N); ropeSolve(head, N, box); assert.equal(JSON.stringify(N), k);
+  head.tx += 2; ropeSolve(head, N, box); const last = N[19].tx; head.tx -= 2; ropeSolve(head, N, box); assert.equal(N[19].tx, last);
+  let sd = 1, bad = 0, tot = 0; const rnd = () => (sd = sd * 16807 % 2147483647) / 2147483647;
+  for (let q = 0; q < 60; q++) { const gx = 30 + rnd() * 1540, gy = 60 + rnd() * 800;
+    for (let i = 0; i < 200; i++) { const dx = gx - head.tx, dy = gy - head.ty, D = Math.hypot(dx, dy); if (D < 9) break; head.tx += dx / D * 9; head.ty += dy / D * 9; ropeSolve(head, N, box); tot++; if (gap() < -8) bad++; }
+    for (let i = 0; i < 40; i++) ropeSolve(head, N, box); assert.ok(gap() > -4, '停下来不重叠 ' + gap()); }
+  assert.ok(bad / tot < .01, '跑动中很少擦到 ' + bad / tot);
 });
-test('默认关着；开了就不自己乱逛；打游戏看视频时不跟；停下时朋友回到自己的位置', () => {
+test('默认关着；开了就不自己乱逛；打游戏时不跟；停下时朋友留在队伍里', () => {
   assert.match(s, /FOLLOW=!!store\.get\('clawd-follow',false\)/); assert.match(s, /walkOn&&!FOLLOW&&/); assert.match(s, /screenLast==='game'\|\|screenLast==='media'/);
   assert.match(s, /flwOn\)followEnd\(\);walking=false/); assert.match(s, /🐾 跟着鼠标跑','🐾 Follow the mouse','🐾 Der Maus folgen'\),type:'checkbox/); assert.match(s, /k:'follow'/); assert.match(s, /frFly\.size\|\|FOLLOW&&mode==='pet'\)return;/); assert.match(s, /flwSize=\(\)=>Math\.max\(36,Math\.round\(PWW\*\.62\)\)/); assert.match(s, /PW=on\?Math\.min\(flwSize\(\),maxPW\(0\)\):PWW/);
 });
@@ -19,8 +26,8 @@ test('默认关着；开了就不自己乱逛；打游戏看视频时不跟；�
 test('开着跟随：赶海照去、人还跟着鼠标，不弹窗打断；朋友去赶海、睡着、半路才来，也都顺着跟', () => {
   const ok = s.slice(s.indexOf('flwIdleOK=()=>'), s.indexOf('\n', s.indexOf('flwIdleOK=()=>'))); assert.ok(!ok.includes('!OUT'));
   assert.match(s, /!sleeping&&!flwing\(\)\)\{const v=await choose/); assert.match(s, /!trip\.beachSeen&&!flwing\(\)\)beachSceneOpen/); assert.match(s, /html\.flw #pet\.out svg\{opacity:1/);
-  const f = s.slice(s.indexOf('function followFriends('), s.indexOf('function followEnd('));
-  assert.ok(!f.includes("contains('out')")); assert.match(f, /if\(!st\.fw\)\{/); assert.match(s, /html\.flw \.fr\.out svg,/);
+  const f = s.slice(s.indexOf('function followFriends('), s.indexOf('var qSig='));
+  assert.ok(!f.includes("contains('out')")); assert.match(f, /if\(!st\.fw\)flwJoin\(el\)/); assert.match(s, /html\.flw \.fr\.out svg,/);
 });
 test('跟着跑时朋友状态一变被重建：从原地接着跑，不闪跳', () => {
   assert.match(s, /on=el\.style\.transform\?1:0/); assert.match(s, /if\(st\.fw&&\(st\.ox\|\|st\.oy\)\)el\.style\.transform='translate\('/);
@@ -66,4 +73,13 @@ test('跟随时什么都不打断：不自动叠罗汉，互动、说话、提�
   assert.match(s, /function runTower\(base,ups,opt=\{\}\)\{if\(flwing\(\)&&!opt\.hand\)return false/);
   const m = s.slice(s.indexOf('function meet(p,act'), s.indexOf('meeting=true', s.indexOf('function meet(p,act'))); assert.match(m, /if\(flwing\(\)&&!MATCH&&mode==='pet'\)/);
   assert.match(s, /function calmWalk\(\)\{if\(!flwOn\)stopWalk\(\)\}/); assert.ok((s.match(/calmWalk\(\)/g) || []).length >= 8);
+});
+
+test('碰不到模式：默认关；开着时点击穿过小钳和朋友，点托盘图标能开菜单；没有图标和快捷键就不让开', () => {
+  const s = require('node:fs').readFileSync(require('node:path').join(__dirname, '..', 'clawd2/index.html'), 'utf8');
+  assert.match(s, /store\.get\('clawd-ghost',false\)===true/); assert.match(s, /if\(d\?\.shown\)\{if\(ghostWake\(\)\)return;/);
+  assert.match(s, /if\(!st\|\|!st\.tray&&!st\.key\)\{say\(/); assert.match(s, /if\(!hid\)petMenu\(\)/);
+  const src = s.slice(s.indexOf('function hitAt('), s.indexOf('\n', s.indexOf('function hitAt(')));
+  const run = (hit, ghost, cat) => new Function('document', 'pet', 'HIT_SEL', 'mode', '$', 'ghostOn', 'screenLast', src + ';return hitAt(1,1)')({ elementFromPoint: () => ({ closest: q => q.includes(hit) }) }, { contains: () => hit === 'pet' }, '.fr,#ask', 'pet', () => ({ contains: () => false }), () => ghost, cat);
+  assert.equal(run('pet', false), true); assert.equal(run('pet', true), false); assert.equal(run('.fr', true), false); assert.equal(run('#ask', true), true); assert.equal(run('#ask', true, 'game'), false);
 });

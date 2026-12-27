@@ -525,7 +525,7 @@ textarea:focus{outline:2px solid var(--c);outline-offset:0}
 .fr.hop svg{animation:hop .58s linear}
 .fr{transition:none;will-change:transform}
 /* 跟着鼠标：挨紧一点，状态小云朵先收起来，鼠标放上去才看 */
-#parade .hop{animation:none}#parade .hop canvas{animation:phop .6s ease-out!important}@keyframes phop{0%,100%{transform:none}15%{transform:scale(1.1,.85)}50%{transform:translateY(-10px) scale(.95,1.06)}85%{transform:scale(1.08,.9)}}.pdtag{position:absolute;left:0;top:0;opacity:0;transition:opacity .15s;padding:2px 8px;border-radius:999px;background:var(--paper);color:var(--ink);border:1px solid var(--line);font-size:12px;white-space:nowrap}.pdtag.on{opacity:1}
+.pdtag{position:absolute;left:0;top:0;opacity:0;transition:opacity .15s;padding:2px 8px;border-radius:999px;background:var(--paper);color:var(--ink);border:1px solid var(--line);font-size:12px;white-space:nowrap}.pdtag.on{opacity:1}
 #parade{position:fixed;inset:0;pointer-events:none;overflow:hidden}.pdoll{position:absolute;left:0;top:0;width:0;height:0;will-change:transform}.pdoll canvas{position:absolute;image-rendering:pixelated;transform-origin:50% 100%}#parade.idle .pdoll canvas{animation:pdoll 2.4s ease-in-out var(--d,0s) infinite}@keyframes pdoll{0%,100%{transform:none}50%{transform:scale(1.03,.95)}}@media(prefers-reduced-motion:reduce){#parade.idle .pdoll canvas{animation:none}}
 html.flw .fr.out svg,html.flw #pet.out svg{opacity:1;filter:none}html.flw #pet.out #petst{opacity:1}html.flw #friends{gap:calc(var(--pw)*.03)}html.flw .frtag,html.flw #petst{opacity:0;pointer-events:none;transition:opacity .2s}html.flw .fr:hover .frtag,html.flw #pet:hover #petst{opacity:1}
 #pet svg,.fr svg{transform-origin:50% 100%}
@@ -1768,7 +1768,7 @@ function remFire(r){
 function remTick(){if(remDue)return;const now=Date.now(),due=REMS.filter(r=>r.at<=now).sort((a,b)=>a.at-b.at);
   if(due.length&&!remQuiet())remFire(due[0])} /* 安静时段里到点的留在列表里，结束后下一次检查就补上 */
 setTimeout(remTick,2500); /* 关机错过的，开机补提醒一次 */
-for(const ev of ['visibilitychange','focus','pageshow'])addEventListener(ev,()=>{try{remTick()}catch(e){}}); /* 睡眠醒来补提醒 */
+for(const ev of ['visibilitychange','focus','pageshow'])addEventListener(ev,()=>{try{if(document.hidden)ghostHid=true}catch(e){}try{remTick()}catch(e){}}); /* 睡眠醒来补提醒 */
 function remHandle(text){
   const p=parseReminder(text);if(!p)return null;
   if(p.list){
@@ -2023,19 +2023,27 @@ function startWalk(ms){if(!P||OUT||walking||meeting||TOWER||frFly.size||PLAY||mo
     if(Date.now()>walkEnd||mode!=='pet'||d||asking){stopWalk();return false}walkFit()})}
 function walkFit(){fit()} /* 走一步，窗口跟一步 */
 /* ---------- 跟着鼠标跑：离远了才追，追到旁边就停（不踩在鼠标上挡点击）；朋友排成一串跟在后面 ---------- */
-var FOLLOW=!!store.get('clawd-follow',false),flwOn=false,flwV=0,flwRun=0,flwRest=0,flwLeg=0,flwStuck=null,flwC={x:0,y:0},flwTrail=[];
+var FOLLOW=!!store.get('clawd-follow',false),flwOn=false,flwV=0,flwRun=0,flwRest=0,flwLeg=0,flwStuck=null,flwC={x:0,y:0};
 /*FOLLOW-PURE*/
 var flwStep=(dx,dy,near,v,dt)=>{const D=Math.hypot(dx,dy),left=D-near;if(left<=4)return{x:0,y:0,v:0,done:true}; /* 离得越远跑得越快，快到了自己慢下来 */
   const goal=Math.min(760,90+left*3.2),nv=v+(goal-v)*Math.min(1,dt*9),m=Math.min(left,nv*dt);return{x:dx/D*m,y:dy/D*m,v:nv,done:false}};
-var flwBack=(tr,s)=>{for(let i=tr.length-1;i>0;i--){const a=tr[i],b=tr[i-1],L=Math.hypot(a.x-b.x,a.y-b.y);if(L>=s){const k=L?s/L:0;return{x:a.x+(b.x-a.x)*k,y:a.y+(b.y-a.y)*k}}s-=L}return null}; /* 沿着走过的路往回数 s 像素 */
+/* 队伍像一根松绳：和前一个离远了才被拉过去，离近了不动（鼠标小晃，整队不跟着晃）；谁也不踩到谁，掉头时后面的让开。
+   head 和 N 里都是 {tx,ty,r}；fix 的不动只占位 */
+var ropeSolve=(head,N,box)=>{const Q=[head],B=box||{x0:-1e5,x1:1e5,y0:-1e5,y1:1e5};N.forEach((n,i)=>{if(n.fix){Q.push(n);return}
+  const p=Q[Q.length-1],mx=(p.r+n.r)*1.08+3,cx=v=>Math.max(B.x0+n.r,Math.min(B.x1-n.r,v)),cy=v=>Math.max(B.y0,Math.min(B.y1,v)),hit=(x,y)=>{let c=0;for(const q of Q)c+=Math.max(0,q.r+n.r-.5-Math.hypot(x-q.tx,y-q.ty));return c};let x=n.tx,y=n.ty,bx=x,by=y,bs=1e9;
+  for(let it=0;it<6;it++){const D=Math.hypot(x-p.tx,y-p.ty);if(D>mx){x=p.tx+(x-p.tx)/D*mx;y=p.ty+(y-p.ty)/D*mx}
+    for(const q of Q){const m=q.r+n.r,d=Math.hypot(x-q.tx,y-q.ty);if(d<m-.5){const a=d<.01?i*2.4:Math.atan2(y-q.ty,x-q.tx);x=q.tx+Math.cos(a)*m;y=q.ty+Math.sin(a)*m}}
+    x=cx(x);y=cy(y);const c=hit(x,y)+Math.max(0,Math.hypot(x-p.tx,y-p.ty)-mx-.5)*.3;if(c<bs){bs=c;bx=x;by=y}if(c<=0)break}
+  if(bs>2){const a0=Math.atan2(by-p.ty,bx-p.tx),m=(p.r+n.r)*1.04;for(let k=0;k<24;k++){const a=a0+(k%2?1:-1)*Math.ceil(k/2)*Math.PI/12,u=cx(p.tx+Math.cos(a)*m),v=cy(p.ty+Math.sin(a)*m),c=hit(u,v);if(c<bs-1){bs=c;bx=u;by=v;if(c<=0)break}}} /* 实在挤：绕着前一个找空位 */
+  n.tx=bx;n.ty=by;Q.push(n)})};
 /*/FOLLOW-PURE*/
 const flwing=()=>FOLLOW&&!!desktop?.window?.virtual; /* 开着跟随：赶海、打工照去，人还在桌面上跟着鼠标，不弹窗打断 */
 const flwSize=()=>Math.max(36,Math.round(PWW*.62)),flwNear=()=>PW*.5+15+petPad(),flwIdleOK=()=>FOLLOW&&P&&!meeting&&!TOWER&&!frFly.size&&!PLAY&&mode==='pet'&&!d&&!asking&&!document.querySelector('#beachscene.on')&&!(typeof screenLast!=='undefined'&&screenLast==='game');
-function followKick(c){try{paradeTick(c)}catch(e){}if(!FOLLOW||!c)return;flwC={x:c.x,y:c.y};if(flwOn||!flwIdleOK())return;const ph=PW*.6875,D=Math.hypot(c.x-P.x-PW/2,c.y-P.y-ph/2);
+function followKick(c){try{paradeTick(c);queueTick()}catch(e){}if(!FOLLOW||!c)return;flwC={x:c.x,y:c.y};if(flwOn||!flwIdleOK())return;const ph=PW*.6875,D=Math.hypot(c.x-P.x-PW/2,c.y-P.y-ph/2);
   if(D<flwNear()+34||flwStuck&&Math.hypot(c.x-flwStuck.x,c.y-flwStuck.y)<30)return;if(sleeping)wake();followStart()}
 function flwBase(el){const st=el._st,q=el.getBoundingClientRect(),on=el.style.transform?1:0;return{x:q.left+q.width/2-(st.ox||0)*on,y:q.bottom-(st.oy||0)*on}} /* 朋友状态一变会重建，刚建好的还没加偏移，别多减一次（会闪跳一下） */ /* 它在院子里本来的位置（去掉偏移） */
-function followStart(){stopWalk();settleJump();walking=true;flwOn=true;flwV=0;flwStuck=null;idle=0;pet.classList.remove('bob');flwTrail=[];let still=0;
-  frEls().forEach(el=>{const st=el._st;if(!st)return;if(st.stk?.done){const f=st.stk.done;st.stk.done=null;f()}st.stk=null;st.tx=null;st.jump=null;st.done=null;const b=flwBase(el);st.fw={x:b.x+(st.ox||0),y:b.y+(st.oy||0)}});
+function followStart(){stopWalk();settleJump();walking=true;flwOn=true;flwV=0;flwStuck=null;idle=0;pet.classList.remove('bob');let still=0;
+  frEls().forEach(el=>{const st=el._st;if(!st)return;if(st.stk?.done){const f=st.stk.done;st.stk.done=null;f()}st.done=null;flwJoin(el)});
   walkT=walkLoop(k=>{if(!walking||!flwOn)return false;if(!flwIdleOK()||sleeping){stopWalk();return false}
     const dt=k*.06,ph=PW*.6875,dx=flwC.x-P.x-PW/2,dy=flwC.y-P.y-ph/2,q=flwStep(dx,dy,flwNear(),flwV,dt);flwV=q.v;
     if(q.done){flwRun=Math.max(0,flwRun-1);stopWalk();if(Math.random()<.25)hop();return false}
@@ -2043,24 +2051,34 @@ function followStart(){stopWalk();settleJump();walking=true;flwOn=true;flwV=0;fl
     P.x+=q.x;P.y+=q.y;if(RANGE.mode==='box')rangeClampP();clampP();idle=0;walkFit();
     const moved=Math.hypot(P.x-x0,P.y-y0);still=moved<.3?still+dt:0;if(still>.35){flwStuck={x:flwC.x,y:flwC.y};stopWalk();return false} /* 到边了过不去：等鼠标挪开再说 */
     flwLeg+=k*Math.min(3,flwV/170);if(flwLeg>=4){flwLeg%=4;frame+=4;draw()}
-    followFriends(dt);if(prL.length)paradeRun();flwRun+=dt;
+    queueStep(dt);paradeRun();flwRun+=dt;
     if(flwRun>12){flwRun=0;if(Date.now()>flwRest){flwRest=Date.now()+45000; /* 只说一句、脚不停；45 秒内不重复念叨 */fx('z','💦',PW*.7,0);say([L3('呼…呼…等等我','Huff… wait for me','Puh… warte auf mich'),L3('你跑得也太快啦','You’re way too fast','Du bist ja viel zu schnell')][Math.random()*2|0],1800)}}})}
-function followFriends(dt){const a=WA(),ph=PW*.6875,now=Date.now();flwTrail.push({x:P.x+PW/2,y:P.y+ph});let L=0;for(let i=flwTrail.length-1;i>0;i--){L+=Math.hypot(flwTrail[i].x-flwTrail[i-1].x,flwTrail[i].y-flwTrail[i-1].y);if(L>PW*8){flwTrail.splice(0,i-1);break}}
-  const els=frEls(),off=desktop?.window?.virtual?a:{x:0,y:0};let s=PW*.36+petPad();prTail=0;
-  els.forEach((el,i)=>{const st=el._st;if(!st)return;if(!st.fw){st.stk=null;st.tx=null;st.jump=null;const b=flwBase(el);st.fw={x:b.x+(st.ox||0),y:b.y+(st.oy||0)}} /* 半路来的朋友也接到队伍后面；出门赶海的照样跟 */
-    const w=el.offsetWidth||PW;const hw=w*.5+(parseFloat(el.style.marginLeft)||0);s+=hw;const g=flwBack(flwTrail,s);s+=hw+1;
-    if(g){const gx=g.x-off.x,gy=g.y-off.y,ex=(gx-st.fw.x)*Math.min(1,dt*28),ey=(gy-st.fw.y)*Math.min(1,dt*28);st.fw.x+=ex;st.fw.y+=ey;if(Math.abs(ex)>.15)st.dir=Math.sign(ex);if(Math.abs(ex)+Math.abs(ey)>.2)st.walk=now+150}
-    prTail=s;
-    const b=flwBase(el);st.ox=st.fw.x-b.x;st.oy=st.fw.y-b.y;el.style.transform='translate('+st.ox.toFixed(1)+'px,'+st.oy.toFixed(1)+'px)'})}
-function followEnd(){flwOn=false;flwV=0;const t=performance.now();frEls().forEach((el,i)=>{const st=el._st;if(!st||!st.fw)return;st.fw=null;const D=Math.hypot(st.ox||0,st.oy||0);if(D<1){st.ox=0;st.oy=0;return}
-  st.stk={t0:t+i*60,dur:Math.min(900,260+D*1.3),x0:st.ox||0,x1:0,y0:st.oy||0,y1:0,h:14}})} /* 一只只跳回自己的位置 */
+/* 朋友排进队伍：从现在站的地方开始算；半路来的、出门赶海的都一样 */
+function flwJoin(el){const st=el._st;if(!st)return null;st.stk=null;st.tx=null;st.jump=null;const b=flwBase(el),x=b.x+(st.ox||0),y=b.y+(st.oy||0);return st.fw=st.fw&&Math.hypot(st.fw.x-x,st.fw.y-y)<3?st.fw:{x,y,tx:x,ty:y,vx:0,vy:0}}
+const flwHold=()=>flwing()&&mode==='pet'&&!TOWER&&!PLAY&&!MATCH&&!meeting;
+function followFriends(){const N=[],hold=flwHold();frEls().forEach(el=>{const st=el._st;if(!st)return;if(typeof frFly!=='undefined'&&frFly.has(el)){st.fw=null;return}
+    const w=(el.offsetWidth||PW)*.5+(parseFloat(el.style.marginLeft)||0);if(hold){if(!st.fw)flwJoin(el);const n=st.fw;n.r=w;n.el=el;N.push(n)}else{const q=el.getBoundingClientRect();N.push({fix:1,r:w,tx:q.left+q.width/2,ty:q.bottom})}});return N}
+var qSig='',qN=0;
+/* 走一帧：小钳是头，后面先朋友、再小人偶。头没动、人没变，就不重新排（站定了就真的不动） */
+function queueStep(dt){if(!P)return 0;const a=WA(),off=desktop?.window?.virtual?a:{x:0,y:0},hx=P.x-off.x+PW/2,hy=P.y-off.y+PW*.6875,F=followFriends(),D=prShow()?prL:[],N=F.concat(D);if(!N.length)return 0;
+  D.forEach((o,i)=>{o.r=o.w/2;if(o.tx==null){const b=i?D[i-1]:F[F.length-1]||{tx:hx,ty:hy,r:PW*.5},sd=hx>a.w/2?-1:1;o.tx=o.x=b.tx+sd*(b.r+o.r);o.ty=o.y=b.ty;o.vx=o.vy=0;o.fx=o.dir;o.lift=0}});
+  const sig=[hx,hy,PW*9,...F.filter(n=>n.fix).map(n=>n.tx+n.ty)].map(v=>Math.round(v*2)).join()+'|'+N.length+'|'+D.map(o=>o.key+(o.w|0)).join();if(sig!==qSig){qSig=sig;qN=0}
+  if(qN++<40)ropeSolve({tx:hx,ty:hy,r:PW*.5+petPad()},N,{x0:off===a?0:-1e4,x1:off===a?a.w:1e4,y0:off===a?PW*.8:-1e4,y1:off===a?a.h:1e4});
+  let busy=qN<3?1:0;const now=Date.now();
+  F.forEach(n=>{if(n.fix)return;const st=n.el._st,q=prSpring(n,n.tx,n.ty,20,dt);n.x=q.x;n.y=q.y;n.vx=q.vx;n.vy=q.vy;const v=Math.hypot(n.vx,n.vy);if(Math.abs(n.vx)>18)st.dir=Math.sign(n.vx);if(v>14)st.walk=now+150;if(v>3||Math.hypot(n.tx-n.x,n.ty-n.y)>.6)busy=1;
+    const b=flwBase(n.el);st.ox=n.x-b.x;st.oy=n.y-b.y;n.el.style.transform='translate('+st.ox.toFixed(1)+'px,'+st.oy.toFixed(1)+'px)'});
+  if(D.length&&paradePlace(dt))busy=1;return busy}
+/* 小钳到了，队伍留在原地，不再跳回自己的格子；关掉跟随、开面板时才各回各位 */
+function followEnd(){flwOn=false;flwV=0;if(!flwing()||mode!=='pet')flwHome()}
+function flwHome(){const t=performance.now();frEls().forEach((el,i)=>{const st=el._st;if(!st||!st.fw)return;st.fw=null;const D=Math.hypot(st.ox||0,st.oy||0);if(D<1){st.ox=0;st.oy=0;return}
+  st.stk={t0:t+i*60,dur:Math.min(900,260+D*1.3),x0:st.ox||0,x1:0,y0:st.oy||0,y1:0,h:14}})}
 function flwLook(){const on=FOLLOW&&!!desktop?.window?.virtual;document.documentElement.classList.toggle('flw',on);PW=on?Math.min(flwSize(),maxPW(0)):PWW;document.documentElement.style.setProperty('--pw',PW+'px');lastSize='';if(OUT)beachShow()}
 if(FOLLOW)setTimeout(()=>{try{flwLook();walkFit()}catch(e){}},0);
-function toggleFollow(v){FOLLOW=v===undefined?!FOLLOW:!!v;store.set('clawd-follow',FOLLOW);flwRest=0;flwRun=0;flwStuck=null;if(flwOn)stopWalk();{const o=PW;flwLook();P&&(P.x+=(o-PW)/2,P.y+=(o-PW)*.6875);walkFit();renderFriends()}if(!FOLLOW){say(L3('好，我就在这儿待着','Okay, I’ll stay here','Okay, ich bleibe hier'),1800)}else{wake();hop();say(L3('你去哪我去哪 🐾','I’ll go wherever you go 🐾','Ich komme überall mit 🐾'),2200)}}
+function toggleFollow(v){FOLLOW=v===undefined?!FOLLOW:!!v;store.set('clawd-follow',FOLLOW);flwRest=0;flwRun=0;flwStuck=null;if(flwOn)stopWalk();if(!FOLLOW)flwHome();{const o=PW;flwLook();P&&(P.x+=(o-PW)/2,P.y+=(o-PW)*.6875);walkFit();renderFriends()}if(!FOLLOW){say(L3('好，我就在这儿待着','Okay, I’ll stay here','Okay, ich bleibe hier'),1800)}else{wake();hop();say(L3('你去哪我去哪 🐾','I’ll go wherever you go 🐾','Ich komme überall mit 🐾'),2200)}}
 /* ---------- 小人偶：在「装扮 → 小人偶」里自己捏、自己打扮、起名字，做好就排成一串跟在小钳后面。
    朋友的小人偶也接在队伍后面（夹在 presence.look.dolls 里发，样子没变就不重发，不用改服务器）。
    不接鼠标，不挡点击。每只先画成两张小图（抬左脚/抬右脚），跑的时候只挪位置 ---------- */
-var DOLL_MAX=20,DOLL_PUB=8,DOLLON=store.get('clawd-dolls-on',true)!==false,dollEd='',dollT=0,dollPubC=null,prBox=null,prTag=null,prL=[],prTr=[],prSig='',prAt=0,prTail=0,prRun=false;
+var DOLL_MAX=20,DOLL_PUB=8,DOLLON=store.get('clawd-dolls-on',true)!==false,dollEd='',dollT=0,dollPubC=null,prBox=null,prTag=null,prL=[],prSig='',prAt=0,prRun=false;
 /*DOLL-PURE*/
 var cleanDolls=(v,max,cl,cn)=>(Array.isArray(v)?v:[]).filter(x=>x&&typeof x==='object'&&(x.look||x.l)&&typeof(x.look||x.l)==='object').slice(0,max).map((x,i)=>({id:typeof x.id==='string'&&/^[a-z0-9]{1,24}$/i.test(x.id)?x.id:'d'+i,n:cn(x.n)||'',look:cl(x.look||x.l)}));
 var dollPack=(L,max,each,all)=>{const o=[];let t=0;for(const x of L){if(o.length>=max)break;const e={n:x.n,l:x.look},z=JSON.stringify(e).length;if(z>each||t+z>all)continue;t+=z;o.push(e)}return o}; /* 发给朋友的：画得特别大的跳过，别拖慢网络 */
@@ -2080,36 +2098,33 @@ function paradeDoll(it){const wide=[0,4].map(f=>pixels(false,false,it.look,f).fi
     c.style.cssText='width:'+(x1-x0)*u+'px;height:'+(y1-y0)*u+'px;left:'+(x0-7)*u+'px;top:'+(y0-9)*u+'px';if(i)c.style.visibility='hidden';e.append(c)});
   return{e,w:Math.max(PW*.8,Math.min(PW*1.3,(x1-x0)*u)),x:null,y:null,dir:1,leg:0}}
 function paradeBuild(){if(!prBox){prBox=el('div');prBox.id='parade';prBox.setAttribute('aria-hidden','true');document.body.prepend(prBox);prTag=el('span','pdtag')}
-  const old=new Map(prL.map(o=>[o.key,o]));prBox.textContent='';prL=paradeItems().map((it,i)=>{const o=paradeDoll(it),q=old.get(it.key);o.key=it.key;o.n=it.n;o.own=it.own;if(q?.x!=null){o.x=q.x;o.y=q.y;o.dir=q.dir}o.e.style.setProperty('--d',(i*-.37%2.4).toFixed(2)+'s');prBox.append(o.e);return o});prBox.append(prTag);paradePlace(0,1);paradeRun()}
-/* 还没走过路的时候，先沿着宽敞的那一边排好 */
-function paradeSeed(){const a=WA(),x=P.x+PW/2,y=P.y+PW*.6875,L=prL.reduce((n,o)=>n+o.w+3,0)+PW*2+(frEls().length*PW*1.2),side=x-a.x>a.x+a.w-x?-1:1;prTr=[{x:x+side*L,y},{x,y}]}
-/* 目标点在走过的路上；每只像被松松的绳子牵着，越靠后越慢半拍：起步一只只带动，拐弯会甩，停下后慢慢追上来 */
-function paradePlace(dt,snap){if(!prL.length||!P)return 0;const a=WA(),off=desktop?.window?.virtual?a:{x:0,y:0};if(!prTr.length)paradeSeed();
-  let s=Math.max(prTail,PW*.5+petPad())+4,busy=0;prL.forEach((o,i)=>{s+=o.w/2;const g=flwBack(prTr,s)||prTr[0];s+=o.w/2+3;
-    const gx=Math.max(a.x+o.w/2,Math.min(a.x+a.w-o.w/2,g.x)),gy=Math.max(a.y+PW*.8,Math.min(a.y+a.h,g.y));if(o.x==null||snap&&o.vx==null){if(o.x==null){o.x=gx;o.y=gy}o.vx=o.vy=0;o.fx=o.dir;o.lift=0}
+  const old=new Map(prL.map(o=>[o.key,o]));prBox.textContent='';prL=paradeItems().map((it,i)=>{const o=paradeDoll(it),q=old.get(it.key);o.key=it.key;o.n=it.n;o.own=it.own;if(q?.tx!=null)['x','y','tx','ty','vx','vy','dir','fx','leg','lift'].forEach(k=>o[k]=q[k]);o.e.style.setProperty('--d',(i*-.37%2.4).toFixed(2)+'s');prBox.append(o.e);return o});prBox.append(prTag);qSig='';paradeRun()}
+const prShow=()=>DOLLON&&prL.length>0&&!!prBox&&prBox.style.display!=='none';
+/* 小人偶一帧：比前面的慢半拍追上去，跑起来一蹦一蹦 */
+function paradePlace(dt){let busy=0;prL.forEach((o,i)=>{const gx=o.tx,gy=o.ty;
     const q=prSpring(o,gx,gy,Math.max(11,22-i*.6),dt);o.x=q.x;o.y=q.y;o.vx=q.vx;o.vy=q.vy;const v=Math.hypot(o.vx,o.vy),mv=Math.min(1,v/110);
     if(Math.abs(o.vx)>18)o.dir=Math.sign(o.vx);o.fx+=(o.dir-o.fx)*Math.min(1,dt*16);o.leg+=v*dt;o.lift+=(mv-o.lift)*Math.min(1,dt*12);
     const ph=o.leg/(PW*.42)+i*.35,h=Math.abs(Math.sin(ph*Math.PI)),f=Math.floor(ph)&1,c=o.e.children;if(o.f!==f){o.f=f;c[0].style.visibility=f?'hidden':'';c[1].style.visibility=f?'':'hidden'}
     const up=h*PW*.13*o.lift,sq=1+(h-.45)*.14*o.lift,tilt=Math.max(-9,Math.min(9,o.vx/45)),fx=Math.abs(o.fx)<.12?(o.fx<0?-.12:.12):o.fx;
     if(v>3||o.lift>.02||Math.abs(o.dir-o.fx)>.02||Math.hypot(gx-o.x,gy-o.y)>.6)busy=1;
-    o.e.style.transform='translate('+(o.x-off.x).toFixed(1)+'px,'+(o.y-off.y-up).toFixed(1)+'px) rotate('+tilt.toFixed(1)+'deg) scale('+(fx*(2-sq)).toFixed(3)+','+sq.toFixed(3)+')'});return busy}
+    o.e.style.transform='translate('+o.x.toFixed(1)+'px,'+(o.y-up).toFixed(1)+'px) rotate('+tilt.toFixed(1)+'deg) scale('+(fx*(2-sq)).toFixed(3)+','+sq.toFixed(3)+')'});return busy}
 /*PR-SPRING*/
 var prSpring=(o,gx,gy,w,dt)=>{const e=Math.exp(-w*dt),ax=o.x-gx,ay=o.y-gy,bx=o.vx+w*ax,by=o.vy+w*ay;return{x:gx+(ax+bx*dt)*e,y:gy+(ay+by*dt)*e,vx:(o.vx-w*bx*dt)*e,vy:(o.vy-w*by*dt)*e}}; /* 不会来回晃过头的弹簧，掉帧也稳 */
 /*/PR-SPRING*/
 /* 小钳停了队伍还没到齐，就自己跑到齐为止；到齐了就停，不空转 */
 function paradeRun(){if(prRun)return;prRun=true;prBox?.classList.remove('idle');let last=performance.now();const go=now=>{const dt=Math.min(.05,Math.max(0,(now-last)/1000));last=now;
-    paradeTrail();if(!DOLLON||!prL.length||prBox.style.display==='none'||!paradePlace(dt)&&!flwOn){prRun=false;prBox?.classList.add('idle');return}requestAnimationFrame(go)};requestAnimationFrame(go)}
-/* 小钳走过的路：跟鼠标、自己散步、被你拎走都算 */
-function paradeTrail(){if(!P||!prL.length)return false;if(!prTr.length)paradeSeed();if(!FOLLOW)prTail=frEls().length*PW*1.25+(frEls().length?PW*.6:0);
-  const x=P.x+PW/2,y=P.y+PW*.6875,e=prTr[prTr.length-1];if(Math.hypot(x-e.x,y-e.y)<.5)return false;prTr.push({x,y});
-  const need=Math.max(prTail,PW)+prL.reduce((n,o)=>n+o.w+3,0)+PW*2;let L=0;for(let i=prTr.length-1;i>0;i--){L+=Math.hypot(prTr[i].x-prTr[i-1].x,prTr[i].y-prTr[i-1].y);if(L>need){prTr.splice(0,i-1);break}}return true}
+    if(!flwOn&&(document.hidden||TOWER||!queueStep(dt)&&!d)){prRun=false;prBox?.classList.add('idle');return}requestAnimationFrame(go)};requestAnimationFrame(go)}
+var qAt='';
+/* 小钳挪了地方（自己散步、被你拎走、窗口换边）就让队伍跟上 */
+function queueTick(){if(!P||flwOn)return;const els=frEls(),h=flwHold();if(!h&&!TOWER&&els.some(e=>e._st?.fw))flwHome();
+  const k=Math.round(P.x)+','+Math.round(P.y)+','+h+','+els.length+','+prL.length+(h?els.map(e=>{const f=e._st?.fw;if(!f)return'n';const b=flwBase(e);return Math.hypot(b.x+(e._st.ox||0)-f.x,b.y+(e._st.oy||0)-f.y)>2?Date.now():''}).join():'');if(k!==qAt){qAt=k;if(h||prL.length)paradeRun()}}
+pet.addEventListener('pointerdown',()=>{if(prL.length||flwHold()&&frEls().length)paradeRun()});
 /* 名单、样子、大小变了就重排；开着面板、大海滩、全屏游戏时收起来；鼠标靠近哪只就显示哪只的名字 */
 function paradeTick(c){const on=DOLLON&&!!desktop?.window?.virtual&&!!P&&mode==='pet'&&!TOWER&&!PLAY&&!document.querySelector('#beachscene.on')&&!(typeof screenLast!=='undefined'&&screenLast==='game');
   if(prBox)prBox.style.display=on?'':'none';if(!on)return;
-  if(Date.now()-prAt>1500){prAt=Date.now();const g=PW+'|'+dollsInit().map(x=>x.id+x.n+(x._k||(x._k=++dollFrN))).join()+'|'+(friends||[]).map(p=>(p.by||p.peer)+(dollsOf(p)?.k||0)).join();if(g!==prSig){prSig=g;if(prL.length||paradeItems().length)paradeBuild()}
-    if(prL.length&&!prRun&&Math.random()<.22){const c=prL[Math.random()*prL.length|0].e;c.classList.add('hop');setTimeout(()=>c.classList.remove('hop'),620)}}
-  if(!prL.length)return;if(!prRun&&paradeTrail())paradeRun();
-  if(c){const a=WA(),o=prRun?null:prL.find(o=>Math.abs(o.x-c.x)<o.w*.55&&Math.abs(o.y-PW*.3-c.y)<PW*.5),t=o?(o.n||L3('小人偶','Doll','Figur'))+(o.own?' · '+o.own:''):'';prTag.classList.toggle('on',!!t);if(t){prTag.textContent=t;prTag.style.transform='translate('+(o.x-a.x).toFixed(0)+'px,'+(o.y-a.y-PW*.95).toFixed(0)+'px) translate(-50%,-100%)'}}}
+  if(Date.now()-prAt>1500){prAt=Date.now();const g=PW+'|'+dollsInit().map(x=>x.id+x.n+(x._k||(x._k=++dollFrN))).join()+'|'+(friends||[]).map(p=>(p.by||p.peer)+(dollsOf(p)?.k||0)).join();if(g!==prSig){prSig=g;if(prL.length||paradeItems().length)paradeBuild()}}
+  if(!prL.length)return;
+  if(c){const a=WA(),o=prRun?null:prL.find(o=>Math.abs(o.x-c.x+a.x)<o.w*.55&&Math.abs(o.y-PW*.3-c.y+a.y)<PW*.5),t=o?(o.n||L3('小人偶','Doll','Figur'))+(o.own?' · '+o.own:''):'';prTag.classList.toggle('on',!!t);if(t){prTag.textContent=t;prTag.style.transform='translate('+o.x.toFixed(0)+'px,'+(o.y-PW*.95).toFixed(0)+'px) translate(-50%,-100%)'}}}
 function toggleDolls(v){DOLLON=v===undefined?!DOLLON:!!v;store.set('clawd-dolls-on',DOLLON);prAt=0;dollPubC=null;pushMe();paradeTick();say(DOLLON?L3('小人偶们出来玩啦 🧸','The dolls are out to play 🧸','Die Figuren kommen raus 🧸'):L3('小人偶们收起来啦','Dolls packed away','Figuren eingepackt'),2200)}
 function openDolls(){DSUB='doll';store.set('clawd-dsub',DSUB);if(mode!=='chat')setChat(true);setTab('dress');buildDress()}
 function calmWalk(){if(!flwOn)stopWalk()} /* 说话、做表情、提醒、出门：自己散步就停一下；跟着鼠标跑时脚不停 */
@@ -2151,7 +2166,7 @@ function setThrough(v){if(v&&isPicking())v=false;if(!overlayOK||!desktop?.window
   through=v;thruSentAt=Date.now();try{if(window.__dgAdd&&window.__dgThru!==v){window.__dgThru=v;window.__dgAdd('setThrough '+v)}}catch(_){}const seq=++thruSeq;desktop.window.setIgnoreMouseEvents(v,v?{forward:true}:undefined).catch(e=>{console.error('切换鼠标穿透失败',e);if(typeof window!=='undefined')window.__dgFail=(window.__dgFail|0)+1;if(seq===thruSeq){through=null;thruRetryAt=Date.now()+1000}})}
 /* 可点名单只写这一份：hitAt 逐点判断和 hotRect 外接框共用，免得加了新件只进一边、又点不到（礼物弹窗、浮漂、弹弓都栽过） */
 const HIT_SEL='.sling,.play-hit,#ask,.fr,.fr .frtag,.more,.castle,#bub.invite,#ground,.pgrip,#rangeDraw,.br-photo,#petst,#stmenu,#remnote,#mailsign';
-function hitAt(x,y){const el=document.elementFromPoint(x,y);if(!el)return false;return pet.contains(el)||!!el.closest(HIT_SEL)||(mode==='chat'&&$('panel').contains(el))}
+function hitAt(x,y){const el=document.elementFromPoint(x,y);if(!el)return false;if(typeof ghostOn==='function'&&ghostOn())return !(typeof screenLast!=='undefined'&&screenLast==='game')&&!!el.closest('#ask,#remnote,.br-photo');return pet.contains(el)||!!el.closest(HIT_SEL)||(mode==='chat'&&$('panel').contains(el))}
 document.addEventListener('mousemove',e=>{if(!d&&!dragOS&&!hdrag)setThrough(!hitAt(e.clientX,e.clientY))});
 /* 桌面版真窗口铺满全屏，只有 want 那一块接鼠标。礼物 / 照片弹在屏幕正中、浮漂 / 弹弓 / 对手飘在小钳旁边、提醒纸条和状态菜单探出小钳框，都不在那一块里，点击会穿过去：把可点名单里所有看得见的件都并进可点区域（外壳看门狗用同一块）。区域只是外接框，真正接不接点击仍由 hitAt 逐点判断，框里的空白照样穿透 */
 function hotRect(){if(!want||!desktop?.window?.virtual)return want;
@@ -2671,6 +2686,18 @@ function askStack(climb){
   const go=()=>{if(!stackUp(true,climb))say(T('现在叠不了，等会儿再试'),1800)};
   if(mode==='chat'){setChat(false);setTimeout(go,450)}else go()}
 
+/* ---------- 碰不到模式：点击全部穿过小钳和朋友，打游戏、画画不会误点。
+   开菜单：点右下角小钳图标，菜单直接弹出来；或者连按两次藏起来的快捷键（藏、再出来），15 秒内能点。
+   加好友、提醒纸条这类要你选的小框还能点；认出在打游戏时连它们也点不到 */
+let GHOST=store.get('clawd-ghost',false)===true,ghostTill=0,ghostHid=false;
+const ghostOn=()=>GHOST&&mode==='pet'&&Date.now()>ghostTill;
+function ghostHow(st){return st.tray?L3('要开菜单，点右下角的小钳图标','For the menu, click my icon by the clock','Fürs Menü auf mein Symbol neben der Uhr klicken'):L3('要点我，按两次 Ctrl+Shift+H','To click me, press Ctrl+Shift+H twice','Zum Anklicken zweimal Ctrl+Shift+H drücken')}
+async function toggleGhost(v){const on=v===undefined?!GHOST:!!v;
+  if(on){const st=await hideState();if(!st||!st.tray&&!st.key){say(L3('这个版本没有右下角图标，开了就叫不回菜单，先不开','No tray icon in this version, so you could not get the menu back. Left off','Ohne Symbol neben der Uhr käme das Menü nicht zurück. Bleibt aus'),4600);return}
+    GHOST=true;ghostTill=0;store.set('clawd-ghost',true);say(L3('现在点不到我啦 👻 ','You can’t click me now 👻 ','Jetzt klickst du durch mich durch 👻 ')+ghostHow(st),6500,{raw:true});return}
+  GHOST=false;store.set('clawd-ghost',false);say(L3('又能戳我啦','You can poke me again','Du kannst mich wieder anstupsen'),2000)}
+function ghostWake(){const hid=ghostHid;ghostHid=false;if(!GHOST||mode!=='pet')return false;ghostTill=Date.now()+15000;if(!hid)petMenu();say(L3('15 秒内可以点我','You can click me for 15 seconds','15 Sekunden lang kannst du mich anklicken'),2600);return true}
+if(GHOST)setTimeout(()=>hideState().then(st=>{if(!GHOST)return;if(!st||!st.tray&&!st.key){GHOST=false;return}say(L3('我还在「碰不到」模式 👻 ','Still in ghost mode 👻 ','Noch im Durchklick-Modus 👻 ')+ghostHow(st),5200,{raw:true})}).catch(()=>{}),6000);
 function petMenuItems(){return [
     ...(mode==='chat'?[{label:noAI()?L3('📋 收起面板','📋 Close panel','📋 Panel schließen'):L3('💬 收起聊天','💬 Close chat','💬 Chat schließen'),click:()=>setChat(false)}]:[{label:L3('📋 打开面板','📋 Open panel','📋 Panel öffnen'),click:()=>setChat(true)}]),
     {label:L3('📝 提醒我','📝 Remind me','📝 Erinnere mich'),click:()=>remOpen()},
@@ -2681,6 +2708,7 @@ function petMenuItems(){return [
     ...(LITE&&window.lite?.onUpdate?[{label:L3('🔄 检查更新','🔄 Check for updates','🔄 Nach Updates suchen'),click:()=>liteCheck(true)}]:[]),
     {label:L3('⚙️ 设置','⚙️ Settings','⚙️ Einstellungen'),submenu:settingsMenu()},
     {type:'separator'},
+    ...(LITE&&desktop?.window?.virtual?[{label:L3('👻 碰不到我（点击穿过去）','👻 Ghost mode (clicks pass me)','👻 Durchklicken (nicht anklickbar)'),type:'checkbox',checked:!!GHOST,click:()=>toggleGhost()}]:[]),
     ...(LITE?[{label:L3('🫥 藏起来（Ctrl+Shift+H）','🫥 Hide (Ctrl+Shift+H)','🫥 Verstecken (Ctrl+Shift+H)'),click:()=>hideCrab()},
     {label:L3('🚪 退出 小钳','🚪 Quit Xiaoqian','🚪 Xiaoqian beenden'),click:()=>window.lite.invoke('quit')}]:[])]}
 /* 记常用必须用 allFeats 去重后留项的 k（如换装记 dress 不是 menu:/👒 换装），不然搜索常用永远对不上；按 featCore 对，带（已同步）这类后缀也对得上 */
@@ -2897,7 +2925,7 @@ setInterval(()=>{const n=performance.now();if(n-frT0>200)frTick(n)},250); // 看
 /* 兜底：互动都结束了、朋友们也都站定了（没人在走 / 跳 / 叠罗汉），但有人还偏离自己的格子（和别人叠在一起不分开）：
    等 2.5 秒确认真的是静止的，再让 TA 们回到各自的格子。连着戳两个人、或者朋友同时戳我，两边的走位互相打断时会留下这种偏移 */
 var yardIdleT=0;
-function yardSettle(){const els=frEls();if(meeting||TOWER||(typeof frFly!=='undefined'&&frFly.size)||!els.length){yardIdleT=0;return}
+function yardSettle(){const els=frEls();if(typeof flwHold==='function'&&flwHold()||meeting||TOWER||(typeof frFly!=='undefined'&&frFly.size)||!els.length){yardIdleT=0;return}
   const now=Date.now();if(els.some(el=>{const q=el._st;return !q||q.tx!=null||q.stk||q.walk>now})){yardIdleT=0;return}
   if(!yardIdleT){yardIdleT=now;return}if(now-yardIdleT<2500)return;yardIdleT=0;
   els.forEach(el=>{const q=el._st;if(q&&(Math.abs(q.ox||0)>1||Math.abs(q.oy||0)>1||q.jump!=null)){q.jump=null;q.sp=2.2;q.tx=0;q.done=null}})}
@@ -8879,6 +8907,7 @@ const FEATS=[
  {k:'range',n:L3('活动范围','Roaming area','Aktionsbereich'),w:'活动范围 位置 区域 画框 全屏 桌面边 roaming area position',act:()=>popMenu(rangeMenu()),where:L3('设置 → 玩法','Settings → Play','Einstellungen → Spiel')},
  {k:'reboot',n:L3('🔁 重启小钳','🔁 Restart Xiaoqian','🔁 Xiaoqian neu starten'),w:'重启 刷新 卡 卡住 卡死 连不上 掉线 restart reload stuck neustart hängt',act:()=>reboot(),where:L3('面板右上角','Top right of the panel','Oben rechts im Panel')},
  {k:'update',n:L3('🔄 检查更新','🔄 Check for updates','🔄 Nach Updates suchen'),w:'更新 检查更新 新版本 update',act:()=>liteCheck(true),where:L3('右键菜单','Right-click menu','Rechtsklick-Menü')},
+ {k:'ghost',n:L3('👻 碰不到我','👻 Ghost mode','👻 Durchklicken'),w:'碰不到 按不到 点不到 穿透 鼠标穿过 打游戏 误点 误触 ghost unclickable game durchklicken spiel',st:()=>GHOST?L3('开','On','An'):L3('关','Off','Aus'),act:()=>toggleGhost(),where:L3('右键菜单','Right-click menu','Rechtsklick-Menü')},
  {k:'hide',n:L3('🫥 藏起来','🫥 Hide','🫥 Verstecken'),w:'藏起来 隐藏 hide verstecken',act:()=>hideCrab(),where:L3('右键菜单','Right-click menu','Rechtsklick-Menü')},
  {k:'quit',n:L3('🚪 退出 小钳','🚪 Quit Xiaoqian','🚪 Xiaoqian beenden'),w:'退出 关闭 quit beenden',act:()=>window.lite?.invoke('quit'),where:L3('右键菜单','Right-click menu','Rechtsklick-Menü')},
  {k:'xmas',n:L3('🎄 圣诞彩灯','🎄 Christmas lights','🎄 Weihnachtslichter'),w:'圣诞 彩灯 圣诞帽 christmas weihnacht',act:()=>toggleXmas(true),where:L3('设置 → 玩法','Settings → Play','Einstellungen → Spiel')},
@@ -9477,7 +9506,7 @@ if(LITE){const trip=store.get('clawd-update-trip',null);if(trip&&Number.isFinite
     if(needRestart)say(T('第一次要把我退出再打开一次，才会变透明哦'),6000);
     else say(AFF?T('回来啦～'):(LITE?T('戳我、蹭我～双击打开面板'):T('戳我、蹭我～双击聊天')),3200);
     if(!needRestart&&!store.get('clawd-tour',0))tourSoon();
-    if(LITE&&window.lite?.onUpdate){window.lite.invoke('pageOK').catch(()=>{});window.lite.onUpdate(d=>{if(d?.shown){say(L3('我回来啦 🦀','I am back 🦀','Ich bin zurück 🦀'),2000);return}if(d?.displays){dispFetch();return}if(d?.prog){updProg(d.prog);return}if(d?.progErr!==undefined){updProgHide();say(L3('更新下载失败，等会儿会自动再试','Update download failed, will retry later','Update-Download fehlgeschlagen, neuer Versuch später'),4000);return}if(d?.app){updProgHide();liteAskApp();return}if(d?.shell){say(T('有新的安装包啦，找给你安装包的朋友要一个新的吧 📦'),6000);return}liteAskUpdate()})}
+    if(LITE&&window.lite?.onUpdate){window.lite.invoke('pageOK').catch(()=>{});window.lite.onUpdate(d=>{if(d?.shown){if(ghostWake())return;say(L3('我回来啦 🦀','I am back 🦀','Ich bin zurück 🦀'),2000);return}if(d?.displays){dispFetch();return}if(d?.prog){updProg(d.prog);return}if(d?.progErr!==undefined){updProgHide();say(L3('更新下载失败，等会儿会自动再试','Update download failed, will retry later','Update-Download fehlgeschlagen, neuer Versuch später'),4000);return}if(d?.app){updProgHide();liteAskApp();return}if(d?.shell){say(T('有新的安装包啦，找给你安装包的朋友要一个新的吧 📦'),6000);return}liteAskUpdate()})}
   }else{
     document.body.classList.add('web');
     const b=$('ibtn'),t=$('itext');
