@@ -88,3 +88,9 @@ test('the opacity button says what it is and the board shows transparency on a c
   assert.match(mobile, /g\.fillStyle='#cfcfcf'/);
   assert.match(mobile, /◐ 透明度 100%/);
 });
+
+test('desktop opacity also applies to friends and dolls, and can be limited to the own character', () => {
+  assert.match(page, /\.fr>svg,\.pdoll>canvas[^{]*\{opacity:var\(--crewo,1\)\}/);
+  assert.match(page, /POPAF=store\.get\('clawd-popa-fr',true\)!==false/);
+  assert.match(page, /setProperty\('--crewo',POPAF\?POPA\/100:1\)/);
+});

@@ -528,7 +528,7 @@ textarea:focus{outline:2px solid var(--c);outline-offset:0}
 .pdtag{position:absolute;left:0;top:0;opacity:0;transition:opacity .15s;padding:2px 8px;border-radius:999px;background:var(--paper);color:var(--ink);border:1px solid var(--line);font-size:12px;white-space:nowrap}.pdtag.on{opacity:1}
 #wrap.flrun{will-change:transform}.play-hp.mini{scale:.6}
 #parade{position:fixed;inset:0;pointer-events:none;overflow:hidden}.pdat{position:absolute;left:0;top:0;width:0;height:0;will-change:transform}.pdoll{position:absolute;transform-origin:var(--po,50% 100%)}.pdoll canvas{position:absolute;image-rendering:pixelated;transform-origin:50% 100%}#parade.idle .pdoll{pointer-events:auto;cursor:pointer}.pdoll.fly{z-index:40}.pdoll.squish canvas{animation:squish .5s ease-out!important}.pdoll.hop canvas{animation:hop .58s linear!important}.pdoll.lunge canvas{animation:pdlunge .4s ease-out!important}@keyframes pdlunge{40%{transform:translateX(calc(var(--ld,1)*8px)) rotate(calc(var(--ld,1)*8deg))}}#parade.idle .pdoll canvas{animation:pdoll 2.4s ease-in-out var(--d,0s) infinite}@keyframes pdoll{0%,100%{transform:none}50%{transform:scale(1.03,.95)}}@media(prefers-reduced-motion:reduce){#parade.idle .pdoll canvas{animation:none}}
-.cards .card.dolloff svg{opacity:.35;filter:grayscale(1)}html.flw .fr svg,html.flw #pet.bob svg,html.flw #parade.idle .pdoll canvas{animation:none}html.flw .fr.hop svg{animation:hop .58s linear}html.flw .fr.squish svg,html.flw #pet.squish svg{animation:squish .5s ease-out!important}
+.fr>svg,.pdoll>canvas,#baby>svg,#baby2>svg{opacity:var(--crewo,1)}html.flw .fr.out>svg{opacity:var(--crewo,1)!important}.cards .card.dolloff svg{opacity:.35;filter:grayscale(1)}html.flw .fr svg,html.flw #pet.bob svg,html.flw #parade.idle .pdoll canvas{animation:none}html.flw .fr.hop svg{animation:hop .58s linear}html.flw .fr.squish svg,html.flw #pet.squish svg{animation:squish .5s ease-out!important}
 html.flw .fr.out svg,html.flw #pet.out svg{opacity:1;filter:none}html.flw #pet.out #petst{opacity:1}html.flw #friends{gap:calc(var(--pw)*.03)}html.flw .frtag,html.flw #petst{opacity:0;pointer-events:none;transition:opacity .2s}html.flw .fr:hover .frtag,html.flw #pet:hover #petst{opacity:1}
 #pet svg,.fr svg{transform-origin:50% 100%}
 .emo-dance svg{animation:dance .5s ease-in-out 4!important}
@@ -2733,7 +2733,7 @@ function visitMenu(){return [
 function looksMenu(){return [
     {label:T('白天 / 夜晚'),submenu:[['',T('跟随系统')],['light',T('白天 ☀️')],['dark',T('夜晚 🌙')]].map(([k,n])=>({label:n,type:'radio',checked:THEME===k,click:()=>setTheme(k)}))},
     {label:SL(T('螃蟹大小'),L3('它的大小','Its size','Seine Größe'))+'（'+sizeName()+'）',submenu:sizeMenu()},
-    {label:L3('角色透明度（透过它看桌面）','Character opacity (see the desktop through it)','Transparenz der Figur (Desktop durchscheinen)'),submenu:[100,80,60,40,20].map(v=>({label:v+'%'+(v===100?L3('（不透明）',' (solid)',' (deckend)'):''),type:'radio',checked:POPA===v,click:()=>setPetOpa(v)}))}]}
+    {label:L3('角色透明度（透过它看桌面）','Character opacity (see the desktop through it)','Transparenz der Figur (Desktop durchscheinen)'),submenu:[100,80,60,40,20].map(v=>({label:v+'%'+(v===100?L3('（不透明）',' (solid)',' (deckend)'):''),type:'radio',checked:POPA===v,click:()=>setPetOpa(v)})).concat([{type:'separator'},{label:L3('朋友和小人偶也一起变','Friends and dolls too','Freunde und Figuren auch'),type:'checkbox',checked:POPAF,click:()=>setCrewOpa(!POPAF)}])}]}
 const appVer=()=>(window.lite&&window.lite.version)||L3('网页版','web version','Webversion'); /* 版本号只读外壳传进来的（单一来源 app/package.json），不手写死；网页版没外壳就明说 */
 function generalMenu(menu){return menuTidy([ /* menu：右键菜单里更新和重启已经在上一层了，这里不重复 */
     {label:L3('🦀 小钳版本 ','🦀 Xiaoqian version ','🦀 Xiaoqian-Version ')+appVer(),enabled:false},
@@ -7326,7 +7326,10 @@ Object.keys(HM.inv).forEach(k=>{if((!HI[k]&&!customHomeItem('d',k)&&!customHomeI
 {const old=store.get('clawd-bag',null);if(old&&typeof old==='object'&&!HM.mig){const map={'🐚':'h1','⭐':'t1','🪨':'s1','🌿':'w1','🍾':'bottle','🦪':'pearl'};Object.entries(old).forEach(([k,v])=>{if(map[k]&&v>0)HM.inv[map[k]]=(HM.inv[map[k]]|0)+(v|0)})}HM.mig=1}
 wsWhiteBg=store.get('clawd-whitebg',true)!==false;
 var POPA=(v=>[100,80,60,40,20].includes(v)?v:100)(+store.get('clawd-popa',100));pet.style.opacity=POPA/100;
-function setPetOpa(v){POPA=v;pet.style.opacity=v/100;store.set('clawd-popa',v);say(v===100?T('恢复正常啦'):L3('我变透明了，可以透过我看到桌面 👻','I\'m see-through now 👻','Ich bin jetzt durchsichtig 👻'),2200)}
+/* 朋友、小人偶、宝宝默认跟着一起变淡；只淡身体，名字和气泡照样看得清 */
+var POPAF=store.get('clawd-popa-fr',true)!==false;const crewOpa=()=>document.documentElement.style.setProperty('--crewo',POPAF?POPA/100:1);crewOpa();
+function setCrewOpa(v){POPAF=!!v;store.set('clawd-popa-fr',POPAF);crewOpa();say(POPAF?L3('好，大家一起变','OK, everyone together','Okay, alle zusammen'):L3('好，只变我自己','OK, just me','Okay, nur ich'),2000)}
+function setPetOpa(v){POPA=v;pet.style.opacity=v/100;store.set('clawd-popa',v);crewOpa();say(v===100?T('恢复正常啦'):L3('我变透明了，可以透过我看到桌面 👻','I\'m see-through now 👻','Ich bin jetzt durchsichtig 👻'),2200)}
 var COMB=store.get('clawd-comb',false)===true,CASTLE=(()=>{const v=store.get('clawd-castle',null);return v===true||(v===null&&!!(HM.slots?.some(Boolean)||HM.deco?.length))})(),homeSel=null,lastTrip=0;
 function saveHome(){store.set('clawd-home',HM);try{srvSaveSoon()}catch(e){}}
 /* 更新礼物：第一次打开新版弹一次，666贝壳+超级圣诞帽（衣柜选戴，不自动戴）。领取/关掉都记标记，只发一次 */
