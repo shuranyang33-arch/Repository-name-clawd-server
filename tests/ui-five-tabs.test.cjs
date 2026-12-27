@@ -11,7 +11,7 @@ test('chat sub tabs lobby/dm, no xiaoqian sub tabs',()=>{
   assert.ok(!html.includes('id="solosub"'),'home sub tab removed');
 });
 test('dress sub wardrobe/shop/my art, shop no longer jumps to plaza',()=>{
-  for(const n of ['👒 衣柜','🎨 我画的','👒 Wardrobe','🎨 My art','👒 Garderobe','🎨 Meine Kunst'])assert.ok(html.includes(n),n);
+  for(const n of ['👒 衣柜','🎨 我画的','👒 Wardrobe','🎨 My art','👒 Schrank','🎨 Kunst'])assert.ok(html.includes(n),n);
   assert.match(html,/DSUB==='shop'\)\{buildShopInto\(d\)/);
   assert.doesNotMatch(html,/HMVIEW='shop'/);
   assert.equal((html.match(/buildSpecial\(redeem,'code'\)/g)||[]).length,1);
