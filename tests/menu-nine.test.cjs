@@ -2,7 +2,7 @@ const test=require('node:test');const assert=require('node:assert/strict');const
 const html=fs.readFileSync(path.join(__dirname,'..','clawd2','index.html'),'utf8');
 test('right menu: quick actions only incl check updates, hide above exit, phone in settings',()=>{
   const pet=html.slice(html.indexOf('function petMenu'),html.indexOf("pet.addEventListener('contextmenu'"));
-  const order=['📋 打开面板','📝 提醒我','🔄 检查更新','⚙️ 设置','🔁 重启小钳','🎈 玩点什么','🐾 跟着鼠标跑','🧸 小人偶','👻 碰不到我','🫥 藏起来','🚪 退出 小钳','🎭 做个动作','🏯 叠罗汉','❄️ 打雪仗'];
+  const order=['📋 打开面板','📝 提醒我','⚙️ 设置','🔁 重启小钳','🔄 检查更新','🎈 玩点什么','🐾 跟着鼠标跑','🧸 小人偶','👻 碰不到我','🫥 藏起来','🚪 退出 小钳','🎭 做个动作','🏯 叠罗汉','❄️ 打雪仗'];
   let last=-1;for(const k of order){const i=pet.indexOf(k);assert.ok(i>last,k+' order');last=i}
   assert.ok(!pet.includes("label:T('手机 📱')")); // 手机不在第一层
   assert.ok(!pet.includes('玩法设置'));assert.ok(!pet.includes('全部设置'));
