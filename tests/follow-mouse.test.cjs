@@ -60,3 +60,10 @@ test('跟随时不出弹弓', () => {
   const s = require('node:fs').readFileSync(require('node:path').join(__dirname, '..', 'clawd2/index.html'), 'utf8');
   assert.match(s, /flwing\(\)\|\|!slingDue\(/);
 });
+
+test('跟随时什么都不打断：不自动叠罗汉，互动、说话、提醒、出门脚不停', () => {
+  const s = require('node:fs').readFileSync(require('node:path').join(__dirname, '..', 'clawd2/index.html'), 'utf8');
+  assert.match(s, /function runTower\(base,ups,opt=\{\}\)\{if\(flwing\(\)&&!opt\.hand\)return false/);
+  const m = s.slice(s.indexOf('function meet(p,act'), s.indexOf('meeting=true', s.indexOf('function meet(p,act'))); assert.match(m, /if\(flwing\(\)&&!MATCH&&mode==='pet'\)/);
+  assert.match(s, /function calmWalk\(\)\{if\(!flwOn\)stopWalk\(\)\}/); assert.ok((s.match(/calmWalk\(\)/g) || []).length >= 8);
+});
