@@ -2060,11 +2060,12 @@ var ropeSolve=(head,N,box)=>{const Q=[head],B=box||{x0:-1e5,x1:1e5,y0:-1e5,y1:1e
 var flwLock=(S,c,t,ctr,mid)=>{const eq=(a,b)=>Math.abs(a.x-b.x)<=2&&Math.abs(a.y-b.y)<=2;
   if(!S.p||!eq(S.p,c)){if(S.p&&t-S.at>=350)S.L={x:S.p.x,y:S.p.y,t}; /* 停过一阵的点，看它会不会弹回来 */
     else if(S.L&&eq(S.L,c)&&t-S.L.t<450){S.B=(S.B||[]).filter(v=>t-v<6000);S.B.push(t);S.L.t=0}S.p={x:c.x,y:c.y};S.at=t}
-  if(S.L&&S.L.t&&t-S.L.t>450)S.L=null;const rest=t-S.at,atC=ctr.some(q=>Math.abs(q.x-c.x)<=3&&Math.abs(q.y-c.y)<=3),hit=atC&&rest>=1500||(S.B||[]).filter(v=>t-v<6000).length>=3||mid&&rest>=20000;
-  if(!S.on){if(hit){S.on=true;S.K={x:c.x,y:c.y};S.free=0;S.H=(S.H||[]).filter(v=>t-v<600000);S.H.push(t)}return !!S.on}
+  if(S.L&&S.L.t&&t-S.L.t>450)S.L=null;const rest=t-S.at,atC=ctr.some(q=>Math.abs(q.x-c.x)<=3&&Math.abs(q.y-c.y)<=3),hit=atC&&rest>=1500||(S.B||[]).filter(v=>t-v<6000).length>=3,lazy=!hit&&mid&&rest>=20000; /* lazy：只是半天没动，可能在看东西、也可能在用手柄玩，先让开；鼠标一动马上回来 */
+  if(!S.on){if(lazy){S.on=S.lazy=true;S.K={x:c.x,y:c.y};return true}if(hit){S.lazy=false;S.on=true;S.K={x:c.x,y:c.y};S.free=0;S.H=(S.H||[]).filter(v=>t-v<600000);S.H.push(t)}return !!S.on}
+  if(S.lazy){if(hit){S.lazy=false;S.K={x:c.x,y:c.y};S.free=0;(S.H=(S.H||[]).filter(v=>t-v<600000)).push(t);return true}if(Math.hypot(c.x-S.K.x,c.y-S.K.y)<12)return true;S.on=S.lazy=false;S.at=t;return false}
   if(hit){S.K={x:c.x,y:c.y};S.free=0;return true}
   if(Math.hypot(c.x-S.K.x,c.y-S.K.y)<60){S.free=0;return true}
-  if(!S.free)S.free=t;if(t-S.free>=Math.min(8000,500*Math.pow(2,S.H.length-1))){S.on=false;S.B=[];S.at=t}return S.on};
+  if(!S.free)S.free=t;if(t-S.free>=Math.min(3000,500*Math.pow(2,S.H.length-1))){S.on=false;S.B=[];S.at=t}return S.on};
 /* 固定模式：小人偶在旁边站成整齐的一排（朋友在就接在朋友外面），一排放不下就往上再站一排；没地方了才换边 */
 var dollLine=(S,D,head,F,box)=>{let l=head.tx-head.r,r=head.tx+head.r;F.forEach(f=>{l=Math.min(l,f.tx-f.r);r=Math.max(r,f.tx+f.r)});const need=D.reduce((n,o)=>n+o.r*2+2,0),room=d=>d<0?l-box.x0:box.x1-r;
   if(!S.side)S.side=F.length?Math.sign(F[F.length-1].tx-head.tx)||1:room(1)>=room(-1)?1:-1;if(room(S.side)<need&&room(-S.side)>room(S.side)+80)S.side=-S.side;
