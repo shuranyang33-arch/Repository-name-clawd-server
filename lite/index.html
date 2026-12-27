@@ -2080,7 +2080,7 @@ function flwCenters(){const sc=window.screen,o=[{x:(sc.availLeft||0)+sc.width/2,
 function flwCorner(c){const D=(DISPL.length?DISPL:[WA()]),d=D.find(q=>c.x>=q.x&&c.x<q.x+(q.width??q.w)&&c.y>=q.y-60&&c.y<q.y+(q.height??q.h)+60)||D[0];return{d,x:d.x+(d.width??d.w)+30,y:d.y+(d.height??d.h)+30}}
 function flwDodge(c){const k=flwCorner(c),d=k.d,w=d.width??d.w,h=d.height??d.h,mid=Math.abs(c.x-d.x-w/2)<w*.3&&Math.abs(c.y-d.y-h/2)<h*.3,game=typeof SCREEN_CAT!=='undefined'&&SCREEN_CAT==='game'&&Date.now()-SCREEN_CAT_AT<180000;
   const was=flwAway;flwAway=flwLock(flwS,c,performance.now(),flwCenters(),mid)||game;if(was!==flwAway)flwStuck=null;return flwAway?k:c}
-function followKick(c){try{paradeTick(c);queueTick()}catch(e){}if(!FOLLOW||!c)return;c=flwDodge(c);flwC={x:c.x,y:c.y};if(!flwOn&&flwHere&&Date.now()-flwHere.t<400&&Math.hypot(c.x-flwHere.x,c.y-flwHere.y)>1)flwHere={x:c.x,y:c.y,t:Date.now()}; /* 它先站定、鼠标还在收尾的那几步，也算停在手边 */if(flwOn||!flwIdleOK())return;const ph=PW*.6875,D=Math.hypot(c.x-P.x-PW/2,c.y-P.y-ph/2);
+function followKick(c){try{paradeTick(c);queueTick()}catch(e){}if(!FOLLOW||!c)return;c=flwDodge(c);flwC={x:c.x,y:c.y};if(!flwOn&&flwHere&&Date.now()-flwHere.t<400&&Math.hypot(c.x-flwHere.x,c.y-flwHere.y)>1)flwHere={x:c.x,y:c.y,t:flwHere.t}; /* 它先站定、鼠标还在收尾的那几步，也算停在手边 */if(flwOn||!flwIdleOK())return;const ph=PW*.6875,D=Math.hypot(c.x-P.x-PW/2,c.y-P.y-ph/2);
   if(D<flwNear()+20||flwStuck&&Math.hypot(c.x-flwStuck.x,c.y-flwStuck.y)<30)return;if(sleeping){if(flwAway)return;wake()}followStart()}
 /* 朋友在院子里本来的位置（去掉排队的偏移）。正在被抓着、飞着、转着圈的，按中心点算，再去掉飞的那一段 */
 function flwBase(el){const st=el._st,q=el.getBoundingClientRect(),on=el.style.transform?1:0,ox=(st.ox||0)*on,oy=(st.oy||0)*on;
@@ -2130,7 +2130,8 @@ function toggleFollow(v){FOLLOW=v===undefined?!FOLLOW:!!v;store.set('clawd-follo
 /* ---------- 小人偶：在「装扮 → 小人偶」里自己捏、自己打扮、起名字，做好就排成一串跟在小钳后面。
    朋友的小人偶也接在队伍后面（夹在 presence.look.dolls 里发，样子没变就不重发，不用改服务器）。
    不接鼠标，不挡点击。每只先画成两张小图（抬左脚/抬右脚），跑的时候只挪位置 ---------- */
-var DOLL_MAX=20,DOLL_PUB=5,DOLL_CAPS=[5,8,12,20,30],DOLLCAP=DOLL_CAPS.includes(store.get('clawd-dolls-cap',12))?store.get('clawd-dolls-cap',12):12,DOLLON=store.get('clawd-dolls-on',true)!==false,dollEd='',dollT=0,dollPubC=null,prBox=null,prTag=null,prL=[],prSig='',prAt=0,prRun=false;
+var DOLL_MAX=20,DOLL_PUB=5,DOLL_CAPS=[5,8,12,20,30],DOLLCAP=DOLL_CAPS.includes(store.get('clawd-dolls-cap',12))?store.get('clawd-dolls-cap',12):12,DOLLON=store.get('clawd-dolls-on',true)!==false,DOLLFR=store.get('clawd-dolls-fr',true)!==false, /* DOLLON 只管我自己的，DOLLFR 只管看不看朋友的，互不影响 */
+  dollEd='',dollT=0,dollPubC=null,prBox=null,prTag=null,prL=[],prSig='',prAt=0,prRun=false;
 /*DOLL-PURE*/
 var cleanDolls=(v,max,cl,cn)=>(Array.isArray(v)?v:[]).filter(x=>x&&typeof x==='object'&&(x.look||x.l)&&typeof(x.look||x.l)==='object').slice(0,max).map((x,i)=>({id:typeof x.id==='string'&&/^[a-z0-9]{1,24}$/i.test(x.id)?x.id:'d'+i,n:cn(x.n)||'',look:cl(x.look||x.l),...(x.off?{off:1}:{})})); /* off：单独收起来的，不出来、朋友也看不到，衣服留着 */
 var dollPack=(L,max,each,all)=>{const o=[];let t=0;for(const x of L){if(o.length>=max)break;const e={n:x.n,l:x.look},z=JSON.stringify(e).length;if(z>each||t+z>all)continue;t+=z;o.push(e)}return o}; /* 发给朋友的：画得特别大的跳过，别拖慢网络 */
@@ -2146,7 +2147,7 @@ function dollSave(){dollPubC=null;prAt=0;store.set('clawd-dolls',DOLLS);clearTim
 const dollFr=new WeakMap();let dollFrN=0;
 function dollsOf(p){const src=p?.presence?.look?.dolls;if(!Array.isArray(src))return null;let c=dollFr.get(src);if(!c){c={k:++dollFrN,l:cleanDolls(src,DOLL_PUB,cleanLook,x=>{const n=cleanName(x);return SEA_BAD.test(n.replace(/\s/g,''))?'':n})};dollFr.set(src,c)}return c}
 /* 队伍名单：自己的在前，屏幕上的朋友的接在后面；每个朋友最多 DOLL_PUB 只，一共最多 DOLLCAP 只 */
-function paradeItems(){const F=(friends||[]).map(p=>({p,l:dollsOf(p)?.l||[]})).filter(x=>x.l.length),mine=dollsOut(),q=dollShare(mine.length,F.map(x=>x.l.length),DOLLCAP),L=mine.slice(0,q.m).map(x=>({key:'me'+x.id,id:x.id,n:x.n,look:x.look}));
+function paradeItems(){const F=(DOLLFR?friends||[]:[]).map(p=>({p,l:dollsOf(p)?.l||[]})).filter(x=>x.l.length),mine=DOLLON?dollsOut():[],q=dollShare(mine.length,F.map(x=>x.l.length),DOLLCAP),L=mine.slice(0,q.m).map(x=>({key:'me'+x.id,id:x.id,n:x.n,look:x.look}));
   F.forEach(({p,l},k)=>l.slice(0,q.f[k]).forEach((x,i)=>L.push({key:(p.by||p.peer)+i,n:x.n,own:petName(p),peer:p.peer,by:p.by,look:x.look})));return L}
 function setDollCap(n){DOLLCAP=n;store.set('clawd-dolls-cap',n);prSig='';prAt=0;paradeTick()}
 /* 会动的角色：每一帧单独画成一张图，按它自己的快慢轮流亮；没有自绘整身的再加抬左脚/抬右脚。算过的样子记住，不重复画 */
@@ -2165,7 +2166,7 @@ function paradeDoll(it){const A=dollArt(it.look),{x0,y0,x1,y1}=A,dw=Math.min(PW,
 function dollStep(o){const A=o.A;o.show(animIx(A.N,A.ms)*A.legs+(A.legs>1&&Math.floor(o.leg/(o.w*.5))&1))}
 function paradeBuild(){if(!prBox){prBox=el('div');prBox.id='parade';prBox.setAttribute('aria-hidden','true');document.body.prepend(prBox);prTag=el('span','pdtag')}
   const old=new Map(prL.map(o=>[o.key,o]));prBox.textContent='';prL=paradeItems().map((it,i)=>{const o=paradeDoll(it),q=old.get(it.key);o.key=it.key;o.id=it.id;o.n=it.n;o.own=it.own;o.by=it.by;o.peer=it.peer;dollLive(o,it);if(q?.tx!=null)['x','y','tx','ty','vx','vy','dir','fx','leg','lift'].forEach(k=>o[k]=q[k]);o.e.style.setProperty('--d',(i*-.37%2.4).toFixed(2)+'s');prBox.append(o.at);return o});prBox.append(prTag);qSig='';paradeRun()}
-const prShow=()=>DOLLON&&prL.length>0&&!!prBox&&prBox.style.display!=='none';
+const prShow=()=>(DOLLON||DOLLFR)&&prL.length>0&&!!prBox&&prBox.style.display!=='none';
 /* 小人偶一帧：比前面的慢半拍追上去，平稳地滑 */
 function paradePlace(dt){let busy=0;prL.forEach((o,i)=>{const gx=o.tx,gy=o.ty;
     const q=prSpring(o,gx,gy,Math.max(15,25-i*.5),dt);o.x=q.x;o.y=q.y;o.vx=q.vx;o.vy=q.vy;const v=Math.hypot(o.vx,o.vy),mv=Math.min(1,v/110);
@@ -2186,7 +2187,7 @@ function queueTick(){if(!P||flwOn)return;const els=frEls(),h=flwHold();if(!h&&!T
   const k=Math.round(P.x)+','+Math.round(P.y)+','+h+','+els.length+','+prL.length+','+[...frFly].map(e=>e._gone?1:0).join('')+(h?els.map(e=>{const f=e._st?.fw;if(!f)return'n';const b=flwBase(e);return Math.hypot(b.x+(e._st.ox||0)-f.x,b.y+(e._st.oy||0)-f.y)>2?Date.now():''}).join():'');if(k!==qAt){qAt=k;if(h||prL.length)paradeRun()}}
 pet.addEventListener('pointerdown',()=>{if(prL.length||flwHold()&&frEls().length)paradeRun()});
 /* 名单、样子、大小变了就重排；开着面板、大海滩、全屏游戏时收起来；鼠标靠近哪只就显示哪只的名字 */
-function paradeTick(c){const on=DOLLON&&!!desktop?.window?.virtual&&!!P&&mode==='pet'&&!document.querySelector('#beachscene.on')&&!(typeof screenLast!=='undefined'&&screenLast==='game');
+function paradeTick(c){const on=(DOLLON||DOLLFR)&&!!desktop?.window?.virtual&&!!P&&mode==='pet'&&!document.querySelector('#beachscene.on')&&!(typeof screenLast!=='undefined'&&screenLast==='game');
   if(prBox)prBox.style.display=on?'':'none';if(!on)return;if(prBox)prBox.style.zIndex=asking||bub.classList.contains('on')&&!TOWER?'':'1'; /* 平时在上层才点得到；有气泡、有问题框时让到后面 */
   if(Date.now()-prAt>1500&&!TOWER&&!PLAY&&!frFly.size){prAt=Date.now();const g=PW+'|'+dollsInit().map(x=>(x.off?'-':'')+x.id+x.n+(x._k||(x._k=++dollFrN))).join()+'|'+(friends||[]).map(p=>(p.by||p.peer)+(dollsOf(p)?.k||0)).join();if(g!==prSig){prSig=g;if(prL.length||paradeItems().length)paradeBuild()}}
   if(!prL.length)return;prL.forEach(o=>o.A.N>1&&dollStep(o)); /* 站着不动时动画也照样播 */
@@ -2206,11 +2207,13 @@ function dollAct(o,act){if(sleeping)wake();idle=0;sfx('poke');const e=o.e,hug=ac
 function dollMenu(o){const acts=Object.entries(ACTS).map(([k,v])=>({label:v.n,click:()=>dollAct(o,k)})),busy=()=>!!(OUT||meeting||asking||TOWER);
   desktop?.Menu?.popup([{label:'🧸 '+dollName(o)+(o.own?L3('（'+o.own+' 做的）',' (by '+o.own+')',' (von '+o.own+')'):''),enabled:false},{type:'separator'},...acts,{type:'separator'},
     {label:L3('❄️ 一起打雪仗','❄️ Snowball fight','❄️ Schneeballschlacht'),enabled:!busy(),click:()=>playStart('snow')},{label:L3('🏯 一起叠罗汉','🏯 Stack up','🏯 Turm bauen'),enabled:!busy(),click:()=>stackUp(true)},
-    ...(o.id?[{type:'separator'},{label:L3('👗 打扮它','👗 Dress it up','👗 Anziehen'),click:()=>{dollEd=o.id;openDolls()}},{label:L3('💤 收起这一只','💤 Put this one away','💤 Diese einpacken'),click:()=>{const x=dollsInit().find(x=>x.id===o.id);if(x){dollOff(x,true);say(L3('收好啦，在 装扮 → 小人偶 里能放出来','Put away. Bring it back in Outfits → Dolls','Eingepackt. Zurück unter Outfits → Figuren'),3000)}}}]:[]),{type:'separator'},{label:L3('🧸 全部收起来','🧸 Put all dolls away','🧸 Alle einpacken'),click:()=>toggleDolls(false)}]).catch(()=>{})}
+    ...(o.id?[{type:'separator'},{label:L3('👗 打扮它','👗 Dress it up','👗 Anziehen'),click:()=>{dollEd=o.id;openDolls()}},{label:L3('💤 收起这一只','💤 Put this one away','💤 Diese einpacken'),click:()=>{const x=dollsInit().find(x=>x.id===o.id);if(x){dollOff(x,true);say(L3('收好啦，在 装扮 → 小人偶 里能放出来','Put away. Bring it back in Outfits → Dolls','Eingepackt. Zurück unter Outfits → Figuren'),3000)}}}]:[]),{type:'separator'},o.own?{label:L3('🧸 不看朋友的小人偶','🧸 Hide friends’ dolls','🧸 Figuren von Freunden ausblenden'),click:()=>toggleFrDolls(false)}:{label:L3('🧸 我的全部收起来','🧸 Put all mine away','🧸 Alle meine einpacken'),click:()=>toggleDolls(false)}]).catch(()=>{})}
 /* 总开关：右键第一层、小人偶页、右键小人偶都能一键开关。打开时要是自己的全单独收着，就一起放出来；一只都没有就带去做一只 */
 function toggleDolls(v){DOLLON=v===undefined?!DOLLON:!!v;store.set('clawd-dolls-on',DOLLON);if(DOLLON&&dollsInit().length&&!dollsOut().length){DOLLS.forEach(x=>{delete x.off});dollSave()}prAt=0;prSig='';dollPubC=null;pushMe();paradeTick();if(tab==='dress'&&DSUB==='doll'&&mode==='chat')buildDress();
-  if(DOLLON&&!paradeItems().length){openDolls();say(L3('还没有小人偶，先做一只吧 🧸','No dolls yet. Make one first 🧸','Noch keine Figuren. Bastle erst eine 🧸'),2600);return}
-  say(DOLLON?L3('小人偶们出来玩啦 🧸','The dolls are out to play 🧸','Die Figuren kommen raus 🧸'):L3('小人偶们收起来啦','Dolls packed away','Figuren eingepackt'),2200)}
+  if(DOLLON&&!dollsInit().length){openDolls();say(L3('还没有小人偶，先做一只吧 🧸','No dolls yet. Make one first 🧸','Noch keine Figuren. Bastle erst eine 🧸'),2600);return}
+  say(DOLLON?L3('你的小人偶出来玩啦 🧸','Your dolls are out to play 🧸','Deine Figuren kommen raus 🧸'):L3('你的小人偶收起来啦','Your dolls are packed away','Deine Figuren sind eingepackt'),2200)}
+function toggleFrDolls(v){DOLLFR=v===undefined?!DOLLFR:!!v;store.set('clawd-dolls-fr',DOLLFR);prAt=0;prSig='';paradeTick();if(tab==='dress'&&DSUB==='doll'&&mode==='chat')buildDress();
+  say(DOLLFR?L3('朋友的小人偶也显示啦 🧸','Friends’ dolls are shown 🧸','Figuren von Freunden sind zu sehen 🧸'):L3('先不看朋友的小人偶啦，在 装扮 → 小人偶 里能打开','Friends’ dolls are hidden. Turn them on in Outfits → Dolls','Figuren von Freunden sind ausgeblendet. Wieder an unter Outfits → Figuren'),3000)}
 function openDolls(){DSUB='doll';store.set('clawd-dsub',DSUB);if(mode!=='chat'||beachOn())setChat(true);setTab('dress');buildDress()}
 function calmWalk(){if(!flwOn)stopWalk()} /* 说话、做表情、提醒、出门：自己散步就停一下；跟着鼠标跑时脚不停 */
 function stopWalk(){if(!walking)return;if(typeof flwOn!=='undefined'&&flwOn)followEnd();walking=false;walkStop(walkT);walkT=null;walkDir=1;face();pet.classList.add('bob');savePos()}
@@ -2374,7 +2377,7 @@ pet.addEventListener('pointermove',e=>{
   if(d&&!(e.buttons&1)){endDrag();return} /* 鼠标早就松开了（松开事件丢了）：收尾，别让小人一直跟着鼠标跑 */
   if(d)d.t=Date.now();
   if(!d){if(e.buttons)return;rub+=Math.min(40,Math.abs(e.movementX||0)+Math.abs(e.movementY||0));if(rub>120&&Date.now()-lastRub>350){rub=0;lastRub=Date.now();love(1,true)}return}
-  const dx=e.screenX-d.sx,dy=e.screenY-d.sy;if(Math.abs(dx)+Math.abs(dy)>5)d.moved=true;
+  const dx=e.screenX-d.sx,dy=e.screenY-d.sy;if(d.t0==null)d.t0=e.timeStamp;if(Math.abs(dx)+Math.abs(dy)>(e.timeStamp-d.t0<180?12:5))d.moved=true; /* 点得快手会抖一下，别当成拖 */
   (d.tr=d.tr||[]).push([e.timeStamp,e.screenX,e.screenY]);if(d.tr.length>40)d.tr.shift();
   if(d.moved&&(d.p||d.wsPet)&&!raf)raf=requestAnimationFrame(()=>{raf=0;if(!d)return;if(d.wsPet){if(!desktop?.window){const ww=wrap.clientWidth||380,wh=wrap.clientHeight||600;wsPetOff={x:Math.round(Math.max(-ww+60,Math.min(ww-60,d.off.x+dx))),y:Math.round(Math.max(-wh+140,Math.min(60,d.off.y+dy)))}}else if(d.p){const a=WA(),ph2=Math.round(PW*.6875);wsPetOff={x:Math.round(Math.max(a.x-d.p.x,Math.min(a.x+a.w-PW-d.p.x,d.off.x+dx))),y:Math.round(Math.max(a.y+hatPx()+8-d.p.y,Math.min(a.y+a.h-ph2-8-d.p.y,d.off.y+dy)))}}lastSize='';fit()}else if(d.p){ghStart();P={x:d.p.x+dx,y:d.p.y+dy};fit()}});
 });
@@ -2451,7 +2454,7 @@ function endDrag(){if(!d)return;const m=d.moved,wp=d.wsPet;d=null;cancelAnimatio
 pet.addEventListener('pointercancel',endDrag);pet.addEventListener('lostpointercapture',endDrag);addEventListener('blur',endDrag);
 pet.addEventListener('pointerup',e=>{if(!d)return;const m=d.moved,bt=d.beachTap,wp=d.wsPet,p0=d.p,tr=d.tr;d=null;if(m){const v=!wp&&!bt&&p0&&petCanFly()?flickOf(tr,e.timeStamp):null;if(v)petFling(p0,v);else ghEnd(true);if(wp)store.set('clawd-wspetoff',wsPetOff);else savePos();lastSize='';fit();return}if(bt){if(OUT&&(beachTrip()||OUT.beachSeen||OUT.party||OUT.with)){taps=0;clearTimeout(tapT);if(beachOn())setChat(true);else beachSceneOpen()}return} /* 赶海中点它：先开海滩，再点一下换成大面板，来回切。不用双击计时（真机双击卡过） */if(OUT)return;
   taps++;clearTimeout(tapT);if(taps>=2){taps=0;if(mode==='chat'&&$('panel').classList.contains('ws-open')&&(wsPetOff.x||wsPetOff.y)){wsPetOff={x:0,y:0};store.set('clawd-wspetoff',wsPetOff);lastSize='';fit();return}setChat(mode!=='chat');return}
-  tapT=setTimeout(()=>{taps=0;sfx('poke');hop();love(1,true)},250)});
+  tapT=setTimeout(()=>{sfx('poke');love(1,true);tapT=setTimeout(()=>{taps=0;hop()},270)},250)}); /* 声音和爱心 0.25 秒就有，跳要等半秒：先跳起来的话，第二下就点空了。两下隔半秒以内都算双击 */
 pet.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();setChat(mode!=='chat')}else if(e.key===' '){e.preventDefault();hop();love(1,true)}});
 addEventListener('keydown',e=>{if(e.isComposing||e.keyCode===229)return;if(e.key==='Escape'&&wsViewMode){e.preventDefault();wsSetView(0);return}if(e.key==='Escape'&&mode==='chat'&&!document.body.classList.contains('web'))setChat(false)});
 
@@ -2753,7 +2756,9 @@ function generalMenu(menu){return menuTidy([ /* menu：右键菜单里更新和�
     {label:T('☕ 打赏作者'),click:()=>openTip()},
     ...(menu?[]:[{label:L3('🔁 重启小钳','🔁 Restart Xiaoqian','🔁 Xiaoqian neu starten'),click:()=>reboot()}])])}
 /* 跟得近的时候别抢点击：正在跑、或者停在你手边而鼠标没再挪开 10 像素，点的都是底下的东西；把鼠标特意挪到它身上才算点它 */
-let flwHere=null;function flwYield(el,x,y){if(!FOLLOW||mode!=='pet'||!(pet.contains(el)||el.closest('.fr,.pdoll,.more')))return false;if(flwOn)return true;if(!flwHere)return false;const a=WA();return Math.hypot(x+a.x-flwHere.x,y+a.y-flwHere.y)<10}
+let flwHere=null;function flwYield(el,x,y){if(!FOLLOW||mode!=='pet'||!(pet.contains(el)||el.closest('.fr,.pdoll,.more,#ground')))return false;const a=WA(),near=!!flwHere&&Math.hypot(x+a.x-flwHere.x,y+a.y-flwHere.y)<10;
+  if(pet.contains(el)&&FGAP>0){const r=pet.getBoundingClientRect(),on=Math.hypot(x-r.left-r.width/2,y-r.top-r.height/2)<flwNear()*.8;return !on&&(flwOn||near)} /* 鼠标真压在小钳身上，就一定是点它：它自己停下来时离鼠标更远，不会误点 */
+  return flwOn||near}
 /* 跟着鼠标跑的松紧：快慢、远近各五档，改了马上生效 */
 function followMenu(){const row=(names,cur,set)=>names.map((n,i)=>({label:n,type:'radio',checked:cur===i,click:()=>set(i)})),poke=()=>{flwStuck=null;const c=typeof flwC!=='undefined'&&flwC;if(c)followKick(c)};return [
     {label:L3('跟着鼠标跑','Follow the mouse','Der Maus folgen'),type:'checkbox',checked:!!FOLLOW,click:()=>toggleFollow()},
@@ -2803,7 +2808,7 @@ function petMenuItems(){const S={type:'separator'};return menuTidy([
     ...(LITE&&window.lite?.onUpdate?[{label:L3('🔄 检查更新','🔄 Check for updates','🔄 Nach Updates suchen'),click:()=>liteCheck(true)}]:[]),
     S,
     {label:L3('🎈 玩点什么','🎈 Play something','🎈 Was spielen'),submenu:playSub()},
-    ...(desktop?.window?.virtual?[{label:L3('🐾 跟着鼠标跑','🐾 Follow the mouse','🐾 Der Maus folgen'),type:'checkbox',checked:!!FOLLOW,click:()=>toggleFollow()},{label:L3('🧸 小人偶出来玩','🧸 Dolls out to play','🧸 Figuren draußen'),type:'checkbox',checked:!!DOLLON,click:()=>toggleDolls()}]:[]),
+    ...(desktop?.window?.virtual?[{label:L3('🐾 跟着鼠标跑','🐾 Follow the mouse','🐾 Der Maus folgen'),type:'checkbox',checked:!!FOLLOW,click:()=>toggleFollow()},{label:L3('🧸 我的小人偶出来玩','🧸 My dolls out to play','🧸 Meine Figuren draußen'),type:'checkbox',checked:!!DOLLON,click:()=>toggleDolls()}]:[]),
     S,
     ...(LITE&&desktop?.window?.virtual?[{label:L3('👻 碰不到我（点击穿过去）','👻 Ghost mode (clicks pass me)','👻 Durchklicken (nicht anklickbar)'),type:'checkbox',checked:!!GHOST,click:()=>toggleGhost()}]:[]),
     ...(LITE?[{label:L3('🫥 藏起来（Ctrl+Shift+H）','🫥 Hide (Ctrl+Shift+H)','🫥 Verstecken (Ctrl+Shift+H)'),click:()=>hideCrab()}]:[]),
@@ -9148,7 +9153,8 @@ function dollWear(o,k,c){const l=o.look,z=q=>{const m={...(l[q]||{})};delete m[k
 function buildDolls(d){const o=dollNow();if(!o){dollEd='';
     const hero=el('div','creator-hero'),copy=el('div','copy');copy.append(el('strong',null,L3('🧸 小人偶','🧸 Dolls','🧸 Figuren')),el('span','sub',L3('自己捏小人，自己打扮。做好就跟在小钳后面跑，朋友也看得到。','Make little dolls and dress them up. They run along behind your pet, and friends can see them.','Bastle kleine Figuren und zieh sie an. Sie laufen deinem Haustier nach, auch Freunde sehen sie.')));
     const b=el('button','hb go',L3('＋ 做个小人偶','＋ Make a doll','＋ Figur basteln'));b.type='button';b.onclick=dollNew;hero.append(copy,b);d.appendChild(hero);
-    {const w=el('div','opts'),t=el('button',DOLLON?'on':'',DOLLON?L3('🧸 小人偶：开着，点一下全收起来','🧸 Dolls: on, tap to put all away','🧸 Figuren: an, tippen zum Einpacken'):L3('🧸 小人偶：关着，点一下全放出来','🧸 Dolls: off, tap to let them out','🧸 Figuren: aus, tippen zum Rauslassen'));t.type='button';t.setAttribute('aria-pressed',DOLLON);t.onclick=()=>toggleDolls();w.append(t);d.append(w)}
+    {const w=el('div','opts'),t=el('button',DOLLON?'on':'',DOLLON?L3('🧸 我的：出来玩','🧸 Mine: out','🧸 Meine: draußen'):L3('🧸 我的：收着','🧸 Mine: away','🧸 Meine: eingepackt'));t.type='button';t.setAttribute('aria-pressed',DOLLON);t.onclick=()=>toggleDolls();
+      const f=el('button',DOLLFR?'on':'',DOLLFR?L3('👀 朋友的：显示','👀 Friends’: shown','👀 Von Freunden: an'):L3('👀 朋友的：不显示','👀 Friends’: hidden','👀 Von Freunden: aus'));f.type='button';f.setAttribute('aria-pressed',DOLLFR);f.onclick=()=>toggleFrDolls();w.append(t,f);d.append(w)}
     if(DOLLS.length)d.appendChild(cardGrid(DOLLS.map(x=>({n:x.n||L3('没名字','No name','Ohne Namen'),...(x.off?{cls:'dolloff',sub:L3('💤 收着','💤 Away','💤 Eingepackt')}:{}),svg:miniSvg(x.look),f:()=>{dollEd=x.id;buildDress();d.scrollTop=0}}))));
     d.appendChild(el('div','note',L3(DOLLS.length+' / '+DOLL_MAX+' 只，朋友能看到前 '+DOLL_PUB+' 只。点一只可以改。',DOLLS.length+' / '+DOLL_MAX+'. Friends see the first '+DOLL_PUB+'. Tap one to change it.',DOLLS.length+' / '+DOLL_MAX+'. Freunde sehen die ersten '+DOLL_PUB+'. Zum Ändern antippen.')));
     {const w=el('div','opts');w.append(el('span','sub',L3('屏幕上最多','On screen, at most','Auf dem Bildschirm höchstens')));DOLL_CAPS.forEach(n=>{const b=el('button',DOLLCAP===n?'on':'',String(n));b.type='button';b.setAttribute('aria-pressed',DOLLCAP===n);b.onclick=()=>{setDollCap(n);buildDress()};w.append(b)});d.append(w,el('div','note',L3('连朋友的一起算。每个朋友至少留一只，超过的先不出来。','Friends’ dolls count too. Each friend keeps at least one; the rest stay in.','Die von Freunden zählen mit. Von jedem bleibt mindestens eine, der Rest wartet.')))}
