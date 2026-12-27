@@ -19,7 +19,7 @@ test('队伍像松绳：小晃不动，拉远了才跟，掉头也不重叠，�
   assert.ok(bad / tot < .01, '跑动中很少擦到 ' + bad / tot);
 });
 test('默认关着；开了就不自己乱逛；打游戏时不跟；停下时朋友留在队伍里', () => {
-  assert.match(s, /FOLLOW=!!store\.get\('clawd-follow',false\)/); assert.match(s, /walkOn&&!FOLLOW&&/); assert.match(s, /screenLast==='game'\|\|screenLast==='media'/);
+  assert.match(s, /FOLLOW=!!store\.get\('clawd-follow',false\)/); assert.match(s, /walkOn&&!FOLLOW&&/); assert.match(s, /SCREEN_CAT==='game'/);
   assert.match(s, /flwOn\)followEnd\(\);walking=false/); assert.match(s, /🐾 跟着鼠标跑','🐾 Follow the mouse','🐾 Der Maus folgen'\),type:'checkbox/); assert.match(s, /k:'follow'/); assert.match(s, /frFly\.size\|\|FOLLOW&&mode==='pet'\)return;/); assert.match(s, /flwSize=\(\)=>Math\.max\(36,Math\.round\(PWW\*\.62\)\)/); assert.match(s, /PW=on\?Math\.min\(flwSize\(\),maxPW\(0\)\):PWW/);
 });
 
@@ -122,4 +122,16 @@ test('小人偶能摸能玩：好感加给主人；打雪仗、叠罗汉、排�
 test('跟随时平稳滑行：小人偶不蹦不歪，精细角色不一格一格上下跳', () => {
   const b = s.slice(s.indexOf('function paradePlace('), s.indexOf('/*PR-SPRING*/')); assert.ok(!/rotate\(|\bup\b|tilt/.test(b)); assert.match(b, /o\.y\.toFixed\(1\)/);
   assert.match(s, /typeof flwing==='function'&&flwing\(\)\)\?0:\(fr%8<4\?0:-\.25\)/); assert.match(s, /html\.flw \.fr svg,html\.flw #pet\.bob svg/); assert.match(s, /\+\(flwing\(\)\?'f':''\)/);
+});
+
+test('打游戏鼠标被藏起来：钉在正中间、总被弹回去、中间停太久都让开；正常用鼠标不误判', () => {
+  const lock = new Function(s.slice(s.indexOf('/*FOLLOW-PURE*/'), s.indexOf('/*/FOLLOW-PURE*/')) + ';return flwLock')(), C = [{ x: 960, y: 540 }];
+  const play = (f, ms, S = {}, t0 = 0) => { let on = false; for (let t = 0; t <= ms; t += 40) { const c = f(t); on = lock(S, c, t0 + t, C, Math.abs(c.x - 960) < 576 && Math.abs(c.y - 540) < 324); } return [on, S, t0 + ms + 40]; };
+  assert.equal(play(() => ({ x: 960, y: 540 }), 1300)[0], false); let [on, S, t] = play(() => ({ x: 960, y: 540 }), 1700); assert.equal(on, true);
+  assert.equal(play(k => ({ x: 1000 + k / 4, y: 500 }), 1200, S, t)[0], false);
+  assert.equal(play(k => (k % 1000 < 120 ? { x: 737, y: 333 } : { x: 700, y: 300 }), 6000)[0], true);
+  assert.equal(play(() => ({ x: 800, y: 500 }), 19000)[0], false); assert.equal(play(() => ({ x: 800, y: 500 }), 20500)[0], true); assert.equal(play(() => ({ x: 60, y: 1000 }), 60000)[0], false);
+  let sd = 7; const rnd = () => (sd = sd * 16807 % 2147483647) / 2147483647; let px = 500, py = 400, hold = 0; let bad = 0; const S2 = {};
+  for (let k = 0; k < 600000; k += 40) { if (hold > 0) hold -= 40; else { px = Math.max(0, Math.min(1920, px + (rnd() - .5) * 260)); py = Math.max(0, Math.min(1080, py + (rnd() - .5) * 200)); if (rnd() < .1) hold = rnd() * 6000; } if (lock(S2, { x: Math.round(px), y: Math.round(py) }, k, C, true)) bad++; }
+  assert.equal(bad, 0);
 });
