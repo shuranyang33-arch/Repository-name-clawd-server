@@ -525,6 +525,7 @@ textarea:focus{outline:2px solid var(--c);outline-offset:0}
 .fr.hop svg{animation:hop .58s linear}
 .fr{transition:none;will-change:transform}
 /* 跟着鼠标：挨紧一点，状态小云朵先收起来，鼠标放上去才看 */
+#parade{position:fixed;inset:0;pointer-events:none;overflow:hidden}.pdoll{position:absolute;left:0;top:0;width:0;height:0;will-change:transform}.pdoll canvas{position:absolute;image-rendering:pixelated}
 html.flw .fr.out svg,html.flw #pet.out svg{opacity:1;filter:none}html.flw #pet.out #petst{opacity:1}html.flw #friends{gap:calc(var(--pw)*.03)}html.flw .frtag,html.flw #petst{opacity:0;pointer-events:none;transition:opacity .2s}html.flw .fr:hover .frtag,html.flw #pet:hover #petst{opacity:1}
 #pet svg,.fr svg{transform-origin:50% 100%}
 .emo-dance svg{animation:dance .5s ease-in-out 4!important}
@@ -2028,7 +2029,7 @@ var flwBack=(tr,s)=>{for(let i=tr.length-1;i>0;i--){const a=tr[i],b=tr[i-1],L=Ma
 /*/FOLLOW-PURE*/
 const flwing=()=>FOLLOW&&!!desktop?.window?.virtual; /* 开着跟随：赶海、打工照去，人还在桌面上跟着鼠标，不弹窗打断 */
 const flwSize=()=>Math.max(36,Math.round(PWW*.62)),flwNear=()=>PW*.5+15+petPad(),flwIdleOK=()=>FOLLOW&&P&&!meeting&&!TOWER&&!frFly.size&&!PLAY&&mode==='pet'&&!d&&!asking&&!document.querySelector('#beachscene.on')&&!(typeof screenLast!=='undefined'&&(screenLast==='game'||screenLast==='media'));
-function followKick(c){if(!FOLLOW||!c)return;flwC={x:c.x,y:c.y};if(flwOn||!flwIdleOK())return;const ph=PW*.6875,D=Math.hypot(c.x-P.x-PW/2,c.y-P.y-ph/2);
+function followKick(c){if(PARADE||prBox)paradeTick();if(!FOLLOW||!c)return;flwC={x:c.x,y:c.y};if(flwOn||!flwIdleOK())return;const ph=PW*.6875,D=Math.hypot(c.x-P.x-PW/2,c.y-P.y-ph/2);
   if(D<flwNear()+34||flwStuck&&Math.hypot(c.x-flwStuck.x,c.y-flwStuck.y)<30)return;if(sleeping)wake();followStart()}
 function flwBase(el){const st=el._st,q=el.getBoundingClientRect(),on=el.style.transform?1:0;return{x:q.left+q.width/2-(st.ox||0)*on,y:q.bottom-(st.oy||0)*on}} /* 朋友状态一变会重建，刚建好的还没加偏移，别多减一次（会闪跳一下） */ /* 它在院子里本来的位置（去掉偏移） */
 function followStart(){stopWalk();settleJump();walking=true;flwOn=true;flwV=0;flwStuck=null;idle=0;pet.classList.remove('bob');flwTrail=[];let still=0;
@@ -2040,19 +2041,52 @@ function followStart(){stopWalk();settleJump();walking=true;flwOn=true;flwV=0;fl
     P.x+=q.x;P.y+=q.y;if(RANGE.mode==='box')rangeClampP();clampP();idle=0;walkFit();
     const moved=Math.hypot(P.x-x0,P.y-y0);still=moved<.3?still+dt:0;if(still>.35){flwStuck={x:flwC.x,y:flwC.y};stopWalk();return false} /* 到边了过不去：等鼠标挪开再说 */
     flwLeg+=k*Math.min(3,flwV/170);if(flwLeg>=4){flwLeg%=4;frame+=4;draw()}
-    followFriends(dt);flwRun+=dt;
+    followFriends(dt);paradeStep(dt);flwRun+=dt;
     if(flwRun>12){flwRun=0;if(Date.now()>flwRest){flwRest=Date.now()+45000; /* 只说一句、脚不停；45 秒内不重复念叨 */fx('z','💦',PW*.7,0);say([L3('呼…呼…等等我','Huff… wait for me','Puh… warte auf mich'),L3('你跑得也太快啦','You’re way too fast','Du bist ja viel zu schnell')][Math.random()*2|0],1800)}}})}
 function followFriends(dt){const a=WA(),ph=PW*.6875,now=Date.now();flwTrail.push({x:P.x+PW/2,y:P.y+ph});let L=0;for(let i=flwTrail.length-1;i>0;i--){L+=Math.hypot(flwTrail[i].x-flwTrail[i-1].x,flwTrail[i].y-flwTrail[i-1].y);if(L>PW*8){flwTrail.splice(0,i-1);break}}
-  const els=frEls(),off=desktop?.window?.virtual?a:{x:0,y:0};let s=PW*.36+petPad();
+  const els=frEls(),off=desktop?.window?.virtual?a:{x:0,y:0};let s=PW*.36+petPad();prTail=0;
   els.forEach((el,i)=>{const st=el._st;if(!st)return;if(!st.fw){st.stk=null;st.tx=null;st.jump=null;const b=flwBase(el);st.fw={x:b.x+(st.ox||0),y:b.y+(st.oy||0)}} /* 半路来的朋友也接到队伍后面；出门赶海的照样跟 */
     const w=el.offsetWidth||PW;const hw=w*.5+(parseFloat(el.style.marginLeft)||0);s+=hw;const g=flwBack(flwTrail,s);s+=hw+1;
     if(g){const gx=g.x-off.x,gy=g.y-off.y,ex=(gx-st.fw.x)*Math.min(1,dt*28),ey=(gy-st.fw.y)*Math.min(1,dt*28);st.fw.x+=ex;st.fw.y+=ey;if(Math.abs(ex)>.15)st.dir=Math.sign(ex);if(Math.abs(ex)+Math.abs(ey)>.2)st.walk=now+150}
+    prTail=s;
     const b=flwBase(el);st.ox=st.fw.x-b.x;st.oy=st.fw.y-b.y;el.style.transform='translate('+st.ox.toFixed(1)+'px,'+st.oy.toFixed(1)+'px)'})}
 function followEnd(){flwOn=false;flwV=0;const t=performance.now();frEls().forEach((el,i)=>{const st=el._st;if(!st||!st.fw)return;st.fw=null;const D=Math.hypot(st.ox||0,st.oy||0);if(D<1){st.ox=0;st.oy=0;return}
   st.stk={t0:t+i*60,dur:Math.min(900,260+D*1.3),x0:st.ox||0,x1:0,y0:st.oy||0,y1:0,h:14}})} /* 一只只跳回自己的位置 */
 function flwLook(){const on=FOLLOW&&!!desktop?.window?.virtual;document.documentElement.classList.toggle('flw',on);PW=on?Math.min(flwSize(),maxPW(0)):PWW;document.documentElement.style.setProperty('--pw',PW+'px');lastSize='';if(OUT)beachShow()}
 if(FOLLOW)setTimeout(()=>{try{flwLook();walkFit()}catch(e){}},0);
 function toggleFollow(v){FOLLOW=v===undefined?!FOLLOW:!!v;store.set('clawd-follow',FOLLOW);flwRest=0;flwRun=0;flwStuck=null;if(flwOn)stopWalk();{const o=PW;flwLook();P&&(P.x+=(o-PW)/2,P.y+=(o-PW)*.6875);walkFit();renderFriends()}if(!FOLLOW){say(L3('好，我就在这儿待着','Okay, I’ll stay here','Okay, ich bleibe hier'),1800)}else{wake();hop();say(L3('你去哪我去哪 🐾','I’ll go wherever you go 🐾','Ich komme überall mit 🐾'),2200)}}
+/* ---------- 小人偶火车：我画的每件衣服/样子各穿在一只小人偶身上，排成一长串跟在小钳和朋友后面。
+   只在自己屏幕上；不接鼠标，不挡点击。每只先画成两张小图（抬左脚/抬右脚），跑的时候只挪位置 ---------- */
+var PARADE=!!store.get('clawd-parade',false),prBox=null,prL=[],prTr=[],prSig='',prAt=0,prTail=0,PR_MAX=20;
+/* 没朋友、没画过也能热闹：自己画的全上，不够 6 只先拿买的/收到的补，再用自带帽子配不同颜色凑齐 */
+const PR_MIN=6,PR_COL=['#8fcf5f','#6fa8dc','#e08fc0','#f0c04f','#a98fe0','#5fc9b8'];
+function paradeItems(){const ok=ITEMS.filter(x=>CXK.includes(x.k)&&!FLYKS.includes(x.k)),L=ok.filter(x=>x.mine&&!x.sk).slice(0,PR_MAX);
+  for(const x of ok){if(L.length>=PR_MIN)break;if(!L.includes(x)&&shopCanUse({remixOf:x.remixOf,origN:x.origN}))L.push(x)}
+  const hats=Object.keys(HATS).filter(k=>k!=='none');for(let i=0;L.length<PR_MIN&&hats.length;i++)L.push({id:'std'+i,u:'',look:{c:PR_COL[i%PR_COL.length],h:hats[i%hats.length]}});return L}
+function paradeDoll(it){const l=it.look?cleanLook(it.look):cardLook(it.k,it),wide=[0,4].map(f=>pixels(false,false,it.fit?cleanLook({...l,cxFit:{[it.k]:it.fit}}):l,f).filter(e=>Number.isFinite(e[0])&&Number.isFinite(e[1])));
+  let x0=0,y0=0,x1=14,y1=9;wide.flat().forEach(([x,y,,h,w])=>{x0=Math.min(x0,x);y0=Math.min(y0,y);x1=Math.max(x1,x+(w||1));y1=Math.max(y1,y+(h||1))});
+  const u=PW*.8/14,R=Math.max(1,Math.min(3,devicePixelRatio||1))*2,e=el('div','pdoll');
+  wide.forEach((L,i)=>{const c=document.createElement('canvas');c.width=Math.ceil((x1-x0)*u*R);c.height=Math.ceil((y1-y0)*u*R);const g=c.getContext('2d'),q=v=>Math.round(v*u*R);
+    L.forEach(([x,y,col,h,w])=>{g.fillStyle=col;const a=q(x-x0),b=q(y-y0);g.fillRect(a,b,Math.max(1,q(x-x0+(w||1))-a),Math.max(1,q(y-y0+(h||1))-b))});
+    c.style.cssText='width:'+(x1-x0)*u+'px;height:'+(y1-y0)*u+'px;left:'+(x0-7)*u+'px;top:'+(y0-9)*u+'px';if(i)c.style.visibility='hidden';e.append(c)});
+  return{e,w:Math.max(PW*.8,Math.min(PW*1.3,(x1-x0)*u)),x:null,y:null,dir:1,leg:0}}
+function paradeBuild(){if(!prBox){prBox=el('div');prBox.id='parade';prBox.setAttribute('aria-hidden','true');document.body.prepend(prBox)}
+  const old=prL;prBox.textContent='';prL=paradeItems().map((it,i)=>{const o=paradeDoll(it);if(old[i]?.x!=null){o.x=old[i].x;o.y=old[i].y;o.dir=old[i].dir}prBox.append(o.e);return o});paradePlace(1)}
+/* 还没走过路的时候，先沿着宽敞的那一边排好 */
+function paradeSeed(){const a=WA(),x=P.x+PW/2,y=P.y+PW*.6875,L=prL.reduce((n,o)=>n+o.w+3,0)+PW*2+(frEls().length*PW*1.2),side=x-a.x>a.x+a.w-x?-1:1;prTr=[{x:x+side*L,y},{x,y}]}
+function paradePlace(k){if(!prL.length||!P)return;const a=WA(),off=desktop?.window?.virtual?a:{x:0,y:0};if(!prTr.length)paradeSeed();
+  let s=Math.max(prTail,PW*.5+petPad())+4;prL.forEach(o=>{s+=o.w/2;const g=flwBack(prTr,s)||prTr[0];s+=o.w/2+3;
+    const gx=Math.max(a.x+o.w/2,Math.min(a.x+a.w-o.w/2,g.x)),gy=Math.max(a.y+PW*.8,Math.min(a.y+a.h,g.y));if(o.x==null){o.x=gx;o.y=gy}
+    const ex=(gx-o.x)*k,ey=(gy-o.y)*k;o.x+=ex;o.y+=ey;if(Math.abs(ex)>.3)o.dir=Math.sign(ex);o.leg+=Math.hypot(ex,ey);const f=o.leg/9&1,c=o.e.children;if(o.f!==f){o.f=f;c[0].style.visibility=f?'hidden':'';c[1].style.visibility=f?'':'hidden'}
+    o.e.style.transform='translate('+(o.x-off.x).toFixed(1)+'px,'+(o.y-off.y-(f?1.5:0)).toFixed(1)+'px) scaleX('+o.dir+')'})}
+function paradeStep(dt){if(!PARADE||!prL.length)return;if(!prTr.length)paradeSeed();prTr.push({x:P.x+PW/2,y:P.y+PW*.6875});
+  const need=Math.max(prTail,PW)+prL.reduce((n,o)=>n+o.w+3,0)+PW*2;let L=0;for(let i=prTr.length-1;i>0;i--){L+=Math.hypot(prTr[i].x-prTr[i-1].x,prTr[i].y-prTr[i-1].y);if(L>need){prTr.splice(0,i-1);break}}paradePlace(Math.min(1,dt*28))}
+/* 画了新的、换了颜色大小就重排；开着面板、大海滩、游戏全屏时收起来 */
+function paradeTick(){const on=PARADE&&flwing()&&!!P&&mode==='pet'&&!TOWER&&!PLAY&&!document.querySelector('#beachscene.on')&&!(typeof screenLast!=='undefined'&&(screenLast==='game'||screenLast==='media'));
+  if(prBox)prBox.style.display=on?'':'none';if(!on||Date.now()-prAt<1500)return;prAt=Date.now();const g=PW+'|'+LOOK.c+'|'+(LOOK.e||'')+'|'+paradeItems().map(x=>x.id+x.u.length+(x.z||'')+x.u.slice(-24)+JSON.stringify(x.fit||0)).join();if(g!==prSig){prSig=g;paradeBuild()}}
+function toggleParade(v){PARADE=v===undefined?!PARADE:!!v;const n=paradeItems().length;
+  store.set('clawd-parade',PARADE);prSig='';prAt=0;prTr=[];if(PARADE&&!FOLLOW)toggleFollow(true);paradeTick();
+  say(PARADE?L3('小火车出发！一共 '+n+' 只 🚂','Outfit parade, all '+n+' aboard 🚂','Outfit-Parade mit '+n+' Figuren 🚂'):L3('小火车收起来啦','Parade packed away','Parade eingepackt'),2400)}
 function stopWalk(){if(!walking)return;if(typeof flwOn!=='undefined'&&flwOn)followEnd();walking=false;walkStop(walkT);walkT=null;walkDir=1;face();pet.classList.add('bob');savePos()}
 setTimeout(()=>{try{rangeClampP();renderRangeBox()}catch(e){}},800);
 setInterval(()=>{if(walkOn&&!FOLLOW&&desktop?.window&&!walking&&mode==='pet'&&!sleeping&&!d&&Math.random()<.4){startWalk(3000+Math.random()*6000);if(Math.random()<.3)say([T('溜达溜达～'),T('出去走走'),SL(T('巡逻中 🦀'),L3('巡逻中 ✨','On patrol ✨','Auf Patrouille ✨')),T('看看你在干嘛')][Math.random()*4|0],1600)}},25000);
@@ -2615,7 +2649,7 @@ function petMenuItems(){return [
     ...(mode==='chat'?[{label:noAI()?L3('📋 收起面板','📋 Close panel','📋 Panel schließen'):L3('💬 收起聊天','💬 Close chat','💬 Chat schließen'),click:()=>setChat(false)}]:[{label:L3('📋 打开面板','📋 Open panel','📋 Panel öffnen'),click:()=>setChat(true)}]),
     {label:L3('📝 提醒我','📝 Remind me','📝 Erinnere mich'),click:()=>remOpen()},
     {label:L3('🎈 桌面玩法','🎈 Desktop games','🎈 Desktop-Spiele'),submenu:[...PLAY_LIST().map(([k,n])=>({label:n,click:()=>playStart(k)})),{type:'separator'},...(duelHere().length>1?[{label:L3('❄️ 邀请在场所有人打雪仗（'+duelHere().length+' 位）','❄️ Snowball fight with everyone here ('+duelHere().length+')','❄️ Schneeballschlacht mit allen hier ('+duelHere().length+')'),click:()=>duelInvite(duelHere())}]:[]),...(duelFriends().length?duelFriends().slice(0,6).map(p=>({label:L3('❄️ 和 '+petName(p)+' 打雪仗','❄️ Snowball fight with '+petName(p),'❄️ Schneeballschlacht mit '+petName(p)),click:()=>duelInvite(p)})):[{label:L3('❄️ 打雪仗：好友都不在线','❄️ Snowball fight: no friend online','❄️ Schneeballschlacht: niemand online'),enabled:false}]),{label:L3('🦀 和沙滩居民打雪仗（AI 角色，没人在也能玩）','🦀 Snowball fight with beach residents (AI, works alone)','🦀 Schneeballschlacht mit Strand-Bewohnern (KI, auch allein)'),click:()=>gangCome(true)},GANG?{label:L3('👋 送沙滩居民回去','👋 Send the residents home','👋 Bewohner nach Hause schicken'),click:()=>{if(PLAY?.kind==='snow')playStop();gangGo()}}:{label:L3('🦀 叫 3 只沙滩居民来玩（AI 角色）','🦀 Invite 3 beach residents (AI)','🦀 3 Strand-Bewohner einladen (KI)'),click:()=>gangCome(false)},{type:'separator'},{label:L3('偶尔邀请我玩','Invite me to play now and then','Ab und zu zum Spielen einladen'),type:'checkbox',checked:playAskOn(),click:()=>{store.set('clawd-playask',!playAskOn());playAskDrop()}},...(PLAY?[{type:'separator'},{label:L3('结束玩耍','Stop playing','Spiel beenden'),click:()=>playStop()}]:[])]},
-    ...(desktop?.window?.virtual?[{label:L3('🐾 跟着鼠标跑','🐾 Follow the mouse','🐾 Der Maus folgen'),type:'checkbox',checked:!!FOLLOW,click:()=>toggleFollow()}]:[]),
+    ...(desktop?.window?.virtual?[{label:L3('🐾 跟着鼠标跑','🐾 Follow the mouse','🐾 Der Maus folgen'),type:'checkbox',checked:!!FOLLOW,click:()=>toggleFollow()},{label:L3('🚂 小人偶火车','🚂 Outfit parade','🚂 Outfit-Parade'),type:'checkbox',checked:!!PARADE&&!!FOLLOW,click:()=>toggleParade(!(PARADE&&FOLLOW))}]:[]),
     {label:L3('🎭 做个动作','🎭 Do a move','🎭 Mach was'),submenu:[...Object.entries(EMOS).map(([k,n])=>({label:n,click:()=>emote(k)})),{label:T('叠罗汉 🏯'),click:()=>askStack(false)},{label:L3('叠罗汉（我爬上去）','Crab tower (I climb)','Krabbenturm (ich klettere)'),click:()=>askStack(true)},...(noAI()?[]:[{type:'separator'},{label:T('找我聊聊 💬'),click:()=>invite()}])]},
     {label:L3('🔁 重启小钳','🔁 Restart Xiaoqian','🔁 Xiaoqian neu starten'),click:()=>reboot()},
     ...(LITE&&window.lite?.onUpdate?[{label:L3('🔄 检查更新','🔄 Check for updates','🔄 Nach Updates suchen'),click:()=>liteCheck(true)}]:[]),
@@ -8810,6 +8844,7 @@ const FEATS=[
  {k:'nick',n:L3('🏷️ 我的昵称…','🏷️ My nickname…','🏷️ Mein Spitzname…'),w:'昵称 名字 改名 nickname name spitzname',act:()=>askNick(),where:L3('设置 → 通用','Settings → General','Einstellungen → Allgemein')},
  {k:'fsz',n:L3('🔤 字号','🔤 Text size','🔤 Schriftgröße'),w:'字号 字体 字 大小 小 中 大 看不清 font text size schrift größe',tab:'myhome',where:L3('☰ 设置页最上面','Top of ☰ Settings','Ganz oben in ☰ Einstellungen')},
  {k:'size',n:SL(T('螃蟹大小'),L3('它的大小','Its size','Seine Größe')),w:'大小 尺寸 size größe',act:()=>popMenu(sizeMenu()),where:L3('设置 → 外观和大小','Settings → Looks & size','Einstellungen → Aussehen & Größe')},
+ {k:'parade',n:L3('🚂 小人偶火车','🚂 Outfit parade','🚂 Outfit-Parade'),w:'人偶 一长串 我画的 衣服 展示 跟着鼠标 outfit parade dolls figuren zug',st:()=>PARADE&&FOLLOW?L3('开','On','An'):L3('关','Off','Aus'),act:()=>toggleParade(!(PARADE&&FOLLOW)),where:L3('右键小钳','Right-click the pet','Rechtsklick auf das Haustier')},
  {k:'follow',n:L3('🐾 跟着鼠标跑','🐾 Follow the mouse','🐾 Der Maus folgen'),w:'跟随 跟着 鼠标 光标 追 跑 follow cursor mouse maus folgen zeiger',st:()=>FOLLOW?L3('开','On','An'):L3('关','Off','Aus'),act:()=>toggleFollow(),where:L3('右键小钳','Right-click the pet','Rechtsklick auf das Haustier')},
  {k:'range',n:L3('活动范围','Roaming area','Aktionsbereich'),w:'活动范围 位置 区域 画框 全屏 桌面边 roaming area position',act:()=>popMenu(rangeMenu()),where:L3('设置 → 玩法','Settings → Play','Einstellungen → Spiel')},
  {k:'reboot',n:L3('🔁 重启小钳','🔁 Restart Xiaoqian','🔁 Xiaoqian neu starten'),w:'重启 刷新 卡 卡住 卡死 连不上 掉线 restart reload stuck neustart hängt',act:()=>reboot(),where:L3('面板右上角','Top right of the panel','Oben rechts im Panel')},

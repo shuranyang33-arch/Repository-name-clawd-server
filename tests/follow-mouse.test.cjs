@@ -37,3 +37,16 @@ test('新装的默认跟随，教程第一页能选；老用户没选过的不�
   assert.match(s, /desktop\.window\.virtual&&store\.get\('clawd-follow',null\)===null&&!store\.get\('clawd-tour',0\)\)\{FOLLOW=true/);
   assert.match(s, /store\.get\('clawd-follow',false\)/); assert.match(s, /if\(s\.pick\)b\.appendChild\(tourPick\(\)\)/);
 });
+
+test('小人偶火车：先上自己画的，没画过也能凑 6 只；最多 20 只，不挡鼠标，默认关', () => {
+  const s = require('node:fs').readFileSync(require('node:path').join(__dirname, '..', 'clawd2/index.html'), 'utf8');
+  assert.match(s, /store\.get\('clawd-parade',false\)/); assert.match(s, /#parade\{position:fixed;inset:0;pointer-events:none/); assert.match(s, /followFriends\(dt\);paradeStep\(dt\)/);
+  const i = s.indexOf('const PR_MIN='), src = s.slice(i, s.indexOf('function paradeDoll', i));
+  const run = items => new Function('ITEMS', 'CXK', 'FLYKS', 'PR_MAX', 'shopCanUse', 'HATS', src + ';return paradeItems()')(items, ['b', 'h', 'i'], ['i'], 20, x => !x.remixOf, { none: 0, cap: 1, crown: 1 });
+  const mk = (n, o) => Array.from({ length: n }, (_, k) => ({ id: 'a' + k, k: 'h', u: 'x', ...o }));
+  assert.equal(run([]).length, 6);
+  assert.equal(run(mk(30, { mine: true })).length, 20);
+  const m = run([...mk(3, { got: true }), ...mk(1, { mine: true }), ...mk(1, { remixOf: 'q' }), { id: 'fly', k: 'i', mine: true }]);
+  assert.equal(m.length, 6); assert.ok(m[0].mine); assert.equal(m.filter(x => x.got).length, 3); assert.ok(!m.some(x => x.remixOf || x.k === 'i'));
+  assert.ok(run([...mk(7, { mine: true }), ...mk(3, { got: true })]).every(x => x.mine));
+});
