@@ -1026,6 +1026,65 @@ body.web .wrap.ws-full{width:100vw;height:100dvh}
 #panel.ws-open .ws-savebox .ws-output{margin:0}
 #panel.ws-open .ws-savebox .ws-preview{width:44px;height:44px}
 #panel.ws-open .ws-savebox .ws-preview svg{width:40px;height:40px}
+/* ===画板外观=== 画布最大、工具在手边、不常用的收起来；少框、少色块 */
+#panel.ws-open:has(.ws-top) #featbar,#panel.ws-open:has(.ws-top) .tabs{display:none!important}
+#panel.ws-open .ws-top{align-items:center;gap:4px;flex-wrap:wrap;min-height:34px}
+#panel.ws-open .ws-top button{flex:none;min-height:30px;padding:0 10px;border:0;border-radius:10px;background:transparent;font-size:12.5px}
+#panel.ws-open .ws-top button:hover{background:var(--soft)}
+#panel.ws-open .ws-top button.on{background:color-mix(in srgb,var(--c) 13%,var(--paper))}
+#panel.ws-open .ws-top .ws-back{margin-right:auto;padding-left:4px}
+#panel.ws-open .ws-seg{display:inline-flex;align-items:center;gap:1px;padding:2px;border-radius:10px;background:var(--soft)}
+#panel.ws-open .ws-seg i{font-style:normal;font-size:11.5px;opacity:.6;padding:0 4px 0 7px}
+#panel.ws-open .ws-seg button{min-height:26px;padding:0 9px;border-radius:8px}
+#panel.ws-open .ws-seg button.on{background:var(--paper);box-shadow:0 1px 2px rgba(0,0,0,.1)}
+#panel.ws-open .ws-viewport{aspect-ratio:auto;border-radius:10px;background:var(--paper);margin:4px auto;box-shadow:0 2px 10px rgba(80,50,30,.08)}
+#panel.ws-open .ws-zoom{justify-content:center;align-items:center;gap:2px}
+#panel.ws-open .ws-zoom button{min-width:28px;min-height:26px;padding:0 6px;border:0;background:transparent;opacity:.75}
+#panel.ws-open .ws-zoom button:nth-of-type(3){font-size:16px}#panel.ws-open .ws-zoom button:hover{opacity:1;background:var(--soft)}
+#panel.ws-open .ws-zoom .rl{min-width:40px;text-align:center;font-size:12px;opacity:.65}
+#panel.ws-open .ws-tools{gap:10px;padding:2px 0;border:0;border-radius:0;background:transparent}
+#panel.ws-open .ws-tools button.ws-tool,#panel.ws-open .ws-tools button.ws-hist{border-color:transparent;background:transparent;border-radius:12px}
+#panel.ws-open .ws-tools button.ws-hist{font-size:17px;min-width:32px;padding:0 6px}
+#panel.ws-open .ws-tools button.ws-tool:hover{background:var(--soft)}
+#panel.ws-open .ws-tools button.ws-tool.on{border-color:transparent;background:color-mix(in srgb,var(--c) 15%,var(--paper))}
+#panel.ws-open .ws-tools button.ws-dotb{display:inline-flex;align-items:center;justify-content:center;width:32px;height:30px;padding:0;border-color:transparent;background:transparent}
+#panel.ws-open .ws-tools button.ws-dotb.on{background:color-mix(in srgb,var(--c) 15%,var(--paper))}
+#panel.ws-open .ws-dot{display:block;border-radius:2px;background:currentColor}
+#panel.ws-open .ws-tool-hint[hidden]{display:none}
+#panel.ws-open .ws-tools .pal{gap:6px}
+#panel.ws-open .ws-tools .ws-colors button{width:26px;height:26px;border:0;border-radius:8px;box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--ink) 22%,transparent)}
+#panel.ws-open .ws-tools .ws-colors button.on{box-shadow:0 0 0 2px var(--paper),0 0 0 4px var(--c)}
+#panel.ws-open .ws-tools .ws-colors button.er{display:none}
+#panel.ws-open .ws-tools .ws-colors button.pal-more{width:auto;box-shadow:inset 0 0 0 1px var(--line)}
+#panel.ws-open .ws-color-actions{align-items:center}
+#panel.ws-open .ws-tools .pal button.cpick{width:30px;height:28px;border:1px solid var(--line);border-radius:9px;background:var(--paper);color:var(--ink);box-shadow:none}
+#panel.ws-open .ws-tools .pal button.ws-alpha{width:auto;height:28px;padding:0 9px;border:1px solid var(--line);background:var(--paper);box-shadow:none}
+#panel.ws-open .ws-fold{margin:2px 0;background:transparent;border-top:1px solid var(--line);border-radius:0}
+#panel.ws-open .ws-fold>summary{padding:6px 2px;font-weight:500}
+#panel.ws-open .ws-fold-body{padding:2px 0 8px}
+#panel.ws-open .ws-tools .ws-more-row{flex-wrap:wrap}#panel.ws-open .ws-tools>.ws-fold{order:9;margin:0}
+#panel.ws-open .ws-frames button.ws-fthumb{width:48px;height:50px;padding:3px;border-color:transparent;background:transparent;display:inline-flex;flex-direction:column;align-items:center;gap:2px}#panel.ws-open .ws-frames button.ws-fthumb.on{border-color:color-mix(in srgb,var(--c) 55%,var(--line));background:color-mix(in srgb,var(--c) 10%,var(--paper))}
+#panel.ws-open .ws-frames .rl{font-size:12px;opacity:.6;min-width:30px}
+#panel.ws-open .ws-import{border:0;padding:2px 0}
+#panel.ws-open .ws-import-btn{border-color:var(--line);border-radius:10px;background:var(--paper);color:var(--ink);font-weight:500}
+#panel.ws-open .ws-savebox{padding:8px 0 0;border:0;border-top:1px solid var(--line);border-radius:0;background:transparent}
+#panel.ws-open .ws-foot .ws-savebox{border-top:0;padding-top:2px}
+#panel.ws-open .ws-actions{align-items:center}
+#panel.ws-open .ws-actions button.ghost{border-color:transparent;background:transparent;opacity:.8}
+#panel.ws-open .ws-actions button.ghost:hover{background:var(--soft);opacity:1}
+#panel.ws-open .ws-actions button.ws-primary{min-height:34px;padding:0 14px;border-radius:12px}
+#panel.ws-open .ws-stage{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;min-width:0}
+.ws-expanded #panel.ws-open .ws-stage{flex:1}.ws-expanded #panel.ws-open .ws-stage .ws-viewport{margin:0}
+.ws-expanded #panel.ws-open .ws-side{width:308px}.ws-expanded #panel.ws-open .ws-pane{gap:10px;padding:4px 2px}
+.ws-expanded.ws-compact #panel.ws-open .ws-stage{flex:none}.ws-expanded.ws-compact #panel.ws-open .ws-side{width:100%}
+/* 小面板：先画布，再工具和颜色，帧、大小、说明往后排 */
+.wrap:not(.ws-expanded) #panel.ws-open .dress:has(>.ws-top)>*{order:6}.wrap:not(.ws-expanded) #panel.ws-open .dress:has(>.ws-top){padding-bottom:58px}
+.wrap:not(.ws-expanded) #panel.ws-open .dress>.ws-top{order:0;position:sticky;top:-8px;z-index:4;background:var(--paper);margin:-8px 0 0}
+.wrap:not(.ws-expanded) #panel.ws-open .dress>.ws-viewport{order:1}.wrap:not(.ws-expanded) #panel.ws-open .dress>.ws-zoom{order:2}
+.wrap:not(.ws-expanded) #panel.ws-open .dress>.ws-tools{order:3}.wrap:not(.ws-expanded) #panel.ws-open .dress>.pal.rec{order:4}
+.wrap:not(.ws-expanded) #panel.ws-open .dress>.ws-frames,.wrap:not(.ws-expanded) #panel.ws-open .dress>.ws-speed{order:5}
+.wrap:not(.ws-expanded) #panel.ws-open .dress>.ws-fold-help{order:8}.wrap:not(.ws-expanded) #panel.ws-open .dress>.ws-savebox{order:7}
+/* ===/画板外观=== */
 .pers-grid{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin:4px 0 8px}
 #panel .pers-grid button.pers{display:flex;flex-direction:column;align-items:flex-start;gap:2px;text-align:left;padding:8px 10px;min-height:64px;border:1px solid var(--line);border-radius:14px;background:var(--soft);color:inherit;font:inherit;cursor:pointer;border-radius:14px}
 #panel .pers-grid button.pers b{font-size:13px}
@@ -4975,9 +5034,9 @@ function wsRefConvert(fw,fh){if(!wsRefImg)return 0;const cells=[],wsWhite=[];for
 let wsFold={size:null,more:false,help:false};
 function wsFoldify(d){
   const fold=(key,title,nodes,anchor)=>{nodes=nodes.filter(Boolean);if(!nodes.length)return;const ph=document.createComment('');if(anchor&&anchor.parentNode===d)d.insertBefore(ph,anchor);else d.appendChild(ph);
-    const det=document.createElement('details');det.className='ws-fold';det.open=!!wsFold[key];const sum=document.createElement('summary');sum.textContent=title;det.appendChild(sum);const body=el('div','ws-fold-body');nodes.forEach(n=>body.appendChild(n));det.appendChild(body);det.addEventListener('toggle',()=>{wsFold[key]=det.open});d.replaceChild(det,ph)};
+    const det=document.createElement('details');det.className='ws-fold ws-fold-'+key;det.open=!!wsFold[key];const sum=document.createElement('summary');sum.textContent=title;det.appendChild(sum);const body=el('div','ws-fold-body');nodes.forEach(n=>body.appendChild(n));det.appendChild(body);det.addEventListener('toggle',()=>{wsFold[key]=det.open});d.replaceChild(det,ph)};
   const sz=d.querySelector(':scope > .ws-size-row');
-  if(sz){const cur=sz.querySelector('button.on');fold('size',L3('画布大小','Canvas size','Leinwandgröße')+(cur?' · '+cur.textContent:''),[sz,d.querySelector(':scope > .ws-custom-size')],sz)}
+  if(sz){const cur=sz.querySelector('button.on');fold('size',L3('画布大小','Canvas size','Leinwandgröße')+(cur?' · '+cur.textContent+' '+(q=>q.w+'×'+q.h)(wsTemplateDims()):''),[sz,d.querySelector(':scope > .ws-custom-size')],sz)}
   fold('help',L3('使用说明','Tips','Hinweise'),[...d.querySelectorAll(':scope > .note, :scope > .ws-tip')],d.querySelector(':scope > .ws-savebox')||d.querySelector(':scope > .ws-output')||d.querySelector(':scope > .ws-save-row'));
 }
 const wsC=ch=>PAL[ch]||wsPal[CUS.indexOf(ch)];
@@ -5394,9 +5453,11 @@ function openWS(){const d=$('dress'),panel=$('panel'),PK=!!wsPack;panel.classLis
   if(!wsPix){wsSizeDrafts={};wsPal=[];wsHist=[];wsRedoHist=[];wsTxn=null;wsFr=[];wsFi=0;wsAltFr=[new Map()];wsAltFi=0;wsSleepSeed=null;wsRefImg=null;wsSel=null;wsSleepMode=false;wsSize='m';wsFps=300;wsZoom=1;wsPanX=wsPanY=0;wsCustom={w:48,h:40,mode:'d'};wsCrop={x:0,y:0,s:1};wsCropPos={x:0,y:0};wsTool='brush'}
   const dims=wsTemplateDims(),fw=dims.w,fh=dims.h;
   if(!(wsPix instanceof Map))wsPix=new Map();if(!wsFr.length)wsFr=[wsPix];wsFi=Math.min(wsFi,wsFr.length-1);wsFr[wsFi]=wsPix;wsLook=wsPreviewLook();
-  const top=el('div','wsb ws-top'),back=el('button','ghost',wsPack?T('← 返回表情包'):T('← 返回换装'));back.type='button';back.onclick=()=>{wsLook=null;if(wsPack){const p=wsPack.pk;wsPack=null;openPack(p)}else{wsEditItem=null;wsCopySrc=null;buildDress()}};top.appendChild(back);
-  if(!desktop?.window||desktop.window.virtual){const expand=el('button','ghost',T(wsViewMode?'收起画板':'展开画板'));expand.type='button';expand.onclick=()=>wsSetView(wsViewMode?0:1);top.appendChild(expand);const full=el('button','ghost',T(wsViewMode===2?'退出全屏':'全屏绘画'));full.type='button';full.onclick=()=>wsSetView(wsViewMode===2?0:2);top.appendChild(full);if(wsViewMode===1)[['s',L3('小','S','S')],['m',L3('中','M','M')],['l',L3('大','L','L')]].forEach(([z,n])=>{const b=el('button',WSZ===z?'on':'',n);b.type='button';b.title=L3('画板大小：','Canvas size: ','Größe: ')+n;b.setAttribute('aria-pressed',WSZ===z?'true':'false');b.onclick=()=>wsSetSize(z);top.appendChild(b)})}
-  if(!PK){const on=wsIsMax(),mx=el('button',on?'on':'ghost',L3('⤢ 最大画布','⤢ Largest canvas','⤢ Größte Leinwand'));mx.type='button';mx.title=L3('一键换成 96×80 格，画过的内容会保留','Switch to 96×80 in one tap; your drawing is kept','Mit einem Tippen auf 96×80; deine Zeichnung bleibt');mx.setAttribute('aria-pressed',on);mx.onclick=()=>on?toast(L3('已经是最大的啦','Already the largest','Schon die größte'),1400):wsMaxCanvas();top.appendChild(mx)}d.appendChild(top);
+  const top=el('div','wsb ws-top'),back=el('button','ghost ws-back',wsPack?T('← 返回表情包'):T('← 返回换装'));back.type='button';back.onclick=()=>{wsLook=null;if(wsPack){const p=wsPack.pk;wsPack=null;openPack(p)}else{wsEditItem=null;wsCopySrc=null;buildDress()}};top.appendChild(back);
+  if(!PK){const on=wsIsMax(),mx=el('button','ws-max '+(on?'on':'ghost'),L3('⤢ 最大画布','⤢ Largest canvas','⤢ Größte Leinwand'));mx.type='button';mx.title=L3('一键换成 96×80 格，画过的内容会保留','Switch to 96×80 in one tap; your drawing is kept','Mit einem Tippen auf 96×80; deine Zeichnung bleibt');mx.setAttribute('aria-pressed',on);mx.onclick=()=>on?toast(L3('已经是最大的啦','Already the largest','Schon die größte'),1400):wsMaxCanvas();top.appendChild(mx)}
+  if(!desktop?.window||desktop.window.virtual){const expand=el('button','ghost',T(wsViewMode?'收起画板':'展开画板'));expand.type='button';expand.onclick=()=>wsSetView(wsViewMode?0:1);top.appendChild(expand);const full=el('button','ghost',T(wsViewMode===2?'退出全屏':'全屏绘画'));full.type='button';full.onclick=()=>wsSetView(wsViewMode===2?0:2);top.appendChild(full);
+    if(wsViewMode===1){const sg=el('span','ws-seg');sg.title=L3('窗口大小','Window size','Fenstergröße');sg.appendChild(el('i',null,L3('窗口','Window','Fenster')));[['s',L3('小','S','S')],['m',L3('中','M','M')],['l',L3('大','L','L')]].forEach(([z,n])=>{const b=el('button',WSZ===z?'on':'',n);b.type='button';b.title=L3('窗口大小：','Window size: ','Fenstergröße: ')+n;b.setAttribute('aria-pressed',WSZ===z?'true':'false');b.onclick=()=>wsSetSize(z);sg.appendChild(b)});top.appendChild(sg)}}
+  d.appendChild(top);
   if(!wsViewMode)d.appendChild(el('div','note ws-tip',document.body.classList.contains('web')?L3('角色挡住画板？直接拖它移开，双击它归位。','Character in the way? Drag it aside; double-click it to put it back.','Figur im Weg? Einfach wegziehen; Doppelklick stellt sie zurück.'):L3('面板太小？拖面板的边或角就能调大小，双击把手恢复。角色挡住画板？直接拖它移开，双击它归位。','Panel too small? Drag its edge or corner to resize; double-click a handle to reset. Character in the way? Drag it aside; double-click it to put it back.','Panel zu klein? Ziehe an Rand oder Ecke; Doppelklick setzt zurück. Figur im Weg? Einfach wegziehen; Doppelklick stellt sie zurück.')));
   if(PK)d.appendChild(el('div','note ws-tip',T('整张画布就是表情。点格子绘制，拖动可连续画。')));
   else{const sizes=templateSizeButtons(wsSize,next=>{
@@ -5435,24 +5496,27 @@ function openWS(){const d=$('dress'),panel=$('panel'),PK=!!wsPack;panel.classLis
       sp.append(head,sl,chips);d.appendChild(sp)}
     d.appendChild(el('div','note ws-tip',L3('每帧 '+(wsFps/1000).toFixed(2).replace(/0$/,'')+' 秒 · 最多 '+WS_MAX_FRAMES+' 帧','Each frame '+(wsFps/1000).toFixed(2).replace(/0$/,'')+' s · up to '+WS_MAX_FRAMES+' frames','Jedes Bild '+(wsFps/1000).toFixed(2).replace(/0$/,'')+' s · bis zu '+WS_MAX_FRAMES+' Bilder')))}
   const viewport=el('div','ws-viewport'),canvas=document.createElement('canvas');canvas.className='ws';canvas.setAttribute('role','img');canvas.setAttribute('aria-label',T(`像素画布 ${fw}×${fh}`));viewport.appendChild(canvas);d.appendChild(viewport);
-  let lastSide=0;const fitViewport=()=>{const wide=wsViewMode&&d.clientWidth>600;wrap.classList.toggle('ws-compact',!!wsViewMode&&!wide);const maxSide=Math.max(3,wide?Math.min(d.clientWidth-330,d.clientHeight-top.offsetHeight-30):d.clientWidth-20),cell=Math.min(wsViewMode?24:6.5,(maxSide-2)/fw),side=Math.round(fw*cell+2);if(side===lastSide)return false;lastSide=side;viewport.style.width=`${side}px`;viewport.style.height=`${side}px`;return true};fitViewport();
-  const ctx=canvas.getContext('2d',{alpha:true});ctx.imageSmoothingEnabled=false;const panelStyle=getComputedStyle(panel),panelBg=panelStyle.backgroundColor,panelLine=panelStyle.borderTopColor;
+  let lastSide=0;const fitViewport=()=>{const wide=wsViewMode&&d.clientWidth>600;wrap.classList.toggle('ws-compact',!!wsViewMode&&!wide);
+    const W=Math.max(3,wide?d.clientWidth-344:d.clientWidth-22),H=wide?d.clientHeight-top.offsetHeight-66:wsViewMode?Math.max(200,innerHeight*.5):Math.max(150,d.clientHeight*.45),cell=Math.max(.5,Math.min(wsViewMode?44:16,(W-2)/fw,(H-2)/fh)),vw=Math.round(fw*cell+2),vh=Math.round(fh*cell+2),side=vw*10000+vh;
+    if(side===lastSide)return false;lastSide=side;viewport.style.width=`${vw}px`;viewport.style.height=`${vh}px`;return true};fitViewport();
+  const ctx=canvas.getContext('2d',{alpha:true});ctx.imageSmoothingEnabled=false;const panelStyle=getComputedStyle(panel),panelBg=panelStyle.backgroundColor,panelLine=panelStyle.borderTopColor,
+    wsDark=(m=>!!m&&(+m[0]+ +m[1]+ +m[2])/3<90)(panelBg.match(/[\d.]+/g)),boardBg=wsDark?'#57525f':panelBg,boardLine=wsDark?'#8a8494':panelLine; /* 深色模式下画布用中灰底，黑色也看得见 */
   let cell=1,boardX=0,boardY=0,action='',actionId=null,last=null,raf=0,lasso=null,selDrag=null,rectCache=null;
   const metrics=refresh=>{if(refresh||!rectCache)rectCache=canvas.getBoundingClientRect();const r=rectCache,size=Math.min(r.width/fw,r.height/fh)*wsZoom;return{r,size,x:(r.width-fw*size)/2+wsPanX,y:(r.height-fh*size)/2+wsPanY}};
   const drawMap=(map,alpha=1)=>{if(!map?.size)return;ctx.globalAlpha=alpha;map.forEach((color,key)=>{const ci2=key.indexOf(','),x=+key.slice(0,ci2),y=+key.slice(ci2+1);if(x>=0&&x<fw&&y>=0&&y<fh){const fc=wsC(color);if(String(fc).length===9){const X=boardX+x*cell,Y=boardY+y*cell,h=cell/2;ctx.fillStyle='#cfcfcf';ctx.fillRect(X,Y,cell,cell);ctx.fillStyle='#fff';ctx.fillRect(X,Y,h,h);ctx.fillRect(X+h,Y+h,h,h)}ctx.fillStyle=fc;ctx.fillRect(boardX+x*cell,boardY+y*cell,cell,cell)}});ctx.globalAlpha=1};
   const drawReference=look=>{const factor=wsReferenceFactor(fw,fh),ox=(fw-24*factor)/2,oy=(fh-20*factor)/2;ctx.save();ctx.globalAlpha=.3;pixels(false,false,look,0).forEach(([x,y,color,h,w,path])=>{if(path){ctx.save();ctx.translate(boardX+(ox+5*factor)*cell,boardY+(oy+10*factor)*cell);ctx.scale(cell*factor,cell*factor);ctx.strokeStyle=color;ctx.lineWidth=.62;ctx.lineCap='round';ctx.stroke(new Path2D(path));ctx.restore();return}const px=ox+(x+5)*factor,py=oy+(y+10)*factor;ctx.fillStyle=color;ctx.fillRect(boardX+px*cell,boardY+py*cell,Math.max(cell*(w||1)*factor,.65),Math.max(cell*(h||1)*factor,.65))});ctx.restore()};
   const drawCanvas=()=>{raf=0;const{r,size,x,y}=metrics(true);if(!r.width||!r.height)return;cell=size;boardX=x;boardY=y;const dpr=Math.min(window.devicePixelRatio||1,2),cw=Math.round(r.width*dpr),ch=Math.round(r.height*dpr);if(canvas.width!==cw||canvas.height!==ch){canvas.width=cw;canvas.height=ch}ctx.imageSmoothingEnabled=false;ctx.setTransform(dpr,0,0,dpr,0,0);ctx.clearRect(0,0,r.width,r.height);
-    ctx.fillStyle=panelBg;ctx.fillRect(boardX,boardY,fw*cell,fh*cell);
+    ctx.fillStyle=boardBg;ctx.fillRect(boardX,boardY,fw*cell,fh*cell);
     if(wsRefImg&&wsRefShow){const f=wsRefFit(fw,fh);ctx.save();ctx.globalAlpha=wsRefOp;ctx.imageSmoothingEnabled=true;ctx.imageSmoothingQuality='high';ctx.drawImage(wsRefImg.cv,boardX+f.dx*cell,boardY+f.dy*cell,wsRefImg.w*f.sx*cell,wsRefImg.h*f.sy*cell);ctx.restore()}
     if(!PK&&wsRefOn&&['body','outfit','effects'].includes(wsType))drawReference(TPL_LOOK());
     if(wsSleepMode)drawMap(wsAltFr[0],.2);
     if(wsFi>0)drawMap(wsFr[wsFi-1],.28);drawMap(wsPix,1);
     if(wsSel){ctx.globalAlpha=1;wsSel.px.forEach((c,k)=>{const[dx,dy]=k.split(',').map(Number),x=wsSel.ox+dx,y=wsSel.oy+dy;if(x>=0&&x<fw&&y>=0&&y<fh){ctx.fillStyle=wsC(c);ctx.fillRect(boardX+x*cell,boardY+y*cell,cell,cell)}});ctx.save();ctx.setLineDash([4,3]);ctx.lineWidth=1.5;ctx.strokeStyle='#2b7fff';ctx.strokeRect(boardX+wsSel.ox*cell,boardY+wsSel.oy*cell,wsSel.w*cell,wsSel.h*cell);ctx.restore()}
     if(lasso&&lasso.length>1){ctx.save();ctx.setLineDash([4,3]);ctx.lineWidth=1.5;ctx.strokeStyle='#2b7fff';ctx.fillStyle='rgba(43,127,255,.12)';ctx.beginPath();lasso.forEach((q,i)=>{const X=boardX+q.x*cell,Y=boardY+q.y*cell;if(i)ctx.lineTo(X,Y);else ctx.moveTo(X,Y)});ctx.fill();ctx.stroke();ctx.restore()}
-    if(cell>=3.5){ctx.beginPath();ctx.strokeStyle=panelLine;ctx.globalAlpha=.48;ctx.lineWidth=1/dpr;
+    if(cell>=3.5){ctx.beginPath();ctx.strokeStyle=boardLine;ctx.globalAlpha=.48;ctx.lineWidth=1/dpr;
     for(let x=0;x<=fw;x++){const px=boardX+x*cell;ctx.moveTo(px,boardY);ctx.lineTo(px,boardY+fh*cell)}
     for(let y=0;y<=fh;y++){const py=boardY+y*cell;ctx.moveTo(boardX,py);ctx.lineTo(boardX+fw*cell,py)}
-    ctx.stroke()}ctx.globalAlpha=1;ctx.strokeStyle=panelLine;ctx.strokeRect(boardX+.5/dpr,boardY+.5/dpr,fw*cell-1/dpr,fh*cell-1/dpr)};
+    ctx.stroke()}ctx.globalAlpha=1;ctx.strokeStyle=boardLine;ctx.strokeRect(boardX+.5/dpr,boardY+.5/dpr,fw*cell-1/dpr,fh*cell-1/dpr)};
   const render=()=>{if(!raf)raf=requestAnimationFrame(drawCanvas)};
   const updatePreview=()=>{wsLook=wsPreviewLook();drawPreview()};
   let previewRaf=0,previewAt=0;const schedulePreview=()=>{if(previewRaf)return;const wait=Math.max(0,80-(Date.now()-previewAt));previewRaf=setTimeout(()=>requestAnimationFrame(()=>{previewRaf=0;previewAt=Date.now();updatePreview()}),wait)};
@@ -5460,7 +5524,7 @@ function openWS(){const d=$('dress'),panel=$('panel'),PK=!!wsPack;panel.classLis
   const tools=el('div','wsb ws-tools'),toolRow=el('div','tool-buttons');
   const toolHint=el('div','ws-tool-hint'),toolHints={brush:T('画笔：按住并拖动，在格子上画'),eraser:L3('橡皮擦：按住并拖动擦掉格子，下面可以选大小，整块擦点一下擦掉相连的同色','Eraser: drag to erase; pick a size below, or Whole block to tap-erase connected colour','Radierer: ziehen zum Löschen; Größe unten wählen oder Ganzen Block antippen'),fill:T('油漆桶：点一下填满相连的同色区域'),get picker(){return wsRefImg?L3('吸管：点已画的格子取色；点空格子，取参考图上的颜色','Eyedropper: click a drawn cell, or an empty cell to pick from the reference image','Pipette: gezeichnete Zelle anklicken, leere Zelle nimmt die Farbe vom Referenzbild'):T('吸管：点一个已画的格子，取它的颜色')}};
   Object.defineProperty(toolHints,'select',{enumerable:true,get:()=>wsSel?L3('拖动选区移动；用下面的箭头微调；点选区外面就放下','Drag the selection to move it; use the arrows to nudge; tap outside to drop','Auswahl ziehen; mit den Pfeilen fein verschieben; außerhalb tippen zum Ablegen'):L3('选取：按住在画上圈一圈，圈住的部分就能挪动','Select: draw a loop around part of your art, then move it','Auswahl: Kreis um einen Teil malen, dann verschieben')});
-  const updateHint=()=>{toolHint.textContent=toolHints[wsTool]};
+  const updateHint=()=>{toolHint.textContent=toolHints[wsTool];toolHint.hidden=wsTool!=='select'&&wsTool!=='picker'}; /* 画笔、橡皮、填充一看就懂，不占地方；鼠标停在按钮上照样有说明 */
   const selBar=el('div','ws-selbar'),selBtns=[];const selMove=(dx,dy)=>{if(!wsSel)return;wsSel.ox+=dx;wsSel.oy+=dy;render();updatePreview()};
   const selAct=(label,title,fn)=>{const b=el('button','ghost',label);b.type='button';b.title=title;b.setAttribute('aria-label',title);b.onclick=()=>{if(wsSel){fn();render();updatePreview()}};selBar.appendChild(b);selBtns.push(b);return b};
   selAct('←',L3('左移一格','Left','Links'),()=>selMove(-1,0));selAct('↑',L3('上移一格','Up','Hoch'),()=>selMove(0,-1));selAct('↓',L3('下移一格','Down','Runter'),()=>selMove(0,1));selAct('→',L3('右移一格','Right','Rechts'),()=>selMove(1,0));
@@ -5473,8 +5537,9 @@ function openWS(){const d=$('dress'),panel=$('panel'),PK=!!wsPack;panel.classLis
   const WSI={brush:'<path d="M18 3l3 3-9.5 9.5-3-3z"/><path d="M8.5 12.5C6 12.5 4.5 14 4.5 16.5c0 1.5-.8 2.6-1.8 3.4 3.2.8 7-.4 7.6-4.2"/>',eraser:'<path d="M20 20H9L3.6 14.6a2 2 0 010-2.8l8.2-8.2a2 2 0 012.8 0l5.8 5.8a2 2 0 010 2.8L13 19"/><path d="M7 9.5l7.5 7.5"/>',fill:'<path d="M5 11l7-7 7 7-7 7z"/><path d="M3 11h18"/><path d="M20 16c0 1.4-.9 2.2-.9 3a.9.9 0 001.8 0c0-.8-.9-1.6-.9-3z"/>',select:'<path d="M12 4c4.4 0 8 1.6 8 4.2s-3.6 4.2-8 4.2S4 10.8 4 8.2 7.6 4 12 4z" stroke-dasharray="2.6 2.2"/><path d="M8.5 13c-1 2.4.2 4.6 3 5.8"/><circle cx="12.8" cy="19.6" r="1.3"/>',picker:'<path d="M14.5 5.5l4 4"/><path d="M16 4a2.1 2.1 0 013 3l-2 2-3-3z"/><path d="M13.5 8.5L5 17v2h2l8.5-8.5"/>'};
   const makeTool=(key,label,title,text)=>{const b=el('button','ghost ws-tool');b.innerHTML='<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+WSI[key]+'</svg>';b.appendChild(el('span',null,text));b.type='button';b.title=T(title);b.setAttribute('aria-label',T(title));b.onclick=()=>{wsTool=key;updateButtons()};toolButtons.push([key,b]);toolRow.appendChild(b);return b};
   makeTool('brush','','画笔',L3('画笔','Brush','Pinsel'));makeTool('eraser','','橡皮擦',L3('橡皮','Eraser','Radierer'));
-  const brushRow=el('div','tool-buttons ws-brush-row');brushRow.appendChild(el('span','rl',L3('笔大小','Brush size','Pinselgröße')));const brushBtns=[];[[1,'1'],[2,'2×2'],[3,'3×3'],[5,'5×5'],[9,'9×9']].forEach(([v,label])=>{const b=el('button','ghost',label);b.type='button';b.title=L3('画笔一次画 '+v+'×'+v+' 格','Brush covers '+v+'×'+v+' cells','Pinsel malt '+v+'×'+v+' Zellen');b.setAttribute('aria-label',b.title);b.onclick=()=>{wsBrushSize=v;store.set('clawd-wsbrush',v);updateButtons()};brushBtns.push([v,b]);brushRow.appendChild(b)});
-  const eraseRow=el('div','tool-buttons ws-erase-row');eraseRow.appendChild(el('span','rl',L3('橡皮大小','Eraser size','Radierergröße')));const eraseBtns=[];[[1,'1'],[3,'3×3'],[5,'5×5'],[9,'9×9'],['block',L3('整块擦','Whole block','Ganzen Block')]].forEach(([v,label])=>{const b=el('button','ghost',label);b.type='button';b.title=v==='block'?L3('点一下擦掉相连的整块同色','Tap to erase the whole connected block of one colour','Tippen, um den ganzen verbundenen Farbblock zu löschen'):L3('橡皮擦一次擦 '+v+'×'+v+' 格','Eraser covers '+v+'×'+v+' cells','Radierer löscht '+v+'×'+v+' Zellen');b.setAttribute('aria-label',b.title);b.onclick=()=>{wsEraseSize=v;store.set('clawd-wserase',v);updateButtons()};eraseBtns.push([v,b]);eraseRow.appendChild(b)});makeTool('fill','','油漆桶填充',L3('填充','Fill','Füllen'));makeTool('select','','套索选取',L3('选取','Select','Auswahl'));makeTool('picker','','吸管取色',L3('吸色','Pick','Pipette'));
+  const wsDot=(b,v)=>{if(!Number.isFinite(+v))return;b.textContent='';const i=el('i','ws-dot');i.style.width=i.style.height=({1:4,2:7,3:9,5:13,9:18})[v]+'px';b.appendChild(i);b.classList.add('ws-dotb')};
+  const brushRow=el('div','tool-buttons ws-brush-row');brushRow.appendChild(el('span','rl',L3('笔大小','Brush size','Pinselgröße')));const brushBtns=[];[[1,'1'],[2,'2×2'],[3,'3×3'],[5,'5×5'],[9,'9×9']].forEach(([v,label])=>{const b=el('button','ghost',label);b.type='button';b.title=L3('画笔一次画 '+v+'×'+v+' 格','Brush covers '+v+'×'+v+' cells','Pinsel malt '+v+'×'+v+' Zellen');b.setAttribute('aria-label',b.title);b.onclick=()=>{wsBrushSize=v;store.set('clawd-wsbrush',v);updateButtons()};wsDot(b,v);brushBtns.push([v,b]);brushRow.appendChild(b)});
+  const eraseRow=el('div','tool-buttons ws-erase-row');eraseRow.appendChild(el('span','rl',L3('橡皮大小','Eraser size','Radierergröße')));const eraseBtns=[];[[1,'1'],[3,'3×3'],[5,'5×5'],[9,'9×9'],['block',L3('整块擦','Whole block','Ganzen Block')]].forEach(([v,label])=>{const b=el('button','ghost',label);b.type='button';b.title=v==='block'?L3('点一下擦掉相连的整块同色','Tap to erase the whole connected block of one colour','Tippen, um den ganzen verbundenen Farbblock zu löschen'):L3('橡皮擦一次擦 '+v+'×'+v+' 格','Eraser covers '+v+'×'+v+' cells','Radierer löscht '+v+'×'+v+' Zellen');b.setAttribute('aria-label',b.title);b.onclick=()=>{wsEraseSize=v;store.set('clawd-wserase',v);updateButtons()};wsDot(b,v);eraseBtns.push([v,b]);eraseRow.appendChild(b)});makeTool('fill','','油漆桶填充',L3('填充','Fill','Füllen'));makeTool('select','','套索选取',L3('选取','Select','Auswahl'));makeTool('picker','','吸管取色',L3('吸色','Pick','Pipette'));
   const symBtn=el('button','ghost',T('↔️ 对称'));symBtn.type='button';symBtn.title=T('左右对称画笔');symBtn.setAttribute('aria-label',T('左右对称画笔'));symBtn.onclick=()=>{wsSym=!wsSym;updateButtons()};
   const refBtn=el('button','ghost',T('👤 参考底图'));refBtn.type='button';refBtn.title=T('显示或隐藏半透明小人参考底图');refBtn.setAttribute('aria-label',T('显示或隐藏半透明小人参考底图'));refBtn.onclick=()=>{wsRefOn=!wsRefOn;WSTPL=wsRefOn;store.set('clawd-wsref',wsRefOn);store.set('clawd-wstpl',WSTPL);updateButtons();render()};
   const undoBtn=el('button','ghost ws-hist','↶');undoBtn.type='button';undoBtn.title=T('撤销上一步（Ctrl+Z）');undoBtn.setAttribute('aria-label',T('撤销上一步（Ctrl+Z）'));undoBtn.onclick=wsUndo;
@@ -5510,7 +5575,7 @@ function openWS(){const d=$('dress'),panel=$('panel'),PK=!!wsPack;panel.classLis
   const palKeys=[...pre,...CUS.slice(0,wsPal.length),'.'];palKeys.forEach((k,ki)=>{const b=el('button',(k===wsColor?'on ':'')+(k==='.'?'er':'')+(CUS.includes(k)?' cus':'')+(ki>=23&&k!=='.'?' pal-extra':''));b.type='button';b.dataset.color=k;if(k!=='.'){const sc=wsC(k);b.style.background=String(sc).length===9?`linear-gradient(${sc},${sc}),repeating-conic-gradient(#cfcfcf 0 25%,#fff 0 50%) 0 0/8px 8px`:sc}b.title=k==='.'?T('橡皮擦（擦成完全透明）'):T('颜色');b.setAttribute('aria-label',k==='.'?T('橡皮擦'):T('颜色 ')+wsC(k));b.onclick=()=>chooseColor(k);pal.appendChild(b)});
   if(palKeys.length>24){pal.classList.toggle('pal-collapsed',!wsPalOpen);const mt=el('button','pal-more',wsPalOpen?L3('收起','Less','Weniger'):L3('展开全部 '+palKeys.length,'All '+palKeys.length,'Alle '+palKeys.length));mt.type='button';mt.setAttribute('aria-expanded',String(wsPalOpen));mt.onclick=()=>{wsPalOpen=!wsPalOpen;pal.classList.toggle('pal-collapsed',!wsPalOpen);mt.textContent=wsPalOpen?L3('收起','Less','Weniger'):L3('展开全部 '+palKeys.length,'All '+palKeys.length,'Alle '+palKeys.length);mt.setAttribute('aria-expanded',String(wsPalOpen))};pal.appendChild(mt)}
   const ci=colorBtn(CUS.includes(wsColor)?String(wsC(wsColor)).slice(0,7):'#ff8800',v=>{wsSnap();if(CUS.includes(wsColor)&&CUS.indexOf(wsColor)<wsPal.length)wsPal[CUS.indexOf(wsColor)]=v+String(wsPal[CUS.indexOf(wsColor)]).slice(7);else if(!wsAddColor(v)){wsCommit();return}if(wsTool==='eraser')wsTool='brush';wsCommit();wsRec(v);openWS()},T('🎨 自选颜色（选中一个自选色再调就是改它）'),'cpick');
-  const addColor=colorBtn('#ff8800',v=>{wsSnap();if(!wsAddColor(v)){wsCommit();return}wsCommit();wsRec(v);openWS()},T('添加新颜色'),'cpick');addColor.textContent='＋';
+  const addColor=colorBtn('#ff8800',v=>{wsSnap();if(!wsAddColor(v)){wsCommit();return}wsCommit();wsRec(v);openWS()},T('添加新颜色'),'cpick');addColor.textContent='＋';addColor.style.background='';if(!CUS.includes(wsColor))ci.style.background='';
   const colorActions=el('div','pal ws-color-actions');const alphaLabel=()=>T('◐ 透明度')+' '+wsAlphaLevel()+'%',alphaBtn=el('button','ghost ws-alpha',alphaLabel());alphaBtn.type='button';alphaBtn.title=T('格子透明度：点一下切换 100% → 70% → 40% → 20%。半透明的格子会透出后面的东西（在桌面上就能看到桌面）；想要完全透明请用橡皮擦。');alphaBtn.setAttribute('aria-label',alphaBtn.title);alphaBtn.onclick=()=>{if(wsAlphaNext())openWS()};wsAlphaRefresh=()=>{alphaBtn.textContent=alphaLabel()};colorActions.append(ci,addColor,alphaBtn);tools.append(pal,colorActions);d.appendChild(tools);
   const have=new Set(wsPal.map(c=>c.toLowerCase())),recent=WSREC.filter(c=>!have.has(c));if(recent.length)d.appendChild(wsRecentRow(recent,c=>{wsSnap();if(!wsAddColor(c)){wsCommit();return}wsCommit();wsRec(c);openWS()}))
   const point=e=>{const{r,size,x,y}=metrics(),px=Math.floor((e.clientX-r.left-x)/size),py=Math.floor((e.clientY-r.top-y)/size);return px>=0&&px<fw&&py>=0&&py<fh?{x:px,y:py}:null};
@@ -5519,11 +5584,11 @@ function openWS(){const d=$('dress'),panel=$('panel'),PK=!!wsPack;panel.classLis
   const fillAt=(x,y,next=wsColor)=>{if(x<0||x>=fw||y<0||y>=fh)return;const old=wsGet(wsPix,x,y);if(old===next)return;wsSnap();const q=[[x,y]],seen=new Set();for(let i=0;i<q.length;i++){const[px,py]=q[i],k=wsKey(px,py);if(seen.has(k)||px<0||px>=fw||py<0||py>=fh||wsGet(wsPix,px,py)!==old)continue;seen.add(k);wsSetPixel(wsPix,px,py,next);q.push([px+1,py],[px-1,py],[px,py+1],[px,py-1])}wsCommit();render();updatePreview();updateButtons()};
   viewport.oncontextmenu=e=>e.preventDefault();
   /* 局部放大：滚轮缩放（以鼠标为中心），右键或中键拖动平移，左键照常画；「锁定」后视图不再被滚轮/右键改动 */
-  const zr=el('div','wsb ws-zoom'),zl=el('span','rl',Math.round(wsZoom*100)+'%'),zlock=el('button',wsZoomLock?'on':'',wsZoomLock?L3('🔒 已锁定','🔒 Locked','🔒 Gesperrt'):L3('🔓 锁定缩放','🔓 Lock view','🔓 Ansicht sperren'));
-  const zm=el('button','ghost','−'),zp=el('button','ghost','＋'),zres=el('button','ghost',L3('⌖ 还原','⌖ Reset','⌖ Zurück'));
+  const zr=el('div','wsb ws-zoom'),zl=el('span','rl',Math.round(wsZoom*100)+'%'),zlock=el('button',wsZoomLock?'on':'',wsZoomLock?'🔒':'🔓');
+  const zm=el('button','ghost','−'),zp=el('button','ghost','＋'),zres=el('button','ghost','⌖');
   [zlock,zm,zp,zres].forEach(b=>b.type='button');zm.title=L3('缩小','Zoom out','Verkleinern');zp.title=L3('放大','Zoom in','Vergrößern');zres.title=L3('回到完整画面','Show the whole canvas','Ganze Fläche zeigen');
-  zlock.title=L3('锁定后，滚轮和右键拖动都不会再改变视图','When locked, the wheel and right-drag no longer change the view','Gesperrt: Mausrad und Rechtsklick ändern die Ansicht nicht');zlock.setAttribute('aria-pressed',wsZoomLock?'true':'false');
-  zr.append(zl,zm,zp,zres,zlock);viewport.after(zr);if(wsImp)zr.after(wsImp);
+  zlock.setAttribute('aria-label',L3('锁定缩放','Lock view','Ansicht sperren'));zres.setAttribute('aria-label',L3('还原','Reset','Zurück'));zlock.title=L3('锁定后，滚轮和右键拖动都不会再改变视图','When locked, the wheel and right-drag no longer change the view','Gesperrt: Mausrad und Rechtsklick ändern die Ansicht nicht');zlock.setAttribute('aria-pressed',wsZoomLock?'true':'false');
+  zr.append(zm,zl,zp,zres,zlock);viewport.after(zr);if(wsImp)zr.after(wsImp);
   const clampPan=()=>{const r=canvas.getBoundingClientRect(),s=Math.min(r.width/fw,r.height/fh)*wsZoom,mx=Math.max(0,(fw*s+r.width)/2-24),my=Math.max(0,(fh*s+r.height)/2-24);wsPanX=Math.max(-mx,Math.min(mx,wsPanX));wsPanY=Math.max(-my,Math.min(my,wsPanY));if(wsZoom<=1.001){wsZoom=1;wsPanX=wsPanY=0}};
   const zoomAt=(next,cx,cy)=>{const r=canvas.getBoundingClientRect(),base=Math.min(r.width/fw,r.height/fh),z=Math.max(1,Math.min(16,next)),s0=base*wsZoom,s1=base*z,u=(cx-r.left-((r.width-fw*s0)/2+wsPanX))/s0,v=(cy-r.top-((r.height-fh*s0)/2+wsPanY))/s0;
     wsZoom=z;wsPanX=cx-r.left-(r.width-fw*s1)/2-u*s1;wsPanY=cy-r.top-(r.height-fh*s1)/2-v*s1;clampPan();zl.textContent=Math.round(wsZoom*100)+'%';render()};
@@ -5531,7 +5596,7 @@ function openWS(){const d=$('dress'),panel=$('panel'),PK=!!wsPack;panel.classLis
   const lockUi=()=>{zm.disabled=zp.disabled=zres.disabled=wsZoomLock};lockUi();
   zm.onclick=()=>{if(!wsZoomLock)zoomAt(wsZoom/1.3,...centre())};zp.onclick=()=>{if(!wsZoomLock)zoomAt(wsZoom*1.3,...centre())};
   zres.onclick=()=>{if(wsZoomLock)return;wsZoom=1;wsPanX=wsPanY=0;zl.textContent='100%';render()};
-  zlock.onclick=()=>{wsZoomLock=!wsZoomLock;store.set('clawd-wszl',wsZoomLock);zlock.className=wsZoomLock?'on':'';zlock.textContent=wsZoomLock?L3('🔒 已锁定','🔒 Locked','🔒 Gesperrt'):L3('🔓 锁定缩放','🔓 Lock view','🔓 Ansicht sperren');zlock.setAttribute('aria-pressed',wsZoomLock?'true':'false');lockUi()};
+  zlock.onclick=()=>{wsZoomLock=!wsZoomLock;store.set('clawd-wszl',wsZoomLock);zlock.className=wsZoomLock?'on':'';zlock.textContent=wsZoomLock?'🔒':'🔓';zlock.setAttribute('aria-pressed',wsZoomLock?'true':'false');lockUi()};
   viewport.addEventListener('wheel',e=>{if(wsZoomLock)return;e.preventDefault();zoomAt(wsZoom*Math.exp(-Math.max(-120,Math.min(120,e.deltaY))*.0008),e.clientX,e.clientY)},{passive:false});
   let panDrag=null;
   const fpt=e=>{const{r,size,x,y}=metrics();return{x:(e.clientX-r.left-x)/size,y:(e.clientY-r.top-y)/size}};
@@ -5573,11 +5638,11 @@ function openWS(){const d=$('dress'),panel=$('panel'),PK=!!wsPack;panel.classLis
   wsFoldify(d);
   if(wsViewMode){const layout=el('div','ws-layout'),side=el('div','ws-side ws-tabbed');
     /* 展开后侧栏不再是一条长长的要滑的列表：三个标签页（画 / 动画 / 画布），保存相关的永远固定在底部 */
-    const nodes=[tools,...[...d.children].filter(node=>node!==top&&node!==viewport)],P={draw:[],anim:[],board:[]},foot=[];
+    const stage=el('div','ws-stage');stage.append(viewport,zr);const nodes=[tools,...[...d.children].filter(node=>node!==top&&node!==viewport)],P={draw:[],anim:[],board:[]},foot=[];
     nodes.forEach(n=>{const c=n.className||'';if(c.includes('ws-frames')||c.includes('ws-speed'))P.anim.push(n);else if(c.includes('ws-fold'))P.board.push(n);else if(c.includes('ws-custom-size')||c.includes('ws-import'))P.board.push(n);else if(c.includes('ws-savebox')||c.includes('ws-output')||c.includes('ws-save-row')||c.includes('ws-actions')||n.id==='wsout')foot.push(n);else P.draw.push(n)});
-    const TABS=[['draw',L3('🖌 画','🖌 Draw','🖌 Malen')],['anim',L3('🎞 动画','🎞 Animation','🎞 Animation')],['board',L3('📐 画布','📐 Canvas','📐 Leinwand')]];if(!TABS.some(t=>t[0]===wsSideTab))wsSideTab='draw';
+    const TABS=[['draw',L3('画','Draw','Malen')],['anim',L3('动画','Animation','Animation')],['board',L3('画布','Canvas','Leinwand')]];if(!TABS.some(t=>t[0]===wsSideTab))wsSideTab='draw';
     const bar=el('div','ws-stabs'),panes={};TABS.forEach(([k,label])=>{const b=el('button',k===wsSideTab?'on':'',label);b.type='button';b.setAttribute('aria-pressed',String(k===wsSideTab));const p=el('div','ws-pane');p.hidden=k!==wsSideTab;P[k].forEach(n=>p.appendChild(n));panes[k]=p;b.onclick=()=>{wsSideTab=k;TABS.forEach(([kk])=>{panes[kk].hidden=kk!==k});[...bar.children].forEach((x,i)=>{const on=TABS[i][0]===k;x.classList.toggle('on',on);x.setAttribute('aria-pressed',String(on))})};bar.appendChild(b)});
-    const ft=el('div','ws-foot');foot.forEach(n=>ft.appendChild(n));side.append(bar,...TABS.map(t=>panes[t[0]]),ft);layout.append(viewport,side);d.appendChild(layout)}
+    const ft=el('div','ws-foot');foot.forEach(n=>ft.appendChild(n));side.append(bar,...TABS.map(t=>panes[t[0]]),ft);layout.append(stage,side);d.appendChild(layout)}
   updateButtons();fitViewport();render();if(typeof ResizeObserver!=='undefined'){wsCanvasObserver=new ResizeObserver(()=>{rectCache=null;if(fitViewport())render()});wsCanvasObserver.observe(viewport);wsCanvasObserver.observe(d)}drawPreview()}
 function showCode(it,note){const out=$('wsout');if(!out)return;out.className='codebox';out.innerHTML='';
   out.append(el('div',null,CXN[it.k]+T('「')+it.n+T('」已经存进「我做的」')+(it.k==='d'?T('，放进沙堡家具库存了'):it.k==='q'?T('，放进食物库存了'):FLYKS.includes(it.k)?L3('，甩出去就坐它回来','; fling Xiaoqian to ride it','; wirf Xiaoqian, dann fliegt es damit'):T('，已经穿上啦'))+T('！想分享给朋友就把兑换码发给 TA：')),el('b',null,it.code));
