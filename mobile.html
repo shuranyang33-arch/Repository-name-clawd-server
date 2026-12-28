@@ -1073,7 +1073,7 @@ async function tipBuyM(){const now=Date.now(),price=tipPriceM(now);let msg='';
   await svMutate(d=>{if(price>d.home.coins){msg=L3('小道消息要 🐚'+price+'，贝壳不够','Tip costs 🐚'+price+', not enough','Tipp kostet 🐚'+price);return}
     d.home.coins-=price;const m=d.life.market,day=new Date(now).toDateString(),
       count=(m.tip&&m.tip.day===day?m.tip.count||0:0)+1,s=Math.floor(now/LIFE_SLOT);
-    const spec=LIFE_STOCKS[Math.floor(LPH('tipstock'+day,count)*LIFE_STOCKS.length)],id=spec[0];
+    const live=LIFE_STOCKS.filter(x=>lifeStockState(x[0],s).phase!=='gone'),pool=live.length?live:LIFE_STOCKS,spec=pool[Math.floor(LPH('tipstock'+day,count)*pool.length)],id=spec[0]; /* 已退市的不卖消息 */
     const real=LPH('tipreal'+day,count)<.55,trueUp=lifeStockPrice(id,s+720)>=lifeStockPrice(id,s),up=real?trueUp:!trueUp;
     m.tip={day,count,id,up,at:now,price};
     msg=L3('🤫 小道消息：'+stockName(id)+' 明天可能'+(up?'涨':'跌')+'（约五成半是真的）','🤫 Tip: '+stockName(id)+' may '+(up?'rise':'fall')+' tomorrow (~55% true)','🤫 Tipp: '+stockName(id)+' könnte '+(up?'steigen':'fallen')+' (~55 % wahr)');
@@ -1123,7 +1123,7 @@ function renderMk(){const box=$('mkv');if(!box)return;if(GS.scratchDown)return;b
     const tipB=el('button','btn',L3('🤫 买小道消息 ·内幕消息','🤫 Buy a tip · insider','🤫 Tipp kaufen')+' 🐚'+tipPriceM());
     tipB.disabled=!lifeOn||GS.busy;tipB.onclick=()=>tipBuyM();tipRow.appendChild(tipB);
     if(m.tip&&m.tip.day===new Date().toDateString())tipRow.appendChild(el('span','lab',
-      L3('今天的消息：'+stockName(m.tip.id)+' 可能'+(m.tip.up?'涨':'跌'),'Today: '+stockName(m.tip.id)+' may '+(m.tip.up?'rise':'fall'),'Heute: '+stockName(m.tip.id)+' '+(m.tip.up?'steigt':'fällt'))));
+      lifeStockState(m.tip.id,s).phase==='gone'?L3(stockName(m.tip.id)+' 已经退市了，这条消息作废',stockName(m.tip.id)+' has been delisted, this tip is void',stockName(m.tip.id)+' ist nicht mehr an der Börse, der Tipp ist hinfällig'):L3('今天的消息：'+stockName(m.tip.id)+' 可能'+(m.tip.up?'涨':'跌'),'Today: '+stockName(m.tip.id)+' may '+(m.tip.up?'rise':'fall'),'Heute: '+stockName(m.tip.id)+' '+(m.tip.up?'steigt':'fällt'))));
     body.appendChild(tipRow);
     const ordered=[...rows].sort((a,b)=>(b.id===m.pin)-(a.id===m.pin));
     ordered.forEach(r=>{const change=r.price-r.hist[0],pct=r.hist[0]?change/r.hist[0]*100:0,
