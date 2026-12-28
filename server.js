@@ -678,11 +678,36 @@ function beachGift(by, kind, name, now = Date.now()) {
   }
   return { ok: false, err: 'bad' };
 }
+/* 新人红包：5 张彩票 + 5 张刮刮乐。每个人只有一次，第一次连上 7 天内才能领。
+   彩票当场放进这一期；刮刮乐记成免费次数，让他自己一张一张刮。重复来领只回剩余次数，不会多发。 */
+const NEWGIFT = new PMap('newgift'), NEW_TIX = 5;
+function newGift(by, name, first, now = Date.now()) {
+  gameRetire(now); lottoEnsure(now);
+  const got = NEWGIFT.get(by);
+  if (got) return { ok: true, again: 1, left: got.sc | 0, lotto: lottoPublic(by, now) };
+  if (!first || now - first > 7 * 864e5) return { ok: false, err: 'old' };
+  const st = lottoState(now);
+  if (st.tickets.length + NEW_TIX > 10000) return { ok: false, err: 'lottoFull' };
+  for (let i = 0; i < NEW_TIX; i++) st.tickets.push({ by, name: name || '', nums: lottoDrawNums(), at: now });
+  NEWGIFT.set(by, { t: now, sc: NEW_TIX }); LOTTO.set('state', st);
+  return { ok: true, left: NEW_TIX, lotto: lottoPublic(by, now) };
+}
+function scratchFree(by, name, now = Date.now()) {
+  gameRetire(now);
+  const got = NEWGIFT.get(by);
+  if (!got || !(got.sc > 0)) return { ok: false, err: 'bad' };
+  if (scratchActive(by, now)) return { ok: false, err: 'active' };
+  const { cells, win, pay } = scratchRoll();
+  const sess = { sid: crypto.randomBytes(8).toString('hex'), by, kind: 'scratch', bet: 0, cells, win, pay,
+    name: name || '', done: 0, at: now, exp: now + GAME_SESS_MS };
+  GAME_SESS.set(sess.sid, sess); NEWGIFT.set(by, { ...got, sc: got.sc - 1 });
+  return { ok: true, scratch: scratchPublic(sess), left: got.sc - 1 };
+}
 function gameState(by, now = Date.now()) {
   gameRetire(now);
   const lotto = lottoPublic(by, now); // 先开奖结算，再看刮刮乐
   const sess = gameActiveSess(by, now);
-  return { ok: true, sess: gamePublic(sess), scratch: scratchPublic(scratchActive(by, now)),
+  return { ok: true, sess: gamePublic(sess), scratchFree: ((NEWGIFT.get(by) || {}).sc | 0), scratch: scratchPublic(scratchActive(by, now)),
     lotto, coins: gameCoins(by), coinsSeeded: saveSeeded(by), mailN: (GAME_MAIL.get(by) || []).length };
 }
 /*/GAME*/
@@ -1807,7 +1832,7 @@ wss.on('connection', (ws, req) => {
       // 有数据库时等真正落盘再回 ok，手机/电脑才敢把本地标成已同步；落盘失败回错误，客户端保留 dirty 重试
       persistRecord('save', by).then(() => send(ws, { t: 'res', id: m.id, ...r }))
         .catch(e => { console.log('云存档落盘失败：', e.message); send(ws, { t: 'res', id: m.id, ok: false, err: 'persist', rev: r.rev }); });
-    } else if (['gameState', 'gameSteal', 'gameTrap', 'gameStart', 'gameStep', 'gameCash', 'lottoBuy', 'lottoBuyMany', 'scratchBuy', 'scratchBuyMany', 'scratchClaim', 'beachGift', 'gameMail', 'gameMailAck', 'duelInvite', 'duelRespond', 'duelPick'].includes(m.t)) {
+    } else if (['gameState', 'gameSteal', 'gameTrap', 'gameStart', 'gameStep', 'gameCash', 'lottoBuy', 'lottoBuyMany', 'scratchBuy', 'scratchBuyMany', 'scratchClaim', 'scratchFree', 'newGift', 'beachGift', 'gameMail', 'gameMailAck', 'duelInvite', 'duelRespond', 'duelPick'].includes(m.t)) {
       const no = err => send(ws, { t: 'res', id: m.id, ok: false, err });
       if (!by) return no('bad');
       if (c.mob && ['gameMail', 'gameMailAck'].includes(m.t)) return no('bad'); // 信箱只给电脑拉/确认，手机不能替电脑销账
@@ -1822,6 +1847,8 @@ wss.on('connection', (ws, req) => {
       if (m.t === 'scratchBuy') return send(ws, { t: 'res', id: m.id, ...gameOnce(by, 'scratchBuy', m.rid, () => scratchBuy(by, name, Date.now(), !!c.mob)) });
       if (m.t === 'scratchBuyMany') return send(ws, { t: 'res', id: m.id, ...gameOnce(by, 'scratchBuyMany', m.rid, () => scratchBuyMany(by, Math.floor(Number(m.count)), name, Date.now(), !!c.mob)) });
       if (m.t === 'scratchClaim') return send(ws, { t: 'res', id: m.id, ...scratchClaim(by, m.sid, name) });
+      if (m.t === 'newGift') return c.mob ? no('bad') : send(ws, { t: 'res', id: m.id, ...newGift(by, name, Number(FIRST.get(by)) || 0) });
+      if (m.t === 'scratchFree') return send(ws, { t: 'res', id: m.id, ...scratchFree(by, name) });
       if (m.t === 'beachGift') return send(ws, { t: 'res', id: m.id, ...beachGift(by, String(m.kind || ''), name) });
       if (m.t === 'gameMail') return send(ws, { t: 'res', id: m.id, ok: true, l: GAME_MAIL.get(by) || [] });
       const ids = Array.isArray(m.ids) ? m.ids.filter(x => typeof x === 'string').slice(0, 50) : [];
