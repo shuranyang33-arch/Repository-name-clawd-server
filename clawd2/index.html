@@ -7422,24 +7422,35 @@ var POPA=(v=>[100,80,60,40,20].includes(v)?v:100)(+store.get('clawd-popa',100));
 var POPAF=store.get('clawd-popa-fr',true)!==false;const crewOpa=()=>document.documentElement.style.setProperty('--crewo',POPAF?POPA/100:1);crewOpa();
 function setCrewOpa(v){POPAF=!!v;store.set('clawd-popa-fr',POPAF);crewOpa();say(POPAF?L3('好，大家一起变','OK, everyone together','Okay, alle zusammen'):L3('好，只变我自己','OK, just me','Okay, nur ich'),2000)}
 function setPetOpa(v){POPA=v;pet.style.opacity=v/100;store.set('clawd-popa',v);crewOpa();say(v===100?T('恢复正常啦'):L3('我变透明了，可以透过我看到桌面 👻','I\'m see-through now 👻','Ich bin jetzt durchsichtig 👻'),2200)}
-var COMB=store.get('clawd-comb',false)===true,CASTLE=(()=>{const v=store.get('clawd-castle',null);return v===true||(v===null&&!!(HM.slots?.some(Boolean)||HM.deco?.length))})(),homeSel=null,lastTrip=0;
+/* 自动赶海：新装的默认打开（新人一来就有贝壳赚）；已经在用的人没开过就保持关着。和默认跟着鼠标一样，用「没看过教程」认新装 */
+var COMB=(()=>{const v=store.get('clawd-comb',null);if(v===null&&!store.get('clawd-tour',0)){store.set('clawd-comb',true);store.set('clawd-newgift',1);return true}return v===true})(),CASTLE=(()=>{const v=store.get('clawd-castle',null);return v===true||(v===null&&!!(HM.slots?.some(Boolean)||HM.deco?.length))})(),homeSel=null,lastTrip=0;
 function saveHome(){store.set('clawd-home',HM);try{srvSaveSoon()}catch(e){}}
 /* 更新礼物：第一次打开新版弹一次，666贝壳+超级圣诞帽（衣柜选戴，不自动戴）。领取/关掉都记标记，只发一次 */
-let giftTimer=0;
+let giftTimer=0,NEWG=store.get('clawd-newgift',0)===1; /* NEWG：新装的人改成「新人红包」，同样 666 贝壳，看完教程才弹，怎么关都会到账；和圣诞礼物只拿一份 */
 function giftSeen(){return store.get('clawd-gift-xmas2026',0)===1||HM.giftXmas2026===1}
-function giftMark(){store.set('clawd-gift-xmas2026',1);HM.giftXmas2026=1}
+function giftMark(){store.set('clawd-gift-xmas2026',1);HM.giftXmas2026=1;if(NEWG){NEWG=false;store.set('clawd-newgift',0)}}
+/* 新人红包里的 1 股：挑当时最便宜、没有快破产的那只；成本按市价记，和圣诞股票一样不算赚 */
+function newbieStock(){try{lifeMarketEnsure();lifeMarketTick(false);const s=Math.floor(Date.now()/LIFE_SLOT),P=Object.fromEntries(xsgIds(s).map(i=>[i,lifeStockPrice(i,s)])),id=xsgIds(s).sort((a,b)=>P[a]-P[b])[0];if(!id)return null;
+  LIFE.market.p[id]=P[id]; /* 刚装的还没开行情，存的是起始价，先换成现在的真实价 */
+  const pos=LIFE.market.pos[id];pos.n+=1;pos.c=Math.round((pos.c+P[id])*100)/100;pos.g=lifeStockState(id,s).gen;saveLife();
+  try{lifeRefreshMarketUI();marketToPhones()}catch(e){}return lifeStockName(id,s)}catch(e){console.error('新人股票没发成：',e);return null}}
 function giftClose(){document.querySelector('.br-photo.gift')?.remove();clearTimeout(giftTimer);
   document.removeEventListener('keydown',giftEsc,true);document.removeEventListener('pointerdown',giftOut,true);
   tall(1);dispatchEvent(new Event('focus'))}
-function giftDismiss(){if(!giftSeen()){giftMark();saveHome()}giftClose()}
+function giftDismiss(){if(NEWG&&!giftSeen()){giftClaim();return}if(!giftSeen()){giftMark();saveHome()}giftClose()}
 function giftEsc(e){if(e.key==='Escape'){e.preventDefault();giftDismiss()}}
 function giftOut(e){if(!e.target.closest('.br-photo.gift'))giftDismiss()}
 function giftClaim(){if(giftSeen()){giftClose();return}
-  giftMark();HM.coins+=666;saveHome();homeRefresh();hop();heart(3);sfx('pop');
+  const nw=NEWG;giftMark();HM.coins+=666;saveHome();homeRefresh();hop();heart(3);sfx('pop');
+  if(nw){const st=newbieStock(),z=st?'「'+st[0]+'」1 股':'',e=st?' and 1 share of '+st[1]:'',g=st?' und 1 Aktie von '+st[2]:'';
+    moment(L3('🧧 拆开新人红包：🐚666'+(z&&' 和'+z),'🧧 Opened the welcome gift: 666 shells'+e,'🧧 Willkommensgeschenk geöffnet: 666 Muscheln'+g));
+    say(L3('🧧 到账啦！666 贝壳'+(z&&'，还有'+z)+'。我也会自己去赶海 🌊','🧧 You got 666 shells'+e+'! I’ll go beachcombing on my own too 🌊','🧧 Du hast 666 Muscheln'+g+' bekommen! Ich gehe auch von selbst Muscheln sammeln 🌊'),5200);giftClose();return}
   moment(L3('🎁 领到圣诞礼物：🐚666 和超级圣诞帽','🎁 Claimed the Christmas gift: 666 shells and the Super Santa hat','🎁 Weihnachtsgeschenk erhalten: 666 Muscheln und Super-Nikolausmütze'));
   say(L3('🎁 666贝壳到账啦！超级圣诞帽在换装里选戴','🎁 666 shells added! Wear the Super Santa hat from Outfits','🎁 666 Muscheln erhalten! Die Super-Nikolausmütze findest du bei Outfits'),3600);
   giftClose()}
 function giftShow(){if(giftSeen()||document.querySelector('.br-photo.gift'))return;
+  if(!NEWG)return; /* 圣诞礼物 2026-12-28 起不再弹（舒然：圣诞可以关掉了），现在只发新人红包 */
+  if((!store.get('clawd-tour',0)||$('tour').classList.contains('on')||$('ask').classList.contains('on'))){setTimeout(giftShow,1500);return} /* 教程还开着就等等 */
   const d=document.createElement('div');d.className='br-photo gift';
   d.innerHTML='<div class="card" style="padding:26px 30px;max-width:min(88vw,380px)">'+
     '<div style="font-size:56px;line-height:1.1">🎁</div>'+
@@ -7451,6 +7462,9 @@ function giftShow(){if(giftSeen()||document.querySelector('.br-photo.gift'))retu
   d.querySelector('.gift-body').textContent=L3('送你 666 个贝壳 🐚，还有一顶超级圣诞帽，已经放进衣柜啦，去「装扮」里选戴吧 🎄','666 shells 🐚 and a Super Santa hat, already in your wardrobe — wear it from Outfits 🎄','666 Muscheln 🐚 und eine Super-Nikolausmütze, schon in deiner Garderobe — bei Outfits anziehen 🎄');
   const c=d.querySelector('.gift-claim');c.textContent=L3('🎁 领取礼物','🎁 Claim gift','🎁 Geschenk annehmen');c.onclick=giftClaim;
   const l=d.querySelector('.gift-later');l.textContent=L3('关掉','Close','Schließen');l.onclick=giftDismiss;
+  if(NEWG){d.querySelector('.card div').textContent='🧧';d.querySelector('.card div:nth-child(2)').textContent=L3('新人红包','A welcome gift','Willkommensgeschenk');
+    d.querySelector('.gift-body').textContent=L3('欢迎来玩！送你 666 个贝壳 🐚，再加 1 股小股票 📈。贝壳可以去商店买喜欢的，股票在贝壳街看涨跌。','Welcome! Here are 666 shells 🐚 and 1 small share 📈. Spend the shells in the shop and watch your share on Shell Street.','Willkommen! Hier sind 666 Muscheln 🐚 und 1 kleine Aktie 📈. Die Muscheln kannst du im Laden ausgeben, die Aktie findest du in der Muschelstraße.');
+    c.textContent=L3('🧧 收下','🧧 Take it','🧧 Annehmen');l.remove()}
   document.body.appendChild(d);tall(1);
   document.addEventListener('keydown',giftEsc,true);document.addEventListener('pointerdown',giftOut,true);
   clearTimeout(giftTimer);giftTimer=setTimeout(giftDismiss,60000)}
@@ -7458,8 +7472,8 @@ setTimeout(giftShow,3000);
 /*XSTOCK*/
 /* 圣诞股票礼物：一共 100 股，随机分给在市的每只股票（每只至少 1 股）。
    等云存档同步完才弹（另一台设备领过就不再弹）；点领取立刻入账，动画只负责演，中途关掉也不会丢。
-   「稍后」/Esc/放着不管都不算领，下次打开还在；2027-01-06 之后不再弹。 */
-const XSG_TOTAL=100,XSG_END=new Date(2027,0,7).getTime(),XSG_COL={kelp:'#5f9e57',pearl:'#7fb6cf',coral:'#ef8a72',mail:'#4f7fd9',xq:'#d97757'};
+   「稍后」/Esc/放着不管都不算领，下次打开还在；2026-12-28 起不再弹（舒然：圣诞可以关掉了）。 */
+const XSG_TOTAL=100,XSG_END=new Date(2026,11,28).getTime(),XSG_COL={kelp:'#5f9e57',pearl:'#7fb6cf',coral:'#ef8a72',mail:'#4f7fd9',xq:'#d97757'};
 let xsgTimer=0;
 function xsgSeen(){return HM.giftStock2026===1||store.get('clawd-gift-stock2026',0)===1}
 function xsgSplit(ids,total,rnd=Math.random){const out={};if(!ids.length)return out;ids.forEach(id=>out[id]=1);
