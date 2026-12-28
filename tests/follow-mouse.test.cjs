@@ -121,7 +121,7 @@ test('小人偶能摸能玩：好感加给主人；打雪仗、叠罗汉、排�
 
 test('跟随时平稳滑行：小人偶不蹦不歪，精细角色不一格一格上下跳', () => {
   const b = s.slice(s.indexOf('function paradePlace('), s.indexOf('/*PR-SPRING*/')); assert.ok(!/rotate\(|\bup\b|tilt/.test(b)); assert.match(b, /o\.y\.toFixed\(1\)/);
-  assert.match(s, /typeof flwing==='function'&&flwing\(\)\)\?0:\(fr%8<4\?0:-\.25\)/); assert.match(s, /html\.flw \.fr svg,html\.flw #pet\.bob svg/); assert.match(s, /\+\(flwing\(\)\?'f':''\)/);
+  assert.match(s, /typeof flwMoving==='function'&&flwMoving\(\)\)\?0:\(fr%8<4\?0:-\.25\)/); assert.match(s, /html\.flwgo \.fr svg,html\.flwgo #pet\.bob svg/); assert.match(s, /\+\(flwMoving\(\)\?'f':''\)/);
 });
 
 test('打游戏鼠标被藏起来：钉在正中间、总被弹回去、中间停太久都让开；正常用鼠标不误判', () => {
@@ -130,7 +130,8 @@ test('打游戏鼠标被藏起来：钉在正中间、总被弹回去、中间�
   assert.equal(play(() => ({ x: 960, y: 540 }), 1300)[0], false); let [on, S, t] = play(() => ({ x: 960, y: 540 }), 1700); assert.equal(on, true);
   assert.equal(play(k => ({ x: 1000 + k / 4, y: 500 }), 1200, S, t)[0], false);
   assert.equal(play(k => (k % 1000 < 120 ? { x: 737, y: 333 } : { x: 700, y: 300 }), 6000)[0], true);
-  assert.equal(play(() => ({ x: 800, y: 500 }), 19000)[0], false); assert.equal(play(() => ({ x: 800, y: 500 }), 20500)[0], true); assert.equal(play(() => ({ x: 60, y: 1000 }), 60000)[0], false);
+  assert.equal(play(() => ({ x: 800, y: 500 }), 600000)[0], false, '放着不动不算打游戏');
+  assert.equal(play(k => ({ x: 700 + (k % 800 < 80 ? 4 : 0), y: 300 }), 8000)[0], false, '手抖不算'); assert.equal(play(() => ({ x: 60, y: 1000 }), 60000)[0], false);
   let sd = 7; const rnd = () => (sd = sd * 16807 % 2147483647) / 2147483647; let px = 500, py = 400, hold = 0; let bad = 0; const S2 = {};
   for (let k = 0; k < 600000; k += 40) { if (hold > 0) hold -= 40; else { px = Math.max(0, Math.min(1920, px + (rnd() - .5) * 260)); py = Math.max(0, Math.min(1080, py + (rnd() - .5) * 200)); if (rnd() < .1) hold = rnd() * 6000; } if (lock(S2, { x: Math.round(px), y: Math.round(py) }, k, C, true)) bad++; }
   assert.equal(bad, 0);
@@ -170,7 +171,11 @@ test('跟得近不抢点击：跑着或停在手边时穿过去，特意挪上�
   assert.equal(run(true, 1, false, { x: 124, y: 15 }, 24), false, '压在身上就是点它，刚停下也算'); assert.equal(run(true, 1, true, null, 24), false); assert.equal(run(true, 1, false, H, 1), true, '边缘擦到的不算'); assert.equal(run(true, 0, false, { x: 124, y: 15 }, 24), true);
 });
 
-test('只是半天没动鼠标而让到角落的：一动就回来，来回多少次都不用等', () => {
-  const F = new Function(s.slice(s.indexOf('/*FOLLOW-PURE*/'), s.indexOf('/*/FOLLOW-PURE*/')) + ';return flwLock')(), S = {}, ctr = [{ x: 800, y: 450 }]; let t = 0;
-  for (let k = 0; k < 6; k++) { let on; for (let i = 0; i < 540; i++) on = F(S, { x: 700 + k, y: 400 }, t += 40, ctr, true); assert.equal(on, true); assert.equal(F(S, { x: 730 + k, y: 400 }, t += 40, ctr, true), false, '第' + k + '次'); for (let i = 1; i < 10; i++) F(S, { x: 730 + i * 20, y: 420 + i }, t += 40, ctr, true) }
+test('前台是游戏：鼠标停中间 3 秒就让开，能自由动就回来，不会一直赖在角落', () => {
+  const F = new Function(s.slice(s.indexOf('/*FOLLOW-PURE*/'), s.indexOf('/*/FOLLOW-PURE*/')) + ';return flwLock')(), ctr = [{ x: 960, y: 540 }], S = {}; let t = 0, on;
+  for (let i = 0; i < 60; i++) on = F(S, { x: 500 + i * 10, y: 400 }, t += 40, ctr, true, true); assert.equal(on, false, '游戏在前台但鼠标自由动：照样跟着');
+  for (let k = 0; k < 8; k++) { for (let i = 0; i < 90; i++) on = F(S, { x: 700, y: 400 }, t += 40, ctr, true, true); assert.equal(on, true); let n = 0; while (on && n < 200) on = F(S, { x: 760 + n * 5, y: 420 + n }, t += 40, ctr, true, true), n++; assert.ok(n * 40 <= 1400, '第' + k + '次等了 ' + n * 40 + ' 毫秒') }
 });
+test('说是在跑其实早停了，会自己重新开始', () => { assert.match(s, /if\(flwOn&&\(!walking\|\|!walkT\?\.on\|\|performance\.now\(\)-walkT\.last>1500\)\)\{flwOn=false/) });
+
+test('跑的时候不晃，停下来照样会动', () => { assert.match(s, /flwOn=true;flwGoSet\(true\)/); assert.match(s, /function followEnd\(\)\{flwOn=false;flwGoSet\(false\)/); assert.ok(!/html\.flw (\.fr|#pet\.bob) svg[^{]*\{animation:none/.test(s)) });
