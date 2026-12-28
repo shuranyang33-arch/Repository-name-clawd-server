@@ -823,6 +823,7 @@ xq:[['小钳股票','Xiaoqian Corp','Xiaoqian AG'],['小钳控股','Xiaoqian Hol
    然后退市 2 天股价为零，之后新公司上市补位（换名字、换一条行情曲线）。持仓在退市时清零，做空赚满。 */
 const LIFE_SLOT=120000,LIFE_CY=2160;
 const BK_T0=14981040,BK_EP=14400,BK_SLIDE=1440,BK_GONE=1440; /* BK_T0=2026-12-20 起算破产日程 */
+const bkLen=(id,t0)=>id==='kelp'&&t0<BK_T0+BK_EP?773:BK_GONE; /* 退市后空几档：海带动力这次提前到 2026-12-28 18:50 上市（舒然：直接上吧），其他照旧两天。服务器同步改 */
 const LPH=(k,i)=>{let h=2166136261;for(let c=0;c<k.length;c++){h^=k.charCodeAt(c);h=Math.imul(h,16777619)}h^=i|0;h=Math.imul(h^h>>>15,2246822507);h=Math.imul(h^h>>>13,3266489909);h^=h>>>16;return(h>>>0)/4294967296};
 const lpN=(k,x)=>{const i=Math.floor(x),f=x-i,u=f*f*(3-2*f);return(LPH(k,i)*(1-u)+LPH(k,i+1)*u)*2-1};
 function bkEvent(id,e){if(e<0||LPH(id+'bk',e)>=.35)return null;return BK_T0+e*BK_EP+2400+Math.floor(LPH(id+'bt',e)*9600)}
@@ -833,7 +834,7 @@ function lifeStockState(id,s){if(s<BK_T0)return{gen:0,phase:'ok',t0:0};
   let gen=bkCache[ck];
   if(gen==null){gen=0;for(let e=0;e<eNow;e++)if(bkEvent(id,e)!=null)gen++;bkCache[ck]=gen}
   for(let e=Math.max(0,eNow-1);e<=eNow;e++){const t0=bkEvent(id,e);if(t0==null)continue;
-    if(s>=t0+BK_GONE){if(e===eNow)gen++;continue}
+    if(s>=t0+bkLen(id,t0)){if(e===eNow)gen++;continue}
     if(s>=t0)return{gen,phase:'gone',t0};
     if(s>=t0-BK_SLIDE)return{gen,phase:'distress',t0}}
   return{gen,phase:'ok',t0:0}}
@@ -846,7 +847,7 @@ function lifeCycle(id,c){const off=Math.floor(LPH(id+'o',0)*LIFE_CY),st=c*LIFE_C
 function lifeBubble(id,s){const off=Math.floor(LPH(id+'o',0)*LIFE_CY),c=Math.floor((s+off)/LIFE_CY);let x=0;
   for(let k=c-1;k<=c;k++){const y=lifeCycle(id,k),dt=s-y.tc;if(s<y.st)continue;x+=dt<0?y.A*Math.pow((s-y.st)/(y.tc-y.st),1.8):-.5*y.A*Math.exp(-dt/360)}return x}
 function lifeStockPrice(id,s){const row=LIFE_STOCKS.find(x=>x[0]===id);if(!row)return 1;const base=row[2],vol=row[3];
-  const st=lifeStockState(id,s);if(st.phase==='gone')return 0;const base2=({'kelp#1':8999})[id+'#'+st.gen]||Math.round(base*Math.min(8,Math.pow(1.7,st.gen)));/* 海带动力：舒然定的开盘价约 10000（2026-12-29 上市）。三份要一起改：桌面、手机、服务器 */ /* 补位新股是高价股：一代比一代贵 */
+  const st=lifeStockState(id,s);if(st.phase==='gone')return 0;const base2=({'kelp#1':11857})[id+'#'+st.gen]||Math.round(base*Math.min(8,Math.pow(1.7,st.gen)));/* 海带动力：舒然定的开盘价约 10000（2026-12-28 上市）。三份要一起改：桌面、手机、服务器 */ /* 补位新股是高价股：一代比一代贵 */
   const kid=st.gen?id+'#'+st.gen:id; /* 新公司换一条行情曲线 */
   let x=-.05+.3*lpN(kid+'d',s/3000)+.8*vol*(.18*(LPH(kid+'w',s)*2-1)+.4*lpN(kid+'a',s/4)+.7*lpN(kid+'b',s/36)+.8*lpN(kid+'c',s/400)+.3*lpN('mkt',s/60))+lifeBubble(kid,s)*(.45+vol);
   lifeEvents(kid,s).forEach(e=>{if(s>=e.t0)x+=e.size*Math.exp(-(s-e.t0)/240)});

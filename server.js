@@ -205,6 +205,7 @@ function mktNewsClean(v) {
 }
 /* 破产/新股上市通告由服务器按同一套破产日程合成（和客户端 lifeStockState 一致），保证只上一次小报 */
 const BK_T0 = 14981040, BK_EP = 14400, BK_GONE = 1440;
+const bkLen = (id, t0) => id === 'kelp' && t0 < BK_T0 + BK_EP ? 773 : BK_GONE; // 海带动力提前上市，和页面同步
 const bkPH = (k, i) => { let h = 2166136261; for (let c = 0; c < k.length; c++) { h ^= k.charCodeAt(c); h = Math.imul(h, 16777619); } h ^= i | 0; h = Math.imul(h ^ h >>> 15, 2246822507); h = Math.imul(h ^ h >>> 13, 3266489909); h ^= h >>> 16; return (h >>> 0) / 4294967296; };
 function bkNews(now = Date.now()) { const out = [], s = Math.floor(now / 120000); if (s < BK_T0) return out;
   const eNow = Math.floor((s - BK_T0) / BK_EP);
@@ -212,7 +213,7 @@ function bkNews(now = Date.now()) { const out = [], s = Math.floor(now / 120000)
     if (bkPH(id + 'bk', e) >= .35) continue;
     const t0 = BK_T0 + e * BK_EP + 2400 + Math.floor(bkPH(id + 'bt', e) * 9600);
     if (s >= t0 && s < t0 + 5040) out.push({ t: t0 * 120000, name: '', kind: 'bust', stock: id, amt: 0, cum: 0, loss: 0 });
-    if (s >= t0 + BK_GONE && s < t0 + BK_GONE + 5040) out.push({ t: (t0 + BK_GONE) * 120000, name: '', kind: 'ipo', stock: id, amt: 0, cum: 0, loss: 0 }); }
+    if (s >= t0 + bkLen(id, t0) && s < t0 + bkLen(id, t0) + 5040) out.push({ t: (t0 + bkLen(id, t0)) * 120000, name: '', kind: 'ipo', stock: id, amt: 0, cum: 0, loss: 0 }); }
   return out; }
 function mktNewsList() { return [...bkNews(), ...MKT_NEWS.values()].map(mktNewsClean).filter(Boolean).sort((a, b) => b.t - a.t).slice(0, 20); }
 
@@ -727,13 +728,13 @@ function admStockState(id, s) { if (s < BK_T0) return { gen: 0, phase: 'ok', t0:
   const eNow = Math.floor((s - BK_T0) / BK_EP); let gen = 0;
   for (let e = 0; e < eNow; e++) if (bkPH(id + 'bk', e) < .35) gen++;
   if (bkPH(id + 'bk', eNow) < .35) { const t0 = BK_T0 + eNow * BK_EP + 2400 + Math.floor(bkPH(id + 'bt', eNow) * 9600);
-    if (s >= t0 + BK_GONE) gen++;
+    if (s >= t0 + bkLen(id, t0)) gen++;
     else if (s >= t0) return { gen, phase: 'gone', t0 };
     else if (s >= t0 - 1440) return { gen, phase: 'distress', t0 }; }
   return { gen, phase: 'ok', t0: 0 }; }
 function admStockPrice(id, s) { const row = ADM_STOCKS.find(x => x[0] === id); if (!row) return 1; const base = row[3], vol = row[4];
   const st = admStockState(id, s); if (st.phase === 'gone') return 0;
-  const base2 = ({ 'kelp#1': 8999 })[id + '#' + st.gen] || Math.round(base * Math.min(8, Math.pow(1.7, st.gen))); // 补位新股是高价股
+  const base2 = ({ 'kelp#1': 11857 })[id + '#' + st.gen] || Math.round(base * Math.min(8, Math.pow(1.7, st.gen))); // 补位新股是高价股
   const kid = st.gen ? id + '#' + st.gen : id;
   let x = -.05 + .3 * aPN(kid + 'd', s / 3000) + .8 * vol * (.18 * (aPH(kid + 'w', s) * 2 - 1) + .4 * aPN(kid + 'a', s / 4) + .7 * aPN(kid + 'b', s / 36) + .8 * aPN(kid + 'c', s / 400) + .3 * aPN('mkt', s / 60)) + admBubble(kid, s) * (.45 + vol);
   admEvents(kid, s).forEach(e => { if (s >= e.t0) x += e.size * Math.exp(-(s - e.t0) / 240); });

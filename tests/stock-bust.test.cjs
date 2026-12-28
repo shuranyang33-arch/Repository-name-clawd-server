@@ -14,20 +14,20 @@ function setup(coins=100000){
 function findBust(c){for(const[id]of c.LIFE_STOCKS)for(let e=0;e<40;e++){const t0=c.bkEvent(id,e);if(t0!=null)return{id,t0}}throw new Error('no bust')}
 
 test('bankruptcy: 2-day slide to near zero, 2 days delisted at 0, then pricier new company',()=>{
-  const c=setup();const{id,t0}=findBust(c);const base=c.LIFE_STOCKS.find(x=>x[0]===id)[2];
+  const c=setup();const{id,t0}=findBust(c);const LEN=id==='kelp'&&t0<14995440?773:1440; /* 海带动力 2026-12-28 提前上市，其他照旧空两天 */const base=c.LIFE_STOCKS.find(x=>x[0]===id)[2];
   assert.equal(c.lifeStockState(id,t0-1441).phase,'ok');
   assert.equal(c.lifeStockState(id,t0-1440).phase,'distress');
   assert.equal(c.lifeStockState(id,t0-720).phase,'distress'); // 预警期 2 天，中途还在滑
   assert.ok(c.lifeStockPrice(id,t0-720)>Math.max(1,base*.1),'halfway through warning still sellable: '+c.lifeStockPrice(id,t0-720));
   assert.ok(c.lifeStockPrice(id,t0-1)<=Math.max(1,base*.1),'slides near zero: '+c.lifeStockPrice(id,t0-1));
   assert.equal(c.lifeStockState(id,t0).phase,'gone');
-  assert.equal(c.lifeStockPrice(id,t0),0);assert.equal(c.lifeStockPrice(id,t0+1439),0);
-  const after=c.lifeStockState(id,t0+1440);
+  assert.equal(c.lifeStockPrice(id,t0),0);assert.equal(c.lifeStockPrice(id,t0+LEN-1),0);
+  const after=c.lifeStockState(id,t0+LEN);
   assert.equal(after.phase,'ok');assert.equal(after.gen,c.lifeStockState(id,t0).gen+1);
   // 新公司名字不同（三语都不同）且是高价股：均价明显高于原发行价
-  const n0=c.lifeStockName(id,t0-1441),n1=c.lifeStockName(id,t0+1440);
+  const n0=c.lifeStockName(id,t0-1441),n1=c.lifeStockName(id,t0+LEN);
   assert.notEqual(n0[0],n1[0]);assert.notEqual(n0[1],n1[1]);assert.notEqual(n0[2],n1[2]);
-  let sum=0,n=0;for(let s=t0+1440;s<t0+1440+720*30;s+=12){const p=c.lifeStockPrice(id,s);if(p){sum+=p;n++}}
+  let sum=0,n=0;for(let s=t0+LEN;s<t0+LEN+720*30;s+=12){const p=c.lifeStockPrice(id,s);if(p){sum+=p;n++}}
   assert.ok(sum/n>base*1.3,'new listing pricier: avg '+(sum/n).toFixed(1)+' vs base '+base);
 });
 test('bankruptcy is rare: a few per year across all stocks, not every week',()=>{
