@@ -1037,6 +1037,10 @@ function foldM(key,title,sum,fill){const d=el('details','card fold');d.open=!!mk
   const sm=el('summary');sm.append(el('span',null,title),el('span','sum',sum||''),el('span','chev','▾'));d.appendChild(sm);
   const body=el('div','body');d.appendChild(body);fill(body);
   d.addEventListener('toggle',()=>{mkOpen[key]=d.open});return d}
+/* 退市那两天写清楚新公司什么时候来，免得以为坏了 */
+function lifeIpoText(st){const d=new Date((st.t0+BK_GONE)*LIFE_SLOT),n=new Date(),days=Math.round((new Date(d.getFullYear(),d.getMonth(),d.getDate())-new Date(n.getFullYear(),n.getMonth(),n.getDate()))/864e5),
+  hm=String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0'),w=[['今天','today','heute'],['明天','tomorrow','morgen'],['后天','in two days','übermorgen']][Math.max(0,Math.min(2,days))];
+  return L3('🎉 '+w[0]+' '+hm+' 新公司上市，先空着','🎉 New company lists '+w[1]+' at '+hm,'🎉 Neue Firma kommt '+w[2]+' um '+hm)}
 function tipPriceM(now=Date.now()){const m=SV.data.life.market,day=new Date(now).toDateString(),
   crowd=Math.floor(LPH('tip'+day,1)*20),own=m.tip&&m.tip.day===day?m.tip.count||0:0;return 150+(crowd+own)*30}
 async function tradeM(id,side,qty){qty=Math.floor(Number(qty));if(!Number.isSafeInteger(qty)||qty<1)return;const s=Math.floor(Date.now()/LIFE_SLOT),price=lifeStockPrice(id,s);if(!price){GS.msg=L3('这家公司退市啦，等新公司上市','Delisted — wait for the new listing','Delistet — auf die neue Firma warten');renderMk();return}
@@ -1133,7 +1137,7 @@ function renderMk(){const box=$('mkv');if(!box)return;if(GS.scratchDown)return;b
       l.append(el('span','sym',r.id==='xq'?'XQ':r.id.slice(0,2).toUpperCase()),el('b',null,(r.id===m.pin?'📌 ':'')+r.name+(r.phase==='gone'?L3('（已退市）',' (delisted)',' (delistet)'):r.phase==='distress'?L3('（⚠️ 可能破产）',' (⚠️ bankruptcy risk)',' (⚠️ Pleitegefahr)'):'')));
       const right=el('div');right.append(el('span','px '+tr,'🐚 '+r.price),
         el('span','sub '+tr,'  '+(change>0?'▲ ':change<0?'▼ ':'• ')+(change>0?'+':'')+change+' · '+(pct>0?'+':'')+pct.toFixed(1)+'%'));
-      top.append(l,right);c.appendChild(top);c.appendChild(mkChart(r.hist,color));
+      top.append(l,right);c.appendChild(top);if(r.phase==='gone')c.appendChild(el('div','sub',lifeIpoText(lifeStockState(r.id,s))));c.appendChild(mkChart(r.hist,color));
       const met=el('div','met');
       [[T('持有'),String(p.n)],[T('成本'),(Math.round(p.c*100)/100)+' 🐚'],[T('浮盈亏'),(pf>0?'+':'')+pf+' 🐚']]
         .forEach(([k,v])=>{const x=el('div');x.append(k,el('b',null,v));met.appendChild(x)});
