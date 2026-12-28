@@ -23,7 +23,7 @@ test('panel move: personality/screen/life in myhome, friends only friends, help 
   assert.ok(!my.includes('helpBlock()'),'help must leave myhome');
   const rel=html.slice(html.indexOf('function buildRel0'),html.indexOf('/*SAVEMERGE*/'));
   for(const k of ['我的卡片','名片与生活','小钳的一天'])assert.ok(!rel.includes(k),'rel should not contain '+k);
-  for(const k of ['蟹友','社群与推荐','refRel(box)'])assert.ok(rel.includes(k),k);
+  for(const k of ['蟹友','1080653715','refRel(box)'])assert.ok(rel.includes(k),k);
   const gen=html.slice(html.indexOf('function generalMenu'),html.indexOf('function settingsMenu'));
   assert.ok(gen.includes('一键反馈'));assert.ok(gen.includes('云同步'));assert.ok(gen.includes('askFeedback()'));assert.ok(gen.includes('cloudInfo()'));assert.ok(gen.includes('backupMenu()'));assert.ok(!gen.includes("gotoFeat('help')"));
   assert.ok(html.includes("dataset.blk='pers'"));assert.ok(html.includes("dataset.feat='screen'"));
