@@ -175,3 +175,9 @@ test('custom cloud data is read before writes and kept outside the legacy docume
   assert.equal(legacy.items.length, 0);
   assert.equal(modern.items[0].u, custom.u);
 });
+
+test('one tap switches to the largest canvas, keeps the drawing centered and can be undone', () => {
+  const a = page.indexOf('async function wsMaxCanvas()'), f = page.slice(a, page.indexOf('\nfunction wsCarryMap', a));
+  assert.match(page, /WS_MAXW=96,WS_MAXH=80/); assert.match(f, /wsCarryMap\(m,o\.w,o\.h,WS_MAXW,WS_MAXH\)/); assert.match(f, /wsHist\.push\(\{before,after:wsState\(\)/);
+  assert.match(page, /⤢ 最大画布/);
+});
