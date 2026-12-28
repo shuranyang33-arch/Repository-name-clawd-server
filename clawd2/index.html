@@ -4259,7 +4259,7 @@ function lifeCycle(id,c){const off=Math.floor(LPH(id+'o',0)*LIFE_CY),st=c*LIFE_C
 function lifeBubble(id,s){const off=Math.floor(LPH(id+'o',0)*LIFE_CY),c=Math.floor((s+off)/LIFE_CY);let x=0;
   for(let k=c-1;k<=c;k++){const y=lifeCycle(id,k),dt=s-y.tc;if(s<y.st)continue;x+=dt<0?y.A*Math.pow((s-y.st)/(y.tc-y.st),1.8):-.5*y.A*Math.exp(-dt/360)}return x}
 function lifeStockPrice(id,s){const row=LIFE_STOCKS.find(x=>x[0]===id);if(!row)return 1;const base=row[2],vol=row[3];
-  const st=lifeStockState(id,s);if(st.phase==='gone')return 0;const base2=Math.round(base*Math.min(8,Math.pow(1.7,st.gen))); /* 补位新股是高价股：一代比一代贵 */
+  const st=lifeStockState(id,s);if(st.phase==='gone')return 0;const base2=({'kelp#1':8999})[id+'#'+st.gen]||Math.round(base*Math.min(8,Math.pow(1.7,st.gen)));/* 海带动力：舒然定的开盘价约 10000（2026-12-29 上市）。三份要一起改：桌面、手机、服务器 */ /* 补位新股是高价股：一代比一代贵 */
   const kid=st.gen?id+'#'+st.gen:id; /* 新公司换一条行情曲线 */
   let x=-.05+.3*lpN(kid+'d',s/3000)+.8*vol*(.18*(LPH(kid+'w',s)*2-1)+.4*lpN(kid+'a',s/4)+.7*lpN(kid+'b',s/36)+.8*lpN(kid+'c',s/400)+.3*lpN('mkt',s/60))+lifeBubble(kid,s)*(.45+vol);
   lifeEvents(kid,s).forEach(e=>{if(s>=e.t0)x+=e.size*Math.exp(-(s-e.t0)/240)});
@@ -4333,6 +4333,10 @@ function bustCheck(now=Date.now()){lifeMarketEnsure();const m=LIFE.market,s=Math
     if(pos.n>0&&dead(pos.g)){const loss=Math.round(pos.c);pos.n=0;pos.c=0;changed=true;
       const nm=L3(...lifeStockName(id,st.t0?st.t0-1:s)),t=L3('💥 '+nm+' 破产退市，持仓清零，亏了 🐚'+loss+'。','💥 '+nm+' went bankrupt; holdings wiped, lost 🐚'+loss+'.','💥 '+nm+' ist pleite; Bestand weg, 🐚'+loss+' verloren.');
       try{moment(t,'trade')}catch(e){} try{say(t,4600)}catch(e){} try{mktReport(id,-loss)}catch(e){}}
+    /* 没更新的旧版里海带动力才 20 多贝壳：那时买的按成本原价退回，不然更新后一卖就翻几百倍。真实价不会低于 2000 */
+    if(id==='kelp'&&st.gen===1){let back=0;if(pos.n>0&&pos.g===1&&pos.c/pos.n<1000){back+=Math.round(pos.c);pos.n=0;pos.c=0}
+      for(let i=m.lev.length-1;i>=0;i--){const x=m.lev[i];if(x.id===id&&x.g===1&&x.entry<1000){back+=Math.round(x.margin);m.lev.splice(i,1)}}
+      if(back){changed=true;HM.coins+=back;const t=L3('↩️ 海带动力改价了，旧版买的按原价退回 🐚'+back,'↩️ Kelp price was corrected; your old-version trade was refunded: 🐚'+back,'↩️ Kurs korrigiert; dein Kauf aus der alten Version wurde erstattet: 🐚'+back);try{moment(t,'trade');say(t,4600)}catch(e){}}}
     if(!pos.n)pos.g=st.gen;
     for(let i=m.lev.length-1;i>=0;i--){const x=m.lev[i];if(x.id!==id||!dead(x.g))continue;
       const pay=Math.max(0,Math.round(levEquity(x,0)));m.lev.splice(i,1);changed=true;HM.coins+=pay;

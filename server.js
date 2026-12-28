@@ -733,7 +733,7 @@ function admStockState(id, s) { if (s < BK_T0) return { gen: 0, phase: 'ok', t0:
   return { gen, phase: 'ok', t0: 0 }; }
 function admStockPrice(id, s) { const row = ADM_STOCKS.find(x => x[0] === id); if (!row) return 1; const base = row[3], vol = row[4];
   const st = admStockState(id, s); if (st.phase === 'gone') return 0;
-  const base2 = Math.round(base * Math.min(8, Math.pow(1.7, st.gen))); // 补位新股是高价股
+  const base2 = ({ 'kelp#1': 8999 })[id + '#' + st.gen] || Math.round(base * Math.min(8, Math.pow(1.7, st.gen))); // 补位新股是高价股
   const kid = st.gen ? id + '#' + st.gen : id;
   let x = -.05 + .3 * aPN(kid + 'd', s / 3000) + .8 * vol * (.18 * (aPH(kid + 'w', s) * 2 - 1) + .4 * aPN(kid + 'a', s / 4) + .7 * aPN(kid + 'b', s / 36) + .8 * aPN(kid + 'c', s / 400) + .3 * aPN('mkt', s / 60)) + admBubble(kid, s) * (.45 + vol);
   admEvents(kid, s).forEach(e => { if (s >= e.t0) x += e.size * Math.exp(-(s - e.t0) / 240); });
