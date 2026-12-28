@@ -527,7 +527,7 @@ textarea:focus{outline:2px solid var(--c);outline-offset:0}
 .pdtag{position:absolute;left:0;top:0;opacity:0;transition:opacity .15s;padding:2px 8px;border-radius:999px;background:var(--paper);color:var(--ink);border:1px solid var(--line);font-size:12px;white-space:nowrap}.pdtag.on{opacity:1}
 #wrap.flrun{will-change:transform}.play-hp.mini{scale:.6}
 #parade{position:fixed;inset:0;pointer-events:none;overflow:hidden}.pdat{position:absolute;left:0;top:0;width:0;height:0;will-change:transform}.pdoll{position:absolute;transform-origin:var(--po,50% 100%)}.pdoll canvas{position:absolute;image-rendering:pixelated;transform-origin:50% 100%}#parade.idle .pdoll{pointer-events:auto;cursor:pointer}.pdoll.fly{z-index:40}.pdoll.squish canvas{animation:squish .5s ease-out!important}.pdoll.hop canvas{animation:hop .58s linear!important}.pdoll.lunge canvas{animation:pdlunge .4s ease-out!important}@keyframes pdlunge{40%{transform:translateX(calc(var(--ld,1)*8px)) rotate(calc(var(--ld,1)*8deg))}}#parade.idle .pdoll canvas{animation:pdoll 2.4s ease-in-out var(--d,0s) infinite}@keyframes pdoll{0%,100%{transform:none}50%{transform:scale(1.03,.95)}}@media(prefers-reduced-motion:reduce){#parade.idle .pdoll canvas{animation:none}}
-.fr>svg,.pdoll>canvas,#baby>svg,#baby2>svg{opacity:var(--crewo,1)}html.flw .fr.out>svg{opacity:var(--crewo,1)!important}.cards .card.dolloff svg{opacity:.35;filter:grayscale(1)}html.flw .fr svg,html.flw #pet.bob svg,html.flw #parade.idle .pdoll canvas{animation:none}html.flw .fr.hop svg{animation:hop .58s linear}html.flw .fr.squish svg,html.flw #pet.squish svg{animation:squish .5s ease-out!important}
+.fr>svg,.pdoll>canvas,#baby>svg,#baby2>svg{opacity:var(--crewo,1)}html.flw .fr.out>svg{opacity:var(--crewo,1)!important}.cards .card.dolloff svg{opacity:.35;filter:grayscale(1)}html.flwgo .fr svg,html.flwgo #pet.bob svg,html.flwgo #parade.idle .pdoll canvas{animation:none}html.flw .fr.hop svg{animation:hop .58s linear}html.flw .fr.squish svg,html.flw #pet.squish svg{animation:squish .5s ease-out!important}
 html.flw .fr.out svg,html.flw #pet.out svg{opacity:1;filter:none}html.flw #pet.out #petst{opacity:1}html.flw #friends{gap:calc(var(--pw)*.03)}html.flw .frtag,html.flw #petst{opacity:0;pointer-events:none;transition:opacity .2s}html.flw .fr:hover .frtag,html.flw #pet:hover #petst{opacity:1}
 #pet svg,.fr svg{transform-origin:50% 100%}
 .emo-dance svg{animation:dance .5s ease-in-out 4!important}
@@ -1358,7 +1358,7 @@ function xmasOn(d){d=d||new Date();return XMAS&&d.getMonth()===11&&d.getDate()>=
 const mixC=(a,b,t)=>'#'+[1,3,5].map(i=>Math.round(parseInt(a.slice(i,i+2),16)*(1-t)+parseInt(b.slice(i,i+2),16)*t).toString(16).padStart(2,'0')).join('');
 const bodyC=(look,y)=>look.c2?mixC(look.c,look.c2,Math.max(0,Math.min(1,y/8))):look.c;
 function pixels(sleep,mo,look=LOOK,fr=frame,an=false){
-  const cb=look.cx?.b,customSleep=sleep&&look.cxSleep?.b,bodyArt=customSleep||cb,cbF=bodyArt?cxFr(bodyArt):null,col=look.c,dy=customSleep?0:cb?(sleep?.6:cbF.length>1||(typeof flwing==='function'&&flwing())?0:(fr%8<4?0:-.25)):(sleep?1:0),out=[];
+  const cb=look.cx?.b,customSleep=sleep&&look.cxSleep?.b,bodyArt=customSleep||cb,cbF=bodyArt?cxFr(bodyArt):null,col=look.c,dy=customSleep?0:cb?(sleep?.6:cbF.length>1||(typeof flwMoving==='function'&&flwMoving())?0:(fr%8<4?0:-.25)):(sleep?1:0),out=[];
   if(bodyArt){const D=cxDim(bodyArt),C=cxCol(bodyArt);[...cbF[an?animIx(cbF.length,look.cxFps?.b):0]].forEach((ch,i)=>{const c=C(ch);if(c)out.push([(i%D.w)*D.s+D.x0,(i/D.w|0)*D.s+D.y0+(customSleep?0:dy),c,D.s,D.s])})}
   else{
     const hp=happy>Date.now()&&!sleep&&look===LOOK;
@@ -2057,20 +2057,23 @@ var ropeSolve=(head,N,box)=>{const Q=[head],B=box||{x0:-1e5,x1:1e5,y0:-1e5,y1:1e
 /* 鼠标是不是被游戏藏起来 / 锁住了（网页问不到「鼠标看不看得见」，只能看它怎么动）：
    钉在某块屏幕正中间 1.5 秒；或 6 秒内 3 次一离开就被弹回同一个点；或在屏幕中间一带 20 秒没动。
    返回 true=该让到角落。鼠标自由动起来一会儿才算回来，反复被锁的话（在玩游戏）要自由得久一点，免得开个地图就跑来跑去 */
-var flwLock=(S,c,t,ctr,mid)=>{const eq=(a,b)=>Math.abs(a.x-b.x)<=2&&Math.abs(a.y-b.y)<=2;
-  if(!S.p||!eq(S.p,c)){if(S.p&&t-S.at>=350)S.L={x:S.p.x,y:S.p.y,t}; /* 停过一阵的点，看它会不会弹回来 */
-    else if(S.L&&eq(S.L,c)&&t-S.L.t<450){S.B=(S.B||[]).filter(v=>t-v<6000);S.B.push(t);S.L.t=0}S.p={x:c.x,y:c.y};S.at=t}
-  if(S.L&&S.L.t&&t-S.L.t>450)S.L=null;const rest=t-S.at,atC=ctr.some(q=>Math.abs(q.x-c.x)<=3&&Math.abs(q.y-c.y)<=3),hit=atC&&rest>=1500||(S.B||[]).filter(v=>t-v<6000).length>=3,lazy=!hit&&mid&&rest>=20000; /* lazy：只是半天没动，可能在看东西、也可能在用手柄玩，先让开；鼠标一动马上回来 */
-  if(!S.on){if(lazy){S.on=S.lazy=true;S.K={x:c.x,y:c.y};return true}if(hit){S.lazy=false;S.on=true;S.K={x:c.x,y:c.y};S.free=0;S.H=(S.H||[]).filter(v=>t-v<600000);S.H.push(t)}return !!S.on}
-  if(S.lazy){if(hit){S.lazy=false;S.K={x:c.x,y:c.y};S.free=0;(S.H=(S.H||[]).filter(v=>t-v<600000)).push(t);return true}if(Math.hypot(c.x-S.K.x,c.y-S.K.y)<12)return true;S.on=S.lazy=false;S.at=t;return false}
-  if(hit){S.K={x:c.x,y:c.y};S.free=0;return true}
-  if(Math.hypot(c.x-S.K.x,c.y-S.K.y)<60){S.free=0;return true}
-  if(!S.free)S.free=t;if(t-S.free>=Math.min(3000,500*Math.pow(2,S.H.length-1))){S.on=false;S.B=[];S.at=t}return S.on};
+var flwLock=(S,c,t,ctr,mid,game)=>{const eq=(a,b)=>Math.abs(a.x-b.x)<=2&&Math.abs(a.y-b.y)<=2,go=()=>{S.on=true;S.K={x:c.x,y:c.y};S.free=0;S.H=(S.H||[]).filter(v=>t-v<120000);S.H.push(t);return true};
+  if(!S.p||!eq(S.p,c)){if(S.p&&t-S.at>=350)S.L={x:S.p.x,y:S.p.y,t,m:0}; /* 停过一阵的点，看它会不会弹回来 */
+    else if(S.L&&eq(S.L,c)&&t-S.L.t<450){if(S.L.m>=8){S.B=(S.B||[]).filter(v=>t-v<6000);S.B.push(t)}S.L.t=0}S.p={x:c.x,y:c.y};S.at=t}
+  if(S.L)S.L.m=Math.max(S.L.m,Math.hypot(c.x-S.L.x,c.y-S.L.y)); /* 只挪了几个像素的是手抖、桌子晃，不算弹回来 */
+  if(S.L&&S.L.t&&t-S.L.t>450)S.L=null;const rest=t-S.at,atC=ctr.some(q=>Math.abs(q.x-c.x)<=3&&Math.abs(q.y-c.y)<=3);
+  if(!S.on)return atC&&rest>=1500||(S.B||[]).filter(v=>t-v<6000).length>=3||!!game&&mid&&rest>=3000?go():false; /* 鼠标钉在正中 / 总被拽回去 / 前台是游戏而鼠标停在中间，才让开 */
+  if(atC&&rest>=1500){S.K={x:c.x,y:c.y};S.free=0;return true}
+  if(Math.hypot(c.x-S.K.x,c.y-S.K.y)<40){S.free=0;return true}
+  if(!S.free)S.free=t;if(t-S.free>=(game||S.H.length>3?1200:350)){S.on=false;S.B=[];S.at=t}return S.on};
 /* 固定模式：小人偶在旁边站成整齐的一排（朋友在就接在朋友外面），一排放不下就往上再站一排；没地方了才换边 */
 var dollLine=(S,D,head,F,box)=>{let l=head.tx-head.r,r=head.tx+head.r;F.forEach(f=>{l=Math.min(l,f.tx-f.r);r=Math.max(r,f.tx+f.r)});const need=D.reduce((n,o)=>n+o.r*2+2,0),room=d=>d<0?l-box.x0:box.x1-r;
   if(!S.side)S.side=F.length?Math.sign(F[F.length-1].tx-head.tx)||1:room(1)>=room(-1)?1:-1;if(room(S.side)<need&&room(-S.side)>room(S.side)+80)S.side=-S.side;
   const d=S.side,x0=d<0?l:r;let x=x0,y=head.ty,h=0;D.forEach(o=>{const w=o.r*2+2;if(x!==x0&&(d<0?x-w<box.x0:x+w>box.x1)){x=x0;y=Math.max(box.y0,y-h)}h=Math.max(h,o.r*2.1);o.tx=Math.max(box.x0+o.r,Math.min(box.x1-o.r,x+d*(o.r+2)));o.ty=y;x+=d*w})};
 /*/FOLLOW-PURE*/
+/* 跑的时候稳稳滑行不晃；停下来就和固定模式一样，一晃一晃地呼吸、小动作照做 */
+let flwGo=false,flwGoT=0;const flwMoving=()=>flwGo;
+function flwGoSet(v){clearTimeout(flwGoT);const put=()=>{if(flwGo===v)return;flwGo=v;document.documentElement.classList.toggle('flwgo',v);if(!v){try{draw();renderFriends()}catch(e){}}};if(v)put();else flwGoT=setTimeout(()=>{if(!flwOn)put()},450)}
 const flwing=()=>FOLLOW&&!!desktop?.window?.virtual; /* 开着跟随：赶海、打工照去，人还在桌面上跟着鼠标，不弹窗打断 */
 const flwLv=(k,d)=>{const v=store.get(k,d);return Number.isInteger(v)&&v>=0&&v<5?v:d};let FSPD=flwLv('clawd-follow-spd',2),FGAP=flwLv('clawd-follow-gap',1);
 const flwSize=()=>Math.max(36,Math.round(PWW*.62)),FLW_GAP=[-3,3,18,48,95],flwNear=()=>PW*.42+FLW_GAP[FGAP]+petPad(),flwIdleOK=()=>FOLLOW&&P&&!meeting&&!TOWER&&!frFly.has(pet)&&!hdrag&&!PLAY&&mode==='pet'&&!d&&!asking&&!document.querySelector('#beachscene.on');
@@ -2079,13 +2082,13 @@ var flwS={},flwAway=false;
 function flwCenters(){const sc=window.screen,o=[{x:(sc.availLeft||0)+sc.width/2,y:(sc.availTop||0)+sc.height/2}];(DISPL.length?DISPL:[WA()]).forEach(d=>{const w=d.width??d.w,h=d.height??d.h;[0,20,24,30].forEach(k=>o.push({x:d.x+w/2,y:d.y+h/2+k}))});return o}
 function flwCorner(c){const D=(DISPL.length?DISPL:[WA()]),d=D.find(q=>c.x>=q.x&&c.x<q.x+(q.width??q.w)&&c.y>=q.y-60&&c.y<q.y+(q.height??q.h)+60)||D[0];return{d,x:d.x+(d.width??d.w)+30,y:d.y+(d.height??d.h)+30}}
 function flwDodge(c){const k=flwCorner(c),d=k.d,w=d.width??d.w,h=d.height??d.h,mid=Math.abs(c.x-d.x-w/2)<w*.3&&Math.abs(c.y-d.y-h/2)<h*.3,game=typeof SCREEN_CAT!=='undefined'&&SCREEN_CAT==='game'&&Date.now()-SCREEN_CAT_AT<180000;
-  const was=flwAway;flwAway=flwLock(flwS,c,performance.now(),flwCenters(),mid)||game;if(was!==flwAway)flwStuck=null;return flwAway?k:c}
-function followKick(c){try{paradeTick(c);queueTick()}catch(e){}if(!FOLLOW||!c)return;c=flwDodge(c);flwC={x:c.x,y:c.y};if(!flwOn&&flwHere&&Date.now()-flwHere.t<400&&Math.hypot(c.x-flwHere.x,c.y-flwHere.y)>1)flwHere={x:c.x,y:c.y,t:flwHere.t}; /* 它先站定、鼠标还在收尾的那几步，也算停在手边 */if(flwOn||!flwIdleOK())return;const ph=PW*.6875,D=Math.hypot(c.x-P.x-PW/2,c.y-P.y-ph/2);
+  const was=flwAway;flwAway=flwLock(flwS,c,performance.now(),flwCenters(),mid,game);if(was!==flwAway)flwStuck=null;return flwAway?k:c}
+function followKick(c){try{paradeTick(c);queueTick()}catch(e){}if(!FOLLOW||!c)return;c=flwDodge(c);flwC={x:c.x,y:c.y};if(!flwOn&&flwHere&&Date.now()-flwHere.t<400&&Math.hypot(c.x-flwHere.x,c.y-flwHere.y)>1)flwHere={x:c.x,y:c.y,t:flwHere.t}; /* 它先站定、鼠标还在收尾的那几步，也算停在手边 */if(flwOn&&(!walking||!walkT?.on||performance.now()-walkT.last>1500)){flwOn=false;flwGoSet(false);walking=false;walkStop(walkT);walkT=null} /* 说是在跑、其实早停了：重新开始，别一直卡住 */if(flwOn||!flwIdleOK())return;const ph=PW*.6875,D=Math.hypot(c.x-P.x-PW/2,c.y-P.y-ph/2);
   if(D<flwNear()+20||flwStuck&&Math.hypot(c.x-flwStuck.x,c.y-flwStuck.y)<30)return;if(sleeping){if(flwAway)return;wake()}followStart()}
 /* 朋友在院子里本来的位置（去掉排队的偏移）。正在被抓着、飞着、转着圈的，按中心点算，再去掉飞的那一段 */
 function flwBase(el){const st=el._st,q=el.getBoundingClientRect(),on=el.style.transform?1:0,ox=(st.ox||0)*on,oy=(st.oy||0)*on;
   if(el.style.translate||el.style.rotate){const[tx,ty]=twCur(el);return{x:q.left+q.width/2-tx-ox,y:q.top+q.height/2+el.offsetHeight/2-ty-oy}}return{x:q.left+q.width/2-ox,y:q.bottom-oy}}
-function followStart(){stopWalk();settleJump();walking=true;flwOn=true;flwV=0;flwStuck=null;idle=0;pet.classList.remove('bob');let still=0;
+function followStart(){stopWalk();settleJump();walking=true;flwOn=true;flwGoSet(true);flwV=0;flwStuck=null;idle=0;pet.classList.remove('bob');let still=0;
   frEls().forEach(el=>{const st=el._st;if(!st)return;if(st.stk?.done){const f=st.stk.done;st.stk.done=null;f()}st.done=null;flwJoin(el)});
   walkT=walkLoop(k=>{if(!walking||!flwOn)return false;if(!flwIdleOK()||sleeping){stopWalk();return false}
     const dt=k*.06,ph=PW*.6875,dx=flwC.x-P.x-PW/2,dy=flwC.y-P.y-ph/2,q=flwStep(dx,dy,flwNear(),flwV,dt,FLW_SPD[FSPD]);flwV=q.v;
@@ -2121,7 +2124,7 @@ function queueStep(dt){if(!P)return 0;const a=WA(),off=desktop?.window?.virtual?
     const b=flwAt(n.el);st.ox=n.x-b.x;st.oy=n.y-b.y;n.el.style.transform='translate('+st.ox.toFixed(1)+'px,'+st.oy.toFixed(1)+'px)';if(frFly.has(n.el))n.el.style.transformOrigin='calc(50% + '+st.ox.toFixed(1)+'px) calc(50% + '+st.oy.toFixed(1)+'px)'}); /* 飞着打转要绕自己转，不是绕原来的格子转 */
   if(D.length&&paradePlace(dt))busy=1;return busy}
 /* 小钳到了，队伍留在原地，不再跳回自己的格子；关掉跟随、开面板时才各回各位 */
-function followEnd(){flwOn=false;flwV=0;if(flwT){walkFit();if(flwHold())queueStep(0)}if(!flwing()||mode!=='pet'||flwAway)flwHome()}
+function followEnd(){flwOn=false;flwGoSet(false);flwV=0;if(flwT){walkFit();if(flwHold())queueStep(0)}if(!flwing()||mode!=='pet'||flwAway)flwHome()}
 function flwHome(){const t=performance.now();frEls().forEach((el,i)=>{const st=el._st;if(!st||!st.fw)return;st.fw=null;const D=Math.hypot(st.ox||0,st.oy||0);if(D<1){st.ox=0;st.oy=0;return}
   st.stk={t0:t+i*60,dur:Math.min(900,260+D*1.3),x0:st.ox||0,x1:0,y0:st.oy||0,y1:0,h:14}})}
 function flwLook(){const on=FOLLOW&&!!desktop?.window?.virtual;document.documentElement.classList.toggle('flw',on);PW=on?Math.min(flwSize(),maxPW(0)):PWW;document.documentElement.style.setProperty('--pw',PW+'px');lastSize='';if(OUT)beachShow()}
@@ -3011,7 +3014,7 @@ function frStatusText(p){const o=partyBys().has(p?.by)?'comb':p?.presence?.out;
 const frNow=el=>allFriends.find(x=>x.peer===el.dataset.peer)||el._p;const frZz=el=>!(typeof flwOn!=='undefined'&&flwOn)&&!!frNow(el)?.presence?.zz; /* 跟着跑的时候睡着的也先醒一下，不然像被拖着走 */
 /* 朋友抬左脚、抬右脚、动画第几帧：同一张图拼过一次就记住，不用每抬一次脚都把几千格重拼 */
 const FRA=new WeakMap();
-function frArt(l,zz,leg,an){let m=FRA.get(l);if(!m)FRA.set(l,m=new Map());const k=(zz?1:0)+':'+leg+':'+an+(flwing()?'f':'');let h=m.get(k);if(h===undefined){h=rects(pixels(zz,false,l,leg?4:0,true));if(m.size>=48)m.clear();if(!an||frAn(l)===an)m.set(k,h)}return h}
+function frArt(l,zz,leg,an){let m=FRA.get(l);if(!m)FRA.set(l,m=new Map());const k=(zz?1:0)+':'+leg+':'+an+(flwMoving()?'f':'');let h=m.get(k);if(h===undefined){h=rects(pixels(zz,false,l,leg?4:0,true));if(m.size>=48)m.clear();if(!an||frAn(l)===an)m.set(k,h)}return h}
 function frAn(l){let s='';const cx=l?.cx;if(cx&&typeof cx==='object')for(const k in cx){const u=cx[k];if(typeof u==='string'&&u.includes('^'))s+=animIx(cxFr(u).length,l.cxFps?.[k])+'.'}return s}
 function drawFr(el){stBubSet(el.querySelector('.frtag'),frStatusText(frNow(el)));const dn=danceCleanDn(frNow(el)?.presence?.dn);
   ['conduct','glow','disco','swing'].forEach(k=>el.classList.toggle('mdance-'+k,!!dn&&dn.s===k));
