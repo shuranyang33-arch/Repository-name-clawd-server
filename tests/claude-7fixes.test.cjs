@@ -24,7 +24,7 @@ test('beach live title and player+resident counts, no plaza wording',()=>{
 });
 test('shop filter one row short labels',()=>{
   assert.match(html,/🧑‍🎨 小人/);assert.match(html,/🪑 家具/);assert.match(html,/🍤 食物/);
-  assert.match(html,/\.shop-tabs\{display:flex;flex-wrap:nowrap;overflow-x:auto/);
+  assert.match(html,/\.shop-tabs\{display:flex;flex-wrap:wrap/);
   assert.match(html,/\.shop-tabs button\{[^}]*white-space:nowrap/);
   assert.match(mob,/\.cr-types\{[^}]*flex-wrap:nowrap;overflow-x:auto/);
 });
