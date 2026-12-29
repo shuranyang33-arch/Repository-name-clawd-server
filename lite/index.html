@@ -6386,6 +6386,7 @@ function mergeSave(base,local,server,preferLocal){
   const inv={},invKeys=new Set([...Object.keys(svObj(svObj(l.home).inv)),...Object.keys(svObj(svObj(s.home).inv))]);
   for(const k of invKeys){const v=delta(num(b,'home','inv',k),num(l,'home','inv',k),num(s,'home','inv',k));if(v>0)inv[k]=v}
   out.home.inv=inv;
+  {const ld=svObj(svObj(l.home).drk),sd=svObj(svObj(s.home).drk),drk={};for(const k of new Set([...Object.keys(ld),...Object.keys(sd)])){const v=delta(num(b,'home','drk',k),num(ld,k),num(sd,k));if(v>0)drk[k]=v}if(Object.keys(drk).length)out.home.drk=drk;else delete out.home.drk} /* 朋友请的饮料：和库存一样按增减合并 */
   out.home.unl=Math.max(num(l,'home','unl'),num(s,'home','unl'),5);
   out.home.pocketLog=svUnion(b?svObj(b.home).pocketLog:null,svObj(l.home).pocketLog,svObj(s.home).pocketLog,
     x=>x&&x.k+'|'+x.a+'|'+x.at+'|'+JSON.stringify(x.n||''),30,true);
@@ -7707,8 +7708,14 @@ function treatLine(k,paid){const n=T(SNACK[k].n);
   if(PKEY==='tsun')return L3(n+'买多了一杯，你喝吧','Bought one too many. '+n+', take it','Eins zu viel gekauft. '+n+', nimm schon');
   if(PKEY==='cool')return L3(n+'，给你。',n+'. For you.',n+'. Für dich.');
   return L3('我买了'+n+'，给你喝','I got you something: '+n,'Ich hab dir was gekauft: '+n)}
+/* 朋友请的饮料：存在 HM.drk（每种几杯），一杯一杯端上来。主人没空就先收起来，半小时后再端，小钳不会替主人喝掉 */
+let drinkInAt=0;
+function drinkInTick(now=Date.now()){if(now<drinkInAt)return false;const k=Object.keys(DRINK_ART).find(k=>(HM.drk?.[k]|0)>0);if(!k)return false;
+  const who=cleanName(HM.drkBy?.[k])||T('朋友'),n=T(SNACK[k].n);hop();sfx('pop');drinkShow(k,'you');drinkOn.from=who;
+  say(L3(who+'请你喝'+n,who+' bought you a drink: '+n,who+' gibt dir einen aus: '+n),5200,{raw:true});drinkT=setTimeout(()=>treatDrink(),180000);return true}
 function treatTick(now=Date.now(),rand=Math.random){
-  if(drinkOn||remDue||mode!=='pet'||OUT||sleeping||asking||d||idle>60000||remQuiet()||!treatDue(now,rand))return false;
+  if(drinkOn||remDue||mode!=='pet'||OUT||sleeping||asking||d||idle>60000||remQuiet())return false;
+  if(drinkInTick(now))return true;if(!treatDue(now,rand))return false;
   const ks=Object.keys(DRINK_ART),k=ks[Math.min(ks.length-1,Math.floor(rand()*ks.length))];
   HM.treatD=new Date(now).toDateString();HM.treatAt=0;const paid=treatPay(k);saveHome();
   hop();sfx('pop');drinkShow(k,'you');say(treatLine(k,paid),5200,{raw:true});drinkT=setTimeout(()=>treatDrink(false),180000);return true}
@@ -7720,8 +7727,11 @@ function treatSip(){const o=drinkOn;if(!o||o.who!=='you'||o.sip)return;const wai
   if(o.n===3){o.sip=true;clearTimeout(drinkT);drinkT=setTimeout(()=>treatDone(),700)}}
 function treatDone(){const o=drinkOn;if(!o)return;const k=o.k,it=SNACK[k],x=o.e.offsetLeft,y=o.e.offsetTop,w=o.e.offsetWidth;
   for(let i=0;i<5;i++)setTimeout(()=>fx('emo',DRINK_FX[k][0],x+w*(.05+.18*i),y+20+(i%2)*14),i*130); /* 从你的杯子里飘出来，不贴在角色身上 */
-  drinkHide();love(2);drinkFxOn(k);moment(L3('请主人喝了','Treated my human to ','Hat meinem Menschen spendiert: ')+T(it.n)+' '+it.e)}
-function treatDrink(){const k=drinkOn?.k;if(!k||drinkOn.who!=='you'||drinkOn.sip)return;const held=drinkOn.held;drinkOn.e.classList.remove('held');
+  const from=o.from;drinkHide();if(from){const l={...HM.drk};l[k]=(l[k]|0)-1;if(!(l[k]>0))delete l[k];HM.drk=l;drinkInAt=Date.now()+60000}
+  love(2);drinkFxOn(k);moment(from?L3('主人喝了'+from+'请的'+T(it.n),'My human drank '+from+'’s treat: '+T(it.n),'Mein Mensch hat getrunken, spendiert von '+from+': '+T(it.n))+' '+it.e:L3('请主人喝了','Treated my human to ','Hat meinem Menschen spendiert: ')+T(it.n)+' '+it.e)}
+function treatDrink(){const k=drinkOn?.k;if(!k||drinkOn.who!=='you'||drinkOn.sip)return;
+  if(drinkOn.from){drinkHide();drinkInAt=Date.now()+30*60000;return}
+  const held=drinkOn.held;drinkOn.e.classList.remove('held');
   drinkSip(()=>say((held?L3('你不喝啦？剩下的归我了','Not finishing it? The rest is mine','Trinkst du nicht aus? Der Rest gehört mir'):L3('你不理我，我自己喝了','You ignored me, so I drank it','Du hast mich ignoriert, also hab ich’s getrunken')),2600,{raw:true}))}
 /* 主人喝完后，小钳看着主人说的话：喝完说第一句，之后 10 分钟里再关心一两句。喝的是主人，不是它 */
 const DRINK_FX={
@@ -7958,11 +7968,17 @@ function giftList(v){
   return []}
 async function giftMenu(fr,what){if(!btlOK()){say(T('要连着联机服务器才能送礼物'),2400);return}
   fr=fr||await friendPick(T('送礼物给谁？'));if(!fr)return;
-  let v=what;if(!v)v=await choose(T('送什么给 ')+fr.pn+T('（')+fr.name+T('）？'),[{label:T('👒 装扮'),value:'c'},{label:T('😆 表情包'),value:'e'},{label:T('🪑 家具'),value:'f'},{label:T('🐚 贝壳'),value:'s'},{label:T('算了'),value:null}]);
-  if(!v)return;if(v==='s')return giveShells(fr);
+  let v=what;if(!v)v=await choose(T('送什么给 ')+fr.pn+T('（')+fr.name+T('）？'),[{label:T('👒 装扮'),value:'c'},{label:T('😆 表情包'),value:'e'},{label:T('🪑 家具'),value:'f'},{label:T('🐚 贝壳'),value:'s'},{label:L3('🧋 请喝饮料','🧋 A drink','🧋 Ein Getränk'),value:'d'},{label:T('算了'),value:null}]);
+  if(!v)return;if(v==='s')return giveShells(fr);if(v==='d')return giveDrink(fr);
   const l=giftList(v);if(!l.length){say(v==='c'?T('还没有能送的装扮（自己画的、捡到的、兑换来的都能送；商店里买的要在商店点 🎁 送）'):v==='e'?T('还没有表情包，在「装扮 → 我画的」里做一套吧'):T('没有能送的家具（摆在沙堡里的先收起来才能送）'),3400);return}
   const i=await choose(T('送哪一个？'),l.slice(0,15).map((x,i)=>({label:x.label,value:i})).concat([{label:T('算了'),value:null}]));if(i==null)return;
   giftSend(fr,l[i])}
+/* 请朋友喝饮料：花自己的贝壳买，对方的小钳端给对方本人喝。走家具同一条通道，编号 drk_ 开头；对方是旧版时服务器先留着 */
+async function giveDrink(fr){const k=await choose(L3('请 '+fr.name+' 喝什么？你有 🐚'+HM.coins,'What drink for '+fr.name+'? You have 🐚'+HM.coins,'Welches Getränk für '+fr.name+'? Du hast 🐚'+HM.coins),Object.keys(DRINK_ART).map(k=>({label:SNACK[k].e+' '+T(SNACK[k].n)+' · 🐚'+SNACK[k].p,value:k})).concat([{label:T('算了'),value:null}]));
+  if(!k||!DRINK_ART[k])return;const it=SNACK[k],n=T(it.n);if(HM.coins<it.p){say(T('贝壳不够啦'),2000);return}
+  try{const r=await room._request({t:'giftObj',to:fr.by,fi:'drk_'+k,c:1},8000);if(!r?.ok){say(T('没送出去，等会儿再试'),2600);return}
+    HM.coins-=it.p;saveHome();homeRefresh();giftFly(drinkEl(k).outerHTML,fr.by);nudge(fr.peer);hop();heart(2);sfx('pop');
+    say(L3(n+'给 '+fr.name+' 送过去了',n+' is on its way to '+fr.name,n+' ist unterwegs zu '+fr.name),2600,{raw:true});moment(L3('请 '+fr.name+' 喝'+n,'Bought '+fr.name+' a drink: '+n,'Hat '+fr.name+' ein Getränk ausgegeben: '+n)+' '+it.e);dmAdd(fr.by,true,it.e+' '+L3('请你喝'+n,'A drink for you: '+n,'Ein Getränk für dich: '+n))}catch(e){say(T('连不上服务器…等会儿再试'),2400)}}
 async function giftSend(fr,x){
   const consumed=x.fi||x.inventoryId;
   const ok=await choose(T('把「')+x.n+T('」送给 ')+fr.pn+T('（')+fr.name+T('）？')+(consumed?T('\n送出去你这边就少一件'):T('\n你自己的还留着')),[{label:T('🎁 送出'),value:'y',go:true},{label:T('算了'),value:null}]);if(ok!=='y')return;
@@ -7979,7 +7995,8 @@ function receiveSafeGift(x,fee=0){if(!x||typeof x.rid!=='string'||!/^[a-f0-9]{32
   if(!Number.isSafeInteger(fee)||fee<0||next.coins<fee)throw new Error('贝壳不够支付捞瓶费用');next.coins-=fee;
   const addHome=(id,n)=>{const count=(next.inv[id]||0)+n;if(!Number.isSafeInteger(count)||count<=0)throw new Error('家具数量超出限制');next.inv[id]=count};
   if(x.o&&typeof x.o==='object'){const o=x.o;
-    if(o.fi){if(!HI[o.fi]?.f)throw new Error('不认识这件家具');addHome(o.fi,Math.max(1,Math.min(9,o.c|0||1)));text=HI[o.fi].e+HN(o.fi)}
+    if(typeof o.fi==='string'&&o.fi.startsWith('drk_')){const k=o.fi.slice(4);if(!Object.hasOwn(DRINK_ART,k))throw new Error('不认识这杯饮料');next.drk={...(next.drk||{}),[k]:(next.drk?.[k]|0)+1};next.drkBy={...(next.drkBy||{}),[k]:who};text=T(SNACK[k].n)+' '+SNACK[k].e;drinkInAt=0;setTimeout(()=>{try{treatTick()}catch(e){}},6500)}
+    else if(o.fi){if(!HI[o.fi]?.f)throw new Error('不认识这件家具');addHome(o.fi,Math.max(1,Math.min(9,o.c|0||1)));text=HI[o.fi].e+HN(o.fi)}
     else if(o.k==='e'){const s=pkParse(o.u);if(!s)throw new Error('表情包格式错误');const n=cleanName(o.n)||T('表情包');const mp=x.mob&&x.aid?PACKS.find(p=>p.mobAid===x.aid):null;if(mp){if(!mp.n)mp.n=n;mp.mine=true;delete mp.got;mp.s=s.map(y=>({l:pkLbl(y.l)||'贴纸',u:y.u}));if(!pkSave())throw new Error('表情包保存失败')}else if(!allPacks().some(p=>pkStr(p)===o.u)){const old=PACKS;PACKS=[{id:'gift'+x.rid,n,a:who,s:s.map(y=>({l:pkLbl(y.l)||'贴纸',u:y.u})),...(x.mob?{mine:true,mobAid:x.aid||''}:{got:true})},...PACKS];if(!pkSave()){PACKS=old;throw new Error('表情包保存失败')}}text=T('表情包「')+n+T('」')}
     else if(ARTK.includes(o.k)&&typeof o.u==='string'&&UOK.test(o.u)){const n=cleanName(o.n)||T('装扮');let it=(x.mob&&x.aid?ITEMS.find(i=>i.mobAid===x.aid):null)||ITEMS.find(i=>i.u===o.u&&i.k===o.k);const had=!!it;
       if(!it){it={id:'gift'+x.rid,n,u:o.u,k:o.k,z:validSize(o.z),sleep:o.k==='b'&&UOK.test(String(o.sleep||''))?o.sleep:'',code:x.mob?longCode(n,o.u,o.k,validSize(o.z),''):'',...(x.mob?{mine:true,mobAid:x.aid||''}:{got:true,mine:false})};const old=ITEMS;ITEMS=[it,...ITEMS];if(!store.set('clawd-items',ITEMS)){ITEMS=old;throw new Error('作品保存失败')}cloudSave()}
@@ -8016,7 +8033,7 @@ let giftBusy=false,giftAgain=false,giftRetryTimer=null,giftFails=0,giftBad=0,gif
 function giftRetry(ms){if(giftRetryTimer)clearTimeout(giftRetryTimer);giftRetryTimer=setTimeout(()=>{giftRetryTimer=null;giftGet()},Math.max(1000,Math.min(65000,ms)))}
 async function giftGet(){if(!btlOK()){giftRetry(20000);return} /* 没连上就安静等20秒再试，别断了重试链 */if(giftBusy){giftAgain=true;return}giftBusy=true;giftAgain=false;let claimed=false,stage='net';try{
   const cap=await room._request({t:'giftCaps'},10000);if(!cap?.ok||cap.receipt!==1)throw new Error('服务器暂不支持安全领取礼物');
-  let count=0,mobN=0;for(;count<30;count++){const r=await room._request({t:'giftGet',o:1,canvas2:1,receipt:1},15000);if(!r?.ok||r.receipt!==1||!Array.isArray(r.l))throw new Error('无法安全领取礼物');
+  let count=0,mobN=0;for(;count<30;count++){const r=await room._request({t:'giftGet',o:1,canvas2:1,receipt:1,drk:1},15000);if(!r?.ok||r.receipt!==1||!Array.isArray(r.l))throw new Error('无法安全领取礼物');
     const x=r.l[0];if(!x){if(r.retry>0)giftRetry(r.retry+500);break}claimed=true;
     stage='save';const result=receiveSafeGift(x);stage='net';giftBad=0;if(!result.duplicate&&result.mob){mobN++}else if(!result.duplicate){if(result.shop)shopSync();if(result.ref)refT=0;
       if(tab==='dress'&&mode==='chat'&&!wsLook)buildDress();homeRefresh?.();wake();hop();heart(4);sfx('msg');
@@ -8481,8 +8498,8 @@ function buildStatusBlk(box){const hd=el('div','hhd');hd.append(el('b','big','�
     sb.onclick=()=>{if(stClean(inp.value))setMyStatus('manual',inp.value);else say(L3('先写点什么吧','Write something first','Erst etwas schreiben'),2200)};
     inp.onkeydown=e=>{if(e.key==='Enter')sb.onclick()};
     cr.append(inp,' ',sb);box.appendChild(cr)}
-  {const gr=el('div','hrow');const ga=el('button','hb',T('🎁 送礼物'));ga.type='button';ga.title=T('装扮、表情包、家具、贝壳都能送');ga.onclick=()=>giftMenu();
-   gr.append(ga,' ',el('span','sub',T('装扮、表情包、家具、贝壳都能送')));box.appendChild(gr)}}
+  {const gr=el('div','hrow');const ga=el('button','hb',T('🎁 送礼物'));ga.type='button';ga.title=L3('装扮、表情包、家具、贝壳、饮料都能送','Outfits, sticker packs, furniture, shells and drinks','Outfits, Sticker, Möbel, Muscheln und Getränke');ga.onclick=()=>giftMenu();
+   gr.append(ga,' ',el('span','sub',L3('装扮、表情包、家具、贝壳、饮料都能送','Outfits, sticker packs, furniture, shells and drinks','Outfits, Sticker, Möbel, Muscheln und Getränke')));box.appendChild(gr)}}
 function buildCastleBlk(box){const cv=el('div','hcv');cv.innerHTML=castleSVG();cv.querySelectorAll('[data-s]').forEach(r=>r.addEventListener('click',()=>{const i=+r.dataset.s;homeSel=homeSel===i?null:i;buildHome()}));box.appendChild(cv);
   if(homeSel!=null){const pk=el('div','hpick');const i=homeSel;
     if(i>=HM.unl){pk.append(T('这个位置还没盖好。'));if(i===HM.unl){const b=el('button','hb go',T('扩建 ')+UNLOCK[i]+' 🐚');b.type='button';b.onclick=unlockNext;pk.append(' ',b)}else pk.append(T('先把前面的扩建好'))}
