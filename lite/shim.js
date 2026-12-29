@@ -99,7 +99,7 @@
       if (candIdx < list.length) setTimeout(connect, 300); // 还有备用地址，马上试
       else { candIdx = 0; retry(); } }
     function send(o) { if (ws && ws.readyState === 1) { ws.send(JSON.stringify(o)); return true; } return false; }
-    function request(o, ms) { return new Promise((res, rej) => { const id = ++reqN; o.id = id; if (!send(o)) return rej({ code: 'unavailable' }); pending[id] = res; setTimeout(() => { if (pending[id]) { delete pending[id]; rej({ code: 'unavailable' }); } }, ms || 8000); }); }
+    function request(o, ms) { return new Promise((res, rej) => { const id = ++reqN; o.id = id; if (!send(o)) return rej({ code: 'unavailable', message: 'offline' }); pending[id] = res; setTimeout(() => { if (pending[id]) { delete pending[id]; rej({ code: 'unavailable', message: 'timeout' }); } }, ms || 8000); }); }
     connect();
     const room = {
       presence: async d => { myPres = { ...d, nick: window.claudeLite.getNick() || '朋友' }; sendPres(); },
