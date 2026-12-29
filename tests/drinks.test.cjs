@@ -11,10 +11,10 @@ const code = cut('const SNACK=', '/* 特效：买一次永久有') + cut('functi
 function make(over = {}) {
   const log = [], timers = [];
   const node = () => ({ style: {}, classList: { add() {}, remove() {} }, appendChild() {}, setAttribute() {}, remove() {}, querySelector: () => node() });
-  const ctx = vm.createContext({ I18N: { en: {}, de: {} }, T: x => x, L3: z => z, el: node, wrap: node(), pet: {}, PKEY: 'friendly',
+  const ctx = vm.createContext({ I18N: { en: {}, de: {} }, T: x => x, L3: z => z, el: node, wrap: node(), pet: { offsetLeft: 100, offsetWidth: 76, offsetTop: 50, offsetHeight: 52 }, walking: false, bub: { classList: { contains: () => false } }, fx: (c, e, x) => log.push(['fx', e, x]), PKEY: 'friendly',
     HM: { coins: 100, pocket: 0, ...over.HM }, OUT: false, mode: 'pet', sleeping: false, asking: false, d: null, idle: 0, remDue: null, remQuiet: () => false,
     pocketEnsure() {}, pocketLog: (...a) => log.push(['pocket', ...a]), saveHome() {}, hop() {}, sfx() {}, fxAt() {}, homeRefresh() {}, moment() {},
-    love: n => log.push(['love', n]), say: t => log.push(['say', t]), setTimeout: (f, ms) => { timers.push({ f, ms }); return timers.length; },
+    tall() {}, love: n => log.push(['love', n]), say: t => log.push(['say', t]), setTimeout: (f, ms) => { timers.push({ f, ms }); return timers.length; },
     clearTimeout: i => { if (i && timers[i - 1]) timers[i - 1].f = null; }, Date, Math, ...over.ctx });
   vm.runInContext(code, ctx);
   const flush = () => { while (timers.some(t => t.f)) { const t = timers.find(t => t.f), f = t.f; t.f = null; f(); } };
@@ -54,11 +54,16 @@ test('零花钱够就花零花钱，不够就不扣；主人的贝壳都不动',
   const b = make({ HM: { pocket: 2, treatAt: 1 } }); b.run(`treatTick(${noon},()=>0)`);
   assert.equal(b.ctx.HM.pocket, 2); assert.equal(b.ctx.HM.coins, 100); assert.match(b.log.at(-1)[1], /洗盘子/);
 });
-test('主人点了才加好感，连点只算一次；没人喝它自己喝，不加', () => {
-  const a = make({ HM: { treatAt: 1 } }); a.run(`treatTick(${noon},()=>0);treatDrink(true);treatDrink(true)`); a.flush();
-  assert.deepEqual(a.log.filter(x => x[0] === 'love'), [['love', 2]]);
+test('主人自己喝：点一下接过来，再点三下喝完才加好感，多点不多加；没人喝它自己喝，不加', () => {
+  const loves = a => a.log.filter(x => x[0] === 'love');
+  const a = make({ HM: { treatAt: 1 } }); a.run(`treatTick(${noon},()=>0);treatSip()`);
+  assert.equal(a.run('drinkOn.held'), true); a.run('treatSip();treatSip()'); assert.equal(a.run('drinkOn.sip'), false);
+  a.run('treatSip();treatSip();treatSip()'); a.flush();
+  assert.deepEqual(loves(a), [['love', 2]]); assert.equal(a.run('drinkOn'), null);
   const b = make({ HM: { treatAt: 1 } }); b.run(`treatTick(${noon},()=>0)`); b.flush();
-  assert.equal(b.log.filter(x => x[0] === 'love').length, 0); assert.equal(b.run('drinkOn'), null);
+  assert.equal(loves(b).length, 0); assert.equal(b.run('drinkOn'), null); assert.match(b.log.at(-1)[1], /你在忙/);
+  const c = make({ HM: { treatAt: 1 } }); c.run(`treatTick(${noon},()=>0);treatSip();treatSip()`); c.flush();
+  assert.equal(loves(c).length, 0); assert.match(c.log.at(-1)[1], /剩下的/);
 });
 test('不打扰：夜里、睡觉、离开、勿扰或游戏中、出门、有提醒时都不请', () => {
   const night = new Date(2026, 11, 29, 23, 30).getTime();
@@ -67,3 +72,15 @@ test('不打扰：夜里、睡觉、离开、勿扰或游戏中、出门、有�
     assert.equal(make({ HM: { treatAt: 1 }, ctx: c }).run(`treatTick(${noon},()=>0)`), false);
 });
 test('桌面版点得到杯子', () => assert.match(src, /const HIT_SEL='[^']*#drink/));
+test('喝完后的话：六种都有三语，10 分钟后停；飘的东西从杯子出来，不贴角色', () => {
+  const { ctx, run } = make();
+  assert.equal(run('Object.keys(DRINK_FX).sort().join()'), run('Object.keys(DRINK_ART).sort().join()'));
+  assert.ok(run('Object.values(DRINK_FX).every(d=>d[1].length===3&&d[1].every(l=>l.length===3))'));
+  run(`drinkFxOn('cola',${noon})`);
+  assert.equal(run(`drinkFxTick(${noon + 2 * min},()=>.1)`), false);
+  assert.equal(run(`drinkFxTick(${noon + 3 * min},()=>.1)`), true);
+  assert.equal(run(`drinkFxTick(${noon + 4 * min},()=>.1)`), false);
+  assert.equal(run(`drinkFxTick(${noon + 10 * min},()=>.1)`), false);
+  ctx.HM.dfx = '乱写的'; assert.equal(run(`drinkFxTick(${noon + 5 * min},()=>.1)`), false);
+  assert.doesNotMatch(src.slice(src.indexOf('/*DRINKS*/'), src.indexOf('/*/DRINKS*/')), /pet\.offset/);
+});

@@ -365,9 +365,12 @@ html.lite .head{app-region:no-drag;cursor:grab}html.lite .head:active{cursor:gra
 #drink{--dk:2;position:absolute;left:calc(4px + var(--pex,0px) + var(--pl,0px) + var(--pw)*.92);bottom:6px;z-index:8;padding:0;border:0;background:none;line-height:0;pointer-events:none}
 #drink.you{pointer-events:auto;cursor:pointer;animation:drkBob 1.4s ease-in-out infinite}#drink.you:hover{filter:brightness(1.08)}#drink:focus-visible{outline:2px solid var(--c);outline-offset:2px;border-radius:8px}
 @keyframes drkBob{50%{transform:translateY(-4px)}}
-.hflip #drink{left:auto;right:calc(4px + var(--pex,0px) + var(--pl,0px) + var(--pw)*.92)}
+
+#drink,#drink:hover,#drink:active{background:none;box-shadow:none;border:0}#drink.held{--dk:3;bottom:0;margin-left:14px;animation:drkTake .35s cubic-bezier(.2,1.4,.4,1)}#drink.gulp .drk{transform:rotate(-14deg) translateY(-4px)}#drink .drk{transition:transform .15s}
+@keyframes drkTake{from{transform:scale(.5)}}
+.hflip #drink.held{margin:0 14px 0 0}.hflip #drink{left:auto;right:calc(4px + var(--pex,0px) + var(--pl,0px) + var(--pw)*.92)}
 .vflip #drink{bottom:auto;top:calc(var(--top,0px) + var(--ph)*.3)}
-@media(prefers-reduced-motion:reduce){.drk,#drink.you{animation:none}.drk.sip{animation:none;background-position:calc(-360px*var(--dk,1)) 0}}
+@media(prefers-reduced-motion:reduce){.drk,#drink.you,#drink.held{animation:none}.drk.sip{animation:none;background-position:calc(-360px*var(--dk,1)) 0}}
 .wrap.reminding #petst,.wrap.drinking #petst,.wrap.bubbling #petst{opacity:0!important;visibility:hidden;pointer-events:none!important;transition:opacity .18s ease,visibility 0s .18s} /* 有气泡就藏状态云朵，不压气泡 */
 @media(prefers-reduced-motion:reduce){.rempaper{animation:none}}
 #updprog{position:absolute;left:6px;bottom:calc(var(--ph) + 14px + var(--hat,0px));z-index:3;background:var(--paper);color:var(--ink);border:1px solid var(--line);padding:6px 10px;border-radius:14px;width:170px;font-size:12.5px;line-height:1.35;box-shadow:0 2px 8px rgba(0,0,0,.2);pointer-events:none}
@@ -7677,11 +7680,12 @@ let drinkOn=null,drinkT=0; /* 现在举着的那杯：{k,who:'self'|'you',e,sip}
 function drinkEl(k){const e=el('span','drk');e.style.backgroundImage='url(data:image/png;base64,'+DRINK_ART[k]+')';return e}
 function drinkHide(){clearTimeout(drinkT);if(drinkOn){drinkOn.e.remove();drinkOn=null}wrap.classList.remove('drinking')}
 function drinkShow(k,who){drinkHide();const e=el(who==='you'?'button':'div',who);e.id='drink';e.appendChild(drinkEl(k));
-  if(who==='you'){e.type='button';e.title=L3('点一下喝掉','Click to drink','Zum Trinken anklicken');e.setAttribute('aria-label',T(SNACK[k].n)+' · '+e.title);e.onclick=ev=>{ev.stopPropagation();treatDrink(true)}}
-  wrap.appendChild(e);wrap.classList.add('drinking');drinkOn={k,who,e,sip:false}}
+  if(who==='you'){e.type='button';e.title=L3('点一下接过来','Click to take it','Anklicken und nehmen');e.setAttribute('aria-label',T(SNACK[k].n)+' · '+e.title);e.onclick=ev=>{ev.stopPropagation();treatSip()}}
+  wrap.appendChild(e);wrap.classList.add('drinking');drinkOn={k,who,e,sip:false,held:false,n:0}}
 function drinkSip(done){if(!drinkOn||drinkOn.sip)return false;drinkOn.sip=true;drinkOn.e.classList.remove('you');drinkOn.e.querySelector('.drk').classList.add('sip');clearTimeout(drinkT);drinkT=setTimeout(()=>{drinkHide();done()},2900);return true}
 /* 小钳请主人喝：一天最多一杯。给它买过饮料，过 10～20 分钟一定回请；没买过也会偶尔请。
-   钱袋里有零花钱就用零花钱，没有就说是洗盘子换来的，不动主人的贝壳。3 分钟没人喝它就自己喝掉 */
+   钱袋里有零花钱就用零花钱，没有就说是洗盘子换来的，不动主人的贝壳。3 分钟没人喝它就自己喝掉。
+   喝的人是主人：点一下，杯子离开钳子、变大递到主人面前；再点三下，一口一口喝完 */
 function treatOwe(now=Date.now(),rand=Math.random){if(HM.treatD===new Date(now).toDateString()||HM.treatAt>now)return;HM.treatAt=now+(10+rand()*10)*60000;saveHome()}
 function treatDue(now=Date.now(),rand=Math.random){const t=new Date(now),h=t.getHours();if(HM.treatD===t.toDateString()||h<9||h>=23)return false;
   return HM.treatAt>0?now>=HM.treatAt:rand()<1/240}
@@ -7696,9 +7700,30 @@ function treatTick(now=Date.now(),rand=Math.random){
   const ks=Object.keys(DRINK_ART),k=ks[Math.min(ks.length-1,Math.floor(rand()*ks.length))];
   HM.treatD=new Date(now).toDateString();HM.treatAt=0;const paid=treatPay(k);saveHome();
   hop();sfx('pop');drinkShow(k,'you');say(treatLine(k,paid),5200,{raw:true});drinkT=setTimeout(()=>treatDrink(false),180000);return true}
-function treatDrink(me){const k=drinkOn?.k;if(!k||drinkOn.who!=='you')return;const it=SNACK[k],n=T(it.n);
-  drinkSip(()=>{if(me){love(2);say(L3('好喝吗？下次还请你 ','Good? I’ll treat you again ','Lecker? Ich lade dich wieder ein ')+it.e,2600,{raw:true});moment(L3('请主人喝了','Treated my human to ','Hat meinem Menschen spendiert: ')+n+' '+it.e)}
-    else say(L3('你在忙呀，那我先喝啦 ','You’re busy, so I drank it ','Du hast zu tun, also hab ich es getrunken ')+it.e,2600,{raw:true})})}
+function treatSip(){const o=drinkOn;if(!o||o.who!=='you'||o.sip)return;const wait=()=>{clearTimeout(drinkT);drinkT=setTimeout(()=>treatDrink(false),180000);tall(180000)};
+  if(!o.held){o.held=true;o.e.classList.remove('you');o.e.classList.add('you','held');o.e.title=L3('点一下喝一口','Click for a sip','Klick für einen Schluck');sfx('pop');wait();
+    say(L3('给你～点一下喝一口','Here~ click to sip','Hier~ klick & trink'),1800,{raw:true});return}
+  if(o.n>=3)return;o.n++;const g=o.e.querySelector('.drk');g.style.animation='none';g.style.backgroundPosition='calc('+-24*[8,10,13,15][o.n]+'px*var(--dk,1)) 0'; /* 一口一口少下去 */
+  o.e.classList.add('gulp');setTimeout(()=>o.e.classList.remove('gulp'),260);sfx('pop');wait();
+  if(o.n===3){o.sip=true;clearTimeout(drinkT);drinkT=setTimeout(()=>treatDone(),700)}}
+function treatDone(){const o=drinkOn;if(!o)return;const k=o.k,it=SNACK[k],x=o.e.offsetLeft,y=o.e.offsetTop,w=o.e.offsetWidth;
+  for(let i=0;i<5;i++)setTimeout(()=>fx('emo',DRINK_FX[k][0],x+w*(.05+.18*i),y+20+(i%2)*14),i*130); /* 从你的杯子里飘出来，不贴在角色身上 */
+  drinkHide();love(2);drinkFxOn(k);moment(L3('请主人喝了','Treated my human to ','Hat meinem Menschen spendiert: ')+T(it.n)+' '+it.e)}
+function treatDrink(){const k=drinkOn?.k;if(!k||drinkOn.who!=='you'||drinkOn.sip)return;const it=SNACK[k],held=drinkOn.held;drinkOn.e.classList.remove('held');
+  drinkSip(()=>say((held?L3('剩下的我帮你喝完啦 ','I finished the rest for you ','Den Rest hab ich für dich ausgetrunken '):L3('你在忙呀，那我先喝啦 ','You’re busy, so I drank it ','Du hast zu tun, also hab ich es getrunken '))+it.e,2600,{raw:true}))}
+/* 主人喝完后，小钳看着主人说的话：喝完说第一句，之后 10 分钟里再关心一两句。喝的是主人，不是它 */
+const DRINK_FX={
+  cola:['🫧',[['你打嗝了吧！我听见了 🥤','You burped! I heard it 🥤','Du hast gehickst! Hab ich gehört 🥤'],['气泡上头没？','Did the bubbles go to your head?','Sind dir die Bläschen zu Kopf gestiegen?'],['冰的别喝太急哦','Don’t drink cold things too fast','Kaltes nicht zu schnell trinken']]],
+  cocoa:['🤎',[['暖和点没有？☕','Feeling warmer? ☕','Ist dir wärmer? ☕'],['今天慢一点也没关系','It’s okay to go slow today','Heute darf es ruhig langsamer gehen'],['手还冷吗？','Are your hands still cold?','Sind deine Hände noch kalt?']]],
+  tea:['🧋',[['珍珠嚼了吗？别直接咽 🧋','Did you chew the pearls? 🧋','Hast du die Perlen gekaut? 🧋'],['杯底是不是还剩两颗','Bet there are two pearls left at the bottom','Bestimmt sind unten noch zwei Perlen'],['奶茶喝完，心情好点没','Bubble tea done. Feeling better?','Bubble Tea leer. Geht’s dir besser?']]],
+  matcha:['🍃',[['有没有精神一点？🍵','More awake now? 🍵','Bist du wacher? 🍵'],['趁现在，先把难的那件做了','Good moment to do the hard thing first','Jetzt ist ein guter Moment für das Schwierige'],['抹茶的劲上来了吧','The matcha is kicking in, right?','Der Matcha wirkt, oder?']]],
+  taro:['💜',[['喝饱了吧？别犯困哦 🥱','Full? Don’t doze off 🥱','Satt? Nicht einschlafen 🥱'],['困了就眯一会儿，我看着','Nap if you’re sleepy, I’ll keep watch','Wenn du müde bist, schlaf kurz, ich passe auf'],['起来走两步再坐嘛','Get up and stretch your legs a bit','Steh mal auf und geh ein paar Schritte']]],
+  berry:['🍓',[['甜不甜？我特意挑的 🍓','Sweet? I picked it just for you 🍓','Süß? Hab ich extra für dich ausgesucht 🍓'],['你刚刚笑了对不对','You just smiled, didn’t you?','Du hast gerade gelächelt, oder?'],['嘴边沾到啦，擦擦','You’ve got some on your lip','Du hast da was am Mund']]]};
+let drinkSayAt=0;
+function drinkFxOn(k,now=Date.now()){HM.dfx=k;HM.dfxT=now+600000;drinkSayAt=now+180000;saveHome();say(L3(...DRINK_FX[k][1][0]),3200,{raw:true})}
+function drinkFxTick(now=Date.now(),rand=Math.random){const D=DRINK_FX[HM.dfx];
+  if(!D||!(HM.dfxT>now)||now<drinkSayAt||sleeping||OUT||asking||d||idle>60000||remQuiet()||bub.classList.contains('on'))return false;
+  drinkSayAt=now+(240+rand()*60)*1000;say(L3(...D[1][1+Math.floor(rand()*2)]),2800,{raw:true});return true}
 /*/DRINKS*/
 /* 特效：买一次永久有，可以开关；对话框皮肤只能开一个 */
 const FXS={star:{n:'闪闪星星',e:'✨',p:40},bub:{n:'冒泡泡',e:'🫧',p:40},heartw:{n:'走路冒爱心',e:'💗',p:60},bpink:{n:'粉色对话框',e:'🌸',p:30,b:'#ffd9e6'},bsea:{n:'海蓝对话框',e:'🌊',p:30,b:'#d6efff'},bgold:{n:'金色对话框',e:'🌟',p:80,b:'#ffe9a8'}};
@@ -8317,7 +8342,7 @@ function decoBuy(k){const it=HD[k];if(!it||HM.deco.includes(k))return;if(HM.coin
 /* 特效动画：自己的螃蟹 + 开了特效的朋友 */
 setInterval(()=>{if(mode!=='pet'||document.hidden)return;
   const go=(on,el,w)=>{if(!on||!el)return;if(on.includes('star')&&Math.random()<.3)fxAt(el,'emo','✨');if(on.includes('bub')&&Math.random()<.25)fxAt(el,'emo','🫧');if(on.includes('heartw')&&w&&Math.random()<.7)fxAt(el,'emo','💗')};
-  if(!sleeping&&!OUT)go(HM.fxOn,pet,walking);
+  if(!sleeping&&!OUT)go(HM.fxOn,pet,walking);drinkFxTick();
   friends.forEach(p=>{const l=Array.isArray(p.presence?.fx)?p.presence.fx.filter(x=>FXS[x]&&!FXS[x].b):null;if(l?.length&&!p.presence?.zz&&!p.presence?.out){const el=frEl(p);go(l,el,el?._st?.walk)}})},2200);
 setTimeout(fxSkin,0);
 function homeRefresh(){try{beachBtnSync()}catch(e){}if((tab==='home'||tab==='myhome')&&mode==='chat')buildHome();renderFriends();fit()}
