@@ -16,6 +16,7 @@ function createClient() {
     let HM={coins:10,inv:{}},ITEMS=[],PACKS=[],fail='';
     const saved={},store={set(k,v){if(k===fail)return false;saved[k]=JSON.parse(JSON.stringify(v));return true}};
     const cleanName=x=>String(x||''),T=x=>x,HI={chair:{f:true,e:'🪑'}},HN=x=>x;
+    const DRINK_ART={tea:'x'},SNACK={tea:{n:'珍珠奶茶',e:'🧋'}};let drinkInAt=9;const treatTick=()=>{};
     const ARTK=['h','d','q'],CXN={h:'帽子',d:'家具',q:'食物'},UOK={test:x=>x==='art'};
     const longCode=()=>'CLAWD-x',validSize=x=>x||'m',customHomeId=(k,it)=>k+'_'+it.id,cloudSave=()=>{};
     const pkParse=u=>u==='pack'?[{l:'笑',u:'image'}]:null,pkLbl=x=>x,pkStr=p=>p.s.map(x=>x.u).join('|');
@@ -128,4 +129,11 @@ test('re-sending earlier phone artwork turns the received copy into My artwork w
   assert.equal(s.ITEMS[0].mine, true);
   assert.equal(s.ITEMS[0].got, undefined);
   assert.equal(s.HM.inv['d_gift' + rid], 1, 'no extra furniture for a re-sent phone artwork');
+});
+
+test('朋友请的饮料记进 HM.drk，重复送达不多算，不认识的编号不收', () => {
+  const client = createClient(), gift = { rid, receiptOnly: true, f: '小林', o: { fi: 'drk_tea', c: 1 } };
+  assert.match(client.receive(gift).text, /珍珠奶茶/); client.receive(gift);
+  assert.equal(client.state().HM.drk.tea, 1); assert.equal(client.state().HM.drkBy.tea, '小林');
+  assert.throws(() => client.receive({ rid: 'b'.repeat(32), receiptOnly: true, f: 'x', o: { fi: 'drk_constructor' } }), /不认识/);
 });

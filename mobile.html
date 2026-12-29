@@ -594,6 +594,7 @@ function mergeSave(base,local,server,preferLocal){
   const inv={},invKeys=new Set([...Object.keys(svObj(svObj(l.home).inv)),...Object.keys(svObj(svObj(s.home).inv))]);
   for(const k of invKeys){const v=delta(num(b,'home','inv',k),num(l,'home','inv',k),num(s,'home','inv',k));if(v>0)inv[k]=v}
   out.home.inv=inv;
+  {const ld=svObj(svObj(l.home).drk),sd=svObj(svObj(s.home).drk),drk={};for(const k of new Set([...Object.keys(ld),...Object.keys(sd)])){const v=delta(num(b,'home','drk',k),num(ld,k),num(sd,k));if(v>0)drk[k]=v}if(Object.keys(drk).length)out.home.drk=drk;else delete out.home.drk} /* 朋友请的饮料：和库存一样按增减合并 */
   out.home.unl=Math.max(num(l,'home','unl'),num(s,'home','unl'),5);
   out.home.pocketLog=svUnion(b?svObj(b.home).pocketLog:null,svObj(l.home).pocketLog,svObj(s.home).pocketLog,
     x=>x&&x.k+'|'+x.a+'|'+x.at+'|'+JSON.stringify(x.n||''),30,true);

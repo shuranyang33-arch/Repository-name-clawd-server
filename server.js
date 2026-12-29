@@ -825,7 +825,8 @@ function giftPushSafe(to, x, from) {
   });
 }
 const GIFT_CLAIMS = new Map(), GIFT_CLAIM_MS = 60000;
-const canReceiveGift = (x, m) => (!x.o || m.o) && (m.canvas2 === 1 || (!x.canvas2 && !needsCustomCanvas(x.o)));
+// 请喝的饮料（drk_ 开头）旧版客户端不认识，会一直报错还堵住后面的礼物：先不给它，留着等它更新
+const canReceiveGift = (x, m) => (!x.o || m.o) && (m.drk === 1 || !String((x.o && x.o.fi) || '').startsWith('drk_')) && (m.canvas2 === 1 || (!x.canvas2 && !needsCustomCanvas(x.o)));
 function giftTakeLegacy(by, m) {
   const all = GIFT.get(by) || [], canTake = x => !x.receiptOnly && canReceiveGift(x, m), list = all.filter(canTake), keep = all.filter(x => !canTake(x));
   if (all.length) { if (keep.length) GIFT.set(by, keep); else GIFT.delete(by); }

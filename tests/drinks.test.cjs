@@ -13,7 +13,7 @@ function make(over = {}) {
   const node = () => ({ style: {}, classList: { add() {}, remove() {} }, appendChild() {}, setAttribute() {}, remove() {}, querySelector: () => node() });
   const ctx = vm.createContext({ I18N: { en: {}, de: {} }, T: x => x, L3: z => z, el: node, wrap: node(), pet: { offsetLeft: 100, offsetWidth: 76, offsetTop: 50, offsetHeight: 52 }, walking: false, bub: { classList: { contains: () => false } }, fx: (c, e, x) => log.push(['fx', e, x]), PKEY: 'friendly',
     HM: { coins: 100, pocket: 0, ...over.HM }, OUT: false, mode: 'pet', sleeping: false, asking: false, d: null, idle: 0, remDue: null, remQuiet: () => false,
-    pocketEnsure() {}, pocketLog: (...a) => log.push(['pocket', ...a]), saveHome() {}, hop() {}, sfx() {}, fxAt() {}, homeRefresh() {}, moment() {},
+    pocketEnsure() {}, cleanName: v => String(v || ''), pocketLog: (...a) => log.push(['pocket', ...a]), saveHome() {}, hop() {}, sfx() {}, fxAt() {}, homeRefresh() {}, moment() {},
     tall() {}, love: n => log.push(['love', n]), say: t => log.push(['say', t]), setTimeout: (f, ms) => { timers.push({ f, ms }); return timers.length; },
     clearTimeout: i => { if (i && timers[i - 1]) timers[i - 1].f = null; }, Date, Math, ...over.ctx });
   vm.runInContext(code, ctx);
@@ -89,4 +89,21 @@ test('零食铺：出门时说明原因、能叫回来；回来后自动恢复�
   const food = cut('function buildFood(box)', 'function buildShopCat(');
   assert.match(food, /plazaBack\(true\)/); assert.doesNotMatch(food, /homeCard\([^\n]*fed<6/);
   assert.doesNotMatch(src, /\.chat #drink\{display:none/);
+});
+test('朋友请的饮料：端给主人喝，喝完少一杯、加好感；没空喝就先收着，不会被小钳喝掉', () => {
+  const a = make({ HM: { drk: { tea: 2 }, drkBy: { tea: '小林' }, treatD: new Date(noon).toDateString() } });
+  assert.equal(a.run(`treatTick(${noon},()=>.99)`), true); assert.match(a.log.at(-1)[1], /小林请你喝珍珠奶茶/);
+  a.run('treatSip();treatSip();treatSip();treatSip()'); a.flush();
+  assert.equal(a.ctx.HM.drk.tea, 1); assert.deepEqual(a.log.filter(x => x[0] === 'love'), [['love', 2]]);
+  const b = make({ HM: { drk: { tea: 1 }, treatD: new Date(noon).toDateString() } });
+  b.run(`treatTick(${noon},()=>.99)`); b.flush();
+  assert.equal(b.ctx.HM.drk.tea, 1); assert.equal(b.run('drinkOn'), null); assert.equal(b.log.filter(x => x[0] === 'love').length, 0);
+});
+test('服务器：旧版客户端先不给饮料，也不会堵住后面的礼物', () => {
+  const srv = fs.readFileSync(path.join(__dirname, '..', 'server.js'), 'utf8');
+  const line = srv.split('\n').find(l => l.startsWith('const canReceiveGift'));
+  const can = vm.runInNewContext(line + ';canReceiveGift', { needsCustomCanvas: () => false });
+  const drink = { o: { fi: 'drk_tea', c: 1 } }, chair = { o: { fi: 'chair', c: 1 } };
+  assert.ok(!can(drink, { o: 1, canvas2: 1 })); assert.ok(can(drink, { o: 1, canvas2: 1, drk: 1 }));
+  assert.ok(can(chair, { o: 1, canvas2: 1 })); assert.ok(can({ c: 5 }, {}));
 });
