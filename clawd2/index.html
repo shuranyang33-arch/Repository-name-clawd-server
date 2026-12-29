@@ -356,7 +356,7 @@ html.lite .head{app-region:no-drag;cursor:grab}html.lite .head:active{cursor:gra
 .hflip .remok{right:auto;left:-11px}.hflip .remsnooze{right:auto;left:-13px}.hflip .remmore{left:auto;right:-6px}
 .hflip .rempaper{transform:rotate(4deg);animation-name:remPulseR}
 .vflip #remnote{bottom:auto;top:calc(var(--top,0px) + var(--ph)*.58)}
-.chat #remnote,.chat #drink{display:none}
+.chat #remnote{display:none}
 /* 饮料：16 格一条，前 8 格放着晃，后 8 格喝掉。举在钳子边，位置和提醒纸条一样 */
 .drk{display:inline-block;flex:none;width:calc(24px*var(--dk,1));height:calc(28px*var(--dk,1));background-size:calc(384px*var(--dk,1)) 100%;background-repeat:no-repeat;image-rendering:pixelated;animation:drkIdle 1.3s steps(8) infinite}
 @keyframes drkIdle{to{background-position:calc(-192px*var(--dk,1)) 0}}
@@ -644,7 +644,7 @@ html.flw .fr.out svg,html.flw #pet.out svg{opacity:1;filter:none}html.flw #pet.o
 .scratch-bar{height:3px;border-radius:999px;background:var(--line);margin-top:10px;overflow:hidden}.scratch-bar i{display:block;width:100%;height:100%;background:color-mix(in srgb,var(--c) 72%,var(--paper));transform:scaleX(0);transform-origin:0 50%;transition:transform .12s linear;will-change:transform}
 .market-paused{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:8px;padding:8px 10px;border-radius:14px;background:var(--soft);font-size:12px}
 .hgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(118px,1fr));gap:6px}.hit{background:var(--soft);border-radius:14px;padding:5px 6px;display:flex;flex-wrap:wrap;align-items:center;gap:2px 4px;font-size:12.5px}.hit.fur{outline:1px solid var(--c)}.hit .he{font-size:16px}.hit .hn{flex:1;min-width:0;overflow-wrap:anywhere;line-height:1.25}.hit .hc{opacity:.7;white-space:nowrap;margin-left:auto}.hit .ha{display:flex;gap:4px;width:100%}
-.hb{font:inherit;font-size:12px;padding:2px 8px;white-space:nowrap;border-radius:999px;border:1px solid var(--line);background:var(--paper);color:var(--ink);cursor:pointer}.hb.go{background:var(--c);border-color:var(--c);color:#fff}.hb:disabled{opacity:.5;cursor:default}
+.hb{font:inherit;font-size:12px;padding:2px 8px;white-space:nowrap;border-radius:999px;border:1px solid var(--line);background:var(--paper);color:var(--ink);cursor:pointer}.hb.go{background:var(--c);border-color:var(--c);color:#fff}.hb:disabled{opacity:.5;cursor:default}.hb.soft{opacity:.55}
 .castle{width:calc(var(--pw)*1.1);height:calc(var(--pw)*.55);cursor:pointer;position:relative;flex:none}.castle svg{width:100%;height:100%;display:block;shape-rendering:crispEdges;overflow:visible;filter:drop-shadow(0 2px 2px rgba(0,0,0,.2))}
 .gmgr{padding:4px 2px;font-size:13.5px}.gmgr h4{margin:12px 0 6px;font-size:13px;font-weight:600;opacity:.75}.gmgr .card{display:flex;gap:10px;align-items:center;justify-content:space-between;background:var(--soft);border-radius:14px;padding:10px}.gmgr .rn{font-weight:600}
 .gmgr .card button,.gmgr .rd button{min-height:32px;padding:0 12px;border-radius:999px;border:0;background:var(--c);color:#fff;font:inherit;font-size:13px;cursor:pointer}
@@ -8345,7 +8345,7 @@ setInterval(()=>{if(mode!=='pet'||document.hidden)return;
   if(!sleeping&&!OUT)go(HM.fxOn,pet,walking);drinkFxTick();
   friends.forEach(p=>{const l=Array.isArray(p.presence?.fx)?p.presence.fx.filter(x=>FXS[x]&&!FXS[x].b):null;if(l?.length&&!p.presence?.zz&&!p.presence?.out){const el=frEl(p);go(l,el,el?._st?.walk)}})},2200);
 setTimeout(fxSkin,0);
-function homeRefresh(){try{beachBtnSync()}catch(e){}if((tab==='home'||tab==='myhome')&&mode==='chat')buildHome();renderFriends();fit()}
+function homeRefresh(){try{beachBtnSync()}catch(e){}try{foodSync&&foodSync()}catch(e){}if((tab==='home'||tab==='myhome')&&mode==='chat')buildHome();renderFriends();fit()}
 const SWEAR_N=()=>Object.keys(SWEAR).length,ownN=()=>Object.keys(SWEAR).filter(ownW).length;
 function merge(id){const it=HI[id];if(!it?.nx||(HM.inv[id]|0)<3)return;addInv(id,-3);addInv(it.nx);saveHome();heart(2);hop();
   say(T('合成成功：')+HI[it.nx].e+' '+HN(it.nx)+(HI[it.nx].f?T('！可以摆进沙堡了'):''),2600);if(HI[it.nx].f)moment(T('合成了 ')+HN(it.nx)+' '+HI[it.nx].e);homeRefresh()}
@@ -8487,6 +8487,17 @@ function buildOutBlk(box){const beach=el('div','plaza-entry'),copy=el('div','pla
   visitCopy.append(el('b',null,L3('🏠 一键串门','🏠 Visit a home','🏠 Besuch starten')),el('span','sub',MATCH?(atHome?(MATCH.matching?L3('正在等客人，最多 10 位','Waiting for up to 10 visitors','Warten auf bis zu 10 Gäste'):L3('在自己家，最多 10 位客人','At home, up to 10 visitors','Zu Hause, bis zu 10 Gäste')):L3('正在串门','Visiting a home','Zu Besuch')):L3('开门后可以去串门','Open your home to visit','Öffne dein Zuhause für Besuche')));
   const visitButton=el('button','hb'+(!MATCH||atHome&&!MATCH.matching?' go':''),MATCH&&!atHome?L3('回家','Go home','Nach Hause'):MATCH?.matching?L3('停止匹配','Stop matching','Suche beenden'):L3('一键匹配','Find a home','Besuch finden'));visitButton.type='button';visitButton.onclick=()=>MATCH&&!atHome?matchExit():MATCH?.matching?matchStop():matchStart();visit.append(visitCopy,visitButton);box.appendChild(visit);
   box.appendChild(buildVillCard());box.appendChild(buildPlazaLive())}
+/* 零食铺：小钳出门、回来、喂完都会重画（homeRefresh → foodSync），不会一直停在打开那一刻的样子。
+   喂不了的按钮只变淡、还能点，点了会说为什么 */
+let foodSync=null;
+function buildFood(box){const day=new Date().toDateString(),fed=HM.fd?.d===day?HM.fd.n:0,g2=el('div','hgrid');
+  const card=(icon,name,price,ok,fn)=>{const c=homeCard(icon,name,price,T('喂'),true,fn,'fur');if(!ok||fed>=6||OUT){const b=c.querySelector('.hb');b.classList.remove('go');b.classList.add('soft')}g2.appendChild(c)};
+  box.appendChild(el('h4',null,T('🍤 零食铺 · 喂给小钳（加好感）')));
+  if(OUT){const r=el('div','hrow food-out'),b=el('button','hb go',L3('叫它回来','Call it back','Zurückrufen'));b.type='button';b.onclick=()=>{b.disabled=true;plazaBack(true)};
+    r.append(el('span','sub',OUT.job!=null?L3('小钳在打工，回来才能喂。现在叫回来没工钱','It’s at work. Feed it when it’s back. Calling it back now means no pay','Es arbeitet gerade. Füttern geht erst danach. Jetzt zurückrufen heißt: kein Lohn'):L3('小钳在外面，回来才能喂','It’s out. Feed it when it’s back','Es ist unterwegs. Füttern geht, wenn es zurück ist')),' ',b);box.appendChild(r)}
+  Object.entries(SNACK).forEach(([k,it])=>card(it.dr?drinkEl(k):it.e,T(it.n)+' · ♥+'+it.a,it.p+' 🐚',HM.coins>=it.p,()=>feed(k)));
+  ITEMS.filter(it=>it.k==='q').forEach(it=>{const qty=HM.inv[customHomeId('q',it)]|0;card(artEl(it.u),it.n+' ×'+qty,null,qty>0,()=>feedCustom(it))});
+  box.append(g2,el('div','sub',T('今天喂了 ')+fed+'/6 · '+L3('你有 🐚','You have 🐚','Du hast 🐚')+HM.coins),el('div','sub',L3('给它买饮料，它会回请你','Buy it a drink and it’ll buy you one back','Gib ihm einen aus, dann gibt es dir auch einen aus')))}
 function buildShopCat(cat,box){
   if(cat==='outfits'){const sh=shopToday();if(sh.items.length){box.appendChild(el('h4',null,L3('🏪 官方小摊 · 今天的装扮','🏪 Official stall · today','🏪 Offizieller Stand · heute')));const sg=el('div','hgrid');
     sh.items.forEach(k=>{const w=SWEAR[k.slice(2)];if(!w)return;const got=ownW(k.slice(2));const av=avatar({c:LOOK.c,h:'none',x:'none',s:'none',g:'none',f:'none',cx:{[w.k]:w.f()}});sg.appendChild(homeCard(av,T(w.n),w.p+' 🐚',got?T('已有'):T('买'),!got&&HM.coins>=w.p,()=>buy(k),'fur'))});box.appendChild(sg)}}
@@ -8495,10 +8506,7 @@ function buildShopCat(cat,box){
     else{const ul=el('ol','rank');if(!R2.l?.length)box.appendChild(el('div','sub',L3('这周还没有人卖出上架装扮，第一名还空着 👑','Nobody has sold a listed outfit this week yet 👑','Diese Woche hat noch niemand ein Outfit verkauft 👑')));
       (R2.l||[]).forEach((x,i)=>{const li=el('li',x.me?'me':'');li.append(el('b',null,i===0?'👑':String(i+1)),el('span',null,(cleanName(x.nick)||T('无名作者'))+(x.me?T('（你）'):'')),el('i',null,'🐚 '+(x.c|0)));ul.appendChild(li)});if(R2.l?.length)box.appendChild(ul);
       const lw=R2.last?.[0];box.appendChild(el('div','sub',(lw?T('上周第一：')+(cleanName(lw.nick)||T('无名作者'))+' · 🐚'+(lw.c|0)+T('。'):'')+T('卖出和打赏都算，每周一重新开始。第一名头上会戴 👑（上周第一戴，上周没人就给这周领先的）')))}}}
-  if(cat==='food'){box.appendChild(el('h4',null,T('🍤 零食铺 · 喂给小钳（加好感）')));{const g2=el('div','hgrid');const day=new Date().toDateString(),fed=HM.fd?.d===day?HM.fd.n:0;
-    Object.entries(SNACK).forEach(([k,it])=>g2.appendChild(homeCard(it.dr?drinkEl(k):it.e,T(it.n)+' · ♥+'+it.a,it.p+' 🐚',T('喂'),HM.coins>=it.p&&fed<6&&!OUT,()=>feed(k),'fur')));
-    ITEMS.filter(it=>it.k==='q').forEach(it=>{const qty=HM.inv[customHomeId('q',it)]|0;g2.appendChild(homeCard(artEl(it.u),it.n+' ×'+qty,null,T('喂'),qty>0&&fed<6&&!OUT,()=>feedCustom(it),'fur'))});
-    box.appendChild(g2);box.appendChild(el('div','sub',T('今天喂了 ')+fed+'/6'));box.appendChild(el('div','sub',L3('给它买饮料，它会回请你','Buy it a drink and it’ll buy you one back','Gib ihm einen aus, dann gibt es dir auch einen aus')))}}
+  if(cat==='food'){const fb=el('div');box.appendChild(fb);foodSync=()=>{if(fb.isConnected){fb.innerHTML='';buildFood(fb)}};buildFood(fb)}
   if(cat==='effects'){box.appendChild(el('h4',null,T('✨ 特效（买一次永久有，朋友也能看到）')));{const g3=el('div','hgrid');
     Object.entries(FXS).forEach(([k,it])=>{const own=HM.fx.includes(k),on=HM.fxOn.includes(k);g3.appendChild(homeCard(it.e,T(it.n),own?null:it.p+' 🐚',own?(on?T('关掉'):T('打开')):T('买'),own||HM.coins>=it.p,()=>own?fxToggle(k,!on):fxBuy(k),'fur'+(on?' on':'')))});box.appendChild(g3)}}
   if(cat==='furniture'){box.appendChild(el('h4',null,T('🏰 沙堡扩建（朋友在关系页能看到）')));{const g4=el('div','hgrid');

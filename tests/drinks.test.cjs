@@ -84,3 +84,9 @@ test('喝完后的话：六种都有三语，10 分钟后停；飘的东西从�
   ctx.HM.dfx = '乱写的'; assert.equal(run(`drinkFxTick(${noon + 5 * min},()=>.1)`), false);
   assert.doesNotMatch(src.slice(src.indexOf('/*DRINKS*/'), src.indexOf('/*/DRINKS*/')), /pet\.offset/);
 });
+test('零食铺：出门时说明原因、能叫回来；回来后自动恢复，喂不了的按钮也能点', () => {
+  assert.match(src, /function homeRefresh\(\)\{[^\n]*foodSync&&foodSync\(\)/);
+  const food = cut('function buildFood(box)', 'function buildShopCat(');
+  assert.match(food, /plazaBack\(true\)/); assert.doesNotMatch(food, /homeCard\([^\n]*fed<6/);
+  assert.doesNotMatch(src, /\.chat #drink\{display:none/);
+});
