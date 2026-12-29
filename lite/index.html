@@ -355,8 +355,22 @@ html.lite .head{app-region:no-drag;cursor:grab}html.lite .head:active{cursor:gra
 .hflip .remok{right:auto;left:-11px}.hflip .remsnooze{right:auto;left:-13px}.hflip .remmore{left:auto;right:-6px}
 .hflip .rempaper{transform:rotate(4deg);animation-name:remPulseR}
 .vflip #remnote{bottom:auto;top:calc(var(--top,0px) + var(--ph)*.58)}
-.chat #remnote{display:none}
-.wrap.reminding #petst,.wrap.bubbling #petst{opacity:0!important;visibility:hidden;pointer-events:none!important;transition:opacity .18s ease,visibility 0s .18s} /* 有气泡就藏状态云朵，不压气泡 */
+.chat #remnote,.chat #drink{display:none}
+/* 饮料：16 格一条，前 8 格放着晃，后 8 格喝掉。举在钳子边，位置和提醒纸条一样 */
+.drk{display:inline-block;flex:none;width:calc(24px*var(--dk,1));height:calc(28px*var(--dk,1));background-size:calc(384px*var(--dk,1)) 100%;background-repeat:no-repeat;image-rendering:pixelated;animation:drkIdle 1.3s steps(8) infinite}
+@keyframes drkIdle{to{background-position:calc(-192px*var(--dk,1)) 0}}
+.drk.sip{animation:drkSip 2.5s steps(7) forwards}
+@keyframes drkSip{from{background-position:calc(-192px*var(--dk,1)) 0}to{background-position:calc(-360px*var(--dk,1)) 0}}
+#drink{--dk:2;position:absolute;left:calc(4px + var(--pex,0px) + var(--pl,0px) + var(--pw)*.92);bottom:6px;z-index:8;padding:0;border:0;background:none;line-height:0;pointer-events:none}
+#drink.you{pointer-events:auto;cursor:pointer;animation:drkBob 1.4s ease-in-out infinite}#drink.you:hover{filter:brightness(1.08)}#drink:focus-visible{outline:2px solid var(--c);outline-offset:2px;border-radius:8px}
+@keyframes drkBob{50%{transform:translateY(-4px)}}
+
+#drink,#drink:hover,#drink:active{background:none;box-shadow:none;border:0}#drink.held{--dk:3;bottom:0;margin-left:14px;animation:drkTake .35s cubic-bezier(.2,1.4,.4,1)}#drink.gulp .drk{transform:rotate(-14deg) translateY(-4px)}#drink .drk{transition:transform .15s}
+@keyframes drkTake{from{transform:scale(.5)}}
+.hflip #drink.held{margin:0 14px 0 0}.hflip #drink{left:auto;right:calc(4px + var(--pex,0px) + var(--pl,0px) + var(--pw)*.92)}
+.vflip #drink{bottom:auto;top:calc(var(--top,0px) + var(--ph)*.3)}
+@media(prefers-reduced-motion:reduce){.drk,#drink.you,#drink.held{animation:none}.drk.sip{animation:none;background-position:calc(-360px*var(--dk,1)) 0}}
+.wrap.reminding #petst,.wrap.drinking #petst,.wrap.bubbling #petst{opacity:0!important;visibility:hidden;pointer-events:none!important;transition:opacity .18s ease,visibility 0s .18s} /* 有气泡就藏状态云朵，不压气泡 */
 @media(prefers-reduced-motion:reduce){.rempaper{animation:none}}
 #updprog{position:absolute;left:6px;bottom:calc(var(--ph) + 14px + var(--hat,0px));z-index:3;background:var(--paper);color:var(--ink);border:1px solid var(--line);padding:6px 10px;border-radius:14px;width:170px;font-size:12.5px;line-height:1.35;box-shadow:0 2px 8px rgba(0,0,0,.2);pointer-events:none}
 #updprog .bar{height:6px;border-radius:999px;background:var(--soft);overflow:hidden;margin-top:4px}#updprog .bar i{display:block;height:100%;background:var(--c);border-radius:999px;transition:width .3s}
@@ -2328,7 +2342,7 @@ function setThrough(v){if(v&&isPicking())v=false;if(!overlayOK||!desktop?.window
   if(v===through&&!(v===false&&Date.now()-thruSentAt>1000))return;
   through=v;thruSentAt=Date.now();try{if(window.__dgAdd&&window.__dgThru!==v){window.__dgThru=v;window.__dgAdd('setThrough '+v)}}catch(_){}const seq=++thruSeq;desktop.window.setIgnoreMouseEvents(v,v?{forward:true}:undefined).catch(e=>{console.error('切换鼠标穿透失败',e);if(typeof window!=='undefined')window.__dgFail=(window.__dgFail|0)+1;if(seq===thruSeq){through=null;thruRetryAt=Date.now()+1000}})}
 /* 可点名单只写这一份：hitAt 逐点判断和 hotRect 外接框共用，免得加了新件只进一边、又点不到（礼物弹窗、浮漂、弹弓都栽过） */
-const HIT_SEL='.sling,.play-hit,#ask,.pdoll,.fr,.fr .frtag,.more,.castle,#bub.invite,#ground,.pgrip,#rangeDraw,.br-photo,#petst,#stmenu,#remnote,#mailsign';
+const HIT_SEL='.sling,.play-hit,#ask,.pdoll,.fr,.fr .frtag,.more,.castle,#bub.invite,#ground,.pgrip,#rangeDraw,.br-photo,#petst,#stmenu,#remnote,#drink,#mailsign';
 function hitAt(x,y){const el=document.elementFromPoint(x,y);if(!el)return false;if(typeof flwYield==='function'&&flwYield(el,x,y))return false;if(typeof ghostOn==='function'&&ghostOn())return !(typeof screenLast!=='undefined'&&screenLast==='game')&&!!el.closest('#ask,#remnote,.br-photo');return pet.contains(el)||!!el.closest(HIT_SEL)||(mode==='chat'&&$('panel').contains(el))}
 document.addEventListener('mousemove',e=>{if(!d&&!dragOS&&!hdrag)setThrough(!hitAt(e.clientX,e.clientY))});
 /* 桌面版真窗口铺满全屏，只有 want 那一块接鼠标。礼物 / 照片弹在屏幕正中、浮漂 / 弹弓 / 对手飘在小钳旁边、提醒纸条和状态菜单探出小钳框，都不在那一块里，点击会穿过去：把可点名单里所有看得见的件都并进可点区域（外壳看门狗用同一块）。区域只是外接框，真正接不接点击仍由 hitAt 逐点判断，框里的空白照样穿透 */
@@ -7650,11 +7664,66 @@ function buildAllowance(box){pocketEnsure();
     card.appendChild(ul);card.appendChild(dayLink(L3('看完整账目 → 小钳的一天','Full ledger → Xiaoqian’s day','Alle Buchungen → Xiaoqians Tag')))}
   else card.appendChild(el('div','sub',L3('还没发过零花钱，发一点试试？','No allowance yet — try giving a little?','Noch kein Taschengeld — gib doch ein bisschen?')));
   box.appendChild(card)}
-setInterval(()=>{proFlush();if(mode!=='pet'||OUT||sleeping||asking||d)return;const line=allowanceSpend();if(line){queueProactive('spend',line.trim(),{preview:true});homeRefresh()}},60000);
+setInterval(()=>{proFlush();treatTick();if(mode!=='pet'||OUT||sleeping||asking||d)return;const line=allowanceSpend();if(line){queueProactive('spend',line.trim(),{preview:true});homeRefresh()}},60000);
 
 
 /* 零食：喂了加好感；一天最多 6 次 */
-const SNACK={fish:{n:'小鱼干',e:'🐟',p:3,a:1,s:'嘎嘣脆！'},kelp:{n:'海草糕',e:'🍡',p:6,a:2,s:'软软的，好吃～'},tea:{n:'珍珠奶茶',e:'🧋',p:12,a:4,s:'珍珠好有嚼劲！'},cake:{n:'贝壳蛋糕',e:'🍰',p:25,a:8,s:'是蛋糕！今天是什么好日子？'}};
+const SNACK={fish:{n:'小鱼干',e:'🐟',p:3,a:1,s:'嘎嘣脆！'},kelp:{n:'海草糕',e:'🍡',p:6,a:2,s:'软软的，好吃～'},tea:{n:'珍珠奶茶',e:'🧋',p:12,a:4,s:'珍珠好有嚼劲！',dr:1},cake:{n:'贝壳蛋糕',e:'🍰',p:25,a:8,s:'是蛋糕！今天是什么好日子？'},
+  cola:{n:'冰可乐',e:'🥤',p:6,a:2,s:'嗝——！',dr:1},cocoa:{n:'热可可',e:'☕',p:9,a:3,s:'烫烫烫……好喝',dr:1},matcha:{n:'抹茶拿铁',e:'🍵',p:15,a:5,s:'苦的！……再来一口',dr:1},taro:{n:'香芋波波',e:'🧋',p:15,a:5,s:'居然是紫色的',dr:1},berry:{n:'草莓牛乳',e:'🍓',p:18,a:6,s:'草莓！！',dr:1}};
+/*DRINKS*/
+/* 饮料像素图：用 WhiteTowerAI/ohmygame-skills 的 pixel-liquid-gif（Apache-2.0）生成，再缩成 24×28 的粗像素，和小钳更搭 */
+const DRINK_ART={"cocoa":"iVBORw0KGgoAAAANSUhEUgAAAYAAAAAcCAYAAABoFGgzAAACq0lEQVR42u2bsWsTURzHvxfEksWhY4aCBaHgYJzMWBAzFu6mTP4DFexSnJw6dolgZ0GXThfo2CAILl2Kl0EqFBoImEkyFKSkDufixST20nj3XtO7+3yml7yXz3vv9y7vx8vlJAAAAAAAAAAAAAAAAAAAAAAAAAAAyCuv3rVDogAAAEACBoAi8OFzJ8yyPy9zYM3n4/THzzCPawKQy80gjxt21vwkyOIkd4BxnFmVX7bcUJK2g+HE+7vVJUnS42bLSdM5/tvhn+4ja/7IvVtd0nYwZH3x45/TH9sgfPMifNY6G70u94NR+aJSHXWUdBLT/qvIor/cD4zHp6aejrSS+fhMzyNL8bF9/Wfdn5fvb9H8zix5TT11+oPYD19UqokmEfmb3trMdlv+N6P+ff9QDa9uzG87PjX1ZrY70sqtjr/t8d+E3/b64l+cfx7y7r8TV1HuB+r8KT+qLE/URYtS7gdS9Umi48v45rPvH/5T3/Dqanpr+nXWNeqPymn90cU5HRtT8bluc/vb5oHx+EdJMm18bI7ftt/29Y9/8X5d45eU2J8VYhPAwaYnSdrY86/MwgebnlrHJ+oOzhN1/DC8lCR9de6q4dUnNqEdd10KL9U6Pkk8sXH/NCb8O+76qLyx5xuPT+R/3foUW28r/lG9ifjYGr9tv+3rH3++/W13NXZvmPQPU/njTgJtd3Uuf+xPQJIUdL/HfnA8MPeX7/3XMQY/fvz48S/eXzJ1lBj/x4cN8OPHjx+/Wb+RBBBlF1uTwI8fP3785v0lAQBAISEBAACQAJLjP38adgfnqZ9sw48fP378N+c3dgLw3n+0Mnj8+PHjx2/HXyI4+PHjx19MP/cAAADEPQAAACh6AnBevnVsHl/w48ePH//i/U7SJ8hM3bHGjx8/fvyL8f8GVhHwmBvTscoAAAAASUVORK5CYII=","matcha":"iVBORw0KGgoAAAANSUhEUgAAAYAAAAAcCAYAAABoFGgzAAADQUlEQVR42u2av2saYRjHv0opxSl0zFBESocMRTpJCPkDMgSRkJZDgoRMoYQMGUIHkVAyhAxFxCmEDOEoHUoowT8gSHAoIThk6CC2hEwhlFJc7dDecerp+eP8Ufl8QND3vfvccw++z3N3KgEAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAwMgJeG1wevyx3mk+uf4mMEgA+PHjx49/PP62k5Vv1fplsaQl46U9Vq1dS5LCoag9VjDLfZ3IOPySlDLTOjH2huJPmWlJGpqf/I82/5ubb7vaNmkk8eP/L/2BdvKZZ7WWhWWRiSeUOfvcsNgKZrnrk3D6m90WJ8aeqrVruxj57bfOY1C/VTQtwqGoUmZaldKdJOkiezSQn/xPd/6H5e+2OPRThPBPjz/YaaeUmXZdwNairZTutLi10ffti/OKzXnV5rZNP1Rr1y1e5+dwKNpSQHolHIoqc/bZflnxRmKzisRmB3KT/+nP/7D85vmBHhtPXF/W3G3kQbeRB5nnBxPnh9HQtgH8/BGyF2smnmhYuM4v7UX2SAWzrK9XVz0d2PJn4gnXQpMy01rbzenE2Ovb73yU4Vb0UmZa4VC0b39z3O2K3SD5If/TnX/87uTzObuR7H8yXBuO1VySRrIvfy9Xz9Pqb/sIyPl5u7ijTDyhmfv5lm2z2bz9/kPuoOtbmE7zy4eGJOnLjum7f7u489e1cOhb/MuHhn21aRVUSZq5n/fFT/6nO//48Q/ib/c4KJ/PefofeR3ssljSqlZ0cyZJpYa5XrtWO38zu7GtluT45V/Vij3uV/xWvJL+5cnKjz/xk//pzj9+/IP4k0bSda6b9ev6CCjyItzzX5O67V748ePHj38y/EGvHVfWXruO+9G98OPHjx//+PxBry5zV/nua/fCjx8/fvyT4W/bANYX5+rvN5Y6dhlJ+lU+1/riXL3XE8CPHz9+/OP1B9zEkvQq8tQeW3p32vBjnnV78fz3pT12VXmQJB1f3AS8AsePHz9+/OP3B73kklTYT2p+IdYw5pQ79+nUbfDjx48f/+T4A90exItBOhh+/Pjx4x+9P9DNgaydm3HOeQWOHz9+/Pgny/8HhTqG0QnK4e8AAAAASUVORK5CYII=","tea":"iVBORw0KGgoAAAANSUhEUgAAAYAAAAAcCAYAAABoFGgzAAAETElEQVR42u2cT0gUURzHv1OLJF0DKySISEQKLxEiLZRUkAudIk8dhFYiIzpEQsFKnTI8dIqswIOnwtMetkhKsRDzFsGyGBlYWMEuCFlEGNNhecvs7PxZZ95v3Vm/H9iDO+NnfvubN+/33rzdAQghhBBCCCHEk7XVvPkyPWnSTz/99NMfXf82ljNCCNmasAAQQggLACGEEBYAQgghLACEEEIak5jfDhNv3pte2y7EO40wAdBPP/3001+H/o/5X6bf14y8AqCffvrpp79+/du85Ad37SxVjxd3z5vqZd3vQrzTCPIh7P717/OmekXRv5ROmUvplFh+lH8pnYp0fqTil/a7QT/9UfYbfgfZPjeCxWzOdZ8DF8dRTSBu/v3rHzz3+Rw7XNf+7XMjAFCWo2OXHuDtw8ta8qP8bvzrHopEfqTil/YDqPj/tdW8OTc7g/3dZ+C0nX76o+J33fBn3TRnRvtKnZj9QrN2eNMtSYz0n9rQh/izbpqx/LvS38sLmYp99h3tBQDcev6zLv0rmWEsZnNo62h37Hg+PekPlZ+VzHBV+44V4trz8697CKo4hMmPZPzSfun2vyNmGF5TeXXhDo1PmfTTL+GPVXMw1ZEROHYC9iKwmM0B2WjnzG9msJWQbv/WEZoavZ0+e86gn35pv2sB2BEzDOsoyI0gox+rfyUzjH1He0ujcSvLC5lAo7da+lV+3G6T6ciP7tFtrfMvHb+kX7r92/3q1qFaSwrrV6NEN4KMPulvHL/nDGBmtK80snXr4E78eIyRgJVL+ZcXMu5+5OreL50fT3/U8xN1v/T5DeEnJPTvALwWgHXeRqGffvr1MjPaB/u30uwzDLDAgL8E3iBOi566aOtoF/dHLXbllIpdxS3tj2LstW5DjeAnDTIDOH79Kez3WO/feYQMZgEA11IDGCvEATwLdHA3v3ID0Oq3xy7ht7oXszlMtyS1+DOTsxWx6/Q7xQ4glF91NMot7be7w/o3q/1HxQ8Uf39h/fvmyUMAgKtHdptFPzvZSN8Csndu9veaB+Ohg3BzAwjlt3duEn4vd9GfFMvNtdQApgt6c2/vrMP49/bexo2uPZ4FPozfL/Zi+0xquVAk2z/9/gVG+a0Fht13DQqA04nViaTfqQPS7Ydwfvxyp+sCrrVfRwG+N//N9fzqaldRbv/0E20zAEIIaTTsM4mtNsPg46AJIYQzgEq+rP4GALz++rdiW09rE15//YtEiINvpl+hw+91DPrl/Y3YPulvDP/VI7tNq7+rva00w/DqlzZ6fYneAlLJ6Glt8r2gwyDpTz+6UnY/UbffGjv97n7VjnT6e1qbSou+Un7J9k8//brY6GMmfAtA8+CE40gtoSng5sEJR5du/1ihfMFRpx/C8TeSPyHkV+dXyp8Qzg/99AdhaHyqbK3iVaHyPQRdA6jmMaVBnmNBP/3000//5vuNoJUmTOD0008//fRvvv8/EDhY0X8CzWUAAAAASUVORK5CYII=","taro":"iVBORw0KGgoAAAANSUhEUgAAAYAAAAAcCAYAAABoFGgzAAADXElEQVR42u2cQWjTUBiA/4yKA/E08eJpB2HIYIfdhMEQK3iYhzIQBpt4keFheJtI2WEUrCdBpuw21EsHUoZ6cjqLguBhDCErQw87eNiQDQpOmXTyPCVmXZN0SV7bpN8HpaR5/fLyN3n/ey9NRAAAAAAAADzZq+yoNy9fKPz48ePHH19/F+kMAKAzIQEAAJAAAACABAAAACQAAABIJim/As8/flFe68aHBowwFcCPHz9+/G3o/7bzS/n9zcirAvjx48ePv339XV7y82dO2dkjO1ZQ1stZbnxowAiyE7X+7fKBsl5x9BdypirkTG3xsfyFnBnr+Oiqv26/G/jxx9lv+G1kdX5TzLLpWubGoxFppCJu/tM/TnqW+Xn2T1v7V+c3RUQOxejuk8uSv/02kvhYfjcGJ3tjER9d9dftF5Ej39+r7KhPH0rSe/Gq1FuPH39c/K4r9g+Uyk0s2o1Y7YnmbPCq6R55cDN9rJ3YP1Cq8vWvvVwqbhwpM5zpExGRh5/ft6V/Kb8uZtmU/gv9dRuep1OvQsVnKb/eUNm1c1uRx2dwsles5BAmPjrrr9uv+/jvThmG11DeOnGnF5YVfvw6/KlGNmY1ZCB1G4HaJGCWTTGnzFjvm9/IoJPQffw7e2hW7+3KtVEDP37dftcE0J0yDGcvyI0gvR+nfym/LsOZPrs37qRU3AjUe2um34qP2zRZFPGJunfb7Pjrrr9Ov+7jv9ZvTR1a15LC+q1eohtBep/4k+P3HAHkJhbtnq1bA3dieTdw5rL8peKGu78sbe/XHR9Pf9zjE3e/7t83hB8g9H0AXheAo5xGwY8ff7TkJhal9l9ptSMMIcEIdwIDAAAjAAAARhgkAAAAEox06BRQ9tl1X0E13RN44/jx48ffKj8wAgCADsZvhFHlIrDUvdM1SvDjx48/qf7YJoDvld91g1VcmYlk4832F1dm8Pv4ne/4k3X842++PztWsB8SmR0rqNdz23Ln1j2p92DNKOovuqaA/p9ch5dH0o8jCVaz/LNzGXs5c2k2skyaFL/zPe7+OB6f+PGH4biPmUg1cpFlTbZk5H60FW0HfxV/ov2CH3/C/dMLy4dGEe92j34WeAqokceUBnmOBX78+PHjb73fCJppwlQcP378+PG33v8PfUvfvvSwL6wAAAAASUVORK5CYII=","berry":"iVBORw0KGgoAAAANSUhEUgAAAYAAAAAcCAYAAABoFGgzAAAEB0lEQVR42u2cP0gbURzHvycBhYCDljpZqNgOsaAUW0rA0kELLbRToXRwqO0g7VraTgpOLbh0EQdLhy4VBCFCBmtBWkiDLhZqloqDQqcYopgSQXgd9IXLJXcX795Lcuf3AyH/Lp/88su793vv/gGEEEIIIYQQ4shhPiuWEwuCfvrpp5/+4PpbWM4IIeR8wgJACCEsAIQQQlgACCGEsAAQQggJJxG3BT7/+CWc3hsd6jf8BEA//fTTT38T+v9kC8LtMCOnAOinn3766W9ef4uT/MqFaKl6/H33RcibebnRoX7Dy4+w+kX2UMhbEP3FxJooJta05Uf6i4m1QOdHV/y6/XbQT3+Q/Ybbl3SnNpHLbNsuU3j+ALUE4lTBelEeXyFSRPS4DVun4TWzvzu1CQBlOWofH8bB7IqS/Ei/HbvxvkDkR1f89ciP9fOH+axIfV/F5fg9Je2Tfvob5bd9o3gsRG56vtSJWVc0c4f3oasT75+OnOlHFI+FaM0XAABbMFBtRW6NxwAAb5d+NqUfyXXkMtvoiPVU7Xiic0u+8oPkek3LTu7tK8/PbryvVBj85Edn/Lr9utt/W8QwnKbycsV98+mroJ9+Hf5ILV8WnVtCDvrohcBRAP2yE7AWgVxmG1GHWVOzUS0/1lnBeUZ3+zeP0OTo7e7DRwb99Ov22xaAtohhmEdBdngZ/Zj9SK6jNR4rjcbNHKUynkZv9fTL/NhtJlORH9Wj23rnX3f8Ov2627/VfzC7gms42eemwi9HiXZ4GX3SHx6/4wwgNz1fGtnmNIxopf8olbH3d3U2vV93fhz9Qc9P0P26/19C0MDzAHQ3TPrpp1+Te3oe1qPSKmYY7APBM4HPSLWdnqroiPVo9wctdunUFbuMW7c/iLHXuw2FwU9CMgPoePUY1m2sG1Oz2Dl9PDAxDuzte2+INv6SG1Dqr4hdg9/s9ju6M/t3FpYrYlfpVx27uaORbt1+le5Gtv+g+IGT8y/K/MOv0Q4gPTgmBibGMenTTxq8CcjauVW89vKJ7yBs3YA/v6Vz0+F3dPv1u8SuYgW2+is6az/++zewceuZtgLvFruq9qm7/dPvXmCk/7epwADAIvtwvQWg2h+rEq3+Kh2Qaj8058c1d4pW4Hr7VRTggfRH2/9XVbsKdPunn6iaARBCSNiQMwnJeZth8HLQhBACHgVUwW7+HwDgxc5q6V4+VgH99NNPf5j96cExcf1ij5D3t6/eRPtUEunBMWGdfXiNX/sMYObSnbLnqhMVRr9KmH/66ae/Fs56mQnXfQCLpp10IyjfYadi+1hY/aq2HTL/9NNPPxwu9WB+/m2v8jXPM4BaLlPq5ToW9NNPP/30N95veK00fgKnn3766ae/8f7/q1p0wxk5+9oAAAAASUVORK5CYII=","cola":"iVBORw0KGgoAAAANSUhEUgAAAYAAAAAcCAYAAABoFGgzAAADPUlEQVR42u2bT0hUQRzHfy88bHVZJWRTuvRHNlnKo0gSCIHeJOkYkofFg3QK9ODRQ1KnCJIORnSUwptB4EUoj7YsESZdJAuJ1Uv2DgvTaZZxXd9uOzPuvvXzgYHH+vjM8PW938ybtysCAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAACNJKh2wpu1zyrq7/cHbwY2A8CPHz9+/E3o//b7j7IdAH78+PHjj5nflA90JlWlZtOJ6c/NDKtKzZU/LCoVFlXJq49d+7PplMqmUyosKqf5lPt185WPr/x9j9+X38dNhh9/M/jPVOtkoDOpVnf2ZHVnTzIdCdHHemKwncFyM8OqZ25FeuZWRETEPM7NDDvxm59ptyu/WWhERJ7lf4o5cfrw6z6y6ZSTfDZnR2RzdsRL/tl06pDfxMX4y/Nx7WeFiL+V/ZH7Q3oV+/rLD7mUPCcPMxdlarRPeuZWZHv/QMZ7u0VE5OPufl37TLo4n3309ojfLBg3Hr+38mueL2/I1Gif6D7/Ph2z8mfTKZUvhLIw0V/Rb5uPLm7aqf06/ye3roiIyMuvv5zm4yr/SuPXk5eL8fv2+77+zZv42oXzQS2f48fv0l/TBFCNem+Agc6kWpjoP1Q4y5lcXG9qv+98Mh2JyHPyhdA6n/JJwCyqtvn4Hr9vv+//r09/1GrRtvDgbw3/sSeFRaWGutpFROTd9z25e7nd6QVq+jMdCdEr6efLG5IvhLH0+87HLHZmf3HJR4/ft991Pr6v/7j6RUQSbYHTQob/ZP3HvgPY3j8oHUddPPVi+vXNOrm4HllIm93vO598ISy1OObjauwnnY/v6z/u/iimX31Q+JvXH7TyIzB+/Pjj6w+LSvlaQeOv4VtAAADQurQRAVR7hwHQCIa62mt6yrB5SX7afwnMBBCDAlrtJZ4tFH84rROM1LDNVe8Es/QpV/Hz/utXxdyjn39wp2H+yC2gwfmlqoOo5ZxW90cVUBf+qOJP/vjxN6c/v7UrL8ZuH2njvd2lZrVw29oV71tAOoC16XtOw8GPHz9+/OJ8EvifiSGw/RpRvY8v+PHjx4+/sf6g3o5sB44fP378+Bvr/wdVycUkvwgKQQAAAABJRU5ErkJggg=="};
+Object.assign(I18N.en,{"冰可乐":"Iced cola","热可可":"Hot cocoa","抹茶拿铁":"Matcha latte","香芋波波":"Taro boba","草莓牛乳":"Strawberry milk","嗝——！":"Burp!","烫烫烫……好喝":"Hot hot hot… yum","苦的！……再来一口":"Bitter! …One more sip","居然是紫色的":"Wait, it’s purple","草莓！！":"Strawberry!!"});
+Object.assign(I18N.de,{"冰可乐":"Eiskalte Cola","热可可":"Heißer Kakao","抹茶拿铁":"Matcha Latte","香芋波波":"Taro-Boba","草莓牛乳":"Erdbeermilch","嗝——！":"Hicks!","烫烫烫……好喝":"Heiß heiß heiß… lecker","苦的！……再来一口":"Bitter! …Noch einen Schluck","居然是紫色的":"Das ist ja lila","草莓！！":"Erdbeere!!"});
+let drinkOn=null,drinkT=0; /* 现在举着的那杯：{k,who:'self'|'you',e,sip} */
+function drinkEl(k){const e=el('span','drk');e.style.backgroundImage='url(data:image/png;base64,'+DRINK_ART[k]+')';return e}
+function drinkHide(){clearTimeout(drinkT);if(drinkOn){drinkOn.e.remove();drinkOn=null}wrap.classList.remove('drinking')}
+function drinkShow(k,who){drinkHide();const e=el(who==='you'?'button':'div',who);e.id='drink';e.appendChild(drinkEl(k));
+  if(who==='you'){e.type='button';e.title=L3('点一下接过来','Click to take it','Anklicken und nehmen');e.setAttribute('aria-label',T(SNACK[k].n)+' · '+e.title);e.onclick=ev=>{ev.stopPropagation();treatSip()}}
+  wrap.appendChild(e);wrap.classList.add('drinking');drinkOn={k,who,e,sip:false,held:false,n:0}}
+function drinkSip(done){if(!drinkOn||drinkOn.sip)return false;drinkOn.sip=true;drinkOn.e.classList.remove('you');drinkOn.e.querySelector('.drk').classList.add('sip');clearTimeout(drinkT);drinkT=setTimeout(()=>{drinkHide();done()},2900);return true}
+/* 小钳请主人喝：一天最多一杯。给它买过饮料，过 10～20 分钟一定回请；没买过也会偶尔请。
+   钱袋里有零花钱就用零花钱，没有就说是洗盘子换来的，不动主人的贝壳。3 分钟没人喝它就自己喝掉。
+   喝的人是主人：点一下，杯子离开钳子、变大递到主人面前；再点三下，一口一口喝完 */
+function treatOwe(now=Date.now(),rand=Math.random){if(HM.treatD===new Date(now).toDateString()||HM.treatAt>now)return;HM.treatAt=now+(10+rand()*10)*60000;saveHome()}
+function treatDue(now=Date.now(),rand=Math.random){const t=new Date(now),h=t.getHours();if(HM.treatD===t.toDateString()||h<9||h>=23)return false;
+  return HM.treatAt>0?now>=HM.treatAt:rand()<1/240}
+function treatPay(k){pocketEnsure();const p=SNACK[k].p;if(HM.pocket<p)return false;HM.pocket-=p;pocketLog('out',p,['请你喝了一杯','treated you to a drink','dir ein Getränk ausgegeben']);return true}
+function treatLine(k,paid){const n=T(SNACK[k].n);
+  if(!paid)return L3('没钱了，洗盘子换的'+n+'，给你','I was broke, so I washed dishes. '+n+', for you','Ich war pleite und hab Teller gewaschen. '+n+', für dich');
+  if(PKEY==='tsun')return L3(n+'买多了一杯，你喝吧','Bought one too many. '+n+', take it','Eins zu viel gekauft. '+n+', nimm schon');
+  if(PKEY==='cool')return L3(n+'，给你。',n+'. For you.',n+'. Für dich.');
+  return L3('我买了'+n+'，给你喝','I got you something: '+n,'Ich hab dir was gekauft: '+n)}
+function treatTick(now=Date.now(),rand=Math.random){
+  if(drinkOn||remDue||mode!=='pet'||OUT||sleeping||asking||d||idle>60000||remQuiet()||!treatDue(now,rand))return false;
+  const ks=Object.keys(DRINK_ART),k=ks[Math.min(ks.length-1,Math.floor(rand()*ks.length))];
+  HM.treatD=new Date(now).toDateString();HM.treatAt=0;const paid=treatPay(k);saveHome();
+  hop();sfx('pop');drinkShow(k,'you');say(treatLine(k,paid),5200,{raw:true});drinkT=setTimeout(()=>treatDrink(false),180000);return true}
+function treatSip(){const o=drinkOn;if(!o||o.who!=='you'||o.sip)return;const wait=()=>{clearTimeout(drinkT);drinkT=setTimeout(()=>treatDrink(false),180000);tall(180000)};
+  if(!o.held){o.held=true;o.e.classList.remove('you');o.e.classList.add('you','held');o.e.title=L3('点一下喝一口','Click for a sip','Klick für einen Schluck');sfx('pop');wait();
+    say(L3('拿好，点一下喝一口','Here~ click to sip','Hier~ klick & trink'),1800,{raw:true});return}
+  if(o.n>=3)return;o.n++;const g=o.e.querySelector('.drk');g.style.animation='none';g.style.backgroundPosition='calc('+-24*[8,10,13,15][o.n]+'px*var(--dk,1)) 0'; /* 一口一口少下去 */
+  o.e.classList.add('gulp');setTimeout(()=>o.e.classList.remove('gulp'),260);sfx('pop');wait();
+  if(o.n===3){o.sip=true;clearTimeout(drinkT);drinkT=setTimeout(()=>treatDone(),700)}}
+function treatDone(){const o=drinkOn;if(!o)return;const k=o.k,it=SNACK[k],x=o.e.offsetLeft,y=o.e.offsetTop,w=o.e.offsetWidth;
+  for(let i=0;i<5;i++)setTimeout(()=>fx('emo',DRINK_FX[k][0],x+w*(.05+.18*i),y+20+(i%2)*14),i*130); /* 从你的杯子里飘出来，不贴在角色身上 */
+  drinkHide();love(2);drinkFxOn(k);moment(L3('请主人喝了','Treated my human to ','Hat meinem Menschen spendiert: ')+T(it.n)+' '+it.e)}
+function treatDrink(){const k=drinkOn?.k;if(!k||drinkOn.who!=='you'||drinkOn.sip)return;const held=drinkOn.held;drinkOn.e.classList.remove('held');
+  drinkSip(()=>say((held?L3('你不喝啦？剩下的归我了','Not finishing it? The rest is mine','Trinkst du nicht aus? Der Rest gehört mir'):L3('你不理我，我自己喝了','You ignored me, so I drank it','Du hast mich ignoriert, also hab ich’s getrunken')),2600,{raw:true}))}
+/* 主人喝完后，小钳看着主人说的话：喝完说第一句，之后 10 分钟里再关心一两句。喝的是主人，不是它 */
+const DRINK_FX={
+  cola:["🫧",[["你打嗝了吧，我听见了","You burped. I heard it","Du hast gehickst. Hab’s gehört"],["气冲鼻子没？","Did it go up your nose?","Ist es dir in die Nase gestiegen?"],["冰块别嚼，牙会疼","Don’t chew the ice, it hurts","Nicht aufs Eis beißen, das tut weh"]]],
+  cocoa:["🤎",[["烫不烫？我忘了吹","Too hot? I forgot to blow on it","Zu heiß? Ich hab vergessen zu pusten"],["你嘴上有一圈巧克力","You’ve got a chocolate moustache","Du hast einen Kakaobart"],["杯子先别放，还能捂手","Keep the mug, it’s still warm","Behalt die Tasse, sie ist noch warm"]]],
+  tea:["🧋",[["珍珠呢？全吸完了？","Where are the pearls? All gone?","Wo sind die Perlen? Alle weg?"],["底下还有两颗，别浪费","Two pearls left. Don’t waste them","Da sind noch zwei Perlen drin"],["下次要几分糖？","How sweet do you want the next one?","Wie süß soll der nächste sein?"]]],
+  matcha:["🍃",[["苦不苦？我没敢尝","Is it bitter? I was too scared to try","Ist er bitter? Ich hab mich nicht getraut"],["晚上睡不着别怪我","Can’t sleep tonight? Not my fault","Wenn du nachts wach liegst: nicht meine Schuld"],["你牙绿了。骗你的","Your teeth are green. Kidding","Deine Zähne sind grün. Scherz"]]],
+  taro:["💜",[["这杯顶一顿饭了吧","That was basically a meal","Das war ja fast eine Mahlzeit"],["你舌头紫了没？","Is your tongue purple?","Ist deine Zunge lila?"],["喝这么快，我都没看清","That was fast. I blinked and missed it","So schnell? Ich hab’s verpasst"]]],
+  berry:["🍓",[["甜吧，我挑了半天","Sweet, right? Took me ages to pick","Süß, oder? Ich hab ewig ausgesucht"],["草莓少了一颗，是我吃的","One strawberry is missing. That was me","Eine Erdbeere fehlt. Das war ich"],["嘴边有奶，擦擦","You’ve got milk on your lip","Du hast Milch am Mund"]]]};
+let drinkSayAt=0;
+function drinkFxOn(k,now=Date.now()){HM.dfx=k;HM.dfxT=now+600000;drinkSayAt=now+180000;saveHome();say(L3(...DRINK_FX[k][1][0]),3200,{raw:true})}
+function drinkFxTick(now=Date.now(),rand=Math.random){const D=DRINK_FX[HM.dfx];
+  if(!D||!(HM.dfxT>now)||now<drinkSayAt||sleeping||OUT||asking||d||idle>60000||remQuiet()||bub.classList.contains('on'))return false;
+  drinkSayAt=now+(240+rand()*60)*1000;say(L3(...D[1][1+Math.floor(rand()*2)]),2800,{raw:true});return true}
+/*/DRINKS*/
 /* 特效：买一次永久有，可以开关；对话框皮肤只能开一个 */
 const FXS={star:{n:'闪闪星星',e:'✨',p:40},bub:{n:'冒泡泡',e:'🫧',p:40},heartw:{n:'走路冒爱心',e:'💗',p:60},bpink:{n:'粉色对话框',e:'🌸',p:30,b:'#ffd9e6'},bsea:{n:'海蓝对话框',e:'🌊',p:30,b:'#d6efff'},bgold:{n:'金色对话框',e:'🌟',p:80,b:'#ffe9a8'}};
 /* 沙堡扩建：朋友在关系页能看到 */
@@ -8258,7 +8327,11 @@ function buildBtl(box){const sec=el('div','btl');
   box.appendChild(sec)}
 function feed(k){const it=SNACK[k];if(!it)return;if(OUT){say(T('小钳出门了，回来再喂吧'),2000);return}
   const day=new Date().toDateString();if(HM.fd?.d!==day)HM.fd={d:day,n:0};if(HM.fd.n>=6){say(T('吃饱啦…明天再喂吧 😋'),2200);return}
-  if(HM.coins<it.p){say(T('贝壳不够啦'),2000);return}HM.coins-=it.p;HM.fd.n++;saveHome();sfx('pop');fxAt(pet,'emo',it.e);
+  if(HM.coins<it.p){say(T('贝壳不够啦'),2000);return}HM.coins-=it.p;HM.fd.n++;saveHome();sfx('pop');
+  if(it.dr){treatOwe();const fin=()=>{love(it.a);say(it.e+' '+T(it.s),2400)};
+    if(drinkOn)setTimeout(fin,500);else{drinkShow(k,'self');drinkT=setTimeout(()=>drinkSip(fin),700)} /* 手上已经有一杯就不再叠一杯 */
+    moment(L3('喝了','Drank ','Hat getrunken: ')+T(it.n)+' '+it.e);homeRefresh();return}
+  fxAt(pet,'emo',it.e);
   setTimeout(()=>{love(it.a);say(it.e+' '+T(it.s),2400)},500);moment(T('吃了')+T(it.n)+' '+it.e);homeRefresh()}
 function feedCustom(it){const id=customHomeId('q',it),day=new Date().toDateString();if(OUT){say(T('小钳出门了，回来再喂吧'),2000);return}if(!(HM.inv[id]>0)){say(T('这份食物吃完啦'),1800);return}if(HM.fd?.d!==day)HM.fd={d:day,n:0};if(HM.fd.n>=6){say(T('吃饱啦…明天再喂吧 😋'),2200);return}addInv(id,-1);HM.fd.n++;saveHome();sfx('pop');fxAt(pet,'emo','🍤');setTimeout(()=>{love(2);say(T('吃了')+it.n+' 😋',2400)},500);moment(T('吃了自己画的食物「')+it.n+'」');homeRefresh()}
 function fxBuy(k){const it=FXS[k];if(!it||HM.fx.includes(k))return;if(HM.coins<it.p){say(T('贝壳不够啦'),2000);return}HM.coins-=it.p;HM.fx.push(k);saveHome();sfx('pop');heart(2);fxToggle(k,true);moment(T('买了特效「')+T(it.n)+'」'+it.e)}
@@ -8268,7 +8341,7 @@ function decoBuy(k){const it=HD[k];if(!it||HM.deco.includes(k))return;if(HM.coin
 /* 特效动画：自己的螃蟹 + 开了特效的朋友 */
 setInterval(()=>{if(mode!=='pet'||document.hidden)return;
   const go=(on,el,w)=>{if(!on||!el)return;if(on.includes('star')&&Math.random()<.3)fxAt(el,'emo','✨');if(on.includes('bub')&&Math.random()<.25)fxAt(el,'emo','🫧');if(on.includes('heartw')&&w&&Math.random()<.7)fxAt(el,'emo','💗')};
-  if(!sleeping&&!OUT)go(HM.fxOn,pet,walking);
+  if(!sleeping&&!OUT)go(HM.fxOn,pet,walking);drinkFxTick();
   friends.forEach(p=>{const l=Array.isArray(p.presence?.fx)?p.presence.fx.filter(x=>FXS[x]&&!FXS[x].b):null;if(l?.length&&!p.presence?.zz&&!p.presence?.out){const el=frEl(p);go(l,el,el?._st?.walk)}})},2200);
 setTimeout(fxSkin,0);
 function homeRefresh(){try{beachBtnSync()}catch(e){}if((tab==='home'||tab==='myhome')&&mode==='chat')buildHome();renderFriends();fit()}
@@ -8422,9 +8495,9 @@ function buildShopCat(cat,box){
       (R2.l||[]).forEach((x,i)=>{const li=el('li',x.me?'me':'');li.append(el('b',null,i===0?'👑':String(i+1)),el('span',null,(cleanName(x.nick)||T('无名作者'))+(x.me?T('（你）'):'')),el('i',null,'🐚 '+(x.c|0)));ul.appendChild(li)});if(R2.l?.length)box.appendChild(ul);
       const lw=R2.last?.[0];box.appendChild(el('div','sub',(lw?T('上周第一：')+(cleanName(lw.nick)||T('无名作者'))+' · 🐚'+(lw.c|0)+T('。'):'')+T('卖出和打赏都算，每周一重新开始。第一名头上会戴 👑（上周第一戴，上周没人就给这周领先的）')))}}}
   if(cat==='food'){box.appendChild(el('h4',null,T('🍤 零食铺 · 喂给小钳（加好感）')));{const g2=el('div','hgrid');const day=new Date().toDateString(),fed=HM.fd?.d===day?HM.fd.n:0;
-    Object.entries(SNACK).forEach(([k,it])=>g2.appendChild(homeCard(it.e,T(it.n)+' · ♥+'+it.a,it.p+' 🐚',T('喂'),HM.coins>=it.p&&fed<6&&!OUT,()=>feed(k),'fur')));
+    Object.entries(SNACK).forEach(([k,it])=>g2.appendChild(homeCard(it.dr?drinkEl(k):it.e,T(it.n)+' · ♥+'+it.a,it.p+' 🐚',T('喂'),HM.coins>=it.p&&fed<6&&!OUT,()=>feed(k),'fur')));
     ITEMS.filter(it=>it.k==='q').forEach(it=>{const qty=HM.inv[customHomeId('q',it)]|0;g2.appendChild(homeCard(artEl(it.u),it.n+' ×'+qty,null,T('喂'),qty>0&&fed<6&&!OUT,()=>feedCustom(it),'fur'))});
-    box.appendChild(g2);box.appendChild(el('div','sub',T('今天喂了 ')+fed+'/6'))}}
+    box.appendChild(g2);box.appendChild(el('div','sub',T('今天喂了 ')+fed+'/6'));box.appendChild(el('div','sub',L3('给它买饮料，它会回请你','Buy it a drink and it’ll buy you one back','Gib ihm einen aus, dann gibt es dir auch einen aus')))}}
   if(cat==='effects'){box.appendChild(el('h4',null,T('✨ 特效（买一次永久有，朋友也能看到）')));{const g3=el('div','hgrid');
     Object.entries(FXS).forEach(([k,it])=>{const own=HM.fx.includes(k),on=HM.fxOn.includes(k);g3.appendChild(homeCard(it.e,T(it.n),own?null:it.p+' 🐚',own?(on?T('关掉'):T('打开')):T('买'),own||HM.coins>=it.p,()=>own?fxToggle(k,!on):fxBuy(k),'fur'+(on?' on':'')))});box.appendChild(g3)}}
   if(cat==='furniture'){box.appendChild(el('h4',null,T('🏰 沙堡扩建（朋友在关系页能看到）')));{const g4=el('div','hgrid');
