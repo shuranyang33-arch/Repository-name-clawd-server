@@ -61,7 +61,7 @@ test('主人自己喝：点一下接过来，再点三下喝完才加好感，�
   a.run('treatSip();treatSip();treatSip()'); a.flush();
   assert.deepEqual(loves(a), [['love', 2]]); assert.equal(a.run('drinkOn'), null);
   const b = make({ HM: { treatAt: 1 } }); b.run(`treatTick(${noon},()=>0)`); b.flush();
-  assert.equal(loves(b).length, 0); assert.equal(b.run('drinkOn'), null); assert.match(b.log.at(-1)[1], /你在忙/);
+  assert.equal(loves(b).length, 0); assert.equal(b.run('drinkOn'), null); assert.match(b.log.at(-1)[1], /我自己喝了/);
   const c = make({ HM: { treatAt: 1 } }); c.run(`treatTick(${noon},()=>0);treatSip();treatSip()`); c.flush();
   assert.equal(loves(c).length, 0); assert.match(c.log.at(-1)[1], /剩下的/);
 });
