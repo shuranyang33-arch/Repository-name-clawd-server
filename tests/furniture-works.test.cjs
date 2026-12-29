@@ -29,8 +29,11 @@ test('artSvg renders furniture/food art instead of throwing', () => {
 });
 
 test('one bad preview cannot blank the whole My work list', () => {
-  // list container is attached before rendering rows, and each preview is guarded
-  assert.match(html, /const box=el\('div','mine'\);d\.appendChild\(box\);mine\.forEach/);
-  assert.match(html, /const summary=el\('summary','mi'\);try\{if\(CXK\.includes\(it\.k\)\)/);
-  assert.match(html, /catch\(e\)\{summary\.appendChild\(el\('div','av','🎨'\)\)\}/);
+  // picture cards: each preview is guarded and falls back to 🎨
+  const m = html.match(/const thumb=it=>\{try\{.*\}catch\(e\)\{return'<span class="plus">🎨<\/span>'\}\}/);
+  assert.ok(m, 'guarded thumb not found');
+  const sandbox = { CXK: [], FLYKS: [], artSvg: () => { throw new Error('bad art'); } };
+  vm.createContext(sandbox);
+  assert.match(vm.runInContext(m[0] + ';thumb({k:"d",u:"x"})', sandbox), /🎨/);
+  assert.match(html, /svg:thumb\(it\)/);
 });
