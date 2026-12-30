@@ -1323,9 +1323,9 @@ function renderMk(){const box=$('mkv');if(!box)return;if(GS.scratchDown)return;b
       lb.append(el('summary',null,L3('借钱买 / 赌它跌','Borrow / bet it falls','Leihen / auf Fallen setzen')),lr,la);
       const syncQty=()=>{GS.qtyBy[r.id]=qty;
         const fee=tradeFee(qty*r.price);
-        qinfo.textContent=L3('买要 '+fmtN(qty*r.price+fee)+' · 卖得 '+fmtN(qty*r.price-fee)+' 🐚 · 手续费 '+fmtN(fee)+' · 可买 '+fmtN(maxBuy)+(maxSell?' / 可卖 '+fmtN(maxSell):''),'buy '+fmtN(qty*r.price+fee)+' · sell '+fmtN(qty*r.price-fee)+' 🐚 · fee '+fmtN(fee)+' · up to '+fmtN(maxBuy)+(maxSell?' / sell '+fmtN(maxSell):''),'Kauf '+fmtN(qty*r.price+fee)+' · Verkauf '+fmtN(qty*r.price-fee)+' 🐚 · Gebühr '+fmtN(fee)+' · max. '+fmtN(maxBuy)+(maxSell?' / Verkauf '+fmtN(maxSell):''));
-        buyB.textContent=L3('买入 '+qty+' 股','Buy '+qty+' shares',qty+' Aktien kaufen');
-        sellB.textContent=L3('卖出 '+qty+' 股','Sell '+qty+' shares',qty+' Aktien verkaufen');
+        qinfo.textContent=!qty?(r.price?L3('买不起一股，一股要 ','Can’t afford one, costs ','Zu wenig, eine kostet ')+fmtN(r.price+tradeFee(r.price))+' 🐚':''):L3('买要 '+fmtN(qty*r.price+fee)+' · 卖得 '+fmtN(qty*r.price-fee)+' 🐚 · 手续费 '+fmtN(fee)+' · 可买 '+fmtN(maxBuy)+(maxSell?' / 可卖 '+fmtN(maxSell):''),'buy '+fmtN(qty*r.price+fee)+' · sell '+fmtN(qty*r.price-fee)+' 🐚 · fee '+fmtN(fee)+' · up to '+fmtN(maxBuy)+(maxSell?' / sell '+fmtN(maxSell):''),'Kauf '+fmtN(qty*r.price+fee)+' · Verkauf '+fmtN(qty*r.price-fee)+' 🐚 · Gebühr '+fmtN(fee)+' · max. '+fmtN(maxBuy)+(maxSell?' / Verkauf '+fmtN(maxSell):''));
+        const sh=qty===1?' share':' shares',ak=qty===1?' Aktie':' Aktien';buyB.textContent=qty?L3('买入 '+qty+' 股','Buy '+qty+sh,qty+ak+' kaufen'):L3('买入','Buy','Kaufen');
+        sellB.textContent=qty?L3('卖出 '+qty+' 股','Sell '+qty+sh,qty+ak+' verkaufen'):L3('卖出','Sell','Verkaufen');
         buyB.disabled=!lifeOn||GS.busy||!r.price||qty<1||qty>maxBuy;
         sellB.disabled=!lifeOn||GS.busy||!r.price||qty<1||qty>maxSell};
       qrange.oninput=()=>{qty=Number(qrange.value);qinp.value=String(qty);syncQty()};
