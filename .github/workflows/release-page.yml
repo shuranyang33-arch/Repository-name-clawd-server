@@ -27,7 +27,7 @@ concurrency:
 
 jobs:
   release:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-22.04 # 12-30 ubuntu-latest 排队 40 分钟没机器，换这个
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
