@@ -2475,7 +2475,7 @@ function love(n=1,talk){if(OUT)return;
 
 /* ---------- 戳、蹭、双击、拖着走 ---------- */
 let d=null,raf=0,taps=0,tapT,rub=0,lastRub=0;
-pet.addEventListener('pointerdown',e=>{if(e.button!==0)return;if(frFly.has(pet)){e.preventDefault();return} /* 正在天上飞，先不让抓 */if(e.target.closest?.('#petst')){e.stopPropagation();e.preventDefault();if(typeof DANCE!=='undefined'&&DANCE.style)danceTap();else stMenuToggle();return}if(e.target.closest?.('#mailsign')){e.stopPropagation();openMail();return}if(OUT){if(beachTrip()||OUT.beachSeen||OUT.party||OUT.with){stopWalk();try{pet.setPointerCapture(e.pointerId)}catch(_){}d={sx:e.screenX,sy:e.screenY,moved:false,t:Date.now(),p:P?{...P}:null,beachTap:true};return} /* 赶海中点小人直接打开大海滩，叫回来只在海滩框「回家」按钮，不弹叫回来 */if(!asking){const o=OUT,pr=choose(o.with?T('它正和 ')+o.with.pn+T(' 一起赶海呢，要叫它回来吗？'):o.job!=null?L3('螃蟹正在打工呢，要叫它回来吗？','Your crab is at work. Call it back?','Deine Krabbe ist bei der Arbeit. Zurückrufen?'):o.p?SL(T('螃蟹在外面玩呢，要叫它回来吗？'),L3('它在外面玩呢，要叫它回来吗？','It is out playing. Call it back?','Es spielt draußen. Zurückrufen?')):SL(T('螃蟹正在赶海，要叫它回来吗？'),L3('它正在赶海，要叫它回来吗？','It is beachcombing. Call it back?','Es sammelt Muscheln. Zurückrufen?')),[{label:T('让它玩吧'),value:0},{label:T('叫回来'),value:1,go:true}]),box=$('ask');box.classList.add('recall');pr.then(v=>{if(v===1&&OUT===o)plazaBack(true)}).finally(()=>box.classList.remove('recall'))}if($('ask').classList.contains('recall')){stopWalk();try{pet.setPointerCapture(e.pointerId)}catch(_){}d={sx:e.screenX,sy:e.screenY,moved:false,t:Date.now(),p:P?{...P}:null}}return}stopWalk();try{pet.setPointerCapture(e.pointerId)}catch(_){}const wsDrag=mode==='chat'&&!wsViewMode&&$('panel').classList.contains('ws-open');d={sx:e.screenX,sy:e.screenY,moved:false,t:Date.now(),p:P?{...P}:null,wsPet:wsDrag,off:{...wsPetOff}}});
+pet.addEventListener('pointerdown',e=>{if(e.button!==0)return;if(frFly.has(pet)){e.preventDefault();return} /* 正在天上飞，先不让抓 */if(e.target.closest?.('#petst')){e.stopPropagation();e.preventDefault();if(noticeNew())noticeRead();else if(typeof DANCE!=='undefined'&&DANCE.style)danceTap();else stMenuToggle();return}if(e.target.closest?.('#mailsign')){e.stopPropagation();openMail();return}if(OUT){if(beachTrip()||OUT.beachSeen||OUT.party||OUT.with){stopWalk();try{pet.setPointerCapture(e.pointerId)}catch(_){}d={sx:e.screenX,sy:e.screenY,moved:false,t:Date.now(),p:P?{...P}:null,beachTap:true};return} /* 赶海中点小人直接打开大海滩，叫回来只在海滩框「回家」按钮，不弹叫回来 */if(!asking){const o=OUT,pr=choose(o.with?T('它正和 ')+o.with.pn+T(' 一起赶海呢，要叫它回来吗？'):o.job!=null?L3('螃蟹正在打工呢，要叫它回来吗？','Your crab is at work. Call it back?','Deine Krabbe ist bei der Arbeit. Zurückrufen?'):o.p?SL(T('螃蟹在外面玩呢，要叫它回来吗？'),L3('它在外面玩呢，要叫它回来吗？','It is out playing. Call it back?','Es spielt draußen. Zurückrufen?')):SL(T('螃蟹正在赶海，要叫它回来吗？'),L3('它正在赶海，要叫它回来吗？','It is beachcombing. Call it back?','Es sammelt Muscheln. Zurückrufen?')),[{label:T('让它玩吧'),value:0},{label:T('叫回来'),value:1,go:true}]),box=$('ask');box.classList.add('recall');pr.then(v=>{if(v===1&&OUT===o)plazaBack(true)}).finally(()=>box.classList.remove('recall'))}if($('ask').classList.contains('recall')){stopWalk();try{pet.setPointerCapture(e.pointerId)}catch(_){}d={sx:e.screenX,sy:e.screenY,moved:false,t:Date.now(),p:P?{...P}:null}}return}stopWalk();try{pet.setPointerCapture(e.pointerId)}catch(_){}const wsDrag=mode==='chat'&&!wsViewMode&&$('panel').classList.contains('ws-open');d={sx:e.screenX,sy:e.screenY,moved:false,t:Date.now(),p:P?{...P}:null,wsPet:wsDrag,off:{...wsPetOff}}});
 pet.addEventListener('pointermove',e=>{
   if(d&&!(e.buttons&1)){endDrag();return} /* 鼠标早就松开了（松开事件丢了）：收尾，别让小人一直跟着鼠标跑 */
   if(d)d.t=Date.now();
@@ -2917,6 +2917,7 @@ function ghostWake(){const hid=ghostHid;ghostHid=false;if(!GHOST||mode!=='pet')r
 if(GHOST)setTimeout(()=>hideState().then(st=>{if(!GHOST)return;if(!st||!st.tray&&!st.key){GHOST=false;return}say(L3('我还在「碰不到」模式 👻 ','Still in ghost mode 👻 ','Noch im Durchklick-Modus 👻 ')+ghostHow(st),5200,{raw:true})}).catch(()=>{}),6000);
 /* 第一层只放最常用的，分三段：打开和设置 / 玩 / 让开和退出。玩的全收进「玩点什么」，检查更新要一眼看得到，留在第一层；重启放在「设置」最下面 */
 function petMenuItems(){const S={type:'separator'};return menuTidy([
+    ...noticeMenu(),
     ...(mode==='chat'&&!beachOn()?[{label:noAI()?L3('📋 收起面板','📋 Close panel','📋 Panel schließen'):L3('💬 收起聊天','💬 Close chat','💬 Chat schließen'),click:()=>setChat(false)}]:[{label:L3('📋 打开面板','📋 Open panel','📋 Panel öffnen'),click:()=>setChat(true)}]),
     {label:L3('📝 提醒我','📝 Remind me','📝 Erinnere mich'),click:()=>remOpen()},
     {label:L3('⚙️ 设置','⚙️ Settings','⚙️ Einstellungen'),submenu:menuTidy([...settingsMenu(true),S,
@@ -4434,9 +4435,16 @@ function levCheck(now=Date.now()){lifeMarketEnsure();bustCheck(now);const m=LIFE
       try{moment(t,'trade')}catch(e){} try{say(t,4200)}catch(e){} try{mktReport(x.id,-x.margin,'liq')}catch(e){}}}
   if(changed){saveLife();try{marketToPhones()}catch(e){}}return changed}
 /* 后台的公告和功能开关（服务器发 ctrl） */
-let CTRL_OFF=[];const srvOff=k=>CTRL_OFF.includes(k),offText=()=>L3('这个功能先关一会儿，修好就回来','Paused for a fix, back soon','Kurz pausiert, bald wieder da');
+let NOTICE=null;let CTRL_OFF=[];const srvOff=k=>CTRL_OFF.includes(k),offText=()=>L3('这个功能先关一会儿，修好就回来','Paused for a fix, back soon','Kurz pausiert, bald wieder da');
+/* 公告不抢着说：开机那会儿小钳话多，气泡会被盖掉。没看过就让头旁的状态云写「有公告」，点云朵或者右键菜单第一行才念，念了才算看过 */
+const noticeOn=()=>!!NOTICE&&NOTICE.until>Date.now(),noticeNew=()=>noticeOn()&&store.get('clawd-notice-read','')!==NOTICE.id,noticeLabel=()=>L3('📣 有公告','📣 News','📣 Neuigkeit');
+function noticePaint(){try{document.body.classList.toggle('stcloud-hide',typeof MYST!=='undefined'&&!!MYST.hide&&!noticeNew());stBubSet(document.getElementById('petst'),stNow)}catch(e){}}
+function noticeRead(){if(!noticeOn())return;store.set('clawd-notice-read',NOTICE.id);noticePaint();wake();say('📣 '+NOTICE.text,15000,{raw:true})}
+function noticeMenu(){if(!noticeOn())return[];const s=NOTICE.text;return[{label:L3('📣 公告：','📣 News: ','📣 Neuigkeit: ')+(s.length>16?s.slice(0,16)+'…':s),_fu:1,click:()=>noticeRead()},{type:'separator'}]}
 function ctrlApply(d){CTRL_OFF=Array.isArray(d?.off)?d.off.filter(x=>typeof x==='string'):[];try{lifeRefreshMarketUI()}catch(e){}const n=d?.notice;
-  if(!n||typeof n.text!=='string'||!n.text||n.until<=Date.now()||store.get('clawd-notice','')===n.id)return;store.set('clawd-notice',n.id);const s='📣 '+n.text.slice(0,120);moment(s);setTimeout(()=>{wake();hop();sfx('msg');say(s,12000)},1200)}
+  NOTICE=n&&typeof n.text==='string'&&n.text&&typeof n.id==='string'?{id:n.id,text:n.text.slice(0,120),until:+n.until||0}:null;
+  if(noticeNew()&&store.get('clawd-notice','')!==NOTICE.id){store.set('clawd-notice',NOTICE.id);moment('📣 '+NOTICE.text);hop();sfx('msg')}noticePaint()}
+/*/NOTICE*/
 function lifeLevTrade(id,side,count,lev){if(typeof srvOff==='function'&&srvOff('trade')){say(offText(),2800);return}if(!LIFE.on)return;lifeMarketEnsure();const spec=LIFE_STOCKS.find(x=>x[0]===id);if(!spec||![1,2,5,10].includes(lev)||!Number.isSafeInteger(count)||count<1)return;
   const m=LIFE.market,p=m.p[id];if(!p){say(L3('这家公司退市啦，等新公司上市。','Delisted — wait for the new listing.','Delistet — auf die neue Firma warten.'),2600);return}const margin=Math.ceil(count*p/lev),fee=tradeFee(count*p);
   if(margin+fee>HM.coins){say(L3('保证金不够啦，要 🐚'+(margin+fee)+'（含手续费 '+fee+'）。','Not enough margin, need 🐚'+(margin+fee)+' (incl. fee '+fee+').','Nicht genug Einsatz, nötig 🐚'+(margin+fee)+' (inkl. Gebühr '+fee+').'),2600);lifeRefreshMarketUI();return}
@@ -6139,7 +6147,7 @@ function stEmoji(t){const m=String(t||'').match(/^(\p{Extended_Pictographic}(?:�
   if(/勿扰|disturb|stören/.test(t))return'⛔';if(/在家|home|zuhause/i.test(t))return'🏠';return'💬'}
 function stCloudInner(label){const txt=label.replace(/^(\p{Extended_Pictographic}(?:️|‍\p{Extended_Pictographic})*)\s*/u,'')||label;
   return xqCloudSVG(60)+xqCloudSVG(84)+'<span class="xq-content"><span class="xq-emoji">'+esc(stEmoji(label))+'</span><i>'+esc(txt)+'</i></span>'}
-function stBubSet(el,t){if(!el)return;const label=String(t||'');
+function stBubSet(el,t){if(!el)return;const label=el.id==='petst'&&typeof noticeNew==='function'&&noticeNew()?noticeLabel():String(t||'');
   if(el._stbub===label)return;el._stbub=label;const _ab=el.querySelector('#abars');
   el.innerHTML=stCloudInner(label);if(_ab)el.appendChild(_ab);el.title=label}
 

@@ -73,3 +73,12 @@ test('a big save with photos is accepted and the whole record stays small enough
   rec.backups=[1,2,3].map(r=>({rev:r,updatedAt:r,device:'desktop',data:d(r)}));assert.equal(R.saveAdjustCoins(by,5,'x'),true);assert.ok(JSON.stringify(R.saveRecord(by)).length<R.SAVE_ROW_MAX); // 老的大备份顺手瘦身
   const big=d(1);big.mom=Array.from({length:30},()=>({t:'x',at:1,img}));assert.equal(R.saveCommit(by,big,'desktop',R.saveRecord(by).rev).err,'bad');
 });
+test('desktop notice waits in the status cloud until it is clicked, and stays in the menu',()=>{
+  const d=rd('clawd2/index.html'),store={m:{},get(k,x){return k in this.m?this.m[k]:x},set(k,v){this.m[k]=v}},said=[],moms=[];let painted=0;
+  const code=d.slice(d.indexOf('let NOTICE=null;'),d.indexOf('/*/NOTICE*/'));
+  const N=vm.runInNewContext(code+';({ctrlApply,noticeNew,noticeRead,noticeMenu})',{store,L3:a=>a,Date,Array,String,moment:x=>moms.push(x),say:(...a)=>said.push(a),wake(){},hop(){},sfx(){},lifeRefreshMarketUI(){},stBubSet(){painted++},stNow:'',document:{getElementById:()=>({}),body:{classList:{toggle(){}}}}});
+  const n={id:'a',text:'今晚更新',until:Date.now()+1e6};N.ctrlApply({off:[],notice:n});N.ctrlApply({off:[],notice:n});
+  assert.equal(moms.length,1);assert.equal(said.length,0);assert.equal(N.noticeNew(),true);assert.match(N.noticeMenu()[0].label,/公告：今晚更新/);
+  N.noticeMenu()[0].click();assert.match(said[0][0],/今晚更新/);assert.equal(said[0][2].raw,true);assert.equal(N.noticeNew(),false);assert.equal(N.noticeMenu().length,2); // 公告加一条分隔线
+  N.ctrlApply({off:[],notice:{...n}});assert.equal(N.noticeNew(),false);N.ctrlApply({off:[],notice:null});assert.equal(N.noticeMenu().length,0);assert.ok(painted>1);
+});

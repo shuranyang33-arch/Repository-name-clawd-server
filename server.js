@@ -1915,7 +1915,7 @@ wss.on('connection', (ws, req) => {
   if (!rooms.has(room)) rooms.set(room, new Set());
   rooms.get(room).add(c);
   send(ws, { t: 'welcome', ls: 1, persist: PERSIST, ai: !!AI_KEY, peer: c.peer, peers: [...rooms.get(room)].map(info) });
-  { const s = ctrlState(); if (s.notice || s.off.length) send(ws, { t: 'msg', topic: 'ctrl', data: s, peer: '', by: '' }); }
+  send(ws, { t: 'msg', topic: 'ctrl', data: ctrlState(), peer: '', by: '' });
   toRoom(room, { t: 'peers', joined: [info(c)] }, c);
   if (by && !c.mob) setTimeout(() => { if (ws.readyState === 1) notifyOwners('hello', c); }, 12000).unref();
 
