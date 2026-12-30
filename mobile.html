@@ -1409,7 +1409,7 @@ function renderMk(){const box=$('mkv');if(!box)return;if(GS.scratchDown)return;b
   box.appendChild(foldM('sea',L3('🎣 抓海鲜','🎣 Catch seafood','🎣 Meeresfrüchte fangen'),seaSum(),body=>{
     seaFill(body,{life:SV.data.life,now:Date.now(),hold:v=>{GS.scratchDown=v},done:()=>renderMk(),
       btn:(x,fn,dis,go)=>{const b=el('button','btn'+(go?' pri':''),x);b.disabled=!!dis||svPendingDesktop();b.onclick=fn;return b},
-      pull:(hit,kind)=>{let r=null;const rnd=Math.random();svMutate(d=>{r=seaPay(d.life,d.home,Date.now(),kind,hit,rnd);if(r?.done)svMoment('🎣 '+L3('抓海鲜把高利贷还清了','caught seafood until the loan was paid off','gefischt, bis der Kredit weg war'),'trade')});return r}});}));
+      pull:(hit,kind)=>{let r=null;const rnd=Math.random();svMutate(d=>{r=seaPay(d.life,d.home,Date.now(),kind,hit,rnd);if(r)d.life.seaN=(d.life.seaN|0)+1;if(r?.done)svMoment('🎣 '+L3('抓海鲜把高利贷还清了','caught seafood until the loan was paid off','gefischt, bis der Kredit weg war'),'trade')});return r}});}));
   box.appendChild(foldM('roulette',L3('🐚 轮盘开贝壳','🐚 Shell roulette','🐚 Muschel-Roulette'),
     sess?L3('进行中 ×','Playing ×','Läuft ×')+(sess.mult||0):L3('9 个贝壳藏 2 个炸弹','2 bombs in 9 shells','2 Bomben in 9 Muscheln'),body=>{
     body.appendChild(el('div','sub',L3('一个个开，倍数越开越高，开到炸弹全没。随时收手。','Open one by one; multiplier grows; bomb loses all. Cash out anytime.','Einzeln öffnen; Multiplikator steigt; Bombe = alles weg.')));

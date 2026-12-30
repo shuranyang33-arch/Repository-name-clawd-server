@@ -9,13 +9,14 @@ const markup = html.slice(0, html.indexOf('<script>'));
 
 // Every block title that existed before the regrouping, with the group it now lives in.
 const GROUPS = [
-  ['grp-data', '看数据', ['统计', '股票走势', '海鲜小报']],
-  ['grp-users', '用户', ['现在在线', '所有用户']],
+  ['grp-data', '看数据', ['统计', '每天来多少人', '大家在玩什么', '股票走势', '海鲜小报']],
+  ['grp-users', '用户', ['现在在线', '好几天没来', '谁最富', '所有用户']],
   ['grp-review', '商店作品', ['已上架（大家都有）']],
-  ['grp-manage', '管内容', ['被举报的 AI 回复', '海里的漂流瓶', '已下架', '官方兑换码']]
+  ['grp-manage', '管内容', ['被举报的 AI 回复', '海里的漂流瓶', '已下架', '送出的贝壳', '官方兑换码']],
+  ['grp-ops', '服务器', ['运行状态', '日志', '大家用的版本', '数据表', '收到的消息']]
 ];
 
-test('four groups with top anchor nav, in order, no original block title lost', () => {
+test('five groups with top anchor nav, in order, no original block title lost', () => {
   let last = -1;
   for (const [id, name, titles] of GROUPS) {
     assert.ok(markup.includes(`<a href="#${id}">${name}</a>`), `nav anchor ${name}`);
@@ -34,10 +35,10 @@ test('four groups with top anchor nav, in order, no original block title lost', 
   assert.ok(markup.indexOf('class="gnav"') < markup.indexOf('id="grp-data"'));
 });
 
-test('long blocks fold flat: 11 details, stats+stocks+online open, counts stay in summaries', () => {
+test('long blocks fold flat: 21 details, 9 open, counts stay in summaries', () => {
   const opens = [...markup.matchAll(/<details\b[^>]*>/g)].map(m => m[0]);
-  assert.equal(opens.length, 11);
-  assert.equal(opens.filter(t => /\bopen\b/.test(t)).length, 3);
+  assert.equal(opens.length, 21);
+  assert.equal(opens.filter(t => /\bopen\b/.test(t)).length, 9);
   assert.match(markup, /<details class="block" open>\s*<summary><h3>统计<\/h3><\/summary>/);
   // no nested details (no 套娃)
   let depth = 0, max = 0;

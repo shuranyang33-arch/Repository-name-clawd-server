@@ -109,7 +109,7 @@ header .stat{order:9;flex-basis:100%;font-size:12px}body:not([data-pick]) header
 .gnav a.cur{color:var(--ink);font-weight:700;border-bottom-color:var(--acc)}
 header{position:static}.group{display:none;margin-top:0;scroll-margin-top:0}.group.cur{display:block}.ghead{display:none}
 .tools{display:flex;gap:8px;margin:14px 0 2px}.tools #q{flex:1;min-width:0}.tools input,.tools select{font-size:16px;padding:9px 14px}
-body[data-g=data] .tools{display:none}body:not([data-g=manage]) #sort{display:none}
+body[data-g=data] .tools,body[data-g=ops] .tools{display:none}body:not([data-g=manage]) #sort{display:none}
 .block{background:none;border:0;border-bottom:1px solid var(--line);border-radius:0;box-shadow:none;padding:0 0 4px;margin:0}
 .block>summary{padding:18px 0 14px}.block[open]{padding-bottom:20px}
 h3{font-size:16px;font-weight:700}h3 .m,h3 span{font-weight:400;font-size:13px;color:var(--mute)}
@@ -127,6 +127,23 @@ h3{font-size:16px;font-weight:700}h3 .m,h3 span{font-weight:400;font-size:13px;c
 button{padding:6px 13px;font-size:13px}#fb .c,#airep .c{align-items:flex-start;font-size:14px}#fb .c div:first-child,#airep .c div:first-child{font-size:12px;color:var(--mute)}button.bad{background:none;color:var(--bad);border-color:currentColor}
 input,select{border-radius:14px}#login{border:0;box-shadow:none;background:none;margin-top:22vh}#login h2{font-size:26px}#login input{font-size:16px;padding:12px 16px}#login button{width:100%;padding:12px;font-size:15px;font-weight:600}
 @media(max-width:560px){main{padding:0 16px 40px}.grid{grid-template-columns:1fr 1fr}#auto{display:none}.kv{column-gap:22px}}
+.days{display:flex;align-items:flex-end;gap:3px;height:120px;border-bottom:1px solid var(--line)}.days button{flex:1;min-width:0;height:100%;padding:0;border:0;border-radius:0;background:none;box-shadow:none!important;display:flex;flex-direction:column;justify-content:flex-end;gap:2px}.days i{display:block;background:var(--tag-bg)}.days i.nw2{background:var(--acc)}.days button.on i:not(.nw2){background:var(--mute)}
+.dayx{display:flex;justify-content:space-between;font-size:12px;color:var(--mute);margin-top:6px}.dayt{display:flex;justify-content:space-between;align-items:baseline;gap:10px;font-size:13px;color:var(--mute);margin-bottom:12px}.dayt b{color:var(--ink);font-size:15px}.key::before{content:'';display:inline-block;width:8px;height:8px;margin-right:5px;background:var(--tag-bg)}.key.nk::before{background:var(--acc)}
+.use{display:grid;grid-template-columns:6.5em 1fr auto;gap:10px;align-items:center;padding:8px 0;font-size:14px}.use div{height:8px;background:var(--acc)}.use b{font-variant-numeric:tabular-nums}.use small{color:var(--mute);font-weight:400;margin-left:6px}
+.rk{display:grid;grid-template-columns:1.6em 1fr auto;gap:4px 8px;align-items:baseline;border-top:1px solid var(--line);padding:12px 0}.rk>span:first-child{color:var(--mute);font-variant-numeric:tabular-nums}.rk b{font-size:15px;font-variant-numeric:tabular-nums}.rk .m{grid-column:2/-1}.owe{color:var(--bad)}
+.grantbtn{color:var(--acc);border-color:var(--acc)}
+#gdlg{border:0;border-radius:14px;padding:20px;width:min(92vw,360px);background:var(--panel);color:var(--ink)}#gdlg::backdrop{background:rgba(59,42,34,.35)}#gdlg h3{margin-bottom:12px}#gdlg input{width:100%;font-size:16px;padding:11px 14px;margin:10px 0}#gdlg .r{gap:8px}#gdlg .pv{font-size:13px;color:var(--mute);margin:0 0 14px}#gdlg .go{flex:1;padding:11px}
+/* ---- 跟下载页一个味道：衬线标题、等宽数字、01 02 编号 ---- */
+:root{--serif:"Noto Serif SC","Songti SC","Source Han Serif SC","STSong",Georgia,serif;--mono:ui-monospace,"SF Mono","Cascadia Mono",Consolas,monospace}
+header b{font-family:var(--serif);font-weight:600;letter-spacing:.12em}#login h2{font-family:var(--serif);font-weight:600;letter-spacing:.14em}
+.hero-n,.hero-r b,.kv>div b,.coin,.sk-price,.sk-pct,.sk-meta,.use b,.rk b:last-of-type,.rk>span:first-child,.dayx,#live,.gc code,.nw .amt{font-family:var(--mono);letter-spacing:-.02em}.hero-n small{font-family:-apple-system,"PingFang SC",sans-serif}
+.group{counter-reset:b}.group .block{counter-increment:b}.group h3::before{content:counter(b,decimal-leading-zero);font:600 13px var(--mono);color:var(--acc);margin-right:12px}
+.gnav{overflow-x:auto;scrollbar-width:none}.gnav a{white-space:nowrap;padding-left:4px;padding-right:4px}
+#strip{display:flex;gap:6px 16px;flex-wrap:wrap;font:12px/1.5 var(--mono);color:var(--mute);padding:8px 0 0;order:8;flex-basis:100%}#strip i{font-style:normal;color:var(--live)}#strip i.x{color:var(--bad)}
+.tbl{display:grid;grid-template-columns:1fr auto;font:13px var(--mono)}.tbl>*{padding:8px 0;border-top:1px solid var(--line)}.tbl>*:nth-child(-n+2){border-top:0}.tbl>:nth-child(even){text-align:right}.tbl small{font-family:-apple-system,"PingFang SC",sans-serif;color:var(--mute);margin-left:8px}
+.logs{font:12px/1.6 var(--mono);max-height:420px;overflow:auto;border:1px solid var(--line);border-radius:14px;background:var(--panel);padding:10px 12px;margin-top:10px}.logs div{display:flex;gap:10px;overflow-wrap:anywhere;white-space:pre-wrap}.logs time{color:var(--mute);flex:none}.logs .e{color:var(--bad)}.logs .w{color:var(--tag-w-ink)}
+.ops{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}button.on{background:var(--tag-bg);border-color:var(--acc)}.codebtn{font-family:var(--mono)}
+#pdlg{border:0;border-radius:14px;padding:18px;width:min(94vw,640px);background:var(--panel);color:var(--ink)}#pdlg::backdrop{background:rgba(59,42,34,.35)}#pdlg pre{font:12px/1.6 var(--mono);max-height:60vh;overflow:auto;white-space:pre-wrap;overflow-wrap:anywhere;margin:12px 0}
 </style>
 </head>
 <body>
@@ -147,6 +164,7 @@ input,select{border-radius:14px}#login{border:0;box-shadow:none;background:none;
   <button id="re">刷新</button>
   <button id="out">退出</button>
   <span class="stat" id="stat"></span>
+  <div id="strip"></div>
 </header>
 <main>
   <nav class="gnav" aria-label="后台分组">
@@ -154,6 +172,7 @@ input,select{border-radius:14px}#login{border:0;box-shadow:none;background:none;
     <a href="#grp-users">用户</a>
     <a href="#grp-review">商店作品</a>
     <a href="#grp-manage">管内容</a>
+    <a href="#grp-ops">服务器</a>
   </nav>
   <div class="tools"><input id="q" placeholder="搜名字 / 昵称" size="12"><select id="sort"><option value="t">最新扔的</option><option value="rep">被举报多的</option><option value="who">按人分组</option></select></div>
 
@@ -164,6 +183,15 @@ input,select{border-radius:14px}#login{border:0;box-shadow:none;background:none;
       <div id="dash"></div>
       <div id="sts"></div>
       <p class="hint" style="margin:10px 0 0">已上报贝壳总量只算更新过的人（新版客户端每分钟只报给服务器一次，不广播给朋友）；没更新的老版本不算在内。今日活跃按服务器记录的最后在线时间算。</p>
+    </details>
+    <details class="block" open>
+      <summary><h3>每天来多少人</h3></summary>
+      <div id="days"></div>
+    </details>
+    <details class="block" open>
+      <summary><h3>大家在玩什么 <span class="m" id="usecnt"></span></h3></summary>
+      <div id="use"></div>
+      <p class="hint">只有总次数，不知道是谁。炒股、喂食、沙堡、专注、聊天按云存档的变化算；抓海鲜暂时只算手机上的。</p>
     </details>
     <details class="block" open>
       <summary><h3>股票走势 <span class="m" id="stkcnt"></span></h3></summary>
@@ -182,6 +210,15 @@ input,select{border-radius:14px}#login{border:0;box-shadow:none;background:none;
     <details class="block" open>
       <summary><h3>现在在线 <span class="m" id="ocnt"></span></h3></summary>
       <div id="onl"></div>
+    </details>
+    <details class="block" open>
+      <summary><h3>好几天没来 <span class="m" id="qcnt"></span></h3></summary>
+      <div id="quiet"></div>
+    </details>
+    <details class="block">
+      <summary><h3>谁最富 <span class="m" id="rcnt"></span></h3></summary>
+      <p class="hint">贝壳加上手里股票现在的价钱，减掉高利贷。</p>
+      <div id="rank"></div>
     </details>
     <details class="block" id="usd">
       <summary><h3>所有用户 <span class="m" id="ucnt"></span></h3></summary>
@@ -217,6 +254,11 @@ input,select{border-radius:14px}#login{border:0;box-shadow:none;background:none;
       <div class="grid" id="ban"></div>
     </details>
     <details class="block">
+      <summary><h3>送出的贝壳 <span class="m" id="grcnt"></span></h3></summary>
+      <p class="hint">在「用户」里点名字旁边的「送贝壳」。对方看到的是「开发者」送的礼物，要等 TA 电脑上的小钳开着才会收到。</p>
+      <div id="grants"></div>
+    </details>
+    <details class="block">
       <summary><h3>官方兑换码 <span class="m" id="gcnt"></span></h3></summary>
       <p class="hint">发给群里的福利码：每人每个码只能用一次，送的贝壳直接到账。码可以自己起（字母数字 4~16 位，比如 XIAOQIAN666），不填就随机生成。</p>
       <div class="r" id="gcf"><input id="gc_code" placeholder="码（可不填）" maxlength="16" style="width:150px"><input id="gc_c" type="number" min="1" max="999" value="20" style="width:90px" title="送多少贝壳"> 🐚 <input id="gc_max" type="number" min="1" max="10000" value="50" style="width:90px" title="最多几个人能用"> 人 <input id="gc_days" type="number" min="0" max="365" value="7" style="width:80px" title="几天后失效，0 = 不过期"> 天 <input id="gc_note" placeholder="备注（自己看）" maxlength="40" style="width:150px"><button class="pri" id="gc_go">发一个</button></div>
@@ -224,9 +266,38 @@ input,select{border-radius:14px}#login{border:0;box-shadow:none;background:none;
     </details>
   </section>
 
+  <section class="group" id="grp-ops">
+    <div class="ghead"><h2>服务器</h2><p>运行状态、数据库、日志。</p></div>
+    <details class="block" open>
+      <summary><h3>运行状态</h3></summary>
+      <div id="ops"></div>
+      <div class="ops"><button id="op_ping">数据库测速</button><button id="op_flush">立刻存盘</button><button id="op_dump">导出数据</button></div>
+    </details>
+    <details class="block" open>
+      <summary><h3>日志 <span class="m" id="lgcnt"></span></h3></summary>
+      <div class="r"><button id="lg_all" class="on">全部</button><button id="lg_err">只看出错</button><button id="lg_copy">复制</button></div>
+      <div class="logs" id="logs"></div>
+      <p class="hint" style="margin-top:8px">最近 200 条，服务器一重启就清空。钥匙和密码已经打码。</p>
+    </details>
+    <details class="block" open>
+      <summary><h3>大家用的版本 <span class="m" id="vrcnt"></span></h3></summary>
+      <div id="vers"></div>
+    </details>
+    <details class="block">
+      <summary><h3>数据表 <span class="m" id="tbcnt"></span></h3></summary>
+      <div id="tabs"></div>
+    </details>
+    <details class="block">
+      <summary><h3>收到的消息 <span class="m" id="mgcnt"></span></h3></summary>
+      <div id="msgs"></div>
+    </details>
+  </section>
+
   <p class="m" style="margin-top:24px">说明：服务器重启（Render 免费版休眠）会清空海和下架名单；玩家上线时会把自己扔过的重新扔回来。被 2 个不同的人举报会自动下架。</p>
 </main>
 </div>
+<dialog id="pdlg"><h3 id="pd_t"></h3><pre id="pd_j"></pre><div class="r"><button id="pd_copy">复制</button><button class="pri" id="pd_no">关掉</button></div></dialog>
+<dialog id="gdlg"><h3 id="gd_t"></h3><div class="r" id="gd_p"></div><input id="gd_c" type="number" inputmode="numeric" min="1" max="1000000" placeholder="或者自己填，最多 100 万" aria-label="送多少贝壳"><p class="pv" id="gd_v"></p><div class="r"><button id="gd_no">算了</button><button class="pri go" id="gd_go">送出去</button></div></dialog>
 <script>
 (()=>{
 const $=id=>document.getElementById(id);
@@ -263,7 +334,7 @@ function card(v,banned,mode){const c=el('div','c'+(!banned&&v.rep?' rep':'')+(mo
   else{const b=el('button','pri','恢复');b.onclick=()=>load({act:'restore',key:v.key});r.appendChild(b)}
   c.appendChild(r);return c}
 function render(){const q=$('q').value.trim().toLowerCase(),sort=$('sort').value;
-  document.body.toggleAttribute('data-pick',!!whoF);$('stat').textContent='在线 '+data.online+' 人（其中手机 '+data.mob+'）· 累计用户 '+(data.usersTotal==null?'（服务器还是旧版本）':data.usersTotal+' 人'+(data.usersIgn?'（另有 '+data.usersIgn+' 个已排除）':''))+' · AI '+(data.ai?'开着':'没开')+(whoF?' · 只看 #'+whoF+'（点名字取消）':'');
+  document.body.toggleAttribute('data-pick',!!whoF);renderMore();renderOps();$('stat').textContent='在线 '+data.online+' 人（其中手机 '+data.mob+'）· 累计用户 '+(data.usersTotal==null?'（服务器还是旧版本）':data.usersTotal+' 人'+(data.usersIgn?'（另有 '+data.usersIgn+' 个已排除）':''))+' · AI '+(data.ai?'开着':'没开')+(whoF?' · 只看 #'+whoF+'（点名字取消）':'');
   const f=v=>(!whoF||v.who===whoF)&&(!q||(v.n+' '+v.nick).toLowerCase().includes(q));
   let sea=data.sea.filter(f);if(sort==='rep')sea.sort((a,b)=>b.rep-a.rep||b.t-a.t);else if(sort==='who')sea.sort((a,b)=>a.who.localeCompare(b.who)||b.t-a.t);
   const shop=(data.shop||[]).filter(f);
@@ -279,7 +350,7 @@ function render(){const q=$('q').value.trim().toLowerCase(),sort=$('sort').value
      r.append(n);if(v.pn)r.append(el('span','m','🦀 '+v.pn));r.append(el('span','m',v.num?'ID '+v.num:'#'+v.who));
      const dev=(v.pc?'💻'+(v.pc>1?'×'+v.pc:''):'')+(v.mob?'📱'+(v.mob>1?'×'+v.mob:''):'');r.append(el('span','tag',dev));
      if(v.zz)r.append(el('span','tag','💤 睡觉'));if(v.out)r.append(el('span','tag',v.out==='plaza'?'🏖️ 去广场':'🌊 出门赶海'));else if(v.plz)r.append(el('span','tag','🏖️ 广场'));
-     if(v.st)r.append(el('span','m','「'+v.st+'」'));if(v.coins!=null)r.append(el('span','coin','🐚 '+v.coins.toLocaleString('zh-CN')));if(v.ver)r.append(el('span','tag','v'+v.ver));r.append(el('span','m','上线 '+ago(v.since)));O.appendChild(r)})}
+     if(v.st)r.append(el('span','m','「'+v.st+'」'));if(v.coins!=null)r.append(el('span','coin','🐚 '+v.coins.toLocaleString('zh-CN')));if(v.ver)r.append(el('span','tag','v'+v.ver));r.append(el('span','m','上线 '+ago(v.since)),grantBtn(v),peekBtn(v));O.appendChild(r)})}
   {const L=$('usl');L.innerHTML='';const all=data.users||[],ul=all.filter(v=>!q||((v.nick||'')+' '+(v.num||'')+' '+v.who).toLowerCase().includes(q)),SHOWN=200;
    $('ucnt').textContent='（共 '+(data.usersTotal==null?all.length:data.usersTotal)+' 人'+(data.usersIgn?'，已排除 '+data.usersIgn:'')+(ul.length!==all.length?'，匹配 '+ul.length:'')+'）';
    if(!data.users)L.appendChild(el('div','empty','服务器还是旧版本，更新后才看得到名单'));else if(!ul.length)L.appendChild(el('div','empty','没有匹配的人'));
@@ -290,7 +361,7 @@ function render(){const q=$('q').value.trim().toLowerCase(),sort=$('sort').value
      if(v.ign)r.append(el('span','tag','已排除'));if(v.bottles)r.append(el('span','tag','🍾 '+v.bottles));
      if(v.coins!=null)r.append(el('span','coin','🐚 '+v.coins.toLocaleString('zh-CN')));
      if(v.ver)r.append(el('span','tag','v'+v.ver));
-     r.append(el('span','m',v.first?'首次出现 '+ago(v.first):'首次出现：没记录'));{const b=el('button',null,v.ign?'算回去':'这是我自己的');b.title=v.ign?'重新算进累计用户':'不算进累计用户（比如我自己测试用的）';b.onclick=async()=>{const was=v.ign;b.disabled=true;b.textContent='处理中…';await load({act:was?'unign':'ign',who:v.who});toast(was?'已改回：#'+v.who+' 重新算进累计用户，不再收到举报下架提醒':'✅ 已标记 #'+v.who+' 是你自己的：不算进累计用户（这一行会移到列表最后面，带「已排除」标记）；这台设备以后会收到「有作品被举报下架」的提醒（它重新连一次服务器后生效）')};r.append(b)}L.appendChild(r)});
+     r.append(el('span','m',v.first?'首次出现 '+ago(v.first):'首次出现：没记录'),grantBtn(v),peekBtn(v));{const b=el('button',null,v.ign?'算回去':'这是我自己的');b.title=v.ign?'重新算进累计用户':'不算进累计用户（比如我自己测试用的）';b.onclick=async()=>{const was=v.ign;b.disabled=true;b.textContent='处理中…';await load({act:was?'unign':'ign',who:v.who});toast(was?'已改回：#'+v.who+' 重新算进累计用户，不再收到举报下架提醒':'✅ 已标记 #'+v.who+' 是你自己的：不算进累计用户（这一行会移到列表最后面，带「已排除」标记）；这台设备以后会收到「有作品被举报下架」的提醒（它重新连一次服务器后生效）')};r.append(b)}L.appendChild(r)});
    if(ul.length>SHOWN)L.appendChild(el('div','empty','只显示前 '+SHOWN+' 个，用上面的搜索框缩小范围'));
    if(data.users&&data.usersTotal>data.users.length)L.appendChild(el('div','empty','服务器一次最多发 '+data.users.length+' 个'))}
   {const D=$('dash');D.innerHTML='';const d=data.dash;
@@ -353,6 +424,50 @@ $('pw').onkeydown=e=>{if(e.isComposing||e.keyCode===229)return;if(e.key==='Enter
 $('re').onclick=()=>load();
 $('auto').onclick=()=>{autoOn=!autoOn;$('auto').textContent=autoOn?'暂停刷新':'继续刷新';if(autoOn)load(null,true)};
 $('gc_go').onclick=()=>load({act:'gcAdd',code:$('gc_code').value.trim(),c:+$('gc_c').value,max:+$('gc_max').value,days:+$('gc_days').value,note:$('gc_note').value.trim()}).then(()=>{$('gc_code').value='';$('gc_note').value=''});$('out').onclick=()=>{sessionStorage.removeItem('clawd-admin');KEY='';location.reload()};
+/* 送贝壳：先看清送谁、送多少，再点一次才送 */
+let GT=null;
+function grantAsk(v){GT={who:v.who,nick:v.nick||('#'+v.who),rid:(crypto.randomUUID?.()||Date.now().toString(36)+Math.random().toString(36).slice(2)+'xx')};$('gd_t').textContent='送贝壳给 '+GT.nick+(v.pn?'（'+v.pn+'）':'');$('gd_c').value='';const P=$('gd_p');P.innerHTML='';[100,1000,10000].forEach(n=>{const b=el('button',null,'🐚 '+n.toLocaleString('zh-CN'));b.onclick=()=>{$('gd_c').value=n;grantPv()};P.appendChild(b)});grantPv();$('gdlg').showModal()}
+function grantN(){const n=Number($('gd_c').value);return Number.isSafeInteger(n)&&n>=1&&n<=1000000?n:0}
+function grantPv(){const n=grantN();$('gd_go').disabled=!n;$('gd_v').textContent=n?'TA 会看到：🎁 开发者 送了你 🐚 '+n:'一次 1～100 万。送出去收不回来。'}
+$('gd_c').oninput=grantPv;$('gd_no').onclick=()=>$('gdlg').close();
+$('gd_go').onclick=async()=>{const n=grantN(),g=GT;if(!n||!g)return;$('gd_go').disabled=true;try{await api({act:'grant',who:g.who,c:n,rid:g.rid});$('gdlg').close();toast('送出去了：'+g.nick+' 🐚 '+n.toLocaleString('zh-CN')+'。TA 电脑上的小钳开着就会收到');load(null,true)}catch(e){$('gd_v').textContent='没确认送成：'+e.message+'。再点一次不会重复送';$('gd_go').disabled=false}};
+/* 看一个人的原始数据，查问题用 */
+const peekBtn=v=>{const b=el('button','codebtn','{ }');b.title='看原始数据';b.setAttribute('aria-label','看 '+(v.nick||v.who)+' 的原始数据');b.onclick=async e=>{e.stopPropagation();b.disabled=true;try{const j=await api({act:'peek',who:v.who});$('pd_t').textContent=(v.nick||'没起名')+' #'+v.who;$('pd_j').textContent=JSON.stringify(j,null,2);$('pdlg').showModal()}catch(x){toast(x.message)}b.disabled=false};return b};
+const copyT=(b,s)=>navigator.clipboard.writeText(s).then(()=>toast('复制好了'),()=>toast('浏览器不让复制，长按选中吧'));
+$('pd_no').onclick=()=>$('pdlg').close();$('pd_copy').onclick=e=>copyT(e.target,$('pd_j').textContent);
+let LOGF='';const COLN={save:'云存档',seaban:'下架的漂流瓶',sea:'漂流瓶',shop:'上架作品',first:'首次出现',lastseen:'最后在线',admstat:'上报的贝壳',auth:'身份钥匙',gift:'没领的礼物',daystat:'每天总数',push:'手机提醒',mail:'离线留言',btl:'带话的瓶子',mart:'手机作品',shopo:'买过的作品',shope:'作者没领的收入',gcode:'兑换码',gcused:'用过的兑换码',feedback:'反馈',airep:'举报的 AI 话',mktnews:'小报',floan:'朋友借钱',admgrant:'送出的贝壳',game:'小游戏',lotto:'彩票'};
+const logTime=t=>new Date(t).toLocaleTimeString('zh-CN',{hour12:false}),logText=x=>logTime(x.t)+' ['+x.l+'] '+x.s;
+function renderOps(){const o=data.ops,S=$('strip');S.innerHTML='';const mb=n=>Math.round(n/1048576)+'MB',f=n=>Number(n||0).toLocaleString('zh-CN');
+  if(!o){for(const k of ['ops','logs','vers','tabs','msgs']){$(k).innerHTML='';$(k).appendChild(el('div','empty','服务器还是旧版本，更新后才看得到'))}return}
+  const bad=!o.db.on||!o.db.ready||o.db.err>0,st=el('i',bad?'x':'',!o.db.on?'● 没连数据库':!o.db.ready?'● 数据库在连':o.db.err?'● 数据库出过错':'● 正常');S.append(st,el('span',null,'db '+(o.db.ms==null?'-':o.db.ms+'ms')),el('span',null,'mem '+mb(o.rss)),el('span',null,'lag '+o.lag+'ms'),el('span',null,'build '+o.build.server));
+  {const B=$('ops');B.innerHTML='';const kv=el('div','kv');[['数据库上次用时',o.db.ms==null?'-':o.db.ms+' ms'],['最慢一次',o.db.max+' ms'],['数据库出错',o.db.err+' / '+f(o.db.n)],['还没存盘',o.db.dirty+' 条'],['内存',mb(o.rss)],['其中程序在用',mb(o.heap)],['卡顿（p99）',o.lag+' ms'],['网页请求',f(o.http)],['AI',o.ai||'没开'],['Node',o.node],['手机页版本',o.build.mobile],['电脑页发布',o.build.desktop?new Date(+o.build.desktop).toLocaleString('zh-CN',{month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit',hour12:false}):'-']].forEach(([a,b])=>{const c=el('div');c.append(el('span',null,a),el('b',null,String(b)));kv.appendChild(c)});B.appendChild(kv)}
+  {const B=$('logs'),keep=B.scrollTop,L=o.logs.filter(x=>!LOGF||x.l!=='log').slice().reverse();B.innerHTML='';const er=o.logs.filter(x=>x.l==='error').length;$('lgcnt').textContent='（'+o.logs.length+(er?'，出错 '+er:'')+'）';if(!L.length)B.appendChild(el('div','m',LOGF?'没有出错':'还没有日志'));L.forEach(x=>{const r=el('div',x.l==='error'?'e':x.l==='warn'?'w':'');r.append(el('time',null,logTime(x.t)),el('span',null,x.s));B.appendChild(r)});B.scrollTop=keep}
+  const tbl=(id,rows,none)=>{const B=$(id);B.innerHTML='';if(!rows.length){B.appendChild(el('div','empty',none));return}const t=el('div','tbl');rows.forEach(([a,b,s])=>{const x=el('span',null,a);if(s)x.append(el('small',null,s));t.append(x,el('span',null,String(b)))});B.appendChild(t)};
+  const vs={},month=Date.now()-30*864e5;(data.users||[]).filter(v=>v.ver&&(v.on||(v.lastSeen||0)>month)).forEach(v=>{(vs[v.ver]||=[]).push(v.nick||'#'+v.who)});const VL=Object.entries(vs).sort((a,b)=>b[1].length-a[1].length);$('vrcnt').textContent='（最近 30 天）';
+  tbl('vers',VL.map(([v,l])=>[v,l.length+' 人',l.slice(0,3).join('、')+(l.length>3?' 等':'')]),'还没有人上报版本');
+  $('tbcnt').textContent='（'+o.colls.length+'）';tbl('tabs',o.colls.map(([n,c])=>[n,f(c),COLN[n]||'']),'都是空的');
+  $('mgcnt').textContent='（开机以来 '+f(o.msgs)+'）';tbl('msgs',o.types.map(([n,c])=>[n,f(c)]),'还没有');}
+$('lg_all').onclick=()=>{LOGF='';$('lg_all').className='on';$('lg_err').className='';renderOps()};$('lg_err').onclick=()=>{LOGF='e';$('lg_err').className='on';$('lg_all').className='';renderOps()};
+$('lg_copy').onclick=e=>copyT(e.target,(data?.ops?.logs||[]).filter(x=>!LOGF||x.l!=='log').map(logText).join('\n'));
+const opRun=(id,act,ok)=>{$(id).onclick=async()=>{$(id).disabled=true;try{toast(ok(await api({act})));load(null,true)}catch(e){toast(e.message)}$(id).disabled=false}};
+opRun('op_ping','dbping',r=>'数据库回应用了 '+r.ms+' 毫秒');opRun('op_flush','flush',()=>'都存进数据库了');
+$('op_dump').onclick=()=>{if(!data)return;const a=el('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(data,null,2)],{type:'application/json'}));a.download='xiaoqian-admin-'+new Date().toISOString().slice(0,10)+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000)};
+const grantBtn=v=>{const b=el('button','grantbtn','送贝壳');b.onclick=e=>{e.stopPropagation();grantAsk(v)};return b};
+let DAYSEL=-1;
+const USE_N={trade:'炒股',feed:'喂食',sea:'抓海鲜',castle:'沙堡',chat:'跟小钳聊天',pomo:'专注',roulette:'轮盘',lotto:'彩票',scratch:'刮刮乐',loan:'高利贷'};
+function renderMore(){const f=n=>Math.round(n).toLocaleString('zh-CN'),name=v=>v.nick||'（没起名）',old=(box,n)=>{box.innerHTML='';if(!n)box.appendChild(el('div','empty','服务器还是旧版本，更新后才看得到'));return !!n};
+  {const B=$('days'),L=data.days;if(old(B,L)){const max=Math.max(1,...L.map(x=>Math.max(x.a||0,x.n))),i=DAYSEL<0||DAYSEL>=L.length?L.length-1:DAYSEL,x=L[i],t=el('div','dayt'),g=el('div','days'),ax=el('div','dayx');
+    const txt=el('span');txt.append(el('b',null,i===L.length-1?'今天':x.d.slice(5).replace('-','月')+'日'),' '+(x.a==null?'还没开始记，新来 '+x.n+' 人':'来了 '+x.a+' 人，新来 '+x.n+' 人'));t.append(txt);
+    L.forEach((d,k)=>{const b=el('button',k===i?'on':''),all=Math.max(d.a||0,d.n);b.setAttribute('aria-label',d.d+(d.a==null?'':'，来了 '+d.a+' 人')+'，新来 '+d.n+' 人');const o=el('i'),n=el('i','nw2');o.style.height=(all-d.n)/max*100+'%';n.style.height=d.n/max*100+'%';b.append(o,n);b.onclick=()=>{DAYSEL=k;renderMore()};g.appendChild(b)});
+    ax.append(el('span',null,L[0].d.slice(5)),el('span','key','来过的'),el('span','key nk','新来的'),el('span',null,'今天'));B.append(t,g,ax)}}
+  {const B=$('use'),L=data.days;if(old(B,L)){const w=L.slice(-7),sum=k=>w.reduce((n,x)=>n+((x.f&&x.f[k])|0),0),R=Object.keys(USE_N).map(k=>[k,sum(k),(L[L.length-1].f?.[k])|0]).sort((a,b)=>b[1]-a[1]),max=Math.max(1,R[0][1]);$('usecnt').textContent='（最近 7 天）';
+    if(!R[0][1])B.appendChild(el('div','empty','刚开始记，过一会儿再来看'));else R.filter(r=>r[1]).forEach(([k,n,td])=>{const r=el('div','use'),bar=el('div'),b=el('b',null,f(n)+' 次');bar.style.width=Math.max(2,n/max*100)+'%';b.append(el('small',null,'今天 '+f(td)));r.append(el('span',null,USE_N[k]),bar,b);B.appendChild(r)})}}
+  {const B=$('quiet'),D=864e5,now=Date.now();B.innerHTML='';const L=(data.users||[]).filter(v=>!v.ign&&!v.on&&v.lastSeen&&now-v.lastSeen>3*D&&now-v.lastSeen<60*D&&v.lastSeen-(v.first||v.lastSeen)>D).sort((a,b)=>b.lastSeen-a.lastSeen);$('qcnt').textContent='（'+L.length+'）';
+    if(!L.length)B.appendChild(el('div','empty','没有，常来的人都还在'));L.slice(0,30).forEach(v=>{const r=el('div','ol');r.append(el('b',null,name(v)));if(v.pn)r.append(el('span','m',v.pn));r.append(el('span','m',v.num?'ID '+v.num:'#'+v.who),el('span','coin',Math.floor((now-v.lastSeen)/D)+' 天没来'),grantBtn(v));B.appendChild(r)})}
+  {const B=$('rank');B.innerHTML='';const L=(data.users||[]).filter(v=>v.coins!=null).map(v=>({...v,all:v.coins+(v.stk||0)-(v.owe||0)})).sort((a,b)=>b.all-a.all),owe=L.filter(v=>v.owe>0).length;$('rcnt').textContent=owe?'（'+owe+' 人欠着高利贷）':'';
+    if(!L.length)B.appendChild(el('div','empty','还没有人上报'));L.slice(0,20).forEach((v,i)=>{const r=el('div','rk'),m=el('span','m','贝壳 '+f(v.coins)+(v.stk?'，股票 '+f(v.stk):''));if(v.owe>0)m.append('，',el('span','owe','欠 '+f(v.owe)));r.append(el('span',null,String(i+1)),el('b',null,name(v)),el('b',null,'🐚 '+f(v.all)),m);B.appendChild(r)})}
+  {const B=$('grants');B.innerHTML='';const L=data.grants||[],by=Object.fromEntries((data.users||[]).map(v=>[v.who,v]));$('grcnt').textContent='（'+L.length+'）';if(!L.length)B.appendChild(el('div','empty','还没送过'));
+    L.forEach(v=>{const r=el('div','ol');r.append(el('b',null,by[v.who]?.nick||'#'+v.who),el('span','m',ago(v.t)),el('span','coin','🐚 '+f(v.c)),el('span','m',v.wait?'还没领':'领了'));B.appendChild(r)})}}
 /* 分组一次只显示一组；记住上次看的 */
 function group(id){if(!document.getElementById(id)?.classList.contains('group'))id='grp-data';document.querySelectorAll('.group').forEach(g=>g.classList.toggle('cur',g.id===id));document.querySelectorAll('.gnav a').forEach(a=>{const on=a.hash==='#'+id;a.classList.toggle('cur',on);if(on)a.setAttribute('aria-current','true');else a.removeAttribute('aria-current')});document.body.dataset.g=id.slice(4);try{sessionStorage.setItem('adm-g',id)}catch(e){}if(data)render()}
 document.querySelectorAll('.gnav a').forEach(a=>a.onclick=e=>{e.preventDefault();group(a.hash.slice(1));scrollTo(0,0)});

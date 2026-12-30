@@ -15,6 +15,20 @@ const DATA_DIR = process.env.DATA_DIR || path.join(__dirname, 'data');
 const DB_URL = String(process.env.UPSTASH_REDIS_REST_URL || '').trim().replace(/\/+$/, '');
 const DB_TOK = String(process.env.UPSTASH_REDIS_REST_TOKEN || '').trim();
 const USE_DB = /^https:\/\//.test(DB_URL) && !!DB_TOK;
+/*OPS*/
+/* 后台「服务器」页用的运行状态：最近 200 条日志、数据库快慢、消息数。只在内存里，重启就清空。
+   日志里的钥匙和密码先打码；谁跟 AI 说了被拦的话不放进后台，那是人家的私事 */
+const LOGS = [], OPS = { msgs: 0, types: {}, http: 0, db: 0, dbErr: 0, dbMs: null, dbMax: 0, t0: Date.now() };
+const SECRETS = ['UPSTASH_REDIS_REST_TOKEN', 'UPSTASH_REDIS_REST_URL', 'ADMIN_KEY', 'AI_KEY'].map(k => String(process.env[k] || '').trim()).filter(s => s.length >= 4);
+function logLine(l, args, now = Date.now()) {
+  let s = args.map(a => typeof a === 'string' ? a : a instanceof Error ? a.stack || a.message : (() => { try { return JSON.stringify(a); } catch { return String(a); } })()).join(' ');
+  if (/^AI (提问|回复)被/.test(s)) return;
+  for (const k of SECRETS) s = s.split(k).join('***');
+  LOGS.push({ t: now, l, s: s.replace(/Bearer\s+\S+/gi, 'Bearer ***').slice(0, 600) }); if (LOGS.length > 200) LOGS.shift();
+}
+for (const l of ['log', 'warn', 'error']) { const old = console[l].bind(console); console[l] = (...a) => { try { logLine(l === 'log' && a.some(x => /失败|出错/.test(String(x))) ? 'error' : l, a); } catch {} old(...a); }; }
+function opsMsg(t) { OPS.msgs++; const k = /^[a-z]\w{0,23}$/i.test(t || '') ? t : '?'; if (k in OPS.types || Object.keys(OPS.types).length < 120) OPS.types[k] = (OPS.types[k] | 0) + 1; }
+/*/OPS*/
 let dbQueue = Promise.resolve();
 function queueDB(work) {
   const result = dbQueue.then(work);
@@ -87,7 +101,7 @@ async function flushDBOnce() {
 }
 // 会自己记账的 Map：set / delete 时标记要存
 class PMap extends Map {
-  constructor(coll, enc = v => v, dec = v => v) { super(); COLL[coll] = { get: k => Map.prototype.get.call(this, k), enc, dec, put: (k, v) => Map.prototype.set.call(this, k, v) }; this.coll = coll; }
+  constructor(coll, enc = v => v, dec = v => v) { super(); COLL[coll] = { get: k => Map.prototype.get.call(this, k), size: () => this.size, enc, dec, put: (k, v) => Map.prototype.set.call(this, k, v) }; this.coll = coll; }
   set(k, v) { super.set(k, v); if (this.coll) dirty(this.coll, k); return this; }
   delete(k) { const r = super.delete(k); if (r) dirty(this.coll, k); return r; }
 }
@@ -278,6 +292,7 @@ function saveCommit(by, data, device, baseRev, exceptWs) {
     { rev: cur.rev, updatedAt: cur.updatedAt || 0, device: cur.device || '', data: cur.data }].slice(-3) : [];
   const rec = { rev: curRev + 1, updatedAt: Date.now(), device: String(device || '').slice(0, 24), data: clean, backups };
   SAVE.set(by, rec);
+  try { if (cur && !!cur.data.fromDesktop === !!clean.fromDesktop) dayUse(saveUsage(cur.data, clean)); } catch (e) {}
   try { const a = ADMSTAT.get(by);
     // 手机在电脑首次同步前写的空骨架（coins 可能为 0）不能冲掉电脑上报的真实贝壳数
     if (clean.fromDesktop || !a || !Number.isSafeInteger(a.coins) || clean.home.coins >= a.coins)
@@ -300,6 +315,46 @@ function saveAdjustCoins(by, delta, reason) {
 }
 function saveCoinsOf(by) { const r = saveRecord(by); return r && Number.isSafeInteger(r.data.home && r.data.home.coins) ? r.data.home.coins : null; }
 /*/SAVE*/
+
+/*DAYSTAT*/
+/* 每天的总数，只给后台看：a 来了几个人，f 各功能被用几次。只有总数，不记是谁用的；留 90 天。
+   次数是比较云存档前后两版算出来的，客户端不额外上报（隐私说明里写了，改这里要一起改那边） */
+const DAYSTAT = new PMap('daystat'), DAY_KEEP = 90;
+const dayKey = (t = Date.now()) => { const d = new Date(t); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); };
+function dayRec(now = Date.now()) {
+  const k = dayKey(now), r = DAYSTAT.get(k); if (r && r.f) return [k, r];
+  for (const x of [...DAYSTAT.keys()].sort().slice(0, Math.max(0, DAYSTAT.size + 1 - DAY_KEEP))) DAYSTAT.delete(x);
+  return [k, { a: 0, f: {} }];
+}
+function daySeen(last, now = Date.now()) { if (last && dayKey(last) === dayKey(now)) return; const [k, r] = dayRec(now); DAYSTAT.set(k, { ...r, a: (r.a | 0) + 1 }); }
+function dayUse(f, now = Date.now()) {
+  const add = Object.entries(f).filter(([, n]) => n > 0); if (!add.length) return;
+  const [k, r] = dayRec(now), g = { ...r.f }; for (const [x, n] of add) g[x] = (g[x] | 0) + Math.min(50, n | 0); DAYSTAT.set(k, { ...r, f: g });
+}
+function saveUsage(p, n) {
+  const o = v => v && typeof v === 'object' ? v : {}, ph = o(p.home), nh = o(n.home), pl = o(p.life), nl = o(n.life), pm = o(pl.market), nm = o(nl.market), out = {};
+  if (ph.coins !== nh.coins) { // 破产清零不动贝壳，不算买卖
+    let k = 0; const a = o(pm.pos), b = o(nm.pos); for (const id of new Set([...Object.keys(a), ...Object.keys(b)])) if ((o(a[id]).n | 0) !== (o(b[id]).n | 0)) k++;
+    const ids = l => new Set((Array.isArray(l) ? l : []).map(x => x && (x.id2 || x.at))), la = ids(pm.lev), lb = ids(nm.lev);
+    for (const x of lb) if (!la.has(x)) k++; for (const x of la) if (!lb.has(x)) k++; out.trade = k;
+  }
+  out.feed = o(ph.fd).d === o(nh.fd).d ? (o(nh.fd).n | 0) - (o(ph.fd).n | 0) : o(nh.fd).n | 0;
+  out.sea = (nl.seaN | 0) - (pl.seaN | 0);
+  out.castle = ['slots', 'deco', 'unl'].some(k => k in ph && JSON.stringify(ph[k]) !== JSON.stringify(nh[k])) ? 1 : 0;
+  const lp = o(o(pl.bank).loan), ln = o(o(nl.bank).loan); out.loan = ln.t && ln.t !== lp.t ? 1 : 0;
+  const pp = o(ph.pomo), np = o(nh.pomo); out.pomo = np.phase === 'focus' && np.id !== pp.id ? 1 : 0;
+  const at = new Set((Array.isArray(p.hist) ? p.hist : []).map(h => h.at)); out.chat = (Array.isArray(n.hist) ? n.hist : []).filter(h => h.role === 'user' && h.at && !at.has(h.at)).length;
+  return out;
+}
+/* 高利贷还欠多少：跟页面里的 loanOwe 同一个算法 */
+function loanOweOf(life, now = Date.now()) { const l = life && life.bank && life.bank.loan; if (!l || !Number.isSafeInteger(l.p) || !Number.isFinite(l.t)) return 0;
+  return Math.max(0, Math.min(l.p * 2, l.p + Math.ceil(l.p * .1) * Math.max(1, Math.ceil((now - l.t) / 864e5))) - (l.paid | 0)); }
+/* 持仓现在值多少（含借钱买、赌它跌的单子） */
+function stockWorth(m, price) { let v = 0; if (!m || typeof m !== 'object') return 0;
+  for (const [id, p] of Object.entries(m.pos || {})) if (p && p.n > 0) v += p.n * price(id);
+  for (const x of Array.isArray(m.lev) ? m.lev : []) if (x && x.n > 0) v += Math.max(0, x.side === 'long' ? x.n * price(x.id) - (x.debt || 0) : (x.margin || 0) + x.n * ((x.entry || 0) - price(x.id)) - (x.debt || 0));
+  return Math.round(v) || 0; }
+/*/DAYSTAT*/
 
 /*FLOAN*/
 /* 朋友之间借贝壳：账本在服务器，钱走送礼物同一条通道（先存好再扣）。
@@ -1153,6 +1208,10 @@ function allUsers() {
   for (const [by, t] of FIRST) get(by).first = Number(t) || 0;
   for (const [by, t] of LASTSEEN) get(by).lastSeen = Number(t) || 0;
   for (const [by, v] of ADMSTAT) { const o = get(by); if (v && Number.isSafeInteger(v.coins)) o.coins = v.coins; if (v && v.ver) o.ver = String(v.ver).slice(0, 40); }
+  // 名字、总资产、欠债从云存档里算（没同步过的老版本没有）
+  const slot = Math.floor(Date.now() / 120000), px = new Map(), price = id => { if (!px.has(id)) px.set(id, ADM_STOCKS.some(x => x[0] === id) ? admStockPrice(id, slot) : 0); return px.get(id); };
+  for (const by of SAVE.keys()) { const r = saveRecord(by); if (!r || !r.data.fromDesktop) continue; const o = get(by), d = r.data, s = (v, n) => typeof v === 'string' ? v.replace(/[\u0000-\u001f]/g, '').trim().slice(0, n) : '';
+    o.coins = saveCoinsOf(by) ?? o.coins; o.stk = stockWorth(d.life && d.life.market, price); o.owe = loanOweOf(d.life); if (!o.nick) o.nick = s(d.profile && d.profile.name, 20); if (!o.pn) o.pn = s(d.profile && d.profile.pname, 20); }
   for (const by of AUTH.keys()) get(by).key = true;
   for (const col of [SEA, SEA_BAN, SUBQ, SHOP]) for (const v of col.values()) {
     if (!v || !v.by) continue;
@@ -1165,6 +1224,47 @@ function allUsers() {
   rows.sort((a, b) => (a.ign - b.ign) || (b.on - a.on) || ((b.lastSeen || 0) - (a.lastSeen || 0)) || (b.first - a.first));
   const ignored = rows.filter(o => o.ign).length;
   return { total: rows.length - ignored, ignored, rows: rows.slice(0, USERS_MAX).map(({ last, ...o }) => o) };
+}
+// 开发者送贝壳：走朋友送礼同一条通道，对方看到「🎁 开发者 送了你 🐚…」；电脑上的小钳开着才领得到，没开就等它开
+const ADM_GRANT = new PMap('admgrant'), GRANT_MAX = 1000000, DEV_NAME = '开发者', grantRid = new Map();
+const grantTarget = who => { const s = new Set(); if (/^[a-z0-9]{6}$/i.test(who)) for (const m of [FIRST, AUTH, LASTSEEN, SAVE]) for (const by of m.keys()) if (shortId(by) === who && okBy(by)) s.add(by); return [...s]; };
+async function adminGrant(m, now = Date.now()) {
+  const c = Number(m.c), rid = String(m.rid || ''), l = grantTarget(String(m.who || ''));
+  if (!Number.isSafeInteger(c) || c < 1 || c > GRANT_MAX) return { code: 400, err: '一次只能送 1～100 万贝壳' };
+  if (!/^[\w-]{8,64}$/.test(rid)) return { code: 400, err: '页面太旧了，刷新一下再送' };
+  if (l.length !== 1) return { code: 400, err: l.length ? '有两个人编号开头一样，分不清是谁，没有送' : '找不到这个人' };
+  if (grantRid.has(rid)) return { ok: true, dup: 1 }; // 同一次点击重发，不送第二遍
+  grantRid.set(rid, now); while (grantRid.size > 500) grantRid.delete(grantRid.keys().next().value);
+  try { await giftPushSafe(l[0], { f: DEV_NAME, c, adm: rid }); } catch (e) { grantRid.delete(rid); return { code: 500, err: '没存进数据库，贝壳没有送出去' }; }
+  ADM_GRANT.set(String(now) + '-' + rid.slice(0, 6), { by: l[0], c, t: now, rid });
+  const ks = [...ADM_GRANT.keys()].sort(); while (ks.length > 100) ADM_GRANT.delete(ks.shift());
+  console.log('后台送贝壳：', shortId(l[0]), c); return { ok: true };
+}
+const grantRows = () => [...ADM_GRANT.values()].sort((a, b) => b.t - a.t).slice(0, 50).map(v => ({ who: shortId(v.by), c: v.c, t: v.t, wait: (GIFT.get(v.by) || []).some(x => x && x.adm === v.rid) }));
+// 最近 30 天：a 是当天来了几个人（从开始记的那天起才有），n 是新来的（按首次出现时间算，以前的也有）
+function dayRows(now = Date.now(), days = 30) {
+  const n = {}; for (const x of FIRST.values()) { const k = dayKey(Number(x) || 0); n[k] = (n[k] | 0) + 1; }
+  return Array.from({ length: days }, (_, i) => { const d = new Date(now); d.setHours(12, 0, 0, 0); d.setDate(d.getDate() - (days - 1 - i)); const k = dayKey(d.getTime()), r = DAYSTAT.get(k); return { d: k, a: r ? r.a | 0 : null, n: n[k] | 0, f: r ? r.f : null }; });
+}
+{ const send0 = kvRaw; kvRaw = async cmds => { const t0 = Date.now(); OPS.db++; try { return await send0(cmds); } catch (e) { OPS.dbErr++; throw e; } finally { OPS.dbMs = Date.now() - t0; OPS.dbMax = Math.max(OPS.dbMax, OPS.dbMs); } }; } // 给后台记数据库快慢
+const LAG = require('perf_hooks').monitorEventLoopDelay({ resolution: 20 }); LAG.enable();
+const buildId = f => { const b = fileOr(f); return b ? crypto.createHash('sha1').update(b).digest('hex').slice(0, 7) : ''; };
+let BUILD = null;
+function opsState(now = Date.now()) {
+  if (!BUILD) { let lite = null; try { lite = JSON.parse(fileOr('lite/manifest.json')).v; } catch {} BUILD = { server: buildId('server.js'), mobile: buildId('mobile.html'), admin: buildId('admin.html'), desktop: lite }; }
+  const mem = process.memoryUsage(), lag = Math.round(LAG.percentile(99) / 1e6); LAG.reset(); let dirtyN = 0; for (const s of DIRTY.values()) dirtyN += s.size;
+  return { build: BUILD, node: process.version, rss: mem.rss, heap: mem.heapUsed, lag, up: Math.floor(process.uptime()), t0: OPS.t0,
+    db: { on: USE_DB, ready: dbReady, n: OPS.db, err: OPS.dbErr, ms: OPS.dbMs, max: OPS.dbMax, dirty: dirtyN }, http: OPS.http, msgs: OPS.msgs,
+    types: Object.entries(OPS.types).sort((a, b) => b[1] - a[1]).slice(0, 12), ai: AI_KEY ? AI_MODEL : '', colls: Object.entries(COLL).map(([n, c]) => [n, c.size ? c.size() : 0]).filter(x => x[1]).sort((a, b) => b[1] - a[1]), logs: LOGS.slice(-200) };
+}
+/* 看一个人的数据，查问题用：不给聊天内容和动态，只说有几条 */
+function adminPeek(who) {
+  const l = grantTarget(who); if (l.length !== 1) return { err: l.length ? '有两个人编号开头一样' : '找不到这个人' };
+  const by = l[0], r = saveRecord(by), d = r && r.data, h = (d && d.home) || {}, m = (d && d.life && d.life.market) || {}, iso = t => t ? new Date(t).toISOString() : null, n = v => Array.isArray(v) ? v.length : 0;
+  return { who, first: iso(FIRST.get(by)), lastSeen: iso(LASTSEEN.get(by)), reported: ADMSTAT.get(by) || null, gifts: (GIFT.get(by) || []).filter(x => !x.receiptOnly).length, push: PUSH_MINE.has(by),
+    save: !r ? null : { rev: r.rev, updatedAt: iso(r.updatedAt), device: r.device, bytes: JSON.stringify(d).length, backups: n(r.backups), seeded: !!d.fromDesktop,
+      home: { coins: h.coins, pocket: h.pocket, inv: h.inv, slots: h.slots, unl: h.unl, deco: h.deco, fd: h.fd }, market: { pos: m.pos, lev: m.lev, pins: m.pins }, loan: (d.life && d.life.bank && d.life.bank.loan) || null,
+      counts: { chat: n(d.hist), moments: n(d.mom), friends: Object.keys(d.friends || {}).length } } };
 }
 const seaRow = (key, v) => ({ key, n: v.n, k: v.k, u: v.u, oldU: v.oldU || undefined, z: v.z || 'm', sleep: v.sleep || undefined, nick: v.nick || '', who: shortId(v.by), t: v.t, p: v.p, s: v.s || 0, rep: v.rep ? v.rep.size : 0, why: v.why, bt: v.bt });
 function adminApi(req, res) {
@@ -1182,6 +1282,10 @@ function adminApi(req, res) {
       return json(401, { err: '密码不对' });
     }
     adminFails.delete(ip);
+    if (m.act === 'grant') return void adminGrant(m).then(r => json(r.ok ? 200 : r.code, r), e => json(500, { err: '服务器出错：' + String(e && e.message || e).slice(0, 200) }));
+    if (m.act === 'dbping') { if (!USE_DB) return json(400, { err: '没连数据库，数据只在内存里' }); const t0 = Date.now(); return void kvRaw([['PING']]).then(() => json(200, { ms: Date.now() - t0 }), e => json(500, { err: '数据库没回应：' + e.message })); }
+    if (m.act === 'flush') { if (!USE_DB) return json(400, { err: '没连数据库，没法存盘' }); return void Promise.resolve(flushDB()).then(() => { let n = 0; for (const s of DIRTY.values()) n += s.size; json(n ? 500 : 200, n ? { err: '还有 ' + n + ' 条没存进去，看看日志' } : { ok: true }); }, e => json(500, { err: '存盘失败：' + e.message })); }
+    if (m.act === 'peek') { const r = adminPeek(String(m.who || '')); return json(r.err ? 400 : 200, r); }
     const key = String(m.key || '');
     if (m.act === 'del') { const v = SEA.get(key); if (v) { SEA.delete(key); SEA_BAN.set(key, { ...v, why: '后台下架', bt: Date.now() }); console.log('后台下架：', v.n); } }
     else if (m.act === 'restore') { const v = SEA_BAN.get(key); if (v) { SEA_BAN.delete(key); SEA.set(key, { ...v, rep: new Set(), why: undefined, bt: undefined }); } }
@@ -1214,7 +1318,7 @@ function adminApi(req, res) {
     const dash = { onlinePeople: onBy.size, conns: online, mob, users: au.total, todayActive: today.size, newToday,
       coinsTotal, coinsN, gcIssued, shopUnclaimed, fb: FB.size, aiRep: AI_REP.size,
       newsToday: news.filter(x => x.t >= day0.getTime()).length, uptime: Math.floor(process.uptime()), now };
-    json(200, { dash, stocks: admStocks(), mktNews: news, fb: [...FB].sort((x, y) => y[1].t - x[1].t).map(([k2, v]) => ({ key: k2, t: v.t, who: shortId(v.by), text: v.text, lang: v.lang, plat: v.plat, kind: v.kind, ver: v.ver })), aiRep: [...AI_REP].sort((x, y) => y[1].t - x[1].t).map(([k2, v]) => ({ key: k2, t: v.t, who: shortId(v.by), txt: v.txt, ctx: v.ctx })), who: onlineList(), stats, users: au.rows, usersTotal: au.total, usersIgn: au.ignored, gc: [...GC].map(([k2, v]) => ({ k: k2, c: v.c, max: v.max, used: v.used | 0, exp: v.exp, note: v.note, t: v.t })).sort((x, y) => y.t - x.t), online, mob, ai: !!AI_KEY, sub: [...SUBQ].map(([k2, v]) => seaRow(k2, v)).sort((x, y) => x.t - y.t), shop: [...SHOP].map(([k2, v]) => ({ ...seaRow(k2, v), rep: (SHOP_REP.get(k2)?.r || []).length, why: (SHOP_REP.get(k2)?.why || []).join('/') })).sort((x, y) => y.t - x.t), sea: [...SEA].map(([k2, v]) => seaRow(k2, v)).sort((x, y) => y.t - x.t), ban: [...SEA_BAN].map(([k2, v]) => seaRow(k2, v)).sort((x, y) => (y.bt || 0) - (x.bt || 0)) });
+    json(200, { days: dayRows(now), grants: grantRows(), ops: opsState(now), dash, stocks: admStocks(), mktNews: news, fb: [...FB].sort((x, y) => y[1].t - x[1].t).map(([k2, v]) => ({ key: k2, t: v.t, who: shortId(v.by), text: v.text, lang: v.lang, plat: v.plat, kind: v.kind, ver: v.ver })), aiRep: [...AI_REP].sort((x, y) => y[1].t - x[1].t).map(([k2, v]) => ({ key: k2, t: v.t, who: shortId(v.by), txt: v.txt, ctx: v.ctx })), who: onlineList(), stats, users: au.rows, usersTotal: au.total, usersIgn: au.ignored, gc: [...GC].map(([k2, v]) => ({ k: k2, c: v.c, max: v.max, used: v.used | 0, exp: v.exp, note: v.note, t: v.t })).sort((x, y) => y.t - x.t), online, mob, ai: !!AI_KEY, sub: [...SUBQ].map(([k2, v]) => seaRow(k2, v)).sort((x, y) => x.t - y.t), shop: [...SHOP].map(([k2, v]) => ({ ...seaRow(k2, v), rep: (SHOP_REP.get(k2)?.r || []).length, why: (SHOP_REP.get(k2)?.why || []).join('/') })).sort((x, y) => y.t - x.t), sea: [...SEA].map(([k2, v]) => seaRow(k2, v)).sort((x, y) => y.t - x.t), ban: [...SEA_BAN].map(([k2, v]) => seaRow(k2, v)).sort((x, y) => (y.bt || 0) - (x.bt || 0)) });
     } catch (e) { console.log('后台出错：', e && e.stack || e); if (!res.headersSent) json(500, { err: '服务器出错：' + String(e && e.message || e).slice(0, 200) }); }
   });
 }
@@ -1243,6 +1347,7 @@ function downloadLang(buf, lang) {
 const plRate = new Map(); // 短链展开限频：每 IP 每分钟 20 次
 const plTracksCache = new Map(); // 网易云歌单曲目缓存：歌单 id -> {at,data}，10 分钟
 const server = http.createServer((req, res) => {
+  OPS.http++;
   const p = (req.url || '/').split(/[?#]/)[0];
   const out = (type, body, cache) => {
     const headers = { 'content-type': type, 'cache-control': cache || 'no-cache' };
@@ -1741,7 +1846,7 @@ wss.on('connection', (ws, req) => {
     else if (kh) AUTH.set(by, kh);
   }
   if (!FIRST.has(by)) FIRST.set(by, Date.now());
-  if (by && Date.now() - (LASTSEEN.get(by) || 0) > 1800000) LASTSEEN.set(by, Date.now());
+  if (by && (Date.now() - (LASTSEEN.get(by) || 0) > 1800000 || dayKey(LASTSEEN.get(by) || 0) !== dayKey())) { daySeen(LASTSEEN.get(by)); LASTSEEN.set(by, Date.now()); }
   // 窗口 id：同一个窗口断线重连会带同一个 iid，旧的「幽灵连接」马上踢掉，不然朋友（和你自己）要等心跳清理才看到它消失，会多出一只「另一个窗口」。真正的第二个窗口 iid 不同，不受影响；老版本不带 iid，行为照旧
   const iid = (u.searchParams.get('iid') || '').replace(/[^a-z0-9]/gi, '').slice(0, 32);
   // 光 terminate 不够：close 事件是异步的，新连接的 welcome 名单里还会带着旧的自己，桌面上就多出一只「另一个窗口」。先同步从房间删掉并广播 left，再断开
@@ -1766,6 +1871,7 @@ wss.on('connection', (ws, req) => {
     if (c.bucket < cost) return; c.bucket -= cost;
     let m; try { m = JSON.parse(raw); } catch { return; }
     if (!m || typeof m !== 'object') return;
+    try { opsMsg(m.t); } catch {}
     if (m.canvas2 === 1) c.canvas2 = true;
     if (m.t === 'presence') {
       if (!m.data || typeof m.data !== 'object' || JSON.stringify(m.data).length > 1500000) return;
@@ -1775,8 +1881,9 @@ wss.on('connection', (ws, req) => {
         if (!c.presence.look || m.data.ls !== c.lookH) return send(ws, { t: 'needLook' });
         m.data.look = c.presence.look; delete m.data.ls; sameLook = true;
       } else if (m.data.look) { const h = lookHash(JSON.stringify(m.data.look)); if (c.presence.look && h === c.lookH) { m.data.look = c.presence.look; sameLook = true; } c.lookH = h; }
+      if (typeof m.data.nick === 'string' && m.data.nick.replace(/[^\p{L}\p{N}]/gu, '') === '开发者') m.data.nick = ''; // 「开发者」只留给后台送礼用
       c.presence = c.mob ? { ...m.data, mob: 1, vis: false } : m.data;
-      if (by && now - (c.ls || 0) > 1800000) { c.ls = now; LASTSEEN.set(by, now); }
+      if (by && now - (c.ls || 0) > 1800000) { c.ls = now; daySeen(LASTSEEN.get(by), now); LASTSEEN.set(by, now); }
       // 动态列表封顶：最近 10 条、每条 80 字，免得有人塞一大包广播给全房间
       if (Array.isArray(c.presence.dys)) c.presence.dys = c.presence.dys.filter(x => x && typeof x.t === 'string' && x.t).slice(0, 10).map(x => ({ t: x.t.slice(0, 80), at: Number.isFinite(x.at) ? x.at : 0, ...(x.n > 1 ? { n: Math.min(99999, x.n | 0) } : {}) }));
       else if ('dys' in c.presence) delete c.presence.dys;
@@ -1904,13 +2011,13 @@ wss.on('connection', (ws, req) => {
       const name = gameName(c);
       if (['gameSteal', 'gameTrap', 'duelInvite', 'duelRespond', 'duelPick'].includes(m.t)) { gameRetire(); return no('retired'); } // 已下架：拒绝新局，进行中的已退款
       if (m.t === 'gameState') return send(ws, { t: 'res', id: m.id, ...gameState(by) });
-      if (m.t === 'gameStart') return send(ws, { t: 'res', id: m.id, ...gameOnce(by, 'gameStart', m.rid, () => gameStart(by, String(m.kind || ''), Math.floor(Number(m.bet)), Date.now(), !!c.mob)) });
+      if (m.t === 'gameStart') { const r = gameOnce(by, 'gameStart', m.rid, () => gameStart(by, String(m.kind || ''), Math.floor(Number(m.bet)), Date.now(), !!c.mob)); if (r && r.ok) dayUse({ roulette: 1 }); return send(ws, { t: 'res', id: m.id, ...r }); }
       if (m.t === 'gameStep') return send(ws, { t: 'res', id: m.id, ...gameStep(by, m.sid, Math.floor(Number(m.cell)), name) });
       if (m.t === 'gameCash') return send(ws, { t: 'res', id: m.id, ...gameCash(by, m.sid, name) });
-      if (m.t === 'lottoBuy') return send(ws, { t: 'res', id: m.id, ...gameOnce(by, 'lottoBuy', m.rid, () => lottoBuy(by, m.nums == null ? null : m.nums, name, Date.now(), !!c.mob)) });
-      if (m.t === 'lottoBuyMany') return send(ws, { t: 'res', id: m.id, ...gameOnce(by, 'lottoBuyMany', m.rid, () => lottoBuyMany(by, Math.floor(Number(m.count)), name, Date.now(), !!c.mob)) });
-      if (m.t === 'scratchBuy') return send(ws, { t: 'res', id: m.id, ...gameOnce(by, 'scratchBuy', m.rid, () => scratchBuy(by, name, Date.now(), !!c.mob)) });
-      if (m.t === 'scratchBuyMany') return send(ws, { t: 'res', id: m.id, ...gameOnce(by, 'scratchBuyMany', m.rid, () => scratchBuyMany(by, Math.floor(Number(m.count)), name, Date.now(), !!c.mob)) });
+      if (m.t === 'lottoBuy') { const r = gameOnce(by, 'lottoBuy', m.rid, () => lottoBuy(by, m.nums == null ? null : m.nums, name, Date.now(), !!c.mob)); if (r && r.ok) dayUse({ lotto: 1 }); return send(ws, { t: 'res', id: m.id, ...r }); }
+      if (m.t === 'lottoBuyMany') { const r = gameOnce(by, 'lottoBuyMany', m.rid, () => lottoBuyMany(by, Math.floor(Number(m.count)), name, Date.now(), !!c.mob)); if (r && r.ok) dayUse({ lotto: 1 }); return send(ws, { t: 'res', id: m.id, ...r }); }
+      if (m.t === 'scratchBuy') { const r = gameOnce(by, 'scratchBuy', m.rid, () => scratchBuy(by, name, Date.now(), !!c.mob)); if (r && r.ok) dayUse({ scratch: 1 }); return send(ws, { t: 'res', id: m.id, ...r }); }
+      if (m.t === 'scratchBuyMany') { const r = gameOnce(by, 'scratchBuyMany', m.rid, () => scratchBuyMany(by, Math.floor(Number(m.count)), name, Date.now(), !!c.mob)); if (r && r.ok) dayUse({ scratch: 1 }); return send(ws, { t: 'res', id: m.id, ...r }); }
       if (m.t === 'scratchClaim') return send(ws, { t: 'res', id: m.id, ...scratchClaim(by, m.sid, name) });
       if (m.t === 'newGift') return c.mob ? no('bad') : send(ws, { t: 'res', id: m.id, ...newGift(by, name, Number(FIRST.get(by)) || 0) });
       if (m.t === 'scratchFree') return send(ws, { t: 'res', id: m.id, ...scratchFree(by, name) });
