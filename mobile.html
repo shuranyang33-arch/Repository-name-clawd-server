@@ -160,6 +160,7 @@ button.mupd{position:fixed;left:50%;top:calc(10px + env(safe-area-inset-top));tr
 .qbtn{border:1px solid var(--line);background:var(--field);border-radius:999px;padding:5px 12px;font:inherit;font-size:13px;color:var(--ink)}
 .qbtn.on{background:var(--acc2);border-color:var(--acc);font-weight:600}
 .stk-card{border-top:1px dashed var(--line);padding:10px 0}.stk-card:first-of-type{border-top:0}
+.market-pin{border:0;background:none;padding:4px;font:inherit;font-size:14px;line-height:1;opacity:.28;filter:grayscale(1)}.market-pin.on{opacity:1!important;filter:none}.acts button[hidden]{display:none}.market-levbox{margin-top:8px;font-size:13px}.stk-px{white-space:nowrap}.stk-card .row b{white-space:nowrap}.stk-card.mk{padding:14px 0}.stk-acts button{flex:1 1 calc(50% - 6px);padding:8px 10px}.stk-acts .stk-buy{background:var(--acc);border-color:var(--acc);color:#fff}.market-levbox>summary{color:var(--mute);padding:4px 0}
 .sea{position:relative;aspect-ratio:144/66;margin-top:8px;border-radius:14px;overflow:hidden;background:#24659b;box-shadow:0 3px 10px rgba(35,74,132,.28);touch-action:manipulation;container-type:inline-size}.sea>i{position:absolute;display:block;background-size:100% 100%;image-rendering:pixelated}.sea-l{inset:0}.sea-weed{transform-origin:50% 92%;animation:sea-sway 3.6s ease-in-out infinite alternate}@keyframes sea-sway{from{transform:skewX(-1.6deg)}to{transform:skewX(1.8deg)}}.sea .sea-wave{left:-34%;width:168%;top:23.5%;height:7.6%;background-size:33.3cqw 100%;background-repeat:repeat-x;animation:sea-wave 5s linear infinite}@keyframes sea-wave{to{transform:translateX(33.3cqw)}}
 .sea-boat{left:38%;width:23.6%;top:1.5%;height:30.3%;transform-origin:50% 90%;animation:sea-bob 3s ease-in-out infinite alternate}@keyframes sea-bob{from{transform:translateY(-1px) rotate(-2.5deg)}to{transform:translateY(2px) rotate(2.5deg)}}.sea-mini{left:100%;width:4.86%;aspect-ratio:7/5;animation:sea-mini linear infinite}@keyframes sea-mini{to{transform:translateX(-112cqw)}}.sea>.sea-bub{bottom:9%;width:6px;height:6px;border-radius:50%;border:1.5px solid rgba(255,255,255,.7);animation:sea-rise 6.5s linear infinite}@keyframes sea-rise{0%{transform:none;opacity:0}12%{opacity:.9}100%{transform:translate(8px,-24cqw);opacity:0}}
 .sea>.sea-mini{transition:opacity .2s}.sea.got>.sea-mini,.sea.gone>.sea-mini{opacity:0}.sea.still>.sea-mini{opacity:1}.sea-prey{position:absolute;left:50%;top:63%;transform:translate(-50%,-50%);z-index:1}.sea-prey svg{display:block;width:11.4cqw;height:auto;filter:brightness(0);opacity:.42}.sea.on .sea-prey{animation:sea-swim .9s ease-in-out infinite alternate}@keyframes sea-swim{from{transform:translate(-50%,-40%) rotate(-4deg)}to{transform:translate(-50%,-60%) rotate(4deg)}}.sea.on.rare .sea-prey svg{filter:brightness(0) drop-shadow(0 0 5px #ffe27a);opacity:.8}.sea.got .sea-prey{z-index:3}.sea.got .sea-prey svg{width:14cqw;filter:drop-shadow(0 0 6px rgba(255,250,215,.95));opacity:1}.sea.got:not(.still) .sea-prey{animation:sea-up .55s cubic-bezier(.3,1.5,.5,1)}@keyframes sea-up{from{transform:translate(-50%,10%) scale(.7)}to{transform:translate(-50%,-50%)}}.sea.gone .sea-prey{transform:translate(42cqw,-60%);opacity:0;transition:.55s ease-in}
@@ -169,7 +170,7 @@ button.mupd{position:fixed;left:50%;top:calc(10px + env(safe-area-inset-top));tr
 .fl-row{display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap;margin-top:7px;font-size:12px}.fl-row>span:first-child{flex:1 1 150px;overflow-wrap:anywhere}
 .bank-t{display:block;font-size:13px}.bank-gap{margin-top:12px;padding-top:10px;border-top:1px solid var(--line)}.bank-acts{display:flex;gap:6px;flex-wrap:wrap;margin-top:7px}.bank-acts button{flex:1 1 calc(50% - 3px)}
 .btn:disabled{opacity:.45}
-.sellbill{margin-top:6px;padding:7px 9px;border-radius:14px;background:var(--acc2);font-size:12px;line-height:1.6}.sellbill>div{display:flex;justify-content:space-between;gap:8px}.sellbill b{font-weight:500;white-space:nowrap;font-variant-numeric:tabular-nums}.sellbill .bill-t{opacity:.66;font-size:11px}.sellbill .bill-sum{margin-top:3px;padding-top:3px;border-top:1px solid var(--line)}.sellbill .bill-sum b{font-weight:700}.sellbill>summary{display:flex;justify-content:space-between;gap:8px;cursor:pointer;list-style:none}.sellbill>summary::-webkit-details-marker{display:none}.sellbill>summary .bill-t::after{content:' ▾'}.sellbill[open]>summary{margin-bottom:4px}.sellbill[open]>summary .bill-t::after{content:' ▴'}
+.sellbill{margin-top:6px;padding:7px 9px;border-radius:14px;background:var(--acc2);font-size:12px;line-height:1.6}.sellbill>div{display:flex;justify-content:space-between;gap:8px}.sellbill b{font-weight:500;white-space:nowrap;font-variant-numeric:tabular-nums}.sellbill .bill-t{opacity:.66;font-size:11px}.sellbill .bill-sum{margin-top:3px;padding-top:3px;border-top:1px solid var(--line)}.sellbill .bill-sum b{font-weight:700}.sellbill>summary b{margin-left:auto;font-weight:700}.sellbill>summary b.up{color:var(--up,#c43f4d)}.sellbill>summary b.down{color:var(--down,#21805f)}.sellbill>summary{display:flex;align-items:center;gap:10px;cursor:pointer;list-style:none}.sellbill>summary::-webkit-details-marker{display:none}.sellbill>summary .bill-t::after{content:' ▾'}.sellbill[open]>summary{margin-bottom:4px}.sellbill[open]>summary .bill-t::after{content:' ▴'}
 .qtyrow{display:flex;gap:8px;align-items:center;margin:8px 0}.qtyrow .lab{font-size:13px;color:var(--mute);flex:none}.qtyrow input[type=number]{width:96px;min-width:0;border:1px solid var(--line);border-radius:14px;padding:6px 10px;font:inherit;background:var(--field);color:var(--ink)}.qtyrow input[type=range]{flex:1;min-width:0;accent-color:var(--acc)}.qtyinfo{font-size:12px;color:var(--mute);margin:-2px 0 2px}
 .game-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:10px 0}
 .game-cell{border:1px solid var(--line);background:var(--soft);border-radius:14px;padding:16px 0;font-size:26px;color:var(--ink)}
@@ -867,10 +868,10 @@ function lifeStockPrice(id,s){const row=LIFE_STOCKS.find(x=>x[0]===id);if(!row)r
   return p}
 const MKI=LANG==='en'?1:LANG==='de'?2:0;let MK=ls.get('mk',null);
 function mkSave(d){if(!d||typeof d!=='object')return;MK=d;ls.set('mk',MK)}
-function mkChart(vals,color){const ns='http://www.w3.org/2000/svg',svg=document.createElementNS(ns,'svg');svg.setAttribute('viewBox','0 0 160 48');svg.setAttribute('role','img');
+function mkChart(vals,color){const ns='http://www.w3.org/2000/svg',svg=document.createElementNS(ns,'svg');svg.setAttribute('viewBox','0 0 160 48');svg.setAttribute('preserveAspectRatio','none');svg.setAttribute('role','img');
   const min=Math.min(...vals),max=Math.max(...vals),lo=min===max?min-1:min,rg=(min===max?max+1:max)-lo,pt=vals.map((v,i)=>[4+i*152/(vals.length-1),44-(v-lo)/rg*40]);
   const area=document.createElementNS(ns,'path');area.setAttribute('d','M'+pt.map(p=>p[0].toFixed(1)+' '+p[1].toFixed(1)).join(' L')+' L156 46 L4 46 Z');area.setAttribute('fill',color);area.setAttribute('opacity','.12');svg.appendChild(area);
-  const line=document.createElementNS(ns,'polyline');line.setAttribute('points',pt.map(p=>p[0].toFixed(1)+','+p[1].toFixed(1)).join(' '));line.setAttribute('fill','none');line.setAttribute('stroke',color);line.setAttribute('stroke-width','2');line.setAttribute('stroke-linejoin','round');svg.appendChild(line);return svg}
+  const line=document.createElementNS(ns,'polyline');line.setAttribute('points',pt.map(p=>p[0].toFixed(1)+','+p[1].toFixed(1)).join(' '));line.setAttribute('fill','none');line.setAttribute('stroke',color);line.setAttribute('stroke-width','2');line.setAttribute('vector-effect','non-scaling-stroke');line.setAttribute('stroke-linejoin','round');svg.appendChild(line);return svg}
 const cssVar=(n,f)=>{try{return getComputedStyle(document.documentElement).getPropertyValue(n).trim()||f}catch(e){return f}};
 /* ---------- 服务器云存档：手机独立登录同一只螃蟹（配对码 u+k），电脑关了也能玩 ----------
    存档权威在服务器；本机留上次同步的 base + 本地工作副本，断网改动先存本机，
@@ -1106,10 +1107,10 @@ const tradeFee=amt=>Math.floor(amt*TRADE_FEE);
 const sellBill=(n,price,c,net)=>{const f=v=>(Math.round(v*100)/100).toLocaleString('en-US'),amt=n*price,box=el('details','sellbill'),sum=el('summary'),row=(k,v,cls)=>{const r=el('div',cls);r.append(el('span',null,k),el('b',null,v));box.appendChild(r)};
   /* 默认收起只看净赚，点开看每一笔；开合记住，行情刷新也不弹回去 */
   let open=false;try{open=localStorage.getItem('clawd-bill')==='1'}catch(e){}box.open=open;box.ontoggle=()=>{try{localStorage.setItem('clawd-bill',box.open?'1':'0')}catch(e){}};
-  sum.append(el('span',null,L3('现在全卖掉，','Sell all now, ','Alles verkaufen, ')+(net<0?L3('净亏 ','net loss ','Verlust '):L3('净赚 ','net gain ','Gewinn '))+f(Math.abs(net))+' 🐚'),el('span','bill-t',L3('明细','Details','Details')));box.appendChild(sum);
-  row(L3('卖出 '+f(n)+' 股 × '+f(price),'Sell '+f(n)+' × '+f(price),'Verkauf '+f(n)+' × '+f(price)),f(amt));
+  sum.append(el('span',null,L3('持有 '+f(n)+' 股',f(n)+' shares',f(n)+' Aktien')),el('b',net>0?'up':net<0?'down':'',(net<0?L3('亏 ','loss ','Verlust '):L3('赚 ','gain ','Gewinn '))+f(Math.abs(net))+' 🐚'),el('span','bill-t',L3('明细','Details','Details')));box.appendChild(sum);
+  row(L3('现在全卖 '+f(n)+' 股 × '+f(price),'Sell '+f(n)+' × '+f(price),'Verkauf '+f(n)+' × '+f(price)),f(amt));
   row(L3('手续费 0.3%','Fee 0.3%','Gebühr 0,3 %'),'−'+f(tradeFee(amt)));
-  row(L3('本金（含买入手续费）','Cost (incl. buy fee)','Einsatz (inkl. Kaufgebühr)'),'−'+f(c));
+  row(L3('本金（每股均价 '+f(Math.round(c/n))+'）','Cost (avg '+f(Math.round(c/n))+' a share)','Einsatz (Ø '+f(Math.round(c/n))+' je Aktie)'),'−'+f(c));
   row(net<0?L3('净亏','Net loss','Verlust'):L3('净赚','Net gain','Gewinn'),(net>0?'+':net<0?'−':'')+f(Math.abs(net))+' 🐚','bill-sum');return box};
 /* 余额刚够时也能买：可买股数把手续费算进去，n*price+fee<=coins 的最大 n */
 const maxBuyShares=(price,coins)=>{if(!price||!(coins>=price))return 0;
@@ -1251,7 +1252,7 @@ function renderMk(){const box=$('mkv');if(!box)return;if(GS.scratchDown)return;b
     const a=el('div','acts');a.appendChild(b);c.appendChild(a);box.appendChild(c)}
   const pinRow=rows.find(r=>r.id===m.pin)||rows[0];
   box.appendChild(foldM('stock',L3('📈 股票','📈 Stocks','📈 Aktien'),
-    '📌 '+pinRow.name+' 🐚'+pinRow.price+' · '+L3('盈亏 ','P/L ','G/V ')+(pl>0?'+':'')+pl,body=>{
+    L3('盈亏 ','P/L ','G/V ')+(pl>0?'+':'')+pl,body=>{
     const help=el('details');const hs=el('summary',null,L3('？ 这几个词什么意思','? What do these mean','? Was heißt das'));
     help.appendChild(hs);
     [[L3('借钱买 ·杠杆','Borrow to buy · leverage','Leihen & kaufen · Hebel'),L3('借钱买，涨了赚更多，跌了也亏更多。','Borrow to buy: gains and losses are bigger.','Geliehen kaufen: Gewinn und Verlust größer.')],
@@ -1261,11 +1262,6 @@ function renderMk(){const box=$('mkv');if(!box)return;if(GS.scratchDown)return;b
      [L3('🤫 买小道消息 ·内幕消息','🤫 Buy a tip','🤫 Tipp kaufen'),L3('花钱买小道消息，猜明天涨跌，不一定真。','Pay for a rumor about tomorrow; may be false.','Gerücht für morgen kaufen; kann falsch sein.')],
      [L3('破产退市','Bankruptcy','Pleite'),L3('偶尔有公司破产：先用两天一路跌向零（会标 ⚠️，这时还能卖），然后退市归零、持仓清零，做空的赚满；过两天新公司上市补位，还是只更贵的高价股。买卖都收 0.3% 手续费，大单小单一样；盈亏已经扣掉现在全卖的手续费，借钱每天 0.8% 利息。','Sometimes a company goes bankrupt: it slides toward zero for two days (marked ⚠️, you can still sell), then delists at zero — holdings wiped, shorts win big; a new, pricier company lists two days later. Every trade costs a flat 0.3% fee; P/L already subtracts the fee for selling everything now; borrowing costs 0.8%/day.','Manchmal geht eine Firma pleite: zwei Tage fällt sie gegen null (mit ⚠️ markiert, Verkauf noch möglich), dann Delisting bei null — Bestand weg, Shorts gewinnen groß; zwei Tage später kommt eine neue, teurere Firma. Handel 0,3 % Gebühr, egal wie groß (in G/V schon abgezogen); Leihen 0,8 %/Tag.')]]
      .forEach(([a,b])=>{const d=el('div','sub');d.append(el('b',null,a+'：'),b);help.appendChild(d)});
-    body.appendChild(help);
-    const qr=el('div','qrow');
-    qr.appendChild(el('span','lab',L3('借钱倍数','Leverage','Hebel')));
-    [1,2,5,10].forEach(n=>{const b=el('button','qbtn'+(GS.lev===n?' on':''),n+'x');b.onclick=()=>{GS.lev=n;renderMk()};qr.appendChild(b)});
-    body.appendChild(qr);
     const tipRow=el('div','qrow');
     const tipB=el('button','btn',L3('🤫 买小道消息 ·内幕消息','🤫 Buy a tip · insider','🤫 Tipp kaufen')+' 🐚'+tipPriceM());
     tipB.disabled=!lifeOn||GS.busy;tipB.onclick=()=>tipBuyM();tipRow.appendChild(tipB);
@@ -1277,14 +1273,10 @@ function renderMk(){const box=$('mkv');if(!box)return;if(GS.scratchDown)return;b
       tr=change>0?'up':change<0?'down':'flat',color=tr==='up'?cssVar('--up','#c74350'):tr==='down'?cssVar('--down','#238361'):cssVar('--mute','#9a8f84'),
       p=m.pos[r.id]||{n:0,c:0},pf=Math.round((p.n*r.price-tradeFee(p.n*r.price)-p.c)*100)/100;
       const c=el('div','stk-card mk'),top=el('div','row'),l=el('div','row');
-      l.append(el('span','sym',r.id==='xq'?'XQ':r.id.slice(0,2).toUpperCase()),el('b',null,(r.id===m.pin?'📌 ':'')+r.name+(r.phase==='gone'?L3('（已退市）',' (delisted)',' (delistet)'):r.phase==='distress'?L3('（⚠️ 可能破产）',' (⚠️ bankruptcy risk)',' (⚠️ Pleitegefahr)'):'')));
+      l.append(el('span','sym',r.id==='xq'?'XQ':r.id.slice(0,2).toUpperCase()),el('b',null,r.name+(r.phase==='gone'?L3('（已退市）',' (delisted)',' (delistet)'):r.phase==='distress'?L3('（⚠️ 可能破产）',' (⚠️ bankruptcy risk)',' (⚠️ Pleitegefahr)'):'')));
       const right=el('div');right.append(el('span','px '+tr,'🐚 '+r.price),
-        el('span','sub '+tr,'  '+(change>0?'▲ ':change<0?'▼ ':'• ')+(change>0?'+':'')+change+' · '+(pct>0?'+':'')+pct.toFixed(1)+'%'));
-      top.append(l,right);c.appendChild(top);if(r.phase==='gone')c.appendChild(el('div','sub',lifeIpoText(lifeStockState(r.id,s))));c.appendChild(mkChart(r.hist,color));
-      const met=el('div','met');
-      [[T('持有'),String(p.n)],[T('成本'),(Math.round(p.c*100)/100)+' 🐚'],[T('浮盈亏'),(pf>0?'+':'')+pf+' 🐚']]
-        .forEach(([k,v])=>{const x=el('div');x.append(k,el('b',null,v));met.appendChild(x)});
-      c.appendChild(met);
+        el('span','sub '+tr,'  '+(change>0?'▲ +':change<0?'▼ ':'• ')+pct.toFixed(1)+'%'));right.className='stk-px';
+      const pinB=el('button','market-pin'+(r.id===m.pin?' on':''),'📌');pinB.setAttribute('aria-label',r.id===m.pin?L3('已置顶','Pinned','Angeheftet'):L3('置顶','Pin','Anheften'));pinB.onclick=()=>r.id!==m.pin&&svMutate(d=>{d.life.market.pin=r.id});l.append(pinB);top.append(l,right);c.appendChild(top);if(r.phase==='gone')c.appendChild(el('div','sub',lifeIpoText(lifeStockState(r.id,s))));c.appendChild(mkChart(r.hist,color));
       if(p.n&&r.price)c.appendChild(sellBill(p.n,r.price,p.c,pf));
       /* 和电脑版一样：每只股自选交易数量，可拖滑杆也可直接输数字 */
       const maxBuy=r.price?Math.min(maxBuyShares(r.price,SV.data.home.coins),Number.MAX_SAFE_INTEGER-p.n):0,maxSell=p.n,maxQ=Math.max(maxBuy,maxSell);
@@ -1297,19 +1289,19 @@ function renderMk(){const box=$('mkv');if(!box)return;if(GS.scratchDown)return;b
       qrange.type='range';qrange.min=maxQ?'1':'0';qrange.max=String(maxQ);qrange.step='1';qrange.value=String(qty);
       qrange.disabled=!lifeOn||!maxQ;qrange.setAttribute('aria-label',L3('交易数量','Trade quantity','Handelsmenge'));
       qrow.append(qlab,qinp,qrange);c.append(qrow,qinfo);
-      const acts=el('div','acts');
+      const acts=el('div','acts stk-acts');
       const mkBtn=(label,fn,dis)=>{const b=el('button',null,label);b.disabled=!lifeOn||GS.busy||!!dis;b.onclick=fn;acts.appendChild(b);return b};
-      const buyB=mkBtn('',()=>tradeM(r.id,'buy',qty));
+      const buyB=mkBtn('',()=>tradeM(r.id,'buy',qty));buyB.className='stk-buy';
       const sellB=mkBtn('',()=>tradeM(r.id,'sell',qty));
       mkBtn(L3('梭哈','All in','All-in'),()=>tradeM(r.id,'buy',maxBuy),maxBuy<1);
-      mkBtn(L3('全部卖出','Sell all','Alle verkaufen'),()=>tradeM(r.id,'sell',maxSell),maxSell<1);
-      mkBtn(L3('借钱买 ·杠杆','Borrow · leverage','Leihen · Hebel'),()=>levTradeM(r.id,'long',qty));
-      mkBtn(L3('赌它跌 ·做空','Bet fall · short','Fall · Short'),()=>levTradeM(r.id,'short',qty));
+      const allB=mkBtn(L3('全部卖出','Sell all','Alle verkaufen'),()=>tradeM(r.id,'sell',maxSell),maxSell<1);sellB.hidden=allB.hidden=!p.n;
+      const lb=el('details','market-levbox'),lr=el('div','qrow'),la=el('div','acts stk-acts'),lvBtn=(x,fn)=>{const b=el('button',null,x);b.disabled=!lifeOn||GS.busy;b.onclick=fn;la.appendChild(b)};lb.open=!!(GS.levOpen||={})[r.id];lb.ontoggle=()=>{GS.levOpen[r.id]=lb.open};
+      lr.appendChild(el('span','lab',L3('借钱倍数','Leverage','Hebel')));[1,2,5,10].forEach(n=>{const b=el('button','qbtn'+(GS.lev===n?' on':''),n+'x');b.onclick=()=>{GS.lev=n;renderMk()};lr.appendChild(b)});
+      lvBtn(L3('借钱买 ·杠杆','Borrow · leverage','Leihen · Hebel'),()=>levTradeM(r.id,'long',qty));lvBtn(L3('赌它跌 ·做空','Bet fall · short','Fall · Short'),()=>levTradeM(r.id,'short',qty));
+      lb.append(el('summary',null,L3('借钱买 / 赌它跌','Borrow / bet it falls','Leihen / auf Fallen setzen')),lr,la);
       const syncQty=()=>{GS.qtyBy[r.id]=qty;
         const fee=tradeFee(qty*r.price);
-        qinfo.textContent=L3(qty+' 股 · 买要 '+(qty*r.price+fee)+' 🐚（含手续费 '+fee+'）· 卖得 '+(qty*r.price-fee)+' 🐚 · 可买 '+maxBuy+' 股 / 可卖 '+maxSell+' 股',
-          qty+' shares · buy '+(qty*r.price+fee)+' 🐚 (incl. fee '+fee+') · sell '+(qty*r.price-fee)+' 🐚 · buy up to '+maxBuy+' / sell up to '+maxSell,
-          qty+' Aktien · Kauf '+(qty*r.price+fee)+' 🐚 (inkl. Gebühr '+fee+') · Verkauf '+(qty*r.price-fee)+' 🐚 · Kauf max. '+maxBuy+' / Verkauf max. '+maxSell);
+        qinfo.textContent=L3('买要 '+fmtN(qty*r.price+fee)+' · 卖得 '+fmtN(qty*r.price-fee)+' 🐚 · 手续费 '+fmtN(fee)+' · 可买 '+fmtN(maxBuy)+(maxSell?' / 可卖 '+fmtN(maxSell):''),'buy '+fmtN(qty*r.price+fee)+' · sell '+fmtN(qty*r.price-fee)+' 🐚 · fee '+fmtN(fee)+' · up to '+fmtN(maxBuy)+(maxSell?' / sell '+fmtN(maxSell):''),'Kauf '+fmtN(qty*r.price+fee)+' · Verkauf '+fmtN(qty*r.price-fee)+' 🐚 · Gebühr '+fmtN(fee)+' · max. '+fmtN(maxBuy)+(maxSell?' / Verkauf '+fmtN(maxSell):''));
         buyB.textContent=L3('买入 '+qty+' 股','Buy '+qty+' shares',qty+' Aktien kaufen');
         sellB.textContent=L3('卖出 '+qty+' 股','Sell '+qty+' shares',qty+' Aktien verkaufen');
         buyB.disabled=!lifeOn||GS.busy||!r.price||qty<1||qty>maxBuy;
@@ -1318,9 +1310,7 @@ function renderMk(){const box=$('mkv');if(!box)return;if(GS.scratchDown)return;b
       qinp.oninput=()=>{const v=Math.floor(Number(qinp.value));if(Number.isSafeInteger(v)&&v>=1){qty=Math.min(v,Math.max(maxQ,1));qrange.value=String(qty);syncQty()}};
       qinp.onchange=()=>{qty=maxQ?Math.min(Math.max(1,Math.floor(Number(qinp.value))||1),maxQ):0;qinp.value=String(qty);qrange.value=String(qty);syncQty()};
       syncQty();
-      mkBtn(r.id===m.pin?L3('已置顶','Pinned','Angeheftet'):L3('置顶','Pin','Anheften'),
-        ()=>svMutate(d=>{d.life.market.pin=r.id}),r.id===m.pin);
-      c.appendChild(acts);body.appendChild(c)});
+      c.append(acts,lb);body.appendChild(c)});body.appendChild(help);
     if(m.lev.length){body.appendChild(el('h4',null,L3('借钱/做空的单子','Leverage / short positions','Hebel-/Short-Positionen')));
       m.lev.forEach((x,i)=>{const price=lifeStockPrice(x.id,s),eq=Math.round(levEquityM(x,price)),
         liq=x.side==='long'?(x.debt+x.margin*.1)/x.n:x.entry+(x.margin*.9-x.debt)/x.n,

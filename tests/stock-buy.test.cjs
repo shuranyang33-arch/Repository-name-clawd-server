@@ -32,7 +32,7 @@ function setup(coins, on = true) {
     const find=(n,c)=>{if((n.className||'').startsWith(c))return n;for(const k of n.children||[]){const r=find(k,c);if(r)return r}}; const findCard=n=>{if(n.tag==='section'&&(n.className||'').startsWith('market-stock ')&&n.children[0].children[0].textContent==='KELP')return n;for(const k of n.children||[]){const r=findCard(k);if(r)return r}}; const card = findCard(root);
     const quantity = find(card, 'market-quantity');
     const actions = find(card, 'market-actions');
-    return { label: quantity.children[0].children[1], range: quantity.children[1], buy: actions.children[0], sell: actions.children[1], allIn: actions.children[2], sellAll: actions.children[3] };
+    const [l, c] = quantity.children[0].children; return { label: { get textContent() { return [l, c, quantity.children[2]].map(x => x.textContent).join(' | '); } }, range: quantity.children[1], buy: actions.children[0], sell: actions.children[1], allIn: actions.children[2], sellAll: actions.children[3] };
   }
   return { context, stock };
 }
@@ -43,7 +43,7 @@ test('slider buys the chosen quantity, including spending the entire balance', (
   assert.equal(ui.range.max, 10);
   ui.range.value = '10';
   ui.range.oninput();
-  assert.match(ui.label.textContent, /10 股 · 买要 100 🐚（含手续费 0）· 卖得 100 🐚 · 可买 10 股 \/ 可卖 0 股/);
+  assert.match(ui.label.textContent, /交易 10 股 \| 买要 100 · 卖得 100 🐚 \| 手续费 0 · 可买 10 股$/);
   ui.buy.onclick();
   assert.equal(context.HM.coins, 0);
   assert.equal(context.LIFE.market.pos.kelp.n, 10);
@@ -65,7 +65,7 @@ test('one slider sells part or all of a holding and updates its cost', () => {
   let ui = stock();
   ui.range.value = '4';
   ui.range.oninput();
-  assert.match(ui.label.textContent, /4 股 · 买要 40 🐚（含手续费 0）· 卖得 40 🐚 · 可买 0 股 \/ 可卖 10 股/);
+  assert.match(ui.label.textContent, /交易 4 股 \| 买要 40 · 卖得 40 🐚 \| 手续费 0 · 可买 0 股 · 可卖 10 股$/);
   assert.equal(ui.buy.disabled, true);
   assert.equal(ui.sell.disabled, false);
   ui.sell.onclick();
@@ -217,7 +217,7 @@ test('fee counted: balance exactly covering price+fee can buy, one shell less ca
   const exact = setup(1003); const ui = exact.stock();
   assert.equal(ui.range.max, 100);
   ui.range.value = '100'; ui.range.oninput();
-  assert.match(ui.label.textContent, /买要 1003 🐚（含手续费 3）· 卖得 997 🐚/);
+  assert.match(ui.label.textContent, /买要 1,003 · 卖得 997 🐚 \| 手续费 3 · 可买 100 股/);
   assert.equal(ui.buy.disabled, false);
   ui.buy.onclick();
   assert.equal(exact.context.HM.coins, 0);

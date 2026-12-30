@@ -16,7 +16,7 @@ for(const f of ['clawd2/index.html','mobile.html'])test(f+': flat 0.3% fee and a
   const {bill,fee,max}=vm.runInNewContext(code+'({bill:sellBill,fee:tradeFee,max:maxBuyShares})',{Math,L3:a=>a,el});
   assert.equal(fee(10000),30);assert.equal(fee(33644800),100934);
   const lines=bill(2800,12016,33120034,33644800-100934-33120034).k.map(r=>r.k.length?r.k.map(x=>x.t).join('|'):r.t);
-  assert.deepEqual(lines,['现在全卖掉，净赚 423,832 🐚|明细','卖出 2,800 股 × 12,016|33,644,800','手续费 0.3%|−100,934','本金（含买入手续费）|−33,120,034','净赚|+423,832 🐚']);
+  assert.deepEqual(lines,['持有 2,800 股|赚 423,832 🐚|明细','现在全卖 2,800 股 × 12,016|33,644,800','手续费 0.3%|−100,934','本金（每股均价 11,829）|−33,120,034','净赚|+423,832 🐚']);
   for(const coins of [12052,1e5,1e6,34e6]){const n=max(12016,coins);assert.ok(n*12016+fee(n*12016)<=coins);assert.ok((n+1)*12016+fee((n+1)*12016)>coins)}
   assert.match(s,/sellBill\((pos|p)\.n,/);
 });
