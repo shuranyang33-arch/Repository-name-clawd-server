@@ -73,12 +73,12 @@ test('a big save with photos is accepted and the whole record stays small enough
   rec.backups=[1,2,3].map(r=>({rev:r,updatedAt:r,device:'desktop',data:d(r)}));assert.equal(R.saveAdjustCoins(by,5,'x'),true);assert.ok(JSON.stringify(R.saveRecord(by)).length<R.SAVE_ROW_MAX); // 老的大备份顺手瘦身
   const big=d(1);big.mom=Array.from({length:30},()=>({t:'x',at:1,img}));assert.equal(R.saveCommit(by,big,'desktop',R.saveRecord(by).rev).err,'bad');
 });
-test('desktop notice waits in the status cloud until it is clicked, and stays in the menu',()=>{
-  const d=rd('clawd2/index.html'),store={m:{},get(k,x){return k in this.m?this.m[k]:x},set(k,v){this.m[k]=v}},said=[],moms=[];let painted=0;
+test('desktop notice sits on the search row until closed, never spoken over, search comes back',()=>{
+  const d=rd('clawd2/index.html'),store={m:{},get(k,x){return k in this.m?this.m[k]:x},set(k,v){this.m[k]=v}},moms=[],mk=()=>({hidden:true,innerHTML:'',kids:[],classList:{toggle(){},remove(){}},append(...a){this.kids=a},setAttribute(){}}),bar=mk();let opened=0;
   const code=d.slice(d.indexOf('let NOTICE=null;'),d.indexOf('/*/NOTICE*/'));
-  const N=vm.runInNewContext(code+';({ctrlApply,noticeNew,noticeRead,noticeMenu})',{store,L3:a=>a,Date,Array,String,moment:x=>moms.push(x),say:(...a)=>said.push(a),wake(){},hop(){},sfx(){},lifeRefreshMarketUI(){},stBubSet(){painted++},stNow:'',document:{getElementById:()=>({}),body:{classList:{toggle(){}}}}});
+  const N=vm.runInNewContext(code+';({ctrlApply,noticeNew,noticeRead})',{store,L3:a=>a,Date,Array,String,el:(t,c,x)=>({...mk(),textContent:x}),fit(){},moment:x=>moms.push(x),hop(){},sfx(){},lifeRefreshMarketUI(){},stBubSet(){},stNow:'',document:{getElementById:k=>k==='ntbar'?bar:mk(),body:{classList:{toggle(){}}}}});
   const n={id:'a',text:'今晚更新',until:Date.now()+1e6};N.ctrlApply({off:[],notice:n});N.ctrlApply({off:[],notice:n});
-  assert.equal(moms.length,1);assert.equal(said.length,0);assert.equal(N.noticeNew(),true);assert.match(N.noticeMenu()[0].label,/公告：今晚更新/);
-  N.noticeMenu()[0].click();assert.match(said[0][0],/今晚更新/);assert.equal(said[0][2].raw,true);assert.equal(N.noticeNew(),false);assert.equal(N.noticeMenu().length,2); // 公告加一条分隔线
-  N.ctrlApply({off:[],notice:{...n}});assert.equal(N.noticeNew(),false);N.ctrlApply({off:[],notice:null});assert.equal(N.noticeMenu().length,0);assert.ok(painted>1);
+  assert.equal(moms.length,1);assert.equal(bar.hidden,false);assert.match(bar.kids[0].textContent,/今晚更新/);
+  bar.kids[1].onclick();assert.equal(bar.hidden,true);assert.equal(N.noticeNew(),false);N.ctrlApply({off:[],notice:{...n}});assert.equal(bar.hidden,true);
+  N.ctrlApply({off:[],notice:{...n,id:'b'}});assert.equal(bar.hidden,false);N.ctrlApply({off:[],notice:null});assert.equal(bar.hidden,true);
 });

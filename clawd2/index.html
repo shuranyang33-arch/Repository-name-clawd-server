@@ -1227,6 +1227,9 @@ svg.px{width:1.2em;height:1.2em;display:inline-block;vertical-align:-.22em}
 #panel :is(.subtabs,.dsub.beach-sw) button.on{background:var(--paper);color:var(--ink);opacity:1;font-weight:600;box-shadow:0 1px 4px rgba(50,30,15,.12)}
 #panel .blk{box-shadow:0 1px 2px rgba(50,30,15,.05),0 4px 14px rgba(50,30,15,.05)}
 #panel.solo-on #soloBeachBar{display:none}
+/* 公告借用「找功能」那一行：没看过时盖在搜索框上，点 ✕ 就变回搜索。不另外多占一行 */
+#ntbar{display:flex;align-items:flex-start;gap:8px;width:100%;box-sizing:border-box;padding:7px 6px 7px 12px;border-radius:14px;background:color-mix(in srgb,var(--c) 13%,var(--paper));color:var(--ink);font-size:13px;line-height:1.5}#ntbar[hidden]{display:none}#ntbar:not([hidden])+#featq{display:none}
+#ntbar .t{flex:1;min-width:0;border:0;background:none;padding:0;font:inherit;color:inherit;text-align:left;cursor:pointer;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#ntbar.open .t{white-space:normal;overflow-wrap:anywhere;cursor:default}#ntbar button:hover,#ntbar button:active{box-shadow:none!important;filter:none!important;transform:none!important}#ntbar .x{flex:none;border:0;background:none;padding:0 6px;font:inherit;color:var(--mute);cursor:pointer}
 /* 找功能搜索框一直显示，别收进放大镜里——收起来用户就找不到了 */
 #featbar{display:block}
 #pcard{position:absolute;left:10px;right:10px;top:52px;z-index:20;max-height:70%;overflow:auto;padding:8px;background:var(--paper);border:1px solid var(--line);border-radius:14px;box-shadow:0 16px 40px -8px rgba(40,25,15,.3)}#pcard[hidden]{display:none}
@@ -1276,7 +1279,7 @@ button.card svg.px,button.card.fx svg.px,button.card.lock svg.px{width:1.2em;hei
     <div class="head"><b class="cute" id="ttl">小钳</b><span class="aff" id="aff"></span><button class="ib" id="menub" title="设置" aria-label="设置"><svg class="nv" viewBox="0 0 24 24"><path d="M5 7h14M5 12h14M5 17h14"/></svg></button><button class="ib" id="rebootb" title="重启小钳" aria-label="重启小钳"><svg class="nv" viewBox="0 0 24 24"><path d="M19 12a7 7 0 1 1-2.2-5.1"/><path d="M19 4v4h-4"/></svg></button><button class="ib" id="close" title="收起（Esc）" aria-label="收起"><svg class="nv" viewBox="0 0 24 24"><path d="M7 7l10 10M17 7L7 17"/></svg></button></div>
     <div id="pcard" hidden></div>
     <div class="tabs"><button type="button" id="cSolo" class="on">🦀 小钳</button><button type="button" id="tDress">👒 换装</button><button type="button" id="tHome">🏖️ 沙滩</button><button type="button" id="tRel">♥ 好友</button><button type="button" id="tPomo">🍅 专注</button></div>
-    <div id="featbar"><input id="featq" type="search" placeholder="🔍 找功能：试试搜「性格」「提醒」「屏幕」" aria-label="找功能"><div id="featlist" role="listbox"></div></div>
+    <div id="featbar"><div id="ntbar" role="status" hidden></div><input id="featq" type="search" placeholder="🔍 找功能：试试搜「性格」「提醒」「屏幕」" aria-label="找功能"><div id="featlist" role="listbox"></div></div>
     <div id="soloBeachBar"><button type="button" id="soloBeachBtn" class="beach-go"></button></div>
     <div class="subtabs" id="chatsub"><button type="button" id="sChat" class="on">💬 和小钳</button><button type="button" id="cGroup">👥 大厅</button><button type="button" id="cDM">💌 私聊</button></div>
     <div id="gbar"><button type="button" id="gtalk"></button><span class="who2" id="gwho"></span><button type="button" class="gsm" id="gnoai" title="只看人说的话，小螃蟹们说的先藏起来">🙈 隐藏AI</button><button type="button" class="gsm" id="gmem" title="看看群里有谁，点头像私聊">👥 成员</button><button type="button" class="gsm" id="gid" title="群号：创建 / 加入 / 切换群，加好友、退出也在这里">#</button><button type="button" class="gsm" id="gadd" title="用数字 ID 加好友">🤝</button><button type="button" class="gsm" id="gleave" title="退出群聊">退出</button></div>
@@ -2475,7 +2478,7 @@ function love(n=1,talk){if(OUT)return;
 
 /* ---------- 戳、蹭、双击、拖着走 ---------- */
 let d=null,raf=0,taps=0,tapT,rub=0,lastRub=0;
-pet.addEventListener('pointerdown',e=>{if(e.button!==0)return;if(frFly.has(pet)){e.preventDefault();return} /* 正在天上飞，先不让抓 */if(e.target.closest?.('#petst')){e.stopPropagation();e.preventDefault();if(noticeNew())noticeRead();else if(typeof DANCE!=='undefined'&&DANCE.style)danceTap();else stMenuToggle();return}if(e.target.closest?.('#mailsign')){e.stopPropagation();openMail();return}if(OUT){if(beachTrip()||OUT.beachSeen||OUT.party||OUT.with){stopWalk();try{pet.setPointerCapture(e.pointerId)}catch(_){}d={sx:e.screenX,sy:e.screenY,moved:false,t:Date.now(),p:P?{...P}:null,beachTap:true};return} /* 赶海中点小人直接打开大海滩，叫回来只在海滩框「回家」按钮，不弹叫回来 */if(!asking){const o=OUT,pr=choose(o.with?T('它正和 ')+o.with.pn+T(' 一起赶海呢，要叫它回来吗？'):o.job!=null?L3('螃蟹正在打工呢，要叫它回来吗？','Your crab is at work. Call it back?','Deine Krabbe ist bei der Arbeit. Zurückrufen?'):o.p?SL(T('螃蟹在外面玩呢，要叫它回来吗？'),L3('它在外面玩呢，要叫它回来吗？','It is out playing. Call it back?','Es spielt draußen. Zurückrufen?')):SL(T('螃蟹正在赶海，要叫它回来吗？'),L3('它正在赶海，要叫它回来吗？','It is beachcombing. Call it back?','Es sammelt Muscheln. Zurückrufen?')),[{label:T('让它玩吧'),value:0},{label:T('叫回来'),value:1,go:true}]),box=$('ask');box.classList.add('recall');pr.then(v=>{if(v===1&&OUT===o)plazaBack(true)}).finally(()=>box.classList.remove('recall'))}if($('ask').classList.contains('recall')){stopWalk();try{pet.setPointerCapture(e.pointerId)}catch(_){}d={sx:e.screenX,sy:e.screenY,moved:false,t:Date.now(),p:P?{...P}:null}}return}stopWalk();try{pet.setPointerCapture(e.pointerId)}catch(_){}const wsDrag=mode==='chat'&&!wsViewMode&&$('panel').classList.contains('ws-open');d={sx:e.screenX,sy:e.screenY,moved:false,t:Date.now(),p:P?{...P}:null,wsPet:wsDrag,off:{...wsPetOff}}});
+pet.addEventListener('pointerdown',e=>{if(e.button!==0)return;if(frFly.has(pet)){e.preventDefault();return} /* 正在天上飞，先不让抓 */if(e.target.closest?.('#petst')){e.stopPropagation();e.preventDefault();if(noticeNew())setChat(true);else if(typeof DANCE!=='undefined'&&DANCE.style)danceTap();else stMenuToggle();return}if(e.target.closest?.('#mailsign')){e.stopPropagation();openMail();return}if(OUT){if(beachTrip()||OUT.beachSeen||OUT.party||OUT.with){stopWalk();try{pet.setPointerCapture(e.pointerId)}catch(_){}d={sx:e.screenX,sy:e.screenY,moved:false,t:Date.now(),p:P?{...P}:null,beachTap:true};return} /* 赶海中点小人直接打开大海滩，叫回来只在海滩框「回家」按钮，不弹叫回来 */if(!asking){const o=OUT,pr=choose(o.with?T('它正和 ')+o.with.pn+T(' 一起赶海呢，要叫它回来吗？'):o.job!=null?L3('螃蟹正在打工呢，要叫它回来吗？','Your crab is at work. Call it back?','Deine Krabbe ist bei der Arbeit. Zurückrufen?'):o.p?SL(T('螃蟹在外面玩呢，要叫它回来吗？'),L3('它在外面玩呢，要叫它回来吗？','It is out playing. Call it back?','Es spielt draußen. Zurückrufen?')):SL(T('螃蟹正在赶海，要叫它回来吗？'),L3('它正在赶海，要叫它回来吗？','It is beachcombing. Call it back?','Es sammelt Muscheln. Zurückrufen?')),[{label:T('让它玩吧'),value:0},{label:T('叫回来'),value:1,go:true}]),box=$('ask');box.classList.add('recall');pr.then(v=>{if(v===1&&OUT===o)plazaBack(true)}).finally(()=>box.classList.remove('recall'))}if($('ask').classList.contains('recall')){stopWalk();try{pet.setPointerCapture(e.pointerId)}catch(_){}d={sx:e.screenX,sy:e.screenY,moved:false,t:Date.now(),p:P?{...P}:null}}return}stopWalk();try{pet.setPointerCapture(e.pointerId)}catch(_){}const wsDrag=mode==='chat'&&!wsViewMode&&$('panel').classList.contains('ws-open');d={sx:e.screenX,sy:e.screenY,moved:false,t:Date.now(),p:P?{...P}:null,wsPet:wsDrag,off:{...wsPetOff}}});
 pet.addEventListener('pointermove',e=>{
   if(d&&!(e.buttons&1)){endDrag();return} /* 鼠标早就松开了（松开事件丢了）：收尾，别让小人一直跟着鼠标跑 */
   if(d)d.t=Date.now();
@@ -2917,7 +2920,6 @@ function ghostWake(){const hid=ghostHid;ghostHid=false;if(!GHOST||mode!=='pet')r
 if(GHOST)setTimeout(()=>hideState().then(st=>{if(!GHOST)return;if(!st||!st.tray&&!st.key){GHOST=false;return}say(L3('我还在「碰不到」模式 👻 ','Still in ghost mode 👻 ','Noch im Durchklick-Modus 👻 ')+ghostHow(st),5200,{raw:true})}).catch(()=>{}),6000);
 /* 第一层只放最常用的，分三段：打开和设置 / 玩 / 让开和退出。玩的全收进「玩点什么」，检查更新要一眼看得到，留在第一层；重启放在「设置」最下面 */
 function petMenuItems(){const S={type:'separator'};return menuTidy([
-    ...noticeMenu(),
     ...(mode==='chat'&&!beachOn()?[{label:noAI()?L3('📋 收起面板','📋 Close panel','📋 Panel schließen'):L3('💬 收起聊天','💬 Close chat','💬 Chat schließen'),click:()=>setChat(false)}]:[{label:L3('📋 打开面板','📋 Open panel','📋 Panel öffnen'),click:()=>setChat(true)}]),
     {label:L3('📝 提醒我','📝 Remind me','📝 Erinnere mich'),click:()=>remOpen()},
     {label:L3('⚙️ 设置','⚙️ Settings','⚙️ Einstellungen'),submenu:menuTidy([...settingsMenu(true),S,
@@ -4436,11 +4438,13 @@ function levCheck(now=Date.now()){lifeMarketEnsure();bustCheck(now);const m=LIFE
   if(changed){saveLife();try{marketToPhones()}catch(e){}}return changed}
 /* 后台的公告和功能开关（服务器发 ctrl） */
 let NOTICE=null;let CTRL_OFF=[];const srvOff=k=>CTRL_OFF.includes(k),offText=()=>L3('这个功能先关一会儿，修好就回来','Paused for a fix, back soon','Kurz pausiert, bald wieder da');
-/* 公告不抢着说：开机那会儿小钳话多，气泡会被盖掉。没看过就让头旁的状态云写「有公告」，点云朵或者右键菜单第一行才念，念了才算看过 */
+/* 公告不抢着说：开机那会儿小钳话多，气泡会被盖掉。没看过就写在面板「找功能」那一行，头旁的状态云提示一下，点云朵就打开面板。点了 ✕ 才算看过 */
 const noticeOn=()=>!!NOTICE&&NOTICE.until>Date.now(),noticeNew=()=>noticeOn()&&store.get('clawd-notice-read','')!==NOTICE.id,noticeLabel=()=>L3('📣 有公告','📣 News','📣 Neuigkeit');
-function noticePaint(){try{document.body.classList.toggle('stcloud-hide',typeof MYST!=='undefined'&&!!MYST.hide&&!noticeNew());stBubSet(document.getElementById('petst'),stNow)}catch(e){}}
-function noticeRead(){if(!noticeOn())return;store.set('clawd-notice-read',NOTICE.id);noticePaint();wake();say('📣 '+NOTICE.text,15000,{raw:true})}
-function noticeMenu(){if(!noticeOn())return[];const s=NOTICE.text;return[{label:L3('📣 公告：','📣 News: ','📣 Neuigkeit: ')+(s.length>16?s.slice(0,16)+'…':s),_fu:1,click:()=>noticeRead()},{type:'separator'}]}
+function noticePaint(){try{document.body.classList.toggle('stcloud-hide',typeof MYST!=='undefined'&&!!MYST.hide&&!noticeNew());stBubSet(document.getElementById('petst'),stNow)}catch(e){}noticeBar()}
+let ntId='';
+function noticeBar(){const b=document.getElementById('ntbar');if(!b)return;const on=noticeNew();b.hidden=!on;if(!on){ntId='';b.innerHTML='';return}if(ntId===NOTICE.id)return;ntId=NOTICE.id;b.innerHTML='';b.classList.remove('open');
+  const s=el('button','t','📣 '+NOTICE.text),x=el('button','x','✕');s.type=x.type='button';s.title=NOTICE.text;s.onclick=()=>b.classList.toggle('open');x.title=L3('知道了','Got it','Verstanden');x.setAttribute('aria-label',x.title);x.onclick=()=>noticeRead();b.append(s,x)}
+function noticeRead(){if(!NOTICE)return;store.set('clawd-notice-read',NOTICE.id);noticePaint()}
 function ctrlApply(d){CTRL_OFF=Array.isArray(d?.off)?d.off.filter(x=>typeof x==='string'):[];try{lifeRefreshMarketUI()}catch(e){}const n=d?.notice;
   NOTICE=n&&typeof n.text==='string'&&n.text&&typeof n.id==='string'?{id:n.id,text:n.text.slice(0,120),until:+n.until||0}:null;
   if(noticeNew()&&store.get('clawd-notice','')!==NOTICE.id){store.set('clawd-notice',NOTICE.id);moment('📣 '+NOTICE.text);hop();sfx('msg')}noticePaint()}
