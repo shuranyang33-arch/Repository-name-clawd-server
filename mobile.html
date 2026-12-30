@@ -276,6 +276,18 @@ nav{gap:2px;padding:0 8px 8px}nav button{flex:1 1 auto;font-size:14px}
 .tiles.line{display:flex;overflow-x:auto;scrollbar-width:none;margin:0 -14px;padding:0 14px 2px}.tiles.line::-webkit-scrollbar{display:none}.tiles.line .tile{flex:0 0 76px}
 .tile{border:1px solid var(--line);background:var(--field);border-radius:14px;padding:8px 4px;font:inherit;font-size:12.5px;color:var(--ink);text-align:center;min-width:0;line-height:1.4}.tile i{display:block;font-style:normal;font-size:24px;line-height:1.3}.tile small{display:block;color:var(--mute);font-size:11.5px}.tile.on{border-color:var(--acc);background:var(--acc2)}.tile.none{border-style:dashed;color:var(--mute)}
 .cs-sub{border-top:1px solid var(--line);margin-top:10px}.cs-sub>summary{padding:10px 0 4px;font-size:13.5px;font-weight:600;color:var(--ink);cursor:pointer}
+/* ---- 质感：去掉厚底边，细线分层；选中和主按钮才用颜色 ---- */
+.card,#creator .sheet{box-shadow:0 0 0 1px color-mix(in srgb,var(--line) 60%,transparent)}
+.blk-title,.fold>summary{font-size:15.5px;font-weight:650}
+.blk-chev,.fold .chev,.stk-arrow{font-size:0!important;width:8px;height:8px;border:solid var(--mute)!important;border-width:0 1.5px 1.5px 0!important;background:none!important;transform:rotate(45deg);margin:0 4px 3px;padding:0!important;flex:none}
+.blk.closed .blk-chev,.fold:not([open]) .chev{transform:rotate(-45deg)}.stk-arrow[aria-expanded=false]{transform:rotate(-45deg)}
+.hold,.sellbill{background:var(--soft)}.hold{padding:12px 14px}.hold-t{font-size:12px;font-weight:500;color:var(--mute)}
+.hold-r .hold-sell{background:var(--acc);color:#fff;border:0;padding:4px 16px}
+.stk-card{border-top-style:solid;padding:14px 0}.mk .sym{display:none}.mk .px{font-variant-numeric:tabular-nums}
+.tile{border-color:transparent;background:var(--soft)}.tile.none{background:none;border-color:var(--line)}.tile small{font-variant-numeric:tabular-nums}
+.dylist li{border-bottom-style:solid;padding:9px 0}.dylist time{font-variant-numeric:tabular-nums}
+.mk-top b{font-size:26px;letter-spacing:-.01em}.mk-top span b{font-size:16px}
+input[type=range]{accent-color:var(--acc)}.cs-sub>summary{list-style:none}.cs-sub>summary::-webkit-details-marker{display:none}
 </style>
 </head>
 <body>
