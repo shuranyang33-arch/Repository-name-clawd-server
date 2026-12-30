@@ -22,7 +22,7 @@ test('render only rebuilds the visible tab and coalesces bursts', () => {
     $: () => ({ set textContent(v) { calls.push('name:' + v); } }),
     T: (s, a, b) => s.replace('{0}', a).replace('{1}', b),
     ME: { n: '我', p: '小钳' },
-    renderHome: rec('home'), renderDay: rec('day'), renderAllow: rec('allow'),
+    renderHome: rec('home'), renderFeed: rec('feed'), renderCastle: rec('castle'), renderDay: rec('day'), renderAllow: rec('allow'),
     renderPush: rec('push'), renderInstall: rec('install'), renderPomo: rec('pomo'),
     pomoTickM: rec('pomoTick'), renderFr: rec('fr'), renderChips: rec('chips'),
     renderLog: rec('log'), renderDM: rec('dm'), renderNotes: rec('notes'),
@@ -38,7 +38,7 @@ test('render only rebuilds the visible tab and coalesces bursts', () => {
   assert.deepEqual(calls, ['name:我 和 小钳', 'pomoTick', 'fr', 'drawMe']);
   // home tab gets its blocks, pomo tab renders pomo instead of just ticking
   calls.length = 0; ctx.tab = 'home'; ctx.render(); rafCb();
-  assert.deepEqual(calls, ['name:我 和 小钳', 'home', 'day', 'allow', 'push', 'install', 'pomoTick', 'drawMe']);
+  assert.deepEqual(calls, ['name:我 和 小钳', 'home', 'feed', 'castle', 'day', 'allow', 'push', 'install', 'pomoTick', 'drawMe']);
   calls.length = 0; ctx.tab = 'pomo'; ctx.render(); rafCb();
   assert.deepEqual(calls, ['name:我 和 小钳', 'pomo', 'drawMe']);
   calls.length = 0; ctx.tab = 'ch'; ctx.chatSub = 'gc'; ctx.render(); rafCb();
