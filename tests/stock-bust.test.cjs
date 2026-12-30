@@ -50,10 +50,10 @@ test('settlement: holdings wiped, long margin gone, short paid in full',()=>{
   c.bustCheck((t0+2000)*120000);
   assert.equal(m.pos[id].n,0);
 });
-test('balance: fee + slippage on big trades, interest 0.8%, tip ~55%',()=>{
+test('balance: flat fee, interest 0.8%, tip ~55%',()=>{
   const c=setup();
   assert.equal(c.tradeFee(100),0);assert.equal(c.tradeFee(10000),30);
-  assert.equal(c.tradeFee(700000),7000,'big trades cap at 1%');
+  assert.equal(c.tradeFee(700000),2100,'flat fee, no big-trade surcharge');
   assert.equal(c.LEV_RATE,.008);
   assert.match(html,/tipreal'\+day,count\)<\.55/);assert.match(phone,/tipreal'\+day,count\)<\.55/);
   assert.match(phone,/tradeFee=amt=>Math\.floor/);

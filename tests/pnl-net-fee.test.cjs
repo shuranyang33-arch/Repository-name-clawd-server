@@ -8,13 +8,15 @@ for(const f of ['clawd2/index.html','mobile.html'])test(f+': shown P/L equals wh
   const shown=vm.runInNewContext(expr,{Math,tradeFee:fee,price:13601,pos:{n:100,c},p:{n:100,c},r:{price:13601}});
   assert.equal(shown,Math.round((1360100-fee(1360100)-c)*100)/100);
 });
-// 江月 2026-12-30：盈亏比自己算的少 153 万，不知道是大单手续费。卡片要写明费率和扣了多少
-for(const f of ['clawd2/index.html','mobile.html'])test(f+': card spells out the sell-all fee',()=>{
-  const s=fs.readFileSync(path.join(__dirname,'..',f),'utf8'),m=f==='mobile.html';
-  const code=s.match(m?/if\(p\.n&&r\.price\)\{const fee=.*feenote.*\}/:/if\(pos\.n&&price\)\{const fee=.*feenote.*\}/)[0];
-  const run=(n,price)=>{const out=[],box={appendChild:x=>out.push(x)};
-    vm.runInNewContext(s.match(/const TRADE_FEE=[^;]*;/)[0]+s.match(/const tradeFee=[^;]*;/)[0]+code,{Math,L3:a=>a,el:(t,c,x)=>x,sbody:box,c:box,price,pos:{n},p:{n},r:{price}});return out};
-  assert.deepEqual(run(2800,12692),['全卖手续费 1.0%，盈亏已扣 355376 🐚']);
-  assert.deepEqual(run(3,12692),['全卖手续费 0.3%，盈亏已扣 114 🐚']);
-  assert.deepEqual(run(0,12692),[]);assert.deepEqual(run(5,0),[]);
+// 江月 2026-12-30：大单手续费吃掉 153 万还没写明。现在统一 0.3%，卡片把每一笔列成账单
+for(const f of ['clawd2/index.html','mobile.html'])test(f+': flat 0.3% fee and an itemised sell-all bill',()=>{
+  const s=fs.readFileSync(path.join(__dirname,'..',f),'utf8');
+  const code=s.match(/const TRADE_FEE=[^;]*;/)[0]+s.match(/const tradeFee=[^;]*;/)[0]+s.match(/const sellBill=[\s\S]*?return box\};/)[0]+s.match(/const maxBuyShares=[\s\S]*?return n\};/)[0];
+  const el=(t,c,x)=>({t:x||'',k:[],append(...a){this.k.push(...a)},appendChild(a){this.k.push(a)}});
+  const {bill,fee,max}=vm.runInNewContext(code+'({bill:sellBill,fee:tradeFee,max:maxBuyShares})',{Math,L3:a=>a,el});
+  assert.equal(fee(10000),30);assert.equal(fee(33644800),100934);
+  const lines=bill(2800,12016,33120034,33644800-100934-33120034).k.map(r=>r.k.length?r.k.map(x=>x.t).join('|'):r.t);
+  assert.deepEqual(lines,['现在全卖掉的话','卖出 2,800 股 × 12,016|33,644,800','手续费 0.3%|−100,934','本金（含买入手续费）|−33,120,034','净赚|+423,832 🐚']);
+  for(const coins of [12052,1e5,1e6,34e6]){const n=max(12016,coins);assert.ok(n*12016+fee(n*12016)<=coins);assert.ok((n+1)*12016+fee((n+1)*12016)>coins)}
+  assert.match(s,/sellBill\((pos|p)\.n,/);
 });

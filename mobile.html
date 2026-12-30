@@ -160,6 +160,7 @@ button.mupd{position:fixed;left:50%;top:calc(10px + env(safe-area-inset-top));tr
 .qbtn{border:1px solid var(--line);background:var(--field);border-radius:999px;padding:5px 12px;font:inherit;font-size:13px;color:var(--ink)}
 .qbtn.on{background:var(--acc2);border-color:var(--acc);font-weight:600}
 .stk-card{border-top:1px dashed var(--line);padding:10px 0}.stk-card:first-of-type{border-top:0}
+.sellbill{margin-top:6px;padding:7px 9px;border-radius:14px;background:var(--acc2);font-size:12px;line-height:1.6}.sellbill>div{display:flex;justify-content:space-between;gap:8px}.sellbill b{font-weight:500;white-space:nowrap;font-variant-numeric:tabular-nums}.sellbill .bill-t{opacity:.66;font-size:11px}.sellbill .bill-sum{margin-top:3px;padding-top:3px;border-top:1px solid var(--line)}.sellbill .bill-sum b{font-weight:700}
 .qtyrow{display:flex;gap:8px;align-items:center;margin:8px 0}.qtyrow .lab{font-size:13px;color:var(--mute);flex:none}.qtyrow input[type=number]{width:96px;min-width:0;border:1px solid var(--line);border-radius:14px;padding:6px 10px;font:inherit;background:var(--field);color:var(--ink)}.qtyrow input[type=range]{flex:1;min-width:0;accent-color:var(--acc)}.qtyinfo{font-size:12px;color:var(--mute);margin:-2px 0 2px}
 .game-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:10px 0}
 .game-cell{border:1px solid var(--line);background:var(--soft);border-radius:14px;padding:16px 0;font-size:26px;color:var(--ink)}
@@ -973,10 +974,17 @@ const mkOpen={stock:false,news:false,roulette:false,lotto:false,scratch:false};
 const fmtN=n=>Math.floor(Number(n)||0).toLocaleString();
 const stockName=id=>lifeStockName(id,Math.floor(Date.now()/LIFE_SLOT))[MKI]||id;
 const TRADE_FEE=.003;
-const tradeFee=amt=>Math.floor(amt*(TRADE_FEE+Math.min(.007,Math.max(0,amt-50000)/5000000)));
+const tradeFee=amt=>Math.floor(amt*TRADE_FEE);
+/* 全卖小账单：卖出总额 − 手续费 − 本金 = 净赚，每一笔都列出来 */
+const sellBill=(n,price,c,net)=>{const f=v=>(Math.round(v*100)/100).toLocaleString('en-US'),amt=n*price,box=el('div','sellbill'),row=(k,v,cls)=>{const r=el('div',cls);r.append(el('span',null,k),el('b',null,v));box.appendChild(r)};
+  box.appendChild(el('div','bill-t',L3('现在全卖掉的话','If you sell everything now','Wenn du jetzt alles verkaufst')));
+  row(L3('卖出 '+f(n)+' 股 × '+f(price),'Sell '+f(n)+' × '+f(price),'Verkauf '+f(n)+' × '+f(price)),f(amt));
+  row(L3('手续费 0.3%','Fee 0.3%','Gebühr 0,3 %'),'−'+f(tradeFee(amt)));
+  row(L3('本金（含买入手续费）','Cost (incl. buy fee)','Einsatz (inkl. Kaufgebühr)'),'−'+f(c));
+  row(net<0?L3('净亏','Net loss','Verlust'):L3('净赚','Net gain','Gewinn'),(net>0?'+':net<0?'−':'')+f(Math.abs(net))+' 🐚','bill-sum');return box};
 /* 余额刚够时也能买：可买股数把手续费算进去，n*price+fee<=coins 的最大 n */
 const maxBuyShares=(price,coins)=>{if(!price||!(coins>=price))return 0;
-  let n=Math.floor(coins/(price*(1+TRADE_FEE+Math.min(.007,Math.max(0,coins-50000)/5000000))));
+  let n=Math.floor(coins/(price*(1+TRADE_FEE)));
   while(n>0&&n*price+tradeFee(n*price)>coins)n--;
   while((n+1)*price+tradeFee((n+1)*price)<=coins)n++;return n};
 function gameErrM(e,r){
@@ -1122,7 +1130,7 @@ function renderMk(){const box=$('mkv');if(!box)return;if(GS.scratchDown)return;b
      [L3('结束拿钱 ·平仓','Close & take money','Schließen & Geld nehmen'),L3('把这单结束掉，拿回剩下的钱。','End the trade and take what is left.','Handel beenden und Rest nehmen.')],
      [L3('爆仓','Liquidation','Liquidation'),L3('亏到线了，系统强制结束，本金没了。','Losses hit the line; margin is gone.','Verlustgrenze erreicht; Einsatz weg.')],
      [L3('🤫 买小道消息 ·内幕消息','🤫 Buy a tip','🤫 Tipp kaufen'),L3('花钱买小道消息，猜明天涨跌，不一定真。','Pay for a rumor about tomorrow; may be false.','Gerücht für morgen kaufen; kann falsch sein.')],
-     [L3('破产退市','Bankruptcy','Pleite'),L3('偶尔有公司破产：先用两天一路跌向零（会标 ⚠️，这时还能卖），然后退市归零、持仓清零，做空的赚满；过两天新公司上市补位，还是只更贵的高价股。买卖收 0.3% 手续费，一笔超过 🐚5 万会慢慢变贵，最多 1%；盈亏已经扣掉现在全卖的手续费，借钱每天 0.8% 利息。','Sometimes a company goes bankrupt: it slides toward zero for two days (marked ⚠️, you can still sell), then delists at zero — holdings wiped, shorts win big; a new, pricier company lists two days later. Trades cost 0.3% fee, rising above 🐚50,000 per trade up to 1%; P/L already subtracts the fee for selling everything now; borrowing costs 0.8%/day.','Manchmal geht eine Firma pleite: zwei Tage fällt sie gegen null (mit ⚠️ markiert, Verkauf noch möglich), dann Delisting bei null — Bestand weg, Shorts gewinnen groß; zwei Tage später kommt eine neue, teurere Firma. Handel 0,3 % Gebühr, ab 🐚50.000 pro Auftrag steigend bis 1 % (in G/V schon abgezogen); Leihen 0,8 %/Tag.')]]
+     [L3('破产退市','Bankruptcy','Pleite'),L3('偶尔有公司破产：先用两天一路跌向零（会标 ⚠️，这时还能卖），然后退市归零、持仓清零，做空的赚满；过两天新公司上市补位，还是只更贵的高价股。买卖都收 0.3% 手续费，大单小单一样；盈亏已经扣掉现在全卖的手续费，借钱每天 0.8% 利息。','Sometimes a company goes bankrupt: it slides toward zero for two days (marked ⚠️, you can still sell), then delists at zero — holdings wiped, shorts win big; a new, pricier company lists two days later. Every trade costs a flat 0.3% fee; P/L already subtracts the fee for selling everything now; borrowing costs 0.8%/day.','Manchmal geht eine Firma pleite: zwei Tage fällt sie gegen null (mit ⚠️ markiert, Verkauf noch möglich), dann Delisting bei null — Bestand weg, Shorts gewinnen groß; zwei Tage später kommt eine neue, teurere Firma. Handel 0,3 % Gebühr, egal wie groß (in G/V schon abgezogen); Leihen 0,8 %/Tag.')]]
      .forEach(([a,b])=>{const d=el('div','sub');d.append(el('b',null,a+'：'),b);help.appendChild(d)});
     body.appendChild(help);
     const qr=el('div','qrow');
@@ -1148,7 +1156,7 @@ function renderMk(){const box=$('mkv');if(!box)return;if(GS.scratchDown)return;b
       [[T('持有'),String(p.n)],[T('成本'),(Math.round(p.c*100)/100)+' 🐚'],[T('浮盈亏'),(pf>0?'+':'')+pf+' 🐚']]
         .forEach(([k,v])=>{const x=el('div');x.append(k,el('b',null,v));met.appendChild(x)});
       c.appendChild(met);
-      if(p.n&&r.price){const fee=tradeFee(p.n*r.price),pc=(fee/(p.n*r.price)*100).toFixed(1);c.appendChild(el('div','sub feenote',L3('全卖手续费 '+pc+'%，盈亏已扣 '+fee+' 🐚','Fee to sell all: '+pc+'%, P/L already minus '+fee+' 🐚','Gebühr für Gesamtverkauf: '+pc.replace('.',',')+' %, im G/V schon abgezogen: '+fee+' 🐚')))}
+      if(p.n&&r.price)c.appendChild(sellBill(p.n,r.price,p.c,pf));
       /* 和电脑版一样：每只股自选交易数量，可拖滑杆也可直接输数字 */
       const maxBuy=r.price?Math.min(maxBuyShares(r.price,SV.data.home.coins),Number.MAX_SAFE_INTEGER-p.n):0,maxSell=p.n,maxQ=Math.max(maxBuy,maxSell);
       let qty=maxQ?Math.min(Math.max(1,GS.qtyBy[r.id]||1),maxQ):0;GS.qtyBy[r.id]=qty;
