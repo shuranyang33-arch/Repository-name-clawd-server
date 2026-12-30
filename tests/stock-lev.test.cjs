@@ -28,9 +28,10 @@ test('insider tip: price rises with purchases, ~55% true over many days',()=>{co
 test('Shell Street stocks block: header pinned+pnl, pinned first, big chart always shown, no blank fold',()=>{const c=setup();
   const root={children:[],appendChild(x){this.children.push(x);return x}};c.lifeMarketView(root);
   const panel=root.children[0];assert.notEqual(panel.tag,'details');
-  const head=panel.children[0];assert.match(head.children[0].textContent,/贝壳街/);
-  assert.match(head.children[1].textContent,/📌/);assert.match(head.children[1].textContent,/🐚/);assert.match(head.children[1].textContent,/盈亏/);
   const findAll=(n,cls,out=[])=>{if((n.className||'').startsWith(cls))out.push(n);for(const k of n.children||[])findAll(k,cls,out);return out};
+  const txt=n=>(n.textContent||'')+(n.children||[]).map(txt).join(' ');
+  const hero=findAll(panel,'market-hero')[0];assert.match(txt(hero),/🐚/);assert.match(txt(hero),/盈亏/); // 余额和总盈亏只在最上面出现一次
+  assert.match(txt(panel).slice(0,400),/📌/); // 置顶那只写在股票栏标题上
   const stocks=findAll(panel,'market-stock').filter(n=>n.tag==='section');assert.equal(stocks.length,5);
   const headTxt=st=>st.children[0].children.map(x=>x.textContent).join(' ');
   assert.match(headTxt(stocks[0]),/📌/); // 置顶在最前

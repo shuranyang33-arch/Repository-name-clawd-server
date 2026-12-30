@@ -82,5 +82,5 @@ test('panel: group chat tab, beach/market switch, pals open, name in myhome',()=
   assert.ok(!dress.includes('nameblk'),'name box must leave dress');
   const card=html.slice(html.indexOf('function myCardBlock'),html.indexOf('function dayBlock'));
   assert.ok(card.includes('nameblk'),'name box in myhome card');
-  assert.equal((html.match(/🐚 贝壳街','🐚 Shell Street','🐚 Muschelstraße'\)\)/g)||[]).length>=1,true);
+  assert.ok(/🐚 贝壳街','🐚 Shell Street','🐚 Muschelstraße'/.test(html)); // 标签页上写着，页面里不再重复一遍大标题
 });
