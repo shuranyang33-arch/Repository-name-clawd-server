@@ -53,7 +53,7 @@ test('settlement: holdings wiped, long margin gone, short paid in full',()=>{
 test('balance: fee + slippage on big trades, interest 0.8%, tip ~55%',()=>{
   const c=setup();
   assert.equal(c.tradeFee(100),0);assert.equal(c.tradeFee(10000),30);
-  assert.ok(c.tradeFee(700000)>700000*.01,'big trade slippage');
+  assert.equal(c.tradeFee(700000),7000,'big trades cap at 1%');
   assert.equal(c.LEV_RATE,.008);
   assert.match(html,/tipreal'\+day,count\)<\.55/);assert.match(phone,/tipreal'\+day,count\)<\.55/);
   assert.match(phone,/tradeFee=amt=>Math\.floor/);
