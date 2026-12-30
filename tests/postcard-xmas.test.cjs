@@ -65,5 +65,5 @@ test('update gift popup: once only, 666 shells on claim, safe popup',()=>{
   assert.match(desk,/圣诞礼物到啦/);
   assert.match(desk,/A Christmas gift for you/);
   assert.match(desk,/Ein Weihnachtsgeschenk für dich/);
-  assert.match(desk,/超级圣诞帽.*换装.*选戴/);
+  assert.match(desk,/超级圣诞帽在「装扮 → 衣柜」里戴/);
 });
