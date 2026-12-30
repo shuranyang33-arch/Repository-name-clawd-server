@@ -19,3 +19,9 @@ test('each stock folds on its own: remembered, defaults, arrow, and a held stock
   const a=mk('kelp',true,'持有 5 股');assert.equal(a.b.hidden,false);a.h.onclick();assert.equal(a.b.hidden,true);assert.match(a.c.className,/market-stock up folded/);assert.equal(a.h.kids[1].textContent,'持有 5 股');
   assert.equal(mk('kelp',true).b.hidden,true);assert.equal(mk('xq',false).b.hidden,true);assert.equal(mk('mail',true).b.hidden,false);
   mk('kelp',true).h.onclick();assert.equal(S.stkIsOpen('kelp',false),true)});
+test('holdings summary lists every stock, borrowed trades and a total that adds up',()=>{
+  const g=s=>s.match(/function holdSummary\([\s\S]*?return box\}\n(?=\/\* 每只)/)[0],code=g(rd('clawd2/index.html'));assert.equal(g(rd('mobile.html')),code);
+  const el=(t,c,x)=>({t:x||'',k:[],append(...a){this.k.push(...a)},appendChild(a){this.k.push(a)}}),H=vm.runInNewContext(code+';holdSummary',{el,L3:a=>a}),lines=b=>L(b.k.map(r=>r.k.length?r.k.map(x=>x.t).join('|'):r.t));
+  assert.deepEqual(lines(H([],[])),['我的持仓','还没有股票。']);
+  assert.deepEqual(lines(H([{name:'海带动力',n:2800,c:33120034,net:423832},{name:'珍珠重工',n:10,c:150,net:-10}],[{name:'小钳股票',side:'long',x:2,n:20,margin:37000,eq:36620}])),
+    ['我的持仓','海带动力|2,800 股 · 均价 11,829|+423,832','珍珠重工|10 股 · 均价 15|−10','小钳股票|借钱买 2x · 20 股|−380','合计|全卖能拿 33,580,626 🐚|+423,442'])});
