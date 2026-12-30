@@ -4764,7 +4764,7 @@ function lifeMarketView(d){lifeMarketEnsure();lifeMarketTick(false);const m=LIFE
   body.append(
    gameFold('stocks',L3('📈 股票','📈 Stocks','📈 Aktien'),'📌 '+L3(...lifeStockName(pinSpec[0],Math.floor(Date.now()/LIFE_SLOT)))+' 🐚'+m.p[pinSpec[0]]+' · '+L3('盈亏 ','P/L ','G/V ')+totalText,b=>{stockBody=b}),
    gameFold('news',L3('📰 海鲜小报','📰 Seafood Gazette','📰 Meeresfrüchte-Blatt'),MKT_NEWS.length?mktNewsText(MKT_NEWS[0]):L3('暂无大消息','No big news yet','Noch keine großen Nachrichten'),b=>{newsBody=b}),
-   typeof bankFold==='function'?bankFold():'');
+   typeof bankFold==='function'?bankFold():'',typeof seaFold==='function'?seaFold():'');
   gameView(body); // 轮盘开贝壳 + 彩票也在贝壳街里，不去沙滩页
   {const help=el('details','market-help');help.appendChild(el('summary',null,L3('？ 这几个词什么意思','? What do these words mean','? Was bedeuten diese Wörter')));
    [[L3('杠杆','Leverage','Hebel'),L3('借钱买，涨了赚更多，跌了也亏更多。','Borrow to buy: gains and losses both get bigger.','Mit geliehenen Muscheln kaufen: Gewinn und Verlust werden größer.')],
@@ -4835,10 +4835,10 @@ function loanPay(life,home,now){const b=bankOf(life),pay=Math.min(home.coins,loa
 function loanCollect(life,home,now){const l=bankOf(life).loan;if(!loanLate(l,now))return 0;
   if(!Number.isSafeInteger(l.w)||home.coins<=l.w){l.w=home.coins;return 0}
   const take=Math.min(loanOwe(l,now),Math.ceil((home.coins-l.w)/2));home.coins-=take;l.paid+=take;l.w=home.coins;if(loanOwe(l,now)<=0)life.bank.loan=null;return take}
-/* 抓海鲜还债：滑块停在绿区里就抓到一只，50~200 随机，没停准就空手。一天 20 网。先抵高利贷；只欠朋友时卖的钱进钱包，自己拿去还。 */
+/* 抓海鲜：谁都能抓。滑块停在绿区里就抓到一只，50~200 随机，没停准就空手，一天 20 网。欠高利贷时先抵债，不欠就进钱包。 */
 const SEA_MAX=20,SEA_LOW=50,SEA_HIGH=200;
 function seaOf(life,now){const b=bankOf(life),d=new Date(now).toDateString();if(!b.sea||b.sea.d!==d||!Number.isSafeInteger(b.sea.n))b.sea={d,n:0};return b.sea}
-function seaPay(life,home,now,friendDebt,hit,rnd){const b=bankOf(life),w=seaOf(life,now);if(w.n>=SEA_MAX||(!b.loan&&!friendDebt))return null;w.n++;
+function seaPay(life,home,now,hit,rnd){const b=bankOf(life),w=seaOf(life,now);if(w.n>=SEA_MAX)return null;w.n++;
   if(!hit)return{v:0,c:0,to:'',done:false};const v=SEA_LOW+Math.floor(rnd*(SEA_HIGH-SEA_LOW+1));
   if(!b.loan){home.coins+=v;return{v,c:v,to:'coins',done:false}}
   const c=Math.min(v,loanOwe(b.loan,now));b.loan.paid+=c;const done=loanOwe(b.loan,now)<=0;if(done)b.loan=null;return{v,c,to:'loan',done}}
@@ -4860,7 +4860,7 @@ function bankFill(box,o){const {life,coins,now,off,btn}=o,l=bankOf(life).loan,ro
   else{const owe=loanOwe(l,now),total=loanTotal(l,now),d=Math.max(1,Math.ceil((now-l.t)/BANK_DAY)),late=loanLate(l,now),bill=el('div','sellbill');
     bill.append(row(L3('借了','Borrowed','Geliehen'),f(l.p)),row(L3('利息（'+d+' 天）','Interest ('+d+' d)','Zinsen ('+d+' T.)'),'+'+f(total-l.p)),row(L3('已经还了','Paid back','Zurückgezahlt'),'−'+f(l.paid)),row(L3('还欠','Still owed','Noch offen'),f(owe)+' 🐚','bill-sum'));
     box.append(bill,el('div','bank-s',late?L3('催债的已经上门了，现在进账扣一半，还清为止。','The collectors are here: half of everything you receive is taken until it is paid.','Die Eintreiber sind da: Die Hälfte aller Eingänge geht weg, bis alles bezahlt ist.'):L3('再过 '+Math.max(1,Math.ceil((l.t+LOAN_FREE*BANK_DAY-now)/3600000))+' 小时不还，就要来催债了。','Collectors come in '+Math.max(1,Math.ceil((l.t+LOAN_FREE*BANK_DAY-now)/3600000))+' h.','Die Eintreiber kommen in '+Math.max(1,Math.ceil((l.t+LOAN_FREE*BANK_DAY-now)/3600000))+' Std.')));
-    const pay=Math.min(coins,owe),b=el('div','bank-acts');b.appendChild(btn(pay>=owe?L3('还清 🐚'+owe,'Pay off 🐚'+owe,'🐚'+owe+' abbezahlen'):L3('先还 🐚'+pay,'Pay 🐚'+pay+' now','Erst 🐚'+pay+' zahlen'),o.pay,off||pay<1,true));box.appendChild(b)}}
+    const pay=Math.min(coins,owe),b=el('div','bank-acts');b.appendChild(btn(pay>=owe?L3('还清 🐚'+owe,'Pay off 🐚'+owe,'🐚'+owe+' abbezahlen'):L3('先还 🐚'+pay,'Pay 🐚'+pay+' now','Erst 🐚'+pay+' zahlen'),o.pay,off||pay<1,true));box.append(b,el('div','bank-s',L3('没钱还？去下面「抓海鲜」，抓到的直接抵债。','No money? Catch seafood below, it goes straight to the debt.','Kein Geld? Fang unten Meeresfrüchte, das geht direkt an die Schulden.')))}}
 /* 抓海鲜的小场景。SEA 放外面：面板刷新后还能看到上一网的结果 */
 let SEA={last:null};
 /* 跟小钳一样的像素画：每个字母一种颜色，点是透明 */
@@ -4908,8 +4908,9 @@ function seaBuild(sea){const s=seaScene(),add=(c,src,st)=>{const e=el('i',c);if(
 const seaKind=v=>v<90?['shrimp',L3('小虾','a shrimp','eine Garnele')]:v<130?['fish',L3('小鱼','a fish','einen Fisch')]:v<165?['squid',L3('鱿鱼','a squid','einen Tintenfisch')]:['lobster',L3('大龙虾','a big lobster','einen dicken Hummer')];
 function seaText(r){if(!r)return'';if(!r.v)return L3('网空了，它溜了。','Empty net, it got away.','Netz leer, es ist entwischt.');const k=seaKind(r.v)[1];
   return r.to==='loan'?L3('抓到'+k+'，抵掉 🐚'+r.c,'Caught '+k+', 🐚'+r.c+' off the debt',k+' gefangen, 🐚'+r.c+' weniger Schulden'):L3('抓到'+k+'，卖了 🐚'+r.c,'Caught '+k+', sold for 🐚'+r.c,k+' gefangen, für 🐚'+r.c+' verkauft')}
+const seaSum=(life,now)=>{const n=SEA_MAX-seaOf(life,now).n;return n>0?L3('今天还能下 '+n+' 网',n+' casts left today','Heute noch '+n+' Würfe'):L3('今天收工了','Done for today','Schluss für heute')};
 function seaFill(box,o){const w=seaOf(o.life,o.now),over=w.n>=SEA_MAX;
-  box.append(el('b','bank-t bank-gap',L3('🎣 没钱还？去抓海鲜','🎣 No money? Catch seafood','🎣 Kein Geld? Meeresfrüchte fangen')),el('div','bank-s',L3('滑块跑到绿色那段时收网，一只值 🐚'+SEA_LOW+'~'+SEA_HIGH+'，没停准就没有。今天 '+w.n+' / '+SEA_MAX+' 网。','Pull the net while the slider is in the green part. Each catch is worth 🐚'+SEA_LOW+'–'+SEA_HIGH+', a miss gets nothing. Today: '+w.n+' / '+SEA_MAX+'.','Zieh das Netz ein, wenn der Schieber im grünen Teil ist. Ein Fang bringt 🐚'+SEA_LOW+'–'+SEA_HIGH+', daneben gibt es nichts. Heute: '+w.n+' / '+SEA_MAX+'.')));
+  box.append(el('div','bank-s',L3('滑块跑到绿色那段时收网，一只值 🐚'+SEA_LOW+'~'+SEA_HIGH+'，没停准就没有。'+(bankOf(o.life).loan?'欠着高利贷，抓到的先抵债。':'')+'今天 '+w.n+' / '+SEA_MAX+' 网。','Pull the net while the slider is in the green part. Each catch is worth 🐚'+SEA_LOW+'–'+SEA_HIGH+', a miss gets nothing. '+(bankOf(o.life).loan?'Catches go to your loan first. ':'')+'Today: '+w.n+' / '+SEA_MAX+'.','Zieh das Netz ein, wenn der Schieber im grünen Teil ist. Ein Fang bringt 🐚'+SEA_LOW+'–'+SEA_HIGH+', daneben gibt es nichts. '+(bankOf(o.life).loan?'Der Fang geht zuerst an den Kredit. ':'')+'Heute: '+w.n+' / '+SEA_MAX+'.')));
   const sea=el('div','sea'),prey=el('span','sea-prey'),show=k=>{prey.innerHTML=seaSprite(k)},msg=el('div','sea-msg',seaText(SEA.last)||L3('水底下有东西在动……','Something is moving down there…','Da unten bewegt sich was…')),bar=el('div','sea-bar'),green=el('i','sea-zone'),dot=el('i','sea-dot');
   seaBuild(sea);show(SEA.last&&SEA.last.v?seaKind(SEA.last.v)[0]:'fish');if(SEA.last&&SEA.last.v)sea.classList.add('got','still');const nt=el('i','sea-net');nt.style.backgroundImage='url('+seaScene().net+')';[[36,40],[60,36],[33,66],[64,64],[49,30]].forEach(([x,y])=>{const u=el('i','sea-star');u.style.cssText='left:'+x+'%;top:'+y+'%';sea.appendChild(u)});sea.append(prey,nt,msg);bar.append(green,dot);green.style.display='none';box.append(sea,bar);
   let run=null,raf=0;const b=el('div','bank-acts'),go=o.btn(over?L3('今天收工了，明天再来','Done for today, back tomorrow','Schluss für heute, morgen wieder'):L3('下网','Cast the net','Netz auswerfen'),()=>{},over,true);b.appendChild(go);box.appendChild(b);if(over)return;
@@ -4934,15 +4935,14 @@ function bankRepay(){const n=loanPay(LIFE,HM,Date.now());if(!n)return;const done
 function bankFold(){const now=Date.now(),hb=(x,fn,dis,go)=>{const e=el('button','hb'+(go?' go':''),x);e.type='button';e.disabled=!!dis;e.onclick=fn;return e},asks=FLO.list.filter(x=>x.st===(x.me==='a'?'ask':'offer')).length;
   floanLoad();
   return gameFold('bank',L3('🏦 低保社 · 借钱','🏦 Relief · Loans','🏦 Hilfe · Kredite'),asks?L3('有 '+asks+' 笔朋友借钱等你点头',asks+' friend loan(s) waiting for you',asks+' Anfrage(n) warten auf dich'):bankSum(LIFE,HM.coins,now),b=>{
-    bankFill(b,{life:LIFE,coins:HM.coins,now,off:false,btn:hb,aid:bankAid,take:bankBorrow,pay:bankRepay});floanFill(b,hb);
-    if(bankOwes()||floanDebt())seaFill(b,{life:LIFE,now,btn:hb,hold:v=>{GAMEUI.scratchDown=v},pull:bankSea,done:()=>lifeRefreshMarketUI()})})}
-function bankSea(hit){const r=seaPay(LIFE,HM,Date.now(),floanDebt(),hit,Math.random());if(!r)return null;saveHome();saveLife();homeRefresh();marketToPhones();
+    bankFill(b,{life:LIFE,coins:HM.coins,now,off:false,btn:hb,aid:bankAid,take:bankBorrow,pay:bankRepay});floanFill(b,hb);})}
+function seaFold(){return gameFold('sea',L3('🎣 抓海鲜','🎣 Catch seafood','🎣 Meeresfrüchte fangen'),seaSum(LIFE,Date.now()),b=>seaFill(b,{life:LIFE,now:Date.now(),btn:(x,fn,dis,go)=>{const e=el('button','hb'+(go?' go':''),x);e.type='button';e.disabled=!!dis;e.onclick=fn;return e},hold:v=>{GAMEUI.scratchDown=v},pull:bankSea,done:()=>lifeRefreshMarketUI()}))}
+function bankSea(hit){const r=seaPay(LIFE,HM,Date.now(),hit,Math.random());if(!r)return null;saveHome();saveLife();homeRefresh();marketToPhones();
   if(!r.v){sfx('pop');return r}sfx('coin');hop();
   if(r.done){heart(3);moment('🎣 '+L3('和主人一起抓海鲜，把高利贷还清了','caught seafood with my human until the loan was paid off','mit meinem Menschen gefischt, bis der Kredit weg war'),'trade');say(L3('就靠这只，债还清了！我们俩真能干。','That one paid off the debt! We make a good team.','Der hier hat die Schulden getilgt! Wir sind ein gutes Team.'),4500)}
   else if(r.v>=165)say(L3('哇，好大一只！我都不敢伸手接。','Whoa, that’s huge! I’m scared to touch it.','Wow, ist der groß! Den fass ich nicht an.'),2600);return r}
 /* 朋友之间借贝壳：账本在服务器，钱走送礼物的通道。只在电脑上操作 */
 let FLO={list:[],at:0,busy:false};
-const floanDebt=()=>FLO.list.some(x=>x.me==='b'&&x.st==='on'&&x.owe>0);
 async function floanLoad(force){if(FLO.busy||(!force&&Date.now()-FLO.at<60000)||!room?._request||!btlOK())return;FLO.busy=true;FLO.at=Date.now();
   try{const r=await room._request({t:'flList'},8000);if(r?.ok&&Array.isArray(r.list)){const next=r.list.filter(x=>x&&typeof x.id==='string'&&!BLOCK[x.by]),ch=JSON.stringify(next)!==JSON.stringify(FLO.list);FLO.list=next;if(ch)lifeRefreshMarketUI()}}catch(e){}finally{FLO.busy=false}}
 const floanName=x=>cleanName(FRIENDS[x.by]?.name)||cleanName(x.n)||T('朋友');

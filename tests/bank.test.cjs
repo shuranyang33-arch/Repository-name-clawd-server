@@ -32,11 +32,11 @@ test('broken saves are repaired, debts block gifting shells, only the computer c
   assert.equal((desk.match(/if\(bankNoGift\(\)\)return;/g)||[]).length,3);
   assert.equal((phone.match(/loanCollect\(/g)||[]).length,1);assert.match(phone,/off:GS\.busy\|\|svPendingDesktop\(\)/)});
 test('catching seafood: 50-200 a catch, misses pay nothing, 20 casts a day, shark debt first',()=>{
-  const life={},home={coins:0};assert.equal(C.seaPay(life,home,T,false,true,0),null);C.loanTake(life,home,500,T);home.coins=0;
-  assert.equal(C.seaPay(life,home,T,false,false,.9).c,0);assert.equal(life.bank.loan.paid,0);
-  assert.equal(C.seaPay(life,home,T,false,true,0).v,50);assert.equal(C.seaPay(life,home,T,false,true,.999999).v,200);
-  const r=(C.seaPay(life,home,T,false,true,.999999),C.seaPay(life,home,T,false,true,.999999));assert.equal(r.v,200);assert.equal(r.c,100);assert.equal(r.done,true);assert.equal(home.coins,0);
-  for(let i=5;i<20;i++)assert.equal(C.seaPay(life,home,T,true,true,0).to,'coins');assert.equal(home.coins,750);assert.equal(C.seaPay(life,home,T,true,true,0),null);assert.ok(C.seaPay(life,home,T+D,true,true,0));
+  const life={},home={coins:0};{const l={},h={coins:0};assert.equal(C.seaPay(l,h,T,true,0).to,'coins');assert.equal(h.coins,50)}C.loanTake(life,home,500,T);home.coins=0;
+  assert.equal(C.seaPay(life,home,T,false,.9).c,0);assert.equal(life.bank.loan.paid,0);
+  assert.equal(C.seaPay(life,home,T,true,0).v,50);assert.equal(C.seaPay(life,home,T,true,.999999).v,200);
+  const r=(C.seaPay(life,home,T,true,.999999),C.seaPay(life,home,T,true,.999999));assert.equal(r.v,200);assert.equal(r.c,100);assert.equal(r.done,true);assert.equal(home.coins,0);
+  for(let i=5;i<20;i++)assert.equal(C.seaPay(life,home,T,true,0).to,'coins');assert.equal(home.coins,750);assert.equal(C.seaPay(life,home,T,true,0),null);assert.ok(C.seaPay(life,home,T+D,true,0));
   assert.deepEqual([0,500,1000,1500,2000].map(t=>C.seaPos(t,1000)),[0,50,100,50,0]);assert.deepEqual([29,30,45,50,51].map(x=>C.seaHit(x,[30,20])),[false,true,true,true,false])});
 const A='a'.repeat(12),B='b'.repeat(12),Z='z'.repeat(12);
 function server(){const sent=[],coins={};let fail=false;const ctx=vm.createContext({PMap:class extends Map{constructor(){super()}},rooms:new Map(),send(){},Buffer,crypto:require('node:crypto'),okBy:v=>/^[a-z0-9]{8,40}$/i.test(v),gameCoins:by=>coins[by]??null,giftPushSafe:async(to,x)=>{if(fail)throw new Error('x');sent.push([to,x.c,x.ln])}});
