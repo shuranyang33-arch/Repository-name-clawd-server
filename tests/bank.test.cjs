@@ -69,3 +69,4 @@ test('friend loan: refused offers are refunded once, trust loans are never force
   let id=await start(1);assert.ok((await s.q(B,{t:'flNo',id2:id})).ok);assert.equal((await s.q(A,{t:'flNo',id2:id})).ok,false);assert.deepEqual(s.sent,[[A,10,3]]);
   id=await start(0);await s.q(B,{t:'flTake',id2:id});assert.equal((await s.q(A,{t:'flForce',id2:id},T+999*D)).err,'early');assert.equal((await s.q(A,{t:'flNo',id2:id})).ok,false);
   assert.equal((await s.q(B,{t:'flDrop',id2:id})).ok,false);assert.ok((await s.q(A,{t:'flDrop',id2:id})).ok);assert.equal(s.book.size,0)});
+test('the catch stays a mystery until it is landed',()=>{for(const s of [desk,phone]){const v=view(s),run=v.slice(v.indexOf('const down=()=>'),v.indexOf('up=()=>'));assert.ok(run.length>100);assert.doesNotMatch(run,/show\(kind\)|seaSprite\(kind\)|kind===/);assert.match(run,/seaSprite\('what'\)/)}});
