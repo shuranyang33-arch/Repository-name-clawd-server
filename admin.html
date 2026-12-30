@@ -147,6 +147,9 @@ header b{font-family:var(--serif);font-weight:600;letter-spacing:.12em}#login h2
 .ntc button{flex:none}.ntc{border:1px solid var(--line);border-radius:14px;background:var(--panel);padding:12px 14px;margin-bottom:12px;font-size:14px;display:flex;gap:10px;justify-content:space-between;align-items:center}#nt_t{width:100%;font:inherit;font-size:16px;padding:11px 14px;border:1px solid var(--line);border-radius:14px;background:var(--panel);color:var(--ink);min-height:76px;resize:vertical}
 .sw{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 0;border-top:1px solid var(--line);font-size:14px}.sw:first-child{border-top:0}.sw small{display:block;color:var(--mute);font-size:12px}.sw button{flex:none;min-width:74px}.sw button.offed{background:var(--bad);border-color:var(--bad);color:var(--on-acc)}
 .sv{display:flex;align-items:center;justify-content:space-between;gap:10px;border-top:1px solid var(--line);padding:10px 0;font-size:13px}.sv small{display:block;color:var(--mute);font-family:var(--mono)}
+/* 弹窗：最高不超过屏幕，关掉的叉一直在右上角，点外面也能关 */
+#pdlg[open]{display:flex;flex-direction:column;max-height:82vh;max-height:82dvh;overflow:hidden;padding:0}.pd-h{display:flex;align-items:center;gap:10px;padding:12px 8px 12px 18px;border-bottom:1px solid var(--line);flex:none}.pd-h h3{flex:1;min-width:0;overflow-wrap:anywhere}.pd-h button{border:0;background:none}#pd_no{font-size:22px;line-height:1;min-width:44px;min-height:44px;padding:0;color:var(--ink)}
+.pd-b{overflow:auto;padding:14px 18px 22px;-webkit-overflow-scrolling:touch;overscroll-behavior:contain}#pdlg pre{max-height:none;overflow:visible}.sv button{flex:none;white-space:nowrap}
 </style>
 </head>
 <body>
@@ -315,7 +318,7 @@ header b{font-family:var(--serif);font-weight:600;letter-spacing:.12em}#login h2
   <p class="m" style="margin-top:24px">说明：服务器重启（Render 免费版休眠）会清空海和下架名单；玩家上线时会把自己扔过的重新扔回来。被 2 个不同的人举报会自动下架。</p>
 </main>
 </div>
-<dialog id="pdlg"><h3 id="pd_t"></h3><div id="pd_s"></div><pre id="pd_j"></pre><div class="r"><button id="pd_copy">复制</button><button class="pri" id="pd_no">关掉</button></div></dialog>
+<dialog id="pdlg"><div class="pd-h"><h3 id="pd_t"></h3><button id="pd_copy">复制</button><button id="pd_no" aria-label="关掉">✕</button></div><div class="pd-b"><div id="pd_s"></div><pre id="pd_j"></pre></div></dialog>
 <dialog id="gdlg"><h3 id="gd_t"></h3><div class="r" id="gd_p"></div><input id="gd_c" type="number" inputmode="numeric" min="1" max="1000000" placeholder="或者自己填，最多 100 万" aria-label="送多少贝壳"><p class="pv" id="gd_v"></p><div class="r"><button id="gd_no">算了</button><button class="pri go" id="gd_go">送出去</button></div></dialog>
 <script>
 (()=>{
@@ -377,7 +380,7 @@ function render(){const q=$('q').value.trim().toLowerCase(),sort=$('sort').value
      r.append(n,el('span','m',v.num?'ID '+v.num:'#'+v.who));if(v.pn)r.append(el('span','m','🦀 '+v.pn));if(v.ign)r.classList.add('ign');
      if(v.on)r.append(el('span','tag','🟢 在线'+((v.pc?' 💻'+(v.pc>1?'×'+v.pc:''):'')+(v.mob?' 📱'+(v.mob>1?'×'+v.mob:''):''))));
      else if(v.lastSeen)r.append(el('span','m','最后在线 '+ago(v.lastSeen)));
-     if(v.ign)r.append(el('span','tag','已排除'));if(v.bottles)r.append(el('span','tag','🍾 '+v.bottles));
+     if(v.stuck)r.append(el('span','tag w','存档从 '+ago(v.stuck)+' 起没更新'));if(v.ign)r.append(el('span','tag','已排除'));if(v.bottles)r.append(el('span','tag','🍾 '+v.bottles));
      if(v.coins!=null)r.append(el('span','coin','🐚 '+v.coins.toLocaleString('zh-CN')));
      if(v.ver)r.append(el('span','tag','v'+v.ver));
      r.append(el('span','m',v.first?'首次出现 '+ago(v.first):'首次出现：没记录'),grantBtn(v),peekBtn(v));{const b=el('button',null,v.ign?'算回去':'这是我自己的');b.title=v.ign?'重新算进累计用户':'不算进累计用户（比如我自己测试用的）';b.onclick=async()=>{const was=v.ign;b.disabled=true;b.textContent='处理中…';await load({act:was?'unign':'ign',who:v.who});toast(was?'已改回：#'+v.who+' 重新算进累计用户，不再收到举报下架提醒':'✅ 已标记 #'+v.who+' 是你自己的：不算进累计用户（这一行会移到列表最后面，带「已排除」标记）；这台设备以后会收到「有作品被举报下架」的提醒（它重新连一次服务器后生效）')};r.append(b)}L.appendChild(r)});
@@ -451,14 +454,14 @@ function grantPv(){const n=grantN();$('gd_go').disabled=!n;$('gd_v').textContent
 $('gd_c').oninput=grantPv;$('gd_no').onclick=()=>$('gdlg').close();
 $('gd_go').onclick=async()=>{const n=grantN(),g=GT;if(!n||!g)return;$('gd_go').disabled=true;try{await api({act:'grant',who:g.who,c:n,rid:g.rid});$('gdlg').close();toast('送出去了：'+g.nick+' 🐚 '+n.toLocaleString('zh-CN')+'。TA 电脑上的小钳开着就会收到');load(null,true)}catch(e){$('gd_v').textContent='没确认送成：'+e.message+'。再点一次不会重复送';$('gd_go').disabled=false}};
 /* 看一个人的原始数据，查问题用 */
-const peekBtn=v=>{const b=el('button','codebtn','{ }');b.title='看原始数据';b.setAttribute('aria-label','看 '+(v.nick||v.who)+' 的原始数据');b.onclick=async e=>{e.stopPropagation();b.disabled=true;try{const j=await api({act:'peek',who:v.who});$('pd_t').textContent=(v.nick||'没起名')+' #'+v.who;$('pd_j').textContent=JSON.stringify(j,null,2);$('pdlg').showModal();savesDraw(v)}catch(x){toast(x.message)}b.disabled=false};return b};
+const peekBtn=v=>{const b=el('button','codebtn','{ }');b.title='看原始数据';b.setAttribute('aria-label','看 '+(v.nick||v.who)+' 的原始数据');b.onclick=async e=>{e.stopPropagation();b.disabled=true;try{const j=await api({act:'peek',who:v.who});$('pd_t').textContent=(v.nick||'没起名')+' #'+v.who;$('pd_j').textContent=JSON.stringify(j,null,2);$('pdlg').showModal();document.querySelector('.pd-b').scrollTop=0;savesDraw(v)}catch(x){toast(x.message)}b.disabled=false};return b};
 const copyT=(b,s)=>navigator.clipboard.writeText(s).then(()=>toast('复制好了'),()=>toast('浏览器不让复制，长按选中吧'));
-$('pd_no').onclick=()=>$('pdlg').close();$('pd_copy').onclick=e=>copyT(e.target,$('pd_j').textContent);
+$('pd_no').onclick=()=>$('pdlg').close();for(const id of ['pdlg','gdlg'])$(id).addEventListener('click',e=>{if(e.target===e.currentTarget){const r=e.currentTarget.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)e.currentTarget.close()}});$('pd_copy').onclick=e=>copyT(e.target,$('pd_j').textContent);
 /* 存档回退：先看清每一份有多少贝壳，再确认 */
 async function savesDraw(v){const B=$('pd_s');B.innerHTML='';let r;try{r=await api({act:'saves',who:v.who})}catch(e){return}
   B.appendChild(el('b',null,'存档回退'));const f=n=>Number(n||0).toLocaleString('zh-CN'),line=x=>'贝壳 '+f(x.coins)+' / 股票 '+f(x.stk)+' 股 / 东西 '+f(x.inv)+' 件';
   if(r.cur)B.appendChild(el('div','m','现在：'+line(r.cur)));if(!r.list.length){B.appendChild(el('div','empty','还没有能退的。每天会自动留一份，留 3 天'));return}
-  r.list.forEach(x=>{const d=el('div','sv'),l=el('span',null,(x.undo?'上次回退之前，':'')+new Date(x.t).toLocaleString('zh-CN',{month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit',hour12:false}));l.append(el('small',null,line(x)));const b=el('button',null,'退到这份');
+  r.list.forEach(x=>{const d=el('div','sv'),l=el('span',null,(x.undo?'上次回退之前，':'')+new Date(x.t).toLocaleString('zh-CN',{month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit',hour12:false}));l.append(el('small',null,line(x)));const b=el('button',null,'退回');
     b.onclick=async()=>{if(!confirm('把 '+(v.nick||'#'+v.who)+' 退到这一份？\n\n现在：'+(r.cur?line(r.cur):'-')+'\n退到：'+line(x)+'\n\n聊天和动态不会动。退错了可以再退回来。'))return;b.disabled=true;try{await api({act:'rollback',who:v.who,id:x.id});toast('退好了，TA 的小钳在线的话马上就变');savesDraw(v);load(null,true)}catch(e){toast(e.message);b.disabled=false}};d.append(l,b);B.appendChild(d)})}
 const FLN={trade:['炒股','买和卖都停，要更新到新版才管用'],sea:['抓海鲜','要更新到新版才管用'],roulette:['轮盘'],lotto:['彩票'],scratch:['刮刮乐'],floan:['朋友借钱'],ai:['AI 聊天','关掉以后小钳用固定的话回答'],shopSub:['上架新作品']};
 function renderCtrl(){const c=data.ctrl;for(const k of ['ntcur','flags','alert'])$(k).innerHTML='';if(!c){$('flags').appendChild(el('div','empty','服务器还是旧版本，更新后才能用'));return}

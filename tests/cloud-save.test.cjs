@@ -56,7 +56,7 @@ test('cloud save cleans and caps data', () => {
   assert.equal(g.saveCleanData({ home: { coins: -5 } }).home.coins, 0);
   const big = data(1); big.hist = Array.from({ length: 500 }, (_, i) => ({ role: 'user', content: 'x' + i }));
   assert.equal(g.saveCleanData(big).hist.length, 100);
-  const huge = data(1); huge.life.blob = 'x'.repeat(800000);
+  const huge = data(1); huge.life.blob = 'x'.repeat(1600000);
   assert.equal(g.saveCleanData(huge), null);
 });
 

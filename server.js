@@ -240,7 +240,13 @@ function mktNewsList() { return [...bkNews(), ...MKT_NEWS.values()].map(mktNewsC
    - 每次成功写入把上一版留进 backups（最近 3 版），合并出问题也能找回。
    - 小游戏结算直接改云端贝壳并广播 saveChanged；没有云存档的老客户端走原来的影子余额+礼物/扣款信。 */
 const SAVE = new PMap('save');
-const SAVE_MAX_CHARS = 700000;
+const SAVE_MAX_CHARS = 1500000; // 动态里存了照片的人会到六七十万字，70 万的老上限会让他们从此存不上（2026-12-30 江月）
+const SAVE_ROW_MAX = 1700000; // 数据库一条记录装得下的安全线：本体加备份超过就先丢最老的备份
+// 备份只留回退用得上的部分，不带聊天、动态和照片：以前三份全量备份让一条记录变成四倍大
+function saveSlimBackups(list, room) {
+  const slim = (Array.isArray(list) ? list : []).filter(b => b && b.data).slice(-3).map(b => ({ ...b, data: Object.fromEntries(['profile', 'home', 'life', 'friends', 'fond', 'fromDesktop'].filter(k => b.data[k] != null).map(k => [k, b.data[k]])) }));
+  const len = slim.map(b => JSON.stringify(b).length); let sum = len.reduce((a, b) => a + b, 0); while (slim.length && sum > room) { slim.shift(); sum -= len.shift(); } return slim;
+}
 const saveClone = v => v == null ? v : JSON.parse(JSON.stringify(v));
 function saveCleanData(v) {
   if (!v || typeof v !== 'object' || Array.isArray(v)) return null;
@@ -289,10 +295,10 @@ function saveCommit(by, data, device, baseRev, exceptWs) {
   const clean = saveCleanData(data);
   if (!clean) return { ok: false, err: 'bad' };
   if (device === 'desktop' || (cur && cur.data.fromDesktop)) clean.fromDesktop = 1; // 电脑同步过才算种子存档，手机空骨架不算；种子化后不退回
-  const backups = cur ? [...(Array.isArray(cur.backups) ? cur.backups : []),
-    { rev: cur.rev, updatedAt: cur.updatedAt || 0, device: cur.device || '', data: cur.data }].slice(-3) : [];
+  const backups = cur ? saveSlimBackups([...(Array.isArray(cur.backups) ? cur.backups : []),
+    { rev: cur.rev, updatedAt: cur.updatedAt || 0, device: cur.device || '', data: cur.data }], SAVE_ROW_MAX - JSON.stringify(clean).length) : [];
   try { saveDaily(by, cur); } catch (e) {}
-  const rec = { rev: curRev + 1, updatedAt: Date.now(), device: String(device || '').slice(0, 24), data: clean, backups };
+  const rec = { rev: curRev + 1, updatedAt: Date.now(), device: String(device || '').slice(0, 24), savedAt: Date.now(), data: clean, backups };
   SAVE.set(by, rec);
   try { if (cur && !!cur.data.fromDesktop === !!clean.fromDesktop) dayUse(saveUsage(cur.data, clean)); } catch (e) {}
   try { const a = ADMSTAT.get(by);
@@ -308,7 +314,7 @@ function saveAdjustCoins(by, delta, reason) {
   const data = saveClone(cur.data);
   data.home = data.home && typeof data.home === 'object' ? data.home : {};
   data.home.coins = Math.max(0, Math.min(1000000000, (Number.isSafeInteger(data.home.coins) ? data.home.coins : 0) + delta));
-  const rec = { ...cur, rev: cur.rev + 1, updatedAt: Date.now(), device: 'server:' + String(reason || 'game').slice(0, 16), data };
+  const rec = { ...cur, backups: saveSlimBackups(cur.backups, SAVE_ROW_MAX - JSON.stringify(data).length), rev: cur.rev + 1, updatedAt: Date.now(), device: 'server:' + String(reason || 'game').slice(0, 16), data };
   SAVE.set(by, rec);
   try { const a = ADMSTAT.get(by); ADMSTAT.set(by, { coins: data.home.coins, ver: (a && a.ver) || '', t: Date.now() }); } catch (e) {}
   saveBroadcast(by, rec.rev, null);
@@ -323,9 +329,10 @@ function saveCoinsOf(by) { const r = saveRecord(by); return r && Number.isSafeIn
    聊天和动态不进这份备份，回退时也不动它们；礼物、小游戏的领取记录一直用最新的，免得退回去以后重复领 */
 const SAVE_DAY = new PMap('savebak'), SAVE_DAY_KEEP = 3, SAVE_PART = ['profile', 'home', 'life', 'friends', 'fond'], KEEP_NOW = ['giftReceipts', 'gameReceipts', 'giftXmas2026'];
 const savePart = d => Object.fromEntries(SAVE_PART.filter(k => d[k]).map(k => [k, saveClone(d[k])]));
+const dayFit = l => { while (l.length > 1 && JSON.stringify(l).length > SAVE_ROW_MAX) l = l.slice(1); return l; };
 function saveDaily(by, cur, now = Date.now()) {
   const l = SAVE_DAY.get(by) || [], d = dayKey(now); if (!cur || !cur.data.fromDesktop || l.some(x => x.d === d)) return;
-  SAVE_DAY.set(by, [...l.filter(x => !x.undo), { d, t: cur.updatedAt || now, data: savePart(cur.data) }].slice(-SAVE_DAY_KEEP).concat(l.filter(x => x.undo).slice(-1)));
+  SAVE_DAY.set(by, dayFit([...l.filter(x => !x.undo), { d, t: cur.updatedAt || now, data: savePart(cur.data) }].slice(-SAVE_DAY_KEEP).concat(l.filter(x => x.undo).slice(-1))));
 }
 const saveChoices = by => { const r = saveRecord(by), out = (SAVE_DAY.get(by) || []).map(x => ({ id: (x.undo ? 'u:' : 'd:') + x.d, t: x.t, undo: !!x.undo, data: x.data })); if (r) for (const b of Array.isArray(r.backups) ? r.backups : []) out.push({ id: 'r:' + b.rev, t: b.updatedAt, data: b.data }); return out.sort((a, b) => b.t - a.t); };
 function saveRollback(by, id, now = Date.now()) {
@@ -333,8 +340,8 @@ function saveRollback(by, id, now = Date.now()) {
   const part = savePart(pick.data), data = { ...saveClone(cur.data), ...part }; data.home = { ...data.home };
   for (const k of KEEP_NOW) { if (cur.data.home && k in cur.data.home) data.home[k] = saveClone(cur.data.home[k]); else delete data.home[k]; }
   const clean = saveCleanData(data); if (!clean) return { ok: false, err: '这一份坏了，没有动' }; clean.fromDesktop = cur.data.fromDesktop;
-  SAVE_DAY.set(by, [...(SAVE_DAY.get(by) || []).filter(x => !x.undo), { d: String(now), t: now, undo: 1, data: savePart(cur.data) }]); // 退错了还能退回来
-  const rec = { rev: cur.rev + 1, updatedAt: now, device: 'server:rollback', data: clean, backups: [...(Array.isArray(cur.backups) ? cur.backups : []), { rev: cur.rev, updatedAt: cur.updatedAt || 0, device: cur.device || '', data: cur.data }].slice(-3) };
+  SAVE_DAY.set(by, dayFit([...(SAVE_DAY.get(by) || []).filter(x => !x.undo), { d: String(now), t: now, undo: 1, data: savePart(cur.data) }])); // 退错了还能退回来
+  const rec = { rev: cur.rev + 1, updatedAt: now, device: 'server:rollback', savedAt: cur.savedAt, data: clean, backups: saveSlimBackups([...(Array.isArray(cur.backups) ? cur.backups : []), { rev: cur.rev, updatedAt: cur.updatedAt || 0, device: cur.device || '', data: cur.data }], SAVE_ROW_MAX - JSON.stringify(clean).length) };
   SAVE.set(by, rec); const a = ADMSTAT.get(by); ADMSTAT.set(by, { coins: clean.home.coins, ver: (a && a.ver) || '', t: now });
   saveBroadcast(by, rec.rev, null); return { ok: true, rev: rec.rev };
 }
@@ -1235,7 +1242,7 @@ function allUsers() {
   // 名字、总资产、欠债从云存档里算（没同步过的老版本没有）
   const slot = Math.floor(Date.now() / 120000), px = new Map(), price = id => { if (!px.has(id)) px.set(id, ADM_STOCKS.some(x => x[0] === id) ? admStockPrice(id, slot) : 0); return px.get(id); };
   for (const by of SAVE.keys()) { const r = saveRecord(by); if (!r || !r.data.fromDesktop) continue; const o = get(by), d = r.data, s = (v, n) => typeof v === 'string' ? v.replace(/[\u0000-\u001f]/g, '').trim().slice(0, n) : '';
-    o.coins = saveCoinsOf(by) ?? o.coins; o.stk = stockWorth(d.life && d.life.market, price); o.owe = loanOweOf(d.life); if (!o.nick) o.nick = s(d.profile && d.profile.name, 20); if (!o.pn) o.pn = s(d.profile && d.profile.pname, 20); }
+    const sv = savedAtOf(r), rep = ADMSTAT.get(by); if (sv && rep && rep.t - sv > 864e5 && rep.ver) o.stuck = sv; o.coins = saveCoinsOf(by) ?? o.coins; o.stk = stockWorth(d.life && d.life.market, price); o.owe = loanOweOf(d.life); if (!o.nick) o.nick = s(d.profile && d.profile.name, 20); if (!o.pn) o.pn = s(d.profile && d.profile.pname, 20); }
   for (const by of AUTH.keys()) get(by).key = true;
   for (const col of [SEA, SEA_BAN, SUBQ, SHOP]) for (const v of col.values()) {
     if (!v || !v.by) continue;
@@ -1299,14 +1306,16 @@ function opsState(now = Date.now()) {
     db: { on: USE_DB, ready: dbReady, n: OPS.db, err: OPS.dbErr, ms: OPS.dbMs, max: OPS.dbMax, dirty: dirtyN }, http: OPS.http, msgs: OPS.msgs,
     types: Object.entries(OPS.types).sort((a, b) => b[1] - a[1]).slice(0, 12), ai: AI_KEY ? AI_MODEL : '', colls: Object.entries(COLL).map(([n, c]) => [n, c.size ? c.size() : 0]).filter(x => x[1]).sort((a, b) => b[1] - a[1]), logs: LOGS.slice(-200) };
 }
+const savedAtOf = r => r.savedAt || (/^server:/.test(r.device || '') ? Math.max(0, ...(Array.isArray(r.backups) ? r.backups : []).map(b => /^server:/.test(b.device || '') ? 0 : b.updatedAt || 0)) : r.updatedAt) || 0;
 /* 看一个人的数据，查问题用：不给聊天内容和动态，只说有几条 */
 function adminPeek(who) {
   const l = grantTarget(who); if (l.length !== 1) return { err: l.length ? '有两个人编号开头一样' : '找不到这个人' };
   const by = l[0], r = saveRecord(by), d = r && r.data, h = (d && d.home) || {}, m = (d && d.life && d.life.market) || {}, iso = t => t ? new Date(t).toISOString() : null, n = v => Array.isArray(v) ? v.length : 0;
   return { who, first: iso(FIRST.get(by)), lastSeen: iso(LASTSEEN.get(by)), reported: ADMSTAT.get(by) || null, gifts: (GIFT.get(by) || []).filter(x => !x.receiptOnly).length, push: PUSH_MINE.has(by),
-    save: !r ? null : { rev: r.rev, updatedAt: iso(r.updatedAt), device: r.device, bytes: JSON.stringify(d).length, backups: n(r.backups), seeded: !!d.fromDesktop,
+    save: !r ? null : { rev: r.rev, savedAt: iso(savedAtOf(r)), updatedAt: iso(r.updatedAt), device: r.device, bytes: JSON.stringify(d).length, backups: n(r.backups), seeded: !!d.fromDesktop,
       home: { coins: h.coins, pocket: h.pocket, inv: h.inv, slots: h.slots, unl: h.unl, deco: h.deco, fd: h.fd }, market: { pos: m.pos, lev: m.lev, pins: m.pins }, loan: (d.life && d.life.bank && d.life.bank.loan) || null,
-      counts: { chat: n(d.hist), moments: n(d.mom), friends: Object.keys(d.friends || {}).length } } };
+      sizes: Object.fromEntries(Object.entries(d).map(([k, v]) => [k, JSON.stringify(v ?? null).length]).filter(x => x[1] > 2000).sort((a, b) => b[1] - a[1])),
+      counts: { photos: (Array.isArray(d.mom) ? d.mom : []).filter(x => x && x.img).length, chat: n(d.hist), moments: n(d.mom), friends: Object.keys(d.friends || {}).length } } };
 }
 const seaRow = (key, v) => ({ key, n: v.n, k: v.k, u: v.u, oldU: v.oldU || undefined, z: v.z || 'm', sleep: v.sleep || undefined, nick: v.nick || '', who: shortId(v.by), t: v.t, p: v.p, s: v.s || 0, rep: v.rep ? v.rep.size : 0, why: v.why, bt: v.bt });
 function adminApi(req, res) {
@@ -2051,10 +2060,10 @@ wss.on('connection', (ws, req) => {
       const baseRev = Math.floor(Number(m.baseRev));
       if (!Number.isSafeInteger(baseRev) || baseRev < 0) return no('bad');
       const r = saveCommit(by, m.data, c.mob ? 'mobile' : 'desktop', baseRev, ws);
-      if (!r.ok) return send(ws, { t: 'res', id: m.id, ...r });
+      if (!r.ok) { if (r.err === 'bad') console.warn('云存档失败，没收下：', shortId(by), Math.round(raw.length / 1024) + 'KB'); return send(ws, { t: 'res', id: m.id, ...r }); }
       // 有数据库时等真正落盘再回 ok，手机/电脑才敢把本地标成已同步；落盘失败回错误，客户端保留 dirty 重试
       persistRecord('save', by).then(() => send(ws, { t: 'res', id: m.id, ...r }))
-        .catch(e => { console.log('云存档落盘失败：', e.message); send(ws, { t: 'res', id: m.id, ok: false, err: 'persist', rev: r.rev }); });
+        .catch(e => { console.log('云存档落盘失败：', shortId(by), Math.round(raw.length / 1024) + 'KB', e.message); send(ws, { t: 'res', id: m.id, ok: false, err: 'persist', rev: r.rev }); });
     } else if (['gameState', 'gameSteal', 'gameTrap', 'gameStart', 'gameStep', 'gameCash', 'lottoBuy', 'lottoBuyMany', 'scratchBuy', 'scratchBuyMany', 'scratchClaim', 'scratchFree', 'newGift', 'beachGift', 'gameMail', 'gameMailAck', 'duelInvite', 'duelRespond', 'duelPick'].includes(m.t)) {
       const no = err => send(ws, { t: 'res', id: m.id, ok: false, err });
       if (!by) return no('bad');

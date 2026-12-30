@@ -64,3 +64,12 @@ test('a synced client follows a rollback instead of merging the old coins back',
   const s=(c,n)=>({home:{coins:c,inv:{rug:n}},life:{market:{pos:{xq:{n,c:n}}}},profile:{aff:1},hist:[],mom:[],plaza:[],friends:{},fond:{}}),now=s(6,6);
   const r=m(now,JSON.parse(JSON.stringify(now)),s(100,40),false);assert.equal(r.home.coins,100);assert.equal(r.home.inv.rug,40);assert.equal(r.life.market.pos.xq.n,40);
 });
+test('a big save with photos is accepted and the whole record stays small enough for the database',()=>{
+  const R=vm.runInNewContext(srv.slice(srv.indexOf('const SAVE = '),srv.indexOf('/*DAYSTAT*/'))+';({SAVE,saveCommit,saveRecord,saveAdjustCoins,SAVE_ROW_MAX,SAVE_DAY})',{PMap,Date,JSON,Math,Number,Object,Array,String,Map,Set,ADMSTAT:new Map(),PERSIST:true,rooms:new Map(),send(){},console,dayUse(){},saveUsage(){return{}},dayKey:t=>String(Math.floor(t??Date.now()/1))});
+  const img='data:image/png;base64,'+'A'.repeat(60000),by='u1234567',d=c=>({fromDesktop:1,profile:{name:'A',look:{x:'z'.repeat(50000)}},home:{coins:c},life:{},hist:[],mom:Array.from({length:11},(_,i)=>({t:'照片'+i,at:i,img})),friends:{},fond:{}});
+  let rev=0;for(let i=1;i<=5;i++){const r=R.saveCommit(by,d(i),'desktop',rev);assert.equal(r.ok,true);rev=r.rev}
+  const rec=R.saveRecord(by);assert.ok(JSON.stringify(rec.data).length>700000);assert.equal(rec.data.mom.filter(x=>x.img).length,11);
+  assert.equal(rec.backups.length,3);assert.ok(rec.backups.every(b=>!('mom' in b.data)&&b.data.home.coins));assert.ok(JSON.stringify(rec).length<R.SAVE_ROW_MAX);
+  rec.backups=[1,2,3].map(r=>({rev:r,updatedAt:r,device:'desktop',data:d(r)}));assert.equal(R.saveAdjustCoins(by,5,'x'),true);assert.ok(JSON.stringify(R.saveRecord(by)).length<R.SAVE_ROW_MAX); // 老的大备份顺手瘦身
+  const big=d(1);big.mom=Array.from({length:30},()=>({t:'x',at:1,img}));assert.equal(R.saveCommit(by,big,'desktop',R.saveRecord(by).rev).err,'bad');
+});
