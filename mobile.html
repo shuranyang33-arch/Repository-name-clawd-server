@@ -169,7 +169,7 @@ button.mupd{position:fixed;left:50%;top:calc(10px + env(safe-area-inset-top));tr
 .fl-row{display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap;margin-top:7px;font-size:12px}.fl-row>span:first-child{flex:1 1 150px;overflow-wrap:anywhere}
 .bank-t{display:block;font-size:13px}.bank-gap{margin-top:12px;padding-top:10px;border-top:1px solid var(--line)}.bank-acts{display:flex;gap:6px;flex-wrap:wrap;margin-top:7px}.bank-acts button{flex:1 1 calc(50% - 3px)}
 .btn:disabled{opacity:.45}
-.sellbill{margin-top:6px;padding:7px 9px;border-radius:14px;background:var(--acc2);font-size:12px;line-height:1.6}.sellbill>div{display:flex;justify-content:space-between;gap:8px}.sellbill b{font-weight:500;white-space:nowrap;font-variant-numeric:tabular-nums}.sellbill .bill-t{opacity:.66;font-size:11px}.sellbill .bill-sum{margin-top:3px;padding-top:3px;border-top:1px solid var(--line)}.sellbill .bill-sum b{font-weight:700}
+.sellbill{margin-top:6px;padding:7px 9px;border-radius:14px;background:var(--acc2);font-size:12px;line-height:1.6}.sellbill>div{display:flex;justify-content:space-between;gap:8px}.sellbill b{font-weight:500;white-space:nowrap;font-variant-numeric:tabular-nums}.sellbill .bill-t{opacity:.66;font-size:11px}.sellbill .bill-sum{margin-top:3px;padding-top:3px;border-top:1px solid var(--line)}.sellbill .bill-sum b{font-weight:700}.sellbill>summary{display:flex;justify-content:space-between;gap:8px;cursor:pointer;list-style:none}.sellbill>summary::-webkit-details-marker{display:none}.sellbill>summary .bill-t::after{content:' ▾'}.sellbill[open]>summary{margin-bottom:4px}.sellbill[open]>summary .bill-t::after{content:' ▴'}
 .qtyrow{display:flex;gap:8px;align-items:center;margin:8px 0}.qtyrow .lab{font-size:13px;color:var(--mute);flex:none}.qtyrow input[type=number]{width:96px;min-width:0;border:1px solid var(--line);border-radius:14px;padding:6px 10px;font:inherit;background:var(--field);color:var(--ink)}.qtyrow input[type=range]{flex:1;min-width:0;accent-color:var(--acc)}.qtyinfo{font-size:12px;color:var(--mute);margin:-2px 0 2px}
 .game-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:10px 0}
 .game-cell{border:1px solid var(--line);background:var(--soft);border-radius:14px;padding:16px 0;font-size:26px;color:var(--ink)}
@@ -1103,8 +1103,10 @@ const stockName=id=>lifeStockName(id,Math.floor(Date.now()/LIFE_SLOT))[MKI]||id;
 const TRADE_FEE=.003;
 const tradeFee=amt=>Math.floor(amt*TRADE_FEE);
 /* 全卖小账单：卖出总额 − 手续费 − 本金 = 净赚，每一笔都列出来 */
-const sellBill=(n,price,c,net)=>{const f=v=>(Math.round(v*100)/100).toLocaleString('en-US'),amt=n*price,box=el('div','sellbill'),row=(k,v,cls)=>{const r=el('div',cls);r.append(el('span',null,k),el('b',null,v));box.appendChild(r)};
-  box.appendChild(el('div','bill-t',L3('现在全卖掉的话','If you sell everything now','Wenn du jetzt alles verkaufst')));
+const sellBill=(n,price,c,net)=>{const f=v=>(Math.round(v*100)/100).toLocaleString('en-US'),amt=n*price,box=el('details','sellbill'),sum=el('summary'),row=(k,v,cls)=>{const r=el('div',cls);r.append(el('span',null,k),el('b',null,v));box.appendChild(r)};
+  /* 默认收起只看净赚，点开看每一笔；开合记住，行情刷新也不弹回去 */
+  let open=false;try{open=localStorage.getItem('clawd-bill')==='1'}catch(e){}box.open=open;box.ontoggle=()=>{try{localStorage.setItem('clawd-bill',box.open?'1':'0')}catch(e){}};
+  sum.append(el('span',null,L3('现在全卖掉，','Sell all now, ','Alles verkaufen, ')+(net<0?L3('净亏 ','net loss ','Verlust '):L3('净赚 ','net gain ','Gewinn '))+f(Math.abs(net))+' 🐚'),el('span','bill-t',L3('明细','Details','Details')));box.appendChild(sum);
   row(L3('卖出 '+f(n)+' 股 × '+f(price),'Sell '+f(n)+' × '+f(price),'Verkauf '+f(n)+' × '+f(price)),f(amt));
   row(L3('手续费 0.3%','Fee 0.3%','Gebühr 0,3 %'),'−'+f(tradeFee(amt)));
   row(L3('本金（含买入手续费）','Cost (incl. buy fee)','Einsatz (inkl. Kaufgebühr)'),'−'+f(c));
