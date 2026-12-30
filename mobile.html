@@ -288,6 +288,7 @@ nav{gap:2px;padding:0 8px 8px}nav button{flex:1 1 auto;font-size:14px}
 .dylist li{border-bottom-style:solid;padding:9px 0}.dylist time{font-variant-numeric:tabular-nums}
 .mk-top b{font-size:26px;letter-spacing:-.01em}.mk-top span b{font-size:16px}
 input[type=range]{accent-color:var(--acc)}.cs-sub>summary{list-style:none}.cs-sub>summary::-webkit-details-marker{display:none}
+#notice{display:flex;align-items:flex-start;gap:10px;margin:2px 12px 6px;padding:11px 14px;border-radius:14px;background:var(--acc2);font-size:14px;overflow-wrap:anywhere}#notice[hidden]{display:none}#notice span{flex:1}#notice button{border:0;background:none;color:var(--mute);font:inherit;padding:0 4px}
 </style>
 </head>
 <body>
@@ -315,6 +316,7 @@ input[type=range]{accent-color:var(--acc)}.cs-sub>summary{list-style:none}.cs-su
   <button data-t="ch">聊天</button>
   <button data-t="pomo">🍅 专注</button>
 </nav>
+<div id="notice" role="status" hidden></div>
 <main>
   <section id="s-home" class="on">
     <div class="card blk" data-blk="feed"><button class="blk-head" type="button" aria-expanded="true"><span class="blk-title">🍤 喂它</span><span class="blk-sum" id="feedSum"></span><span class="blk-chev" aria-hidden="true">▾</span></button><div class="blk-body home" id="feedCard"></div></div>
@@ -789,7 +791,7 @@ setInterval(mCheck,10*60000);setTimeout(mCheck,20000);
 
 function onMsg(m){
   if(m.t==='res'){const f=pending[m.id];if(f){delete pending[m.id];f(m)}return}
-  if(m.t==='welcome'){okConn=true;myPeer=m.peer;peers.clear();(m.peers||[]).forEach(p=>peers.set(p.peer,p));syncPeers(m.peers);setConn(T('在线'),1);presence();askSync();svPull().catch(()=>{});fetchNews();setTimeout(syncLookFits,800);render();pushRefresh();flushSoon(1500);mbCheck()}
+  if(m.t==='welcome'){okConn=true;CTRL={off:[],notice:null};noticeDraw();myPeer=m.peer;peers.clear();(m.peers||[]).forEach(p=>peers.set(p.peer,p));syncPeers(m.peers);setConn(T('在线'),1);presence();askSync();svPull().catch(()=>{});fetchNews();setTimeout(syncLookFits,800);render();pushRefresh();flushSoon(1500);mbCheck()}
   else if(m.t==='peers'){(m.joined||[]).forEach(p=>peers.set(p.peer,p));(m.updated||[]).forEach(p=>peers.set(p.peer,p));(m.left||[]).forEach(id=>peers.delete(id));syncPeers([...(m.joined||[]),...(m.updated||[])]);
     if((m.joined||[]).some(p=>p.by===ME.u&&!p.presence?.mob))setTimeout(()=>{askSync();giveTok();svPull().catch(()=>{})},1500);
     if((m.updated||[]).some(p=>p.by===ME.u&&!p.presence?.mob)&&svPendingDesktop())setTimeout(()=>svPull().catch(()=>{}),1500);
@@ -828,7 +830,11 @@ function askSync(){const d=deskPeer();if(d){emit('poke',{to:d.peer,fr:'fsync'});
 /* ---------- 消息 ---------- */
 let glog=ls.get('glog',[]);if(!Array.isArray(glog))glog=[];let notes=ls.get('notes',[]);if(!Array.isArray(notes))notes=[];
 const knocked={};
-function onTopic(m){const d=m.data||{};const from=peers.get(m.peer)||{peer:m.peer,by:m.by,presence:{}};
+/* 后台的公告和功能开关 */
+let CTRL={off:[],notice:null};const srvOff=k=>CTRL.off.includes(k);
+function ctrlApply(d){CTRL={off:Array.isArray(d?.off)?d.off.filter(x=>typeof x==='string'):[],notice:d?.notice&&typeof d.notice.text==='string'?d.notice:null};noticeDraw();if(tab==='mk')renderMk()}
+function noticeDraw(){const b=$('notice'),n=CTRL.notice,show=!!n&&n.until>Date.now()&&ls.get('notice','')!==n.id;b.hidden=!show;b.innerHTML='';if(!show)return;const x=el('button',null,'✕');x.type='button';x.setAttribute('aria-label',L3('知道了','Got it','Okay'));x.onclick=()=>{ls.set('notice',n.id);noticeDraw()};b.append(el('span',null,'📣 '+n.text.slice(0,120)),x)}
+function onTopic(m){const d=m.data||{};if(m.topic==='ctrl'){ctrlApply(d);return}const from=peers.get(m.peer)||{peer:m.peer,by:m.by,presence:{}};
   if(m.topic==='saveChanged'){if((d.rev||0)>(SV.baseRev||0))svPull().catch(()=>{});return}
   if(m.topic==='mktNews'){if(d&&typeof d==='object'){GS.news=[d,...GS.news.filter(x=>!(x.t===d.t&&x.amt===d.amt&&x.name===d.name))].slice(0,20);
     if(d.kind==='lottoDraw'){toast(newsTextM(d),4200);fetchGame()}if(tab==='mk')renderMk()}return}
@@ -1170,6 +1176,7 @@ const maxBuyShares=(price,coins)=>{if(!price||!(coins>=price))return 0;
 function gameErrM(e,r){
  if(e==='broke'&&r&&Number.isFinite(r.cost))return L3('🐚 买 '+(r.count||1)+' 张要 🐚'+fmtN(r.cost)+'，服务器看到你有 🐚'+fmtN(r.coins||0)+'，不够，所以没买（余额没同步就等一分钟再试）','🐚 '+(r.count||1)+' cost 🐚'+fmtN(r.cost)+', server sees 🐚'+fmtN(r.coins||0)+' — not enough, nothing bought','🐚 Kosten 🐚'+fmtN(r.cost)+', Server sieht 🐚'+fmtN(r.coins||0)+' — nicht genug, nichts gekauft');
  return{limit:L3('今天次数用完了，明天再来','Out of tries today','Heute keine Versuche mehr'),
+  off:L3('这个功能先关一会儿，修好就回来','Paused for a fix, back soon','Kurz pausiert, bald wieder da'),
   lottoFull:L3('这一期票卖得太多了，等下一期','Too many tickets this draw, wait for the next','Zu viele Lose, nächste Ziehung abwarten'),
   nums:L3('要选 6 个不一样的号（1–30）','Pick 6 different numbers (1–30)','6 verschiedene Zahlen (1–30)'),
   broke:L3('贝壳不够，先攒一攒','Not enough shells','Nicht genug Muscheln'),
@@ -1255,7 +1262,7 @@ function lifeIpoText(st){const d=new Date((st.t0+BK_GONE)*LIFE_SLOT),n=new Date(
   return L3('🎉 '+w[0]+' '+hm+' 新公司上市，先空着','🎉 New company lists '+w[1]+' at '+hm,'🎉 Neue Firma kommt '+w[2]+' um '+hm)}
 function tipPriceM(now=Date.now()){const m=SV.data.life.market,day=new Date(now).toDateString(),
   crowd=Math.floor(LPH('tip'+day,1)*20),own=m.tip&&m.tip.day===day?m.tip.count||0:0;return 150+(crowd+own)*30}
-async function tradeM(id,side,qty){qty=Math.floor(Number(qty));if(!Number.isSafeInteger(qty)||qty<1)return;const s=Math.floor(Date.now()/LIFE_SLOT),price=lifeStockPrice(id,s);if(!price){GS.msg=L3('这家公司退市啦，等新公司上市','Delisted — wait for the new listing','Delistet — auf die neue Firma warten');renderMk();return}
+async function tradeM(id,side,qty){if(typeof srvOff==='function'&&srvOff('trade')){GS.msg=L3('这个功能先关一会儿，修好就回来','Paused for a fix, back soon','Kurz pausiert, bald wieder da');toast(GS.msg);renderMk();return}qty=Math.floor(Number(qty));if(!Number.isSafeInteger(qty)||qty<1)return;const s=Math.floor(Date.now()/LIFE_SLOT),price=lifeStockPrice(id,s);if(!price){GS.msg=L3('这家公司退市啦，等新公司上市','Delisted — wait for the new listing','Delistet — auf die neue Firma warten');renderMk();return}
   let err='';
   let pnl=0;await svMutate(d=>{const m=d.life.market,pos=m.pos[id];
     if(side==='buy'){if(qty*price+tradeFee(qty*price)>d.home.coins){err=L3('贝壳不够啦','Not enough shells','Nicht genug Muscheln');return}
@@ -1267,7 +1274,7 @@ async function tradeM(id,side,qty){qty=Math.floor(Number(qty));if(!Number.isSafe
       ?L3('买入了 '+qty+' 股 '+stockName(id)+'，花了 🐚'+fmtN(qty*price+tradeFee(qty*price))+'（含手续费）','Bought '+qty+' '+stockName(id)+' for 🐚'+fmtN(qty*price+tradeFee(qty*price))+' (incl. fee)','Gekauft: '+qty+' '+stockName(id)+' für 🐚'+fmtN(qty*price+tradeFee(qty*price))+' (inkl. Gebühr)')
       :L3('卖出了 '+qty+' 股 '+stockName(id)+'，'+pnlTextM(pnl),'Sold '+qty+' '+stockName(id)+', '+pnlTextM(pnl),'Verkauft: '+qty+' '+stockName(id)+', '+pnlTextM(pnl))),'trade')});
   if(!err)delete GS.qtyBy[id];GS.msg=err||L3('成交啦','Done','Erledigt');renderMk()}
-async function levTradeM(id,side,qty){qty=Math.floor(Number(qty));if(!Number.isSafeInteger(qty)||qty<1)return;const s=Math.floor(Date.now()/LIFE_SLOT),price=lifeStockPrice(id,s),lev=GS.lev;
+async function levTradeM(id,side,qty){if(typeof srvOff==='function'&&srvOff('trade')){GS.msg=L3('这个功能先关一会儿，修好就回来','Paused for a fix, back soon','Kurz pausiert, bald wieder da');toast(GS.msg);renderMk();return}qty=Math.floor(Number(qty));if(!Number.isSafeInteger(qty)||qty<1)return;const s=Math.floor(Date.now()/LIFE_SLOT),price=lifeStockPrice(id,s),lev=GS.lev;
   if(!price){GS.msg=L3('这家公司退市啦，等新公司上市','Delisted — wait for the new listing','Delistet — auf die neue Firma warten');renderMk();return}const margin=Math.ceil(qty*price/lev),fee=tradeFee(qty*price);let err='';
   await svMutate(d=>{if(margin+fee>d.home.coins){err=L3('保证金不够，要 🐚'+(margin+fee)+'（含手续费 '+fee+'）','Need 🐚'+(margin+fee)+' (incl. fee '+fee+')','Einsatz 🐚'+(margin+fee)+' nötig (inkl. Gebühr '+fee+')');return}
     d.home.coins-=margin+fee;
@@ -1406,7 +1413,7 @@ function renderMk(){const box=$('mkv');if(!box)return;if(GS.scratchDown)return;b
       take:p=>act(d=>loanTake(d.life,d.home,p,Date.now()),n=>'🦈 '+L3('借了高利贷 🐚'+n,'borrowed 🐚'+n+' from the loan shark','🐚'+n+' beim Kredithai geliehen'))(),
       pay:act(d=>loanPay(d.life,d.home,Date.now()),(n,d)=>'🦈 '+(d.life.bank.loan?L3('还了高利贷 🐚'+n,'paid back 🐚'+n,'🐚'+n+' zurückgezahlt'):L3('高利贷还清了，最后还了 🐚'+n,'paid off the loan, last payment 🐚'+n,'Kredit abbezahlt, zuletzt 🐚'+n)))})
     body.appendChild(el('div','bank-s',L3('🤝 跟朋友借贝壳，要在电脑上弄。','🤝 Borrowing from friends works on the computer.','🤝 Von Freunden leihen geht am Computer.')))}));
-  box.appendChild(foldM('sea',L3('🎣 抓海鲜','🎣 Catch seafood','🎣 Meeresfrüchte fangen'),seaSum(),body=>{
+  box.appendChild(foldM('sea',L3('🎣 抓海鲜','🎣 Catch seafood','🎣 Meeresfrüchte fangen'),seaSum(),body=>{if(srvOff('sea')){body.appendChild(el('div','sub',L3('这个功能先关一会儿，修好就回来','Paused for a fix, back soon','Kurz pausiert, bald wieder da')));return}
     seaFill(body,{life:SV.data.life,now:Date.now(),hold:v=>{GS.scratchDown=v},done:()=>renderMk(),
       btn:(x,fn,dis,go)=>{const b=el('button','btn'+(go?' pri':''),x);b.disabled=!!dis||svPendingDesktop();b.onclick=fn;return b},
       pull:(hit,kind)=>{let r=null;const rnd=Math.random();svMutate(d=>{r=seaPay(d.life,d.home,Date.now(),kind,hit,rnd);if(r)d.life.seaN=(d.life.seaN|0)+1;if(r?.done)svMoment('🎣 '+L3('抓海鲜把高利贷还清了','caught seafood until the loan was paid off','gefischt, bis der Kredit weg war'),'trade')});return r}});}));

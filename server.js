@@ -24,6 +24,7 @@ function logLine(l, args, now = Date.now()) {
   let s = args.map(a => typeof a === 'string' ? a : a instanceof Error ? a.stack || a.message : (() => { try { return JSON.stringify(a); } catch { return String(a); } })()).join(' ');
   if (/^AI (提问|回复)被/.test(s)) return;
   for (const k of SECRETS) s = s.split(k).join('***');
+  if (l === 'error' && OPS.onError) { try { OPS.onError(s, now); } catch {} }
   LOGS.push({ t: now, l, s: s.replace(/Bearer\s+\S+/gi, 'Bearer ***').slice(0, 600) }); if (LOGS.length > 200) LOGS.shift();
 }
 for (const l of ['log', 'warn', 'error']) { const old = console[l].bind(console); console[l] = (...a) => { try { logLine(l === 'log' && a.some(x => /失败|出错/.test(String(x))) ? 'error' : l, a); } catch {} old(...a); }; }
@@ -290,6 +291,7 @@ function saveCommit(by, data, device, baseRev, exceptWs) {
   if (device === 'desktop' || (cur && cur.data.fromDesktop)) clean.fromDesktop = 1; // 电脑同步过才算种子存档，手机空骨架不算；种子化后不退回
   const backups = cur ? [...(Array.isArray(cur.backups) ? cur.backups : []),
     { rev: cur.rev, updatedAt: cur.updatedAt || 0, device: cur.device || '', data: cur.data }].slice(-3) : [];
+  try { saveDaily(by, cur); } catch (e) {}
   const rec = { rev: curRev + 1, updatedAt: Date.now(), device: String(device || '').slice(0, 24), data: clean, backups };
   SAVE.set(by, rec);
   try { if (cur && !!cur.data.fromDesktop === !!clean.fromDesktop) dayUse(saveUsage(cur.data, clean)); } catch (e) {}
@@ -315,6 +317,28 @@ function saveAdjustCoins(by, delta, reason) {
 }
 function saveCoinsOf(by) { const r = saveRecord(by); return r && Number.isSafeInteger(r.data.home && r.data.home.coins) ? r.data.home.coins : null; }
 /*/SAVE*/
+
+/*SAVEDAY*/
+/* 每天第一次存档前，先把前一天最后的样子留一份（留 3 天），后台「存档回退」用。
+   聊天和动态不进这份备份，回退时也不动它们；礼物、小游戏的领取记录一直用最新的，免得退回去以后重复领 */
+const SAVE_DAY = new PMap('savebak'), SAVE_DAY_KEEP = 3, SAVE_PART = ['profile', 'home', 'life', 'friends', 'fond'], KEEP_NOW = ['giftReceipts', 'gameReceipts', 'giftXmas2026'];
+const savePart = d => Object.fromEntries(SAVE_PART.filter(k => d[k]).map(k => [k, saveClone(d[k])]));
+function saveDaily(by, cur, now = Date.now()) {
+  const l = SAVE_DAY.get(by) || [], d = dayKey(now); if (!cur || !cur.data.fromDesktop || l.some(x => x.d === d)) return;
+  SAVE_DAY.set(by, [...l.filter(x => !x.undo), { d, t: cur.updatedAt || now, data: savePart(cur.data) }].slice(-SAVE_DAY_KEEP).concat(l.filter(x => x.undo).slice(-1)));
+}
+const saveChoices = by => { const r = saveRecord(by), out = (SAVE_DAY.get(by) || []).map(x => ({ id: (x.undo ? 'u:' : 'd:') + x.d, t: x.t, undo: !!x.undo, data: x.data })); if (r) for (const b of Array.isArray(r.backups) ? r.backups : []) out.push({ id: 'r:' + b.rev, t: b.updatedAt, data: b.data }); return out.sort((a, b) => b.t - a.t); };
+function saveRollback(by, id, now = Date.now()) {
+  const cur = saveRecord(by), pick = saveChoices(by).find(x => x.id === id); if (!cur || !pick) return { ok: false, err: '这一份找不到了，刷新一下再选' };
+  const part = savePart(pick.data), data = { ...saveClone(cur.data), ...part }; data.home = { ...data.home };
+  for (const k of KEEP_NOW) { if (cur.data.home && k in cur.data.home) data.home[k] = saveClone(cur.data.home[k]); else delete data.home[k]; }
+  const clean = saveCleanData(data); if (!clean) return { ok: false, err: '这一份坏了，没有动' }; clean.fromDesktop = cur.data.fromDesktop;
+  SAVE_DAY.set(by, [...(SAVE_DAY.get(by) || []).filter(x => !x.undo), { d: String(now), t: now, undo: 1, data: savePart(cur.data) }]); // 退错了还能退回来
+  const rec = { rev: cur.rev + 1, updatedAt: now, device: 'server:rollback', data: clean, backups: [...(Array.isArray(cur.backups) ? cur.backups : []), { rev: cur.rev, updatedAt: cur.updatedAt || 0, device: cur.device || '', data: cur.data }].slice(-3) };
+  SAVE.set(by, rec); const a = ADMSTAT.get(by); ADMSTAT.set(by, { coins: clean.home.coins, ver: (a && a.ver) || '', t: now });
+  saveBroadcast(by, rec.rev, null); return { ok: true, rev: rec.rev };
+}
+/*/SAVEDAY*/
 
 /*DAYSTAT*/
 /* 每天的总数，只给后台看：a 来了几个人，f 各功能被用几次。只有总数，不记是谁用的；留 90 天。
@@ -1225,6 +1249,24 @@ function allUsers() {
   const ignored = rows.filter(o => o.ign).length;
   return { total: rows.length - ignored, ignored, rows: rows.slice(0, USERS_MAX).map(({ last, ...o }) => o) };
 }
+/*CTRL*/
+/* 全服公告和功能开关：连上时发一次，改了马上广播。服务器管得到的功能在这里直接拦；炒股、抓海鲜在客户端，靠客户端看 off 名单 */
+const NOTICE = new PMap('notice'), FLAGS = new PMap('flags');
+const FLAG_KEYS = ['trade', 'sea', 'roulette', 'lotto', 'scratch', 'floan', 'ai', 'shopSub'];
+// 只拦「开始新的」，已经开局的、欠着的、中了奖的照样能结束，免得贝壳卡在里面
+const FLAG_GATE = { gameStart: 'roulette', lottoBuy: 'lotto', lottoBuyMany: 'lotto', scratchBuy: 'scratch', scratchBuyMany: 'scratch', flAsk: 'floan', flOffer: 'floan', ai: 'ai', shopSub: 'shopSub' };
+const isOff = k => FLAG_KEYS.includes(k) && FLAGS.get(k) === 1;
+function ctrlState(now = Date.now()) { const n = NOTICE.get('cur'); return { off: FLAG_KEYS.filter(isOff), notice: n && n.until > now ? { id: n.id, text: n.text, until: n.until } : null }; }
+function noticeSet(text, hours, now = Date.now()) {
+  const s = String(text || '').replace(/[\u0000-\u001f]+/g, ' ').trim(), h = Math.floor(Number(hours)); if (!s || s.length > 120) return '公告要写 1～120 个字'; if (!(h >= 1 && h <= 168)) return '最多挂 7 天';
+  NOTICE.set('cur', { id: now.toString(36), text: s, until: now + h * 36e5, t: now }); return '';
+}
+/*/CTRL*/
+const ctrlCast = () => { const data = ctrlState(); for (const w of wss.clients) send(w, { t: 'msg', topic: 'ctrl', data, peer: '', by: '' }); };
+/* 出错提醒：10 分钟里出 3 次错，推到站长手机；最多半小时一条。只发给标了「这是我自己的」、而且开了手机提醒的 */
+const ownerToks = () => [...PUSH_MINE.entries()].filter(([by]) => ADMIN_IGN.has(shortId(by))).map(([, tok]) => readTok(tok)).filter(Boolean);
+async function ownerPush(title, body) { let ok = 0; for (const o of ownerToks()) { try { const st = await webPush(o, { title, body: String(body).slice(0, 200), tag: 'adm' }); if (st >= 200 && st < 300) ok++; } catch {} } return ok; }
+{ let errs = [], last = 0; OPS.onError = (s, now) => { if (/^(AI|推送)/.test(s) || FLAGS.get('noalert') === 1) return; errs = [...errs.filter(t => now - t < 6e5), now]; if (errs.length < 3 || now - last < 18e5) return; last = now; ownerPush('小钳服务器出错了', '10 分钟里 ' + errs.length + ' 次：' + s); }; }
 // 开发者送贝壳：走朋友送礼同一条通道，对方看到「🎁 开发者 送了你 🐚…」；电脑上的小钳开着才领得到，没开就等它开
 const ADM_GRANT = new PMap('admgrant'), GRANT_MAX = 1000000, DEV_NAME = '开发者', grantRid = new Map();
 const grantTarget = who => { const s = new Set(); if (/^[a-z0-9]{6}$/i.test(who)) for (const m of [FIRST, AUTH, LASTSEEN, SAVE]) for (const by of m.keys()) if (shortId(by) === who && okBy(by)) s.add(by); return [...s]; };
@@ -1285,6 +1327,13 @@ function adminApi(req, res) {
     if (m.act === 'grant') return void adminGrant(m).then(r => json(r.ok ? 200 : r.code, r), e => json(500, { err: '服务器出错：' + String(e && e.message || e).slice(0, 200) }));
     if (m.act === 'dbping') { if (!USE_DB) return json(400, { err: '没连数据库，数据只在内存里' }); const t0 = Date.now(); return void kvRaw([['PING']]).then(() => json(200, { ms: Date.now() - t0 }), e => json(500, { err: '数据库没回应：' + e.message })); }
     if (m.act === 'flush') { if (!USE_DB) return json(400, { err: '没连数据库，没法存盘' }); return void Promise.resolve(flushDB()).then(() => { let n = 0; for (const s of DIRTY.values()) n += s.size; json(n ? 500 : 200, n ? { err: '还有 ' + n + ' 条没存进去，看看日志' } : { ok: true }); }, e => json(500, { err: '存盘失败：' + e.message })); }
+    if (m.act === 'notice') { const err = m.clear ? (NOTICE.delete('cur'), '') : noticeSet(m.text, m.hours); if (err) return json(400, { err }); console.log(m.clear ? '后台撤下公告' : '后台发公告'); ctrlCast(); }
+    if (m.act === 'flag') { const k = String(m.k || ''); if (k !== 'noalert' && !FLAG_KEYS.includes(k)) return json(400, { err: '没有这个开关' }); if (m.off) FLAGS.set(k, 1); else FLAGS.delete(k); console.log('后台开关：', k, m.off ? '关' : '开'); if (k !== 'noalert') ctrlCast(); }
+    if (m.act === 'alertTest') return void ownerPush('小钳后台', '收得到，出错时就这样提醒你').then(n => json(n ? 200 : 400, n ? { ok: true, n } : { err: '没有手机能收到。先在「用户」里把自己标成「这是我自己的」，再在手机小钳首页打开提醒' }));
+    if (m.act === 'saves' || m.act === 'rollback') { const l = grantTarget(String(m.who || '')); if (l.length !== 1) return json(400, { err: '找不到这个人' });
+      if (m.act === 'rollback') { const r = saveRollback(l[0], String(m.id || '')); if (!r.ok) return json(400, r); console.log('后台回退存档：', shortId(l[0]), m.id); return void persistRecord('save', l[0]).then(() => json(200, r), () => json(500, { err: '退回去了，但还没存进数据库，点一下「立刻存盘」' })); }
+      const row = (id, t, d, undo) => ({ id, t, undo, coins: (d.home && d.home.coins) | 0, inv: Object.values((d.home && d.home.inv) || {}).reduce((n, x) => n + (x | 0), 0), stk: Object.values((d.life && d.life.market && d.life.market.pos) || {}).reduce((n, x) => n + ((x && x.n) | 0), 0) }), cur = saveRecord(l[0]);
+      return json(200, { cur: cur ? row('', cur.updatedAt, cur.data) : null, list: saveChoices(l[0]).map(x => row(x.id, x.t, x.data, x.undo)) }); }
     if (m.act === 'peek') { const r = adminPeek(String(m.who || '')); return json(r.err ? 400 : 200, r); }
     const key = String(m.key || '');
     if (m.act === 'del') { const v = SEA.get(key); if (v) { SEA.delete(key); SEA_BAN.set(key, { ...v, why: '后台下架', bt: Date.now() }); console.log('后台下架：', v.n); } }
@@ -1318,7 +1367,7 @@ function adminApi(req, res) {
     const dash = { onlinePeople: onBy.size, conns: online, mob, users: au.total, todayActive: today.size, newToday,
       coinsTotal, coinsN, gcIssued, shopUnclaimed, fb: FB.size, aiRep: AI_REP.size,
       newsToday: news.filter(x => x.t >= day0.getTime()).length, uptime: Math.floor(process.uptime()), now };
-    json(200, { days: dayRows(now), grants: grantRows(), ops: opsState(now), dash, stocks: admStocks(), mktNews: news, fb: [...FB].sort((x, y) => y[1].t - x[1].t).map(([k2, v]) => ({ key: k2, t: v.t, who: shortId(v.by), text: v.text, lang: v.lang, plat: v.plat, kind: v.kind, ver: v.ver })), aiRep: [...AI_REP].sort((x, y) => y[1].t - x[1].t).map(([k2, v]) => ({ key: k2, t: v.t, who: shortId(v.by), txt: v.txt, ctx: v.ctx })), who: onlineList(), stats, users: au.rows, usersTotal: au.total, usersIgn: au.ignored, gc: [...GC].map(([k2, v]) => ({ k: k2, c: v.c, max: v.max, used: v.used | 0, exp: v.exp, note: v.note, t: v.t })).sort((x, y) => y.t - x.t), online, mob, ai: !!AI_KEY, sub: [...SUBQ].map(([k2, v]) => seaRow(k2, v)).sort((x, y) => x.t - y.t), shop: [...SHOP].map(([k2, v]) => ({ ...seaRow(k2, v), rep: (SHOP_REP.get(k2)?.r || []).length, why: (SHOP_REP.get(k2)?.why || []).join('/') })).sort((x, y) => y.t - x.t), sea: [...SEA].map(([k2, v]) => seaRow(k2, v)).sort((x, y) => y.t - x.t), ban: [...SEA_BAN].map(([k2, v]) => seaRow(k2, v)).sort((x, y) => (y.bt || 0) - (x.bt || 0)) });
+    json(200, { days: dayRows(now), grants: grantRows(), ops: opsState(now), ctrl: { ...ctrlState(now), alert: FLAGS.get('noalert') !== 1, phones: ownerToks().length }, dash, stocks: admStocks(), mktNews: news, fb: [...FB].sort((x, y) => y[1].t - x[1].t).map(([k2, v]) => ({ key: k2, t: v.t, who: shortId(v.by), text: v.text, lang: v.lang, plat: v.plat, kind: v.kind, ver: v.ver })), aiRep: [...AI_REP].sort((x, y) => y[1].t - x[1].t).map(([k2, v]) => ({ key: k2, t: v.t, who: shortId(v.by), txt: v.txt, ctx: v.ctx })), who: onlineList(), stats, users: au.rows, usersTotal: au.total, usersIgn: au.ignored, gc: [...GC].map(([k2, v]) => ({ k: k2, c: v.c, max: v.max, used: v.used | 0, exp: v.exp, note: v.note, t: v.t })).sort((x, y) => y.t - x.t), online, mob, ai: !!AI_KEY, sub: [...SUBQ].map(([k2, v]) => seaRow(k2, v)).sort((x, y) => x.t - y.t), shop: [...SHOP].map(([k2, v]) => ({ ...seaRow(k2, v), rep: (SHOP_REP.get(k2)?.r || []).length, why: (SHOP_REP.get(k2)?.why || []).join('/') })).sort((x, y) => y.t - x.t), sea: [...SEA].map(([k2, v]) => seaRow(k2, v)).sort((x, y) => y.t - x.t), ban: [...SEA_BAN].map(([k2, v]) => seaRow(k2, v)).sort((x, y) => (y.bt || 0) - (x.bt || 0)) });
     } catch (e) { console.log('后台出错：', e && e.stack || e); if (!res.headersSent) json(500, { err: '服务器出错：' + String(e && e.message || e).slice(0, 200) }); }
   });
 }
@@ -1857,6 +1906,7 @@ wss.on('connection', (ws, req) => {
   if (!rooms.has(room)) rooms.set(room, new Set());
   rooms.get(room).add(c);
   send(ws, { t: 'welcome', ls: 1, persist: PERSIST, ai: !!AI_KEY, peer: c.peer, peers: [...rooms.get(room)].map(info) });
+  { const s = ctrlState(); if (s.notice || s.off.length) send(ws, { t: 'msg', topic: 'ctrl', data: s, peer: '', by: '' }); }
   toRoom(room, { t: 'peers', joined: [info(c)] }, c);
   if (by && !c.mob) setTimeout(() => { if (ws.readyState === 1) notifyOwners('hello', c); }, 12000).unref();
 
@@ -1872,6 +1922,7 @@ wss.on('connection', (ws, req) => {
     let m; try { m = JSON.parse(raw); } catch { return; }
     if (!m || typeof m !== 'object') return;
     try { opsMsg(m.t); } catch {}
+    if (Object.hasOwn(FLAG_GATE, String(m.t)) && isOff(FLAG_GATE[m.t])) return send(ws, { t: 'res', id: m.id, ok: false, err: 'off' });
     if (m.canvas2 === 1) c.canvas2 = true;
     if (m.t === 'presence') {
       if (!m.data || typeof m.data !== 'object' || JSON.stringify(m.data).length > 1500000) return;

@@ -42,3 +42,25 @@ test('logs: secrets masked, blocked AI talks never shown, capped at 200',()=>{
   x.opsMsg('saveGet');x.opsMsg('__proto__');x.opsMsg({});assert.equal(x.OPS.types.saveGet,1);assert.equal(x.OPS.msgs,3);
 });
 test('peek gives counts, never chat text or moments',()=>{const p=srv.slice(srv.indexOf('function adminPeek'),srv.indexOf('const seaRow'));assert.match(p,/chat: n\(d\.hist\)/);assert.doesNotMatch(p,/data: d\b|hist: d\.hist|mom: d\.mom|push: PUSH_MINE\.get/);assert.match(srv,/=== '开发者'\) m\.data\.nick = ''/)});
+test('switches stop only new rounds; notice is limited and expires',()=>{
+  const C=vm.runInNewContext(cut('/*CTRL*/','/*/CTRL*/')+';({FLAGS,FLAG_GATE,isOff,ctrlState,noticeSet})',{PMap,Date,String,Number,Math});
+  assert.deepEqual([...C.ctrlState().off],[]);C.FLAGS.set('lotto',1);assert.equal(C.isOff('lotto'),true);assert.deepEqual([...C.ctrlState().off],['lotto']);assert.equal(C.isOff('noalert'),false);
+  for(const k of ['gameCash','gameStep','flPay','flTake','scratchClaim','savePut','giftGet','constructor'])assert.equal(Object.hasOwn(C.FLAG_GATE,k),false,k);
+  assert.ok(C.noticeSet('',5));assert.ok(C.noticeSet('x'.repeat(121),5));assert.ok(C.noticeSet('好',999));assert.equal(C.noticeSet(' 今晚\n更新 ',1,1000),'');
+  assert.equal(C.ctrlState(2000).notice.text,'今晚 更新');assert.equal(C.ctrlState(1000+36e5).notice,null);
+});
+test('rollback: daily copy, keeps chat and gift receipts, can be undone',()=>{
+  const cast=[],R=vm.runInNewContext(srv.slice(srv.indexOf('const SAVE = '),srv.indexOf('/*FLOAN*/'))+';({SAVE,SAVE_DAY,saveCommit,saveRecord,saveChoices,saveRollback,dayKey})',{PMap,Date,JSON,Math,Number,Object,Array,String,Map,Set,ADMSTAT:new Map(),PERSIST:true,rooms:new Map([['r',new Set([{by:'u1234567',ws:{readyState:1}}])]]),send:(w,m)=>cast.push(m),console});
+  const by='u1234567',d=(c,chat,gr)=>({fromDesktop:1,profile:{name:'A'},home:{coins:c,inv:{rug:c},giftReceipts:gr},life:{market:{pos:{xq:{n:c}}}},hist:[{role:'user',content:chat,at:1}],mom:[],friends:{},fond:{}});
+  const put=(x,rev)=>R.saveCommit(by,x,'desktop',rev);assert.ok(put(d(100,'a',['r1']),0).ok);R.saveRecord(by).updatedAt=Date.now()-864e5;
+  for(let i=1;i<=6;i++)assert.ok(put(d(i,'b',['r1','r2']),i).ok);
+  assert.equal(R.SAVE_DAY.get(by).length,1);const c=R.saveChoices(by),day=c.find(x=>x.id.startsWith('d:'));assert.equal(day.data.home.coins,100);assert.equal('hist' in day.data,false);
+  assert.equal(R.saveRollback(by,'d:nope').ok,false);assert.equal(R.saveRollback(by,day.id).ok,true);
+  let n=R.saveRecord(by);assert.equal(n.rev,8);assert.equal(n.data.home.coins,100);assert.equal(n.data.home.inv.rug,100);assert.equal(n.data.hist[0].content,'b');assert.deepEqual([...n.data.home.giftReceipts],['r1','r2']);assert.equal(cast.at(-1).topic,'saveChanged');
+  const u=R.saveChoices(by).find(x=>x.undo);assert.ok(R.saveRollback(by,u.id).ok);assert.equal(R.saveRecord(by).data.home.coins,6);
+});
+test('a synced client follows a rollback instead of merging the old coins back',()=>{
+  const m=vm.runInNewContext(mob.slice(mob.indexOf('/*SAVEMERGE*/'),mob.indexOf('let blkOpen='))+';mergeSave',{Number,Math,JSON,Object,Array,Set,Map,String,Date});
+  const s=(c,n)=>({home:{coins:c,inv:{rug:n}},life:{market:{pos:{xq:{n,c:n}}}},profile:{aff:1},hist:[],mom:[],plaza:[],friends:{},fond:{}}),now=s(6,6);
+  const r=m(now,JSON.parse(JSON.stringify(now)),s(100,40),false);assert.equal(r.home.coins,100);assert.equal(r.home.inv.rug,40);assert.equal(r.life.market.pos.xq.n,40);
+});
