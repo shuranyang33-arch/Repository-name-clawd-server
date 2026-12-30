@@ -612,6 +612,9 @@ html.flw .fr.out svg,html.flw #pet.out svg{opacity:1;filter:none}html.flw #pet.o
 .market-chart{display:block;width:100%;height:62px;margin:5px 0 0;border-radius:8px;background:color-mix(in srgb,var(--soft) 55%,var(--paper))}
 .market-axis{font-size:10.5px;opacity:.58}
 .market-metrics{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;margin-top:8px}
+.plate{position:relative;width:180px;height:180px;margin:8px auto 2px;border-radius:50%;background:radial-gradient(circle,#fff 0 56%,#e6e9ee 57% 59%,#fbfcfe 60% 100%);box-shadow:0 2px 8px rgba(0,0,0,.18),inset 0 0 0 2px #dfe4ea;overflow:hidden}.plate canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none;cursor:none}.plate .sponge{position:absolute;left:0;top:0;width:42px;height:28px;margin:-14px 0 0 -21px;border-radius:14px;background:linear-gradient(#f7d64a 0 64%,#4f9d69 65%);box-shadow:0 2px 5px rgba(0,0,0,.28);pointer-events:none}.plate .foam{position:absolute;width:12px;height:12px;margin:-6px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#fff,rgba(190,225,255,.75));box-shadow:0 0 0 1px rgba(150,195,235,.6);pointer-events:none;animation:foam .8s ease-out forwards}@keyframes foam{to{transform:translateY(-22px) scale(1.7);opacity:0}}.bank-s{font-size:12px;line-height:1.5;opacity:.72;margin-top:3px}.plate.shine::after{content:'✨';position:absolute;inset:0;display:grid;place-items:center;font-size:54px}
+.fl-row{display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap;margin-top:7px;font-size:12px}.fl-row>span:first-child{flex:1 1 150px;overflow-wrap:anywhere}
+.bank-t{display:block;font-size:13px}.bank-gap{margin-top:12px;padding-top:10px;border-top:1px solid var(--line)}.bank-acts{display:flex;gap:6px;flex-wrap:wrap;margin-top:7px}.bank-acts button{flex:1 1 calc(50% - 3px)}
 .sellbill{margin-top:6px;padding:7px 9px;border-radius:14px;background:var(--soft);font-size:12px;line-height:1.6}.sellbill>div{display:flex;justify-content:space-between;gap:8px}.sellbill b{font-weight:500;white-space:nowrap;font-variant-numeric:tabular-nums}.sellbill .bill-t{opacity:.66;font-size:11px}.sellbill .bill-sum{margin-top:3px;padding-top:3px;border-top:1px solid var(--line)}.sellbill .bill-sum b{font-weight:700}
 .market-metric{min-width:0;padding:5px 6px;border-radius:8px;background:var(--soft)}
 .market-metric small{display:block;font-size:10.5px;opacity:.66}.market-metric b{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:12px;font-variant-numeric:tabular-nums}
@@ -4755,7 +4758,8 @@ function lifeMarketView(d){lifeMarketEnsure();lifeMarketTick(false);const m=LIFE
   let stockBody,newsBody;
   body.append(
    gameFold('stocks',L3('📈 股票','📈 Stocks','📈 Aktien'),'📌 '+L3(...lifeStockName(pinSpec[0],Math.floor(Date.now()/LIFE_SLOT)))+' 🐚'+m.p[pinSpec[0]]+' · '+L3('盈亏 ','P/L ','G/V ')+totalText,b=>{stockBody=b}),
-   gameFold('news',L3('📰 海鲜小报','📰 Seafood Gazette','📰 Meeresfrüchte-Blatt'),MKT_NEWS.length?mktNewsText(MKT_NEWS[0]):L3('暂无大消息','No big news yet','Noch keine großen Nachrichten'),b=>{newsBody=b}));
+   gameFold('news',L3('📰 海鲜小报','📰 Seafood Gazette','📰 Meeresfrüchte-Blatt'),MKT_NEWS.length?mktNewsText(MKT_NEWS[0]):L3('暂无大消息','No big news yet','Noch keine großen Nachrichten'),b=>{newsBody=b}),
+   typeof bankFold==='function'?bankFold():'');
   gameView(body); // 轮盘开贝壳 + 彩票也在贝壳街里，不去沙滩页
   {const help=el('details','market-help');help.appendChild(el('summary',null,L3('？ 这几个词什么意思','? What do these words mean','? Was bedeuten diese Wörter')));
    [[L3('杠杆','Leverage','Hebel'),L3('借钱买，涨了赚更多，跌了也亏更多。','Borrow to buy: gains and losses both get bigger.','Mit geliehenen Muscheln kaufen: Gewinn und Verlust werden größer.')],
@@ -4799,14 +4803,154 @@ function lifeMarketView(d){lifeMarketEnsure();lifeMarketTick(false);const m=LIFE
     stockBody.appendChild(stock)});
   d.appendChild(panel)}
 function lifeRefreshMarketUI(){if(GAMEUI.scratchDown){setTimeout(lifeRefreshMarketUI,400);return}const old=$('lifeMarket');if(!old)return;const holder=document.createElement('div');lifeMarketView(holder);const fresh=holder.firstElementChild;if(fresh)old.replaceWith(fresh)}
-setInterval(lifeMarketTick,15000);
+setInterval(()=>{lifeMarketTick();bankTick()},15000);
+/*BANK*/
+/* 低保社 + 高利贷（电脑手机同一份规则，改一边要改另一边）。账记在 LIFE.bank，跟存档一起同步。
+   低保：贝壳不到 100、没有股票和借钱单、不欠高利贷，24 小时领一次 1000。
+   高利贷：一次最多 5000，每天 10%（当天还也算一天），利息加本金到两倍封顶；借满三天没还，之后的进账扣一半抵债。 */
+const AID_BELOW=100,AID_AMT=1000,LOAN_MAX=5000,LOAN_RATE=.1,LOAN_FREE=3,BANK_DAY=86400000;
+function bankOf(life){let b=life.bank;if(!b||typeof b!=='object'||Array.isArray(b))b=life.bank={aid:0,loan:null};
+  if(!Number.isFinite(b.aid)||b.aid<0)b.aid=0;const l=b.loan;
+  if(!l||typeof l!=='object'||!Number.isSafeInteger(l.p)||l.p<1||l.p>LOAN_MAX||!Number.isFinite(l.t))b.loan=null;
+  else if(!Number.isSafeInteger(l.paid)||l.paid<0)l.paid=0;
+  return b}
+const loanTotal=(l,now)=>Math.min(l.p*2,l.p+Math.ceil(l.p*LOAN_RATE)*Math.max(1,Math.ceil((now-l.t)/BANK_DAY)));
+const loanOwe=(l,now)=>l?Math.max(0,loanTotal(l,now)-l.paid):0;
+const loanLate=(l,now)=>!!l&&now-l.t>LOAN_FREE*BANK_DAY;
+/* 能不能领低保：'' 可以；loan 欠债；rich 贝壳够；stock 有股份；wait 还没到 24 小时 */
+function aidBlock(life,coins,now){const b=bankOf(life),m=life.market||{};
+  if(b.loan)return'loan';if(coins>=AID_BELOW)return'rich';
+  if(Object.values(m.pos||{}).some(p=>p&&p.n>0)||(Array.isArray(m.lev)&&m.lev.length))return'stock';
+  return now-b.aid<BANK_DAY&&now>=b.aid?'wait':''}
+function aidTake(life,home,now){if(aidBlock(life,home.coins,now))return 0;bankOf(life).aid=now;home.coins+=AID_AMT;return AID_AMT}
+function loanTake(life,home,p,now){const b=bankOf(life);if(b.loan||!Number.isSafeInteger(p)||p<1||p>LOAN_MAX)return 0;b.loan={p,t:now,paid:0};home.coins+=p;return p}
+function loanPay(life,home,now){const b=bankOf(life),pay=Math.min(home.coins,loanOwe(b.loan,now));if(!b.loan||pay<1)return 0;
+  home.coins-=pay;b.loan.paid+=pay;if(Number.isSafeInteger(b.loan.w))b.loan.w=home.coins;if(loanOwe(b.loan,now)<=0)b.loan=null;return pay}
+/* 催债：过期后记住贝壳水位 w，之后每多出一笔就扣一半。只在电脑上跑，手机赚的等电脑同步到再扣，免得两边各扣一次 */
+function loanCollect(life,home,now){const l=bankOf(life).loan;if(!loanLate(l,now))return 0;
+  if(!Number.isSafeInteger(l.w)||home.coins<=l.w){l.w=home.coins;return 0}
+  const take=Math.min(loanOwe(l,now),Math.ceil((home.coins-l.w)/2));home.coins-=take;l.paid+=take;l.w=home.coins;if(loanOwe(l,now)<=0)life.bank.loan=null;return take}
+/* 洗盘子还债：玩家动手擦干净一个盘子算 50，一天最多 40 个。先抵高利贷；只欠朋友时工钱进钱包，自己拿去还。 */
+const WASH_PAY=50,WASH_MAX=40;
+function washOf(life,now){const b=bankOf(life),d=new Date(now).toDateString();if(!b.wash||b.wash.d!==d||!Number.isSafeInteger(b.wash.n))b.wash={d,n:0};return b.wash}
+function washPay(life,home,now,friendDebt){const b=bankOf(life),w=washOf(life,now);if(w.n>=WASH_MAX||(!b.loan&&!friendDebt))return null;w.n++;
+  if(!b.loan){home.coins+=WASH_PAY;return{c:WASH_PAY,to:'coins',done:false}}
+  const c=Math.min(WASH_PAY,loanOwe(b.loan,now));b.loan.paid+=c;const done=loanOwe(b.loan,now)<=0;if(done)b.loan=null;return{c,to:'loan',done}}
+/*/BANK*/
+/* 贝壳街里「低保社 · 高利贷」那一栏的内容，电脑手机共用 */
+function bankSum(life,coins,now){const l=bankOf(life).loan;
+  if(l)return loanLate(l,now)?L3('⚠️ 催债中，还欠 🐚'+loanOwe(l,now),'⚠️ Overdue, you owe 🐚'+loanOwe(l,now),'⚠️ Überfällig, offen: 🐚'+loanOwe(l,now)):L3('还欠 🐚'+loanOwe(l,now),'You owe 🐚'+loanOwe(l,now),'Offen: 🐚'+loanOwe(l,now));
+  return aidBlock(life,coins,now)===''?L3('可以领低保 🐚'+AID_AMT,'Relief ready 🐚'+AID_AMT,'Hilfe bereit 🐚'+AID_AMT):L3('没钱了来这里','Come here when broke','Für leere Taschen')}
+function bankFill(box,o){const {life,coins,now,off,btn}=o,l=bankOf(life).loan,row=(k,v,cls)=>{const r=el('div',cls);r.append(el('span',null,k),el('b',null,v));return r},f=n=>n.toLocaleString('en-US');
+  const why=aidBlock(life,coins,now),left=Math.max(1,Math.ceil((life.bank.aid+BANK_DAY-now)/3600000));
+  box.append(el('b','bank-t',L3('🍚 低保社','🍚 Relief office','🍚 Muschelhilfe')),el('div','bank-s',L3('贝壳不到 '+AID_BELOW+'、手里没股票也没借钱单，24 小时能领一次。','Under '+AID_BELOW+' shells, no shares and no open trades: once every 24 hours.','Unter '+AID_BELOW+' Muscheln, keine Aktien und keine offenen Trades: einmal in 24 Stunden.')));
+  const a=el('div','bank-acts');a.appendChild(btn(why===''?L3('领 🐚'+AID_AMT,'Get 🐚'+AID_AMT,'🐚'+AID_AMT+' holen'):why==='loan'?L3('欠着高利贷，不能领','Not while you owe the shark','Nicht mit offenen Schulden'):why==='rich'?L3('你还有钱，先别哭穷','You still have shells','Du hast noch Muscheln'):why==='stock'?L3('有股份，不算穷','You own shares, not broke','Du hast Aktien'):L3(left+' 小时后再来','Back in '+left+' h','In '+left+' Std. wieder'),o.aid,off||why!=='',true));box.appendChild(a);
+  box.appendChild(el('b','bank-t bank-gap',L3('🦈 高利贷','🦈 Loan shark','🦈 Kredithai')));
+  if(!l){box.appendChild(el('div','bank-s',L3('每天 10% 利息，借了就先算一天，欠到两倍封顶。'+LOAN_FREE+' 天不还就来催债，之后进账扣一半，卖股票的钱也算。欠着的时候不能给别人送贝壳和买礼物。','10% interest a day, at least one day, capped at double. After '+LOAN_FREE+' days half of everything you receive goes to the debt, stock sales included. No gifting shells or buying gifts while you owe.','10 % Zinsen pro Tag, mindestens ein Tag, höchstens das Doppelte. Nach '+LOAN_FREE+' Tagen geht die Hälfte aller Eingänge an die Schulden, auch Aktienverkäufe. Mit Schulden keine Muscheln oder Geschenke verschenken.')));
+    const b=el('div','bank-acts');[500,1000,2000,LOAN_MAX].forEach(p=>b.appendChild(btn(L3('借 🐚'+p,'Borrow 🐚'+p,'🐚'+p+' leihen'),()=>o.take(p),off)));box.appendChild(b)}
+  else{const owe=loanOwe(l,now),total=loanTotal(l,now),d=Math.max(1,Math.ceil((now-l.t)/BANK_DAY)),late=loanLate(l,now),bill=el('div','sellbill');
+    bill.append(row(L3('借了','Borrowed','Geliehen'),f(l.p)),row(L3('利息（'+d+' 天）','Interest ('+d+' d)','Zinsen ('+d+' T.)'),'+'+f(total-l.p)),row(L3('已经还了','Paid back','Zurückgezahlt'),'−'+f(l.paid)),row(L3('还欠','Still owed','Noch offen'),f(owe)+' 🐚','bill-sum'));
+    box.append(bill,el('div','bank-s',late?L3('催债的已经上门了，现在进账扣一半，还清为止。','The collectors are here: half of everything you receive is taken until it is paid.','Die Eintreiber sind da: Die Hälfte aller Eingänge geht weg, bis alles bezahlt ist.'):L3('再过 '+Math.max(1,Math.ceil((l.t+LOAN_FREE*BANK_DAY-now)/3600000))+' 小时不还，就要来催债了。','Collectors come in '+Math.max(1,Math.ceil((l.t+LOAN_FREE*BANK_DAY-now)/3600000))+' h.','Die Eintreiber kommen in '+Math.max(1,Math.ceil((l.t+LOAN_FREE*BANK_DAY-now)/3600000))+' Std.')));
+    const pay=Math.min(coins,owe),b=el('div','bank-acts');b.appendChild(btn(pay>=owe?L3('还清 🐚'+owe,'Pay off 🐚'+owe,'🐚'+owe+' abbezahlen'):L3('先还 🐚'+pay,'Pay 🐚'+pay+' now','Erst 🐚'+pay+' zahlen'),o.pay,off||pay<1,true));box.appendChild(b)}}
+/* 盘子状态放外面，面板刷新重画也不会把擦过的地方变脏 */
+let PLATE=null;
+function plateNew(){const pts=[],blobs=[],bits=[],turn=Math.random()*6.283,P=[['#7a3f1d','#a8612f'],['#b23a22','#dd6a45'],['#c98a1e','#edb84d']];
+  for(let i=0;i<6;i++){const a=turn+i*1.047+Math.random()*.5,d=i?24+Math.random()*30:6,r=15+Math.random()*10,x=90+Math.cos(a)*d,y=90+Math.sin(a)*d,e=[];for(let k=0;k<11;k++)e.push(r*(.72+Math.random()*.55));
+    blobs.push({x,y,r,e,c:P[i%3]});for(let k=0;k<11;k++){const b=Math.random()*6.283,q=Math.sqrt(Math.random())*r*.85;pts.push({x:x+Math.cos(b)*q,y:y+Math.sin(b)*q,ok:false})}}
+  for(let i=0;i<20;i++){const a=Math.random()*6.283,d=Math.sqrt(Math.random())*60,x=90+Math.cos(a)*d,y=90+Math.sin(a)*d;bits.push({x,y,a:Math.random()*3.14,k:i%5===0?'leaf':i%2?'rice':'dot'});pts.push({x,y,ok:false})}
+  return{pts,blobs,bits,wipes:[],done:false}}
+/* 剩菜：边缘不规则的酱汁（带一点反光）、饭粒、葱花和酱点 */
+function plateDirt(g,p){for(const b of p.blobs){const n=b.e.length,P=b.e.map((r,i)=>[b.x+Math.cos(i*6.283/n)*r,b.y+Math.sin(i*6.283/n)*r]),mid=i=>[(P[i%n][0]+P[(i+1)%n][0])/2,(P[i%n][1]+P[(i+1)%n][1])/2];
+    g.beginPath();g.moveTo(...mid(0));for(let i=1;i<=n;i++)g.quadraticCurveTo(...P[i%n],...mid(i));const f=g.createRadialGradient(b.x-b.r*.3,b.y-b.r*.35,2,b.x,b.y,b.r*1.25);f.addColorStop(0,b.c[1]);f.addColorStop(1,b.c[0]);g.globalAlpha=.93;g.fillStyle=f;g.fill();
+    g.globalAlpha=.4;g.strokeStyle='#fff';g.lineWidth=2;g.lineCap='round';g.beginPath();g.arc(b.x,b.y,b.r*.6,3.6,4.6);g.stroke()}
+  g.globalAlpha=1;for(const b of p.bits){g.save();g.translate(b.x,b.y);g.rotate(b.a);g.beginPath();if(b.k==='rice'){g.ellipse(0,0,4.2,1.9,0,0,6.3);g.fillStyle='#fffaf0';g.strokeStyle='#cbb994';g.lineWidth=.7;g.fill();g.stroke()}else if(b.k==='leaf'){g.arc(0,0,3.4,0,6.3);g.strokeStyle='#4f9a3c';g.lineWidth=2.4;g.stroke()}else{g.arc(0,0,1.8,0,6.3);g.fillStyle='#8a3b1c';g.fill()}g.restore()}}
+const plateLeft=p=>p.pts.filter(q=>!q.ok).length/p.pts.length;
+function plateWipe(p,x0,y0,x,y){const n=Math.max(1,Math.ceil(Math.hypot(x-x0,y-y0)/6));for(let i=0;i<=n;i++){const u=x0+(x-x0)*i/n,v=y0+(y-y0)*i/n;for(const q of p.pts)if(!q.ok&&Math.hypot(q.x-u,q.y-v)<17)q.ok=true}p.wipes.push([x0,y0,x,y]);return plateLeft(p)<=.06}
+function washFill(box,o){const w=washOf(o.life,o.now);
+  box.append(el('b','bank-t bank-gap',L3('🍽️ 没钱还？动手洗盘子','🍽️ No money? Wash dishes','🍽️ Kein Geld? Teller spülen')),el('div','bank-s',L3('把油渍擦干净，一个盘子抵 🐚'+WASH_PAY+'。今天洗了 '+w.n+' / '+WASH_MAX+' 个。','Wipe off the grease, 🐚'+WASH_PAY+' per plate. Today: '+w.n+' / '+WASH_MAX+'.','Fett abwischen, 🐚'+WASH_PAY+' pro Teller. Heute: '+w.n+' / '+WASH_MAX+'.')));
+  if(w.n>=WASH_MAX){box.appendChild(el('div','bank-s',L3('今天的盘子洗完了，明天再来。','No dishes left today, come back tomorrow.','Für heute ist alles gespült, morgen wieder.')));return}
+  if(!PLATE||PLATE.done)PLATE=plateNew();const p=PLATE,wrap=el('div','plate'),cv=el('canvas');wrap.appendChild(cv);box.appendChild(wrap);
+  const R=Math.min(3,window.devicePixelRatio||1);cv.width=cv.height=180*R;const g=cv.getContext('2d');g.scale(R,R);
+  const wipe=s=>{g.globalCompositeOperation='destination-out';g.lineWidth=34;g.lineCap='round';g.beginPath();g.moveTo(s[0],s[1]);g.lineTo(s[2]+.01,s[3]);g.stroke()};
+  plateDirt(g,p);p.wipes.forEach(wipe);
+  const sp=el('div','sponge');wrap.appendChild(sp);const put=(x,y)=>{sp.style.transform='translate('+x+'px,'+y+'px) rotate(-12deg)'};put(126,130);let foamN=0;
+  const foam=(x,y)=>{if(foamN++%4)return;const b=el('i','foam');b.style.left=x+(Math.random()*26-13)+'px';b.style.top=y+(Math.random()*18-9)+'px';b.onanimationend=()=>b.remove();wrap.appendChild(b)};
+  let last=null;const at=e=>{const r=cv.getBoundingClientRect();return[(e.clientX-r.left)*180/r.width,(e.clientY-r.top)*180/r.height]};
+  const end=()=>{if(last){last=null;o.hold(false)}},go=(x,y)=>{if(p.done)return;const l=last||[x,y];last=[x,y];put(x,y);foam(x,y);const clean=plateWipe(p,l[0],l[1],x,y);wipe(p.wipes[p.wipes.length-1]);
+    if(clean){p.done=true;g.clearRect(0,0,180,180);wrap.classList.add('shine');setTimeout(()=>{last=null;o.hold(false);o.clean()},420)}};
+  cv.onpointerdown=e=>{e.preventDefault();if(p.done)return;o.hold(true);last=null;try{cv.setPointerCapture(e.pointerId)}catch(err){}go(...at(e))};
+  cv.onpointermove=e=>{if(!last&&!p.done)put(...at(e));if(last&&!p.done){e.preventDefault();go(...at(e))}};cv.onpointerup=cv.onpointercancel=()=>{if(!p.done)end()}}
+/*/BANKVIEW*/
+function bankOwes(){return !!bankOf(LIFE).loan}
+function bankNoGift(){if(!bankOwes())return false;say(L3('还欠着高利贷呢，先还钱再送礼物 🦈','You still owe the loan shark. Pay up before giving gifts 🦈','Erst die Schulden beim Kredithai bezahlen, dann schenken 🦈'),3000);return true}
+function bankDone(){saveHome();saveLife();homeRefresh();marketToPhones();lifeRefreshMarketUI()}
+function bankAid(){const n=aidTake(LIFE,HM,Date.now());if(!n){lifeRefreshMarketUI();return}bankDone();sfx('coin');moment('🍚 '+L3('去低保社领了 🐚'+n,'got 🐚'+n+' from the relief office','🐚'+n+' von der Muschelhilfe geholt'),'trade');say(L3('低保领到了，🐚'+n+'。这次别又全拿去炒股了啊。','Got the relief money, 🐚'+n+'. Please don’t put it all in stocks again.','Hilfe ist da, 🐚'+n+'. Steck sie bitte nicht wieder komplett in Aktien.'),4000)}
+function bankBorrow(p){const n=loanTake(LIFE,HM,p,Date.now());if(!n){lifeRefreshMarketUI();return}bankDone();sfx('coin');moment('🦈 '+L3('借了高利贷 🐚'+n,'borrowed 🐚'+n+' from the loan shark','🐚'+n+' beim Kredithai geliehen'),'trade');say(L3('借到 🐚'+n+' 了……那个大叔一直盯着我的钳子看，三天内一定要还啊！','Got 🐚'+n+'… that guy kept staring at my claws. We have to pay it back within three days!','🐚'+n+' geliehen… der Typ hat die ganze Zeit meine Scheren angestarrt. In drei Tagen müssen wir zahlen!'),4500)}
+function bankRepay(){const n=loanPay(LIFE,HM,Date.now());if(!n)return;const done=!bankOwes();bankDone();sfx('coin');moment('🦈 '+(done?L3('高利贷还清了，最后还了 🐚'+n,'paid off the loan, last payment 🐚'+n,'Kredit abbezahlt, zuletzt 🐚'+n):L3('还了高利贷 🐚'+n,'paid back 🐚'+n,'🐚'+n+' zurückgezahlt')),'trade');say(done?L3('还清啦！今晚终于能睡个好觉了 😭','All paid! I can finally sleep tonight 😭','Alles bezahlt! Heute Nacht kann ich endlich schlafen 😭'):L3('先还了 🐚'+n+'，还差 🐚'+loanOwe(LIFE.bank.loan,Date.now())+'。','Paid 🐚'+n+', 🐚'+loanOwe(LIFE.bank.loan,Date.now())+' to go.','🐚'+n+' gezahlt, noch 🐚'+loanOwe(LIFE.bank.loan,Date.now())+'.'),3500)}
+/* 贝壳街里的「低保社 · 高利贷 · 朋友借钱」 */
+function bankFold(){const now=Date.now(),hb=(x,fn,dis,go)=>{const e=el('button','hb'+(go?' go':''),x);e.type='button';e.disabled=!!dis;e.onclick=fn;return e},asks=FLO.list.filter(x=>x.st===(x.me==='a'?'ask':'offer')).length;
+  floanLoad();
+  return gameFold('bank',L3('🏦 低保社 · 借钱','🏦 Relief · Loans','🏦 Hilfe · Kredite'),asks?L3('有 '+asks+' 笔朋友借钱等你点头',asks+' friend loan(s) waiting for you',asks+' Anfrage(n) warten auf dich'):bankSum(LIFE,HM.coins,now),b=>{
+    bankFill(b,{life:LIFE,coins:HM.coins,now,off:false,btn:hb,aid:bankAid,take:bankBorrow,pay:bankRepay});floanFill(b,hb);
+    if(bankOwes()||floanDebt())washFill(b,{life:LIFE,now,hold:v=>{GAMEUI.scratchDown=v},clean:bankWash})})}
+function bankWash(){const r=washPay(LIFE,HM,Date.now(),floanDebt());if(!r){lifeRefreshMarketUI();return}bankDone();sfx('pop');hop();const n=LIFE.bank.wash.n;
+  if(r.done){heart(3);moment('🍽️ '+L3('和主人一起洗盘子，把高利贷还清了','washed dishes with my human until the loan was paid off','mit meinem Menschen Teller gespült, bis der Kredit weg war'),'trade');say(L3('最后一个盘子洗完，债也还清了！我们俩真能干。','Last plate done and the debt is gone! We make a good team.','Letzter Teller sauber, Schulden weg! Wir sind ein gutes Team.'),4500);return}
+  if(n%5===1)say([L3('你擦这边，我擦那边，快一点。','You take this side, I’ll take the other.','Du die eine Seite, ich die andere.'),L3('这个谁吃的，酱汁粘得也太牢了……','Who ate from this one? The sauce is stuck on…','Wer hat denn davon gegessen? Die Soße klebt ja…'),L3('手都泡皱了，再洗几个就歇会儿吧。','My hands are all wrinkly. A few more, then a break.','Meine Hände sind ganz schrumpelig. Noch ein paar, dann Pause.')][(n/5|0)%3],2600)}
+/* 朋友之间借贝壳：账本在服务器，钱走送礼物的通道。只在电脑上操作 */
+let FLO={list:[],at:0,busy:false};
+const floanDebt=()=>FLO.list.some(x=>x.me==='b'&&x.st==='on'&&x.owe>0);
+async function floanLoad(force){if(FLO.busy||(!force&&Date.now()-FLO.at<60000)||!room?._request||!btlOK())return;FLO.busy=true;FLO.at=Date.now();
+  try{const r=await room._request({t:'flList'},8000);if(r?.ok&&Array.isArray(r.list)){const next=r.list.filter(x=>x&&typeof x.id==='string'&&!BLOCK[x.by]),ch=JSON.stringify(next)!==JSON.stringify(FLO.list);FLO.list=next;if(ch)lifeRefreshMarketUI()}}catch(e){}finally{FLO.busy=false}}
+const floanName=x=>cleanName(FRIENDS[x.by]?.name)||cleanName(x.n)||T('朋友');
+function floanErr(e){return e==='broke'?T('贝壳不够啦'):e==='gone'?L3('这笔已经处理过了','This one is already settled','Das ist schon erledigt'):e==='dup'?L3('你跟 TA 已经有一笔了，先还清再借','You already have one with them','Mit dieser Person läuft schon einer'):e==='many'?L3('同时最多跟 5 个朋友借','Up to 5 friends at a time','Höchstens 5 Freunde gleichzeitig'):e==='early'?L3('还没到约好的日子','It isn’t due yet','Die Frist läuft noch'):e==='wait'?L3('刚敲过门，一小时后再去','Just knocked, wait an hour','Gerade geklopft, in einer Stunde wieder'):L3('没弄成，等会儿再试','That didn’t work, try again later','Hat nicht geklappt, später nochmal')}
+async function floanDo(m,ok){if(FLO.act)return;if(!btlOK()){say(L3('要连着联机服务器才行','You need the online server for this','Dafür braucht es den Online-Server'),2400);return}FLO.act=true;
+  try{const r=await room._request(m,12000);if(!r?.ok)say(floanErr(r?.err),2800);else ok(r)}catch(e){say(T('连不上服务器…等会儿再试'),2400)}finally{FLO.act=false;floanLoad(true)}}
+async function floanAsk(){if(!btlOK()){say(L3('要连着联机服务器才行','You need the online server for this','Dafür braucht es den Online-Server'),2400);return}
+  const fr=await friendPick(L3('跟谁借？','Borrow from whom?','Von wem leihen?'));if(!fr)return;
+  const p=await askPrice(L3('想跟 '+fr.name+' 借多少？（1~100000）','How much from '+fr.name+'? (1–100000)','Wie viel von '+fr.name+'? (1–100000)'),1000,L3('开口借','Ask','Fragen'),100000);if(!p)return;
+  floanDo({t:'flAsk',to:fr.by,n:fr.name,p},()=>say(L3('跟 '+fr.name+' 开口了，等 TA 答应。','Asked '+fr.name+'. Now we wait.','Hab '+fr.name+' gefragt, mal abwarten.'),3000))}
+const flRate=r=>r?L3('每天 '+r+'% 利息',r+'% a day',r+' % pro Tag'):L3('不要利息','no interest','zinsfrei');
+const flDue=d=>d?L3(d+' 天后可以强制还钱','can be collected after '+d+' day'+(d===1?'':'s'),'nach '+d+' Tag'+(d===1?'':'en')+' eintreibbar'):L3('不强制还','never forced','ohne Zwang');
+async function floanOffer(x){const nm=floanName(x),no={label:T('算了'),value:null};if(HM.coins<x.p){say(T('贝壳不够啦'),2000);return}
+  const r=await choose(L3('借给 '+nm+' 🐚'+x.p+'，利息要多少？最多还到两倍。','Lend '+nm+' 🐚'+x.p+'. How much interest? Capped at double.','🐚'+x.p+' an '+nm+'. Wie viel Zinsen? Höchstens das Doppelte.'),[0,1,2,3,5].map(n=>({label:flRate(n),value:n})).concat([no]));if(r==null)return;
+  const due=await choose(L3('多久没还，你可以强制 '+nm+' 还钱？','After how long may you force '+nm+' to pay?','Ab wann darfst du das Geld von '+nm+' eintreiben?'),[1,3,7,14,30].map(n=>({label:L3(n+' 天',n+' day'+(n===1?'':'s'),n+' Tag'+(n===1?'':'e')),value:n})).concat([{label:L3('不强制，全凭自觉','Never, on trust','Nie, auf Vertrauen'),value:0},no]));if(due==null)return;
+  floanDo({t:'flOffer',id2:x.id,r,due},r2=>{HM.coins=Math.max(0,HM.coins-r2.c);saveHome();homeRefresh();sfx('coin');moment('🤝 '+L3('准备借给 '+nm+' 🐚'+r2.c,'set aside 🐚'+r2.c+' for '+nm,'🐚'+r2.c+' für '+nm+' zurückgelegt'),'trade');say(L3('贝壳先放一边了，等 '+nm+' 点头就给过去。','Set the shells aside until '+nm+' agrees.','Die Muscheln liegen bereit, bis '+nm+' zustimmt.'),3200)})}
+async function floanTake(x){const nm=floanName(x);if(await choose(L3(nm+' 借你 🐚'+x.p+'：'+flRate(x.r)+'，'+flDue(x.due)+'。'+(x.due?'到时候不还，你的贝壳会被自动拿去还债，只给你留 99 个。':'')+'要吗？',nm+' offers 🐚'+x.p+': '+flRate(x.r)+', '+flDue(x.due)+'. '+(x.due?'After that your shells can be taken automatically, all but 99. ':'')+'Take it?',nm+' bietet 🐚'+x.p+': '+flRate(x.r)+', '+flDue(x.due)+'. '+(x.due?'Danach können deine Muscheln automatisch eingezogen werden, bis auf 99. ':'')+'Annehmen?'),[{label:L3('行，借了','Deal','Abgemacht'),value:'y',go:true},{label:T('算了'),value:null}])!=='y')return;
+  floanDo({t:'flTake',id2:x.id},()=>{moment('🤝 '+L3('跟 '+nm+' 借了 🐚'+x.p,'borrowed 🐚'+x.p+' from '+nm,'🐚'+x.p+' von '+nm+' geliehen'),'trade');say(L3('借到啦，记得还 '+nm+' 啊。','Got it. Let’s not forget to pay '+nm+' back.','Geliehen. Vergiss nicht, '+nm+' das zurückzugeben.'),3000)})}
+/* 被强制还钱：账上除了 99 个都拿去还，不够的等下次进账接着还 */
+let floForceAt=0;
+function floanForced(now){if(now-floForceAt<30000||FLO.act||HM.coins<=99||!room?._request||!btlOK())return;const x=FLO.list.find(x=>x.me==='b'&&x.st==='on'&&x.force&&x.owe>0);if(!x)return;floForceAt=now;const nm=floanName(x);
+  floanDo({t:'flPay',id2:x.id,c:Math.min(HM.coins-99,x.owe)},r=>{HM.coins=Math.max(0,HM.coins-r.c);saveHome();homeRefresh();moment('🔨 '+L3(nm+' 强制收走 🐚'+r.c,nm+' collected 🐚'+r.c,nm+' hat 🐚'+r.c+' eingetrieben')+(r.done?L3('，两清了',', all square',', alles beglichen'):''),'trade');say(L3(nm+' 把 🐚'+r.c+' 收走了'+(r.done?'，这下两清了。':'，还没还完……'),nm+' took 🐚'+r.c+(r.done?'. All square now.':', and there’s still more to pay…'),nm+' hat 🐚'+r.c+' geholt'+(r.done?'. Jetzt ist alles beglichen.':', und es reicht noch nicht…')),4200)})}
+function floanPay(x){const c=Math.min(HM.coins,x.owe),nm=floanName(x);if(c<1)return;
+  floanDo({t:'flPay',id2:x.id,c},r=>{HM.coins=Math.max(0,HM.coins-r.c);saveHome();homeRefresh();sfx('coin');moment('🤝 '+L3('还了 '+nm+' 🐚'+r.c,'paid '+nm+' back 🐚'+r.c,nm+' 🐚'+r.c+' zurückgezahlt'),'trade');say(r.done?L3('跟 '+nm+' 两清啦！','All square with '+nm+'!','Mit '+nm+' ist alles beglichen!'):L3('先还了 '+nm+' 🐚'+r.c+'。','Paid '+nm+' 🐚'+r.c+' for now.',nm+' erst mal 🐚'+r.c+' gezahlt.'),3000)})}
+function floanFill(box,btn){box.append(el('b','bank-t bank-gap',L3('🤝 朋友借钱','🤝 Between friends','🤝 Unter Freunden')));
+  if(!FLO.list.length)box.appendChild(el('div','bank-s',L3('跟朋友开口，对方答应了贝壳才过来。利息多少、多久没还能强制收，都由借出的人定，你点头才算。','Ask a friend; shells arrive once they agree. The lender sets the interest and when they may force payment; it only counts once you accept.','Frag jemanden; die Muscheln kommen nach der Zusage. Zinsen und Frist legt fest, wer leiht; es gilt erst, wenn du zustimmst.')));
+  FLO.list.forEach(x=>{const nm=floanName(x),rate=flRate(x.r)+(x.due?L3('，','; ','; ')+flDue(x.due):''),r=el('div','fl-row'),a=el('span'),no=(s)=>btn(s,()=>floanDo({t:'flNo',id2:x.id},()=>{}));
+    if(x.st==='ask'&&x.me==='a'){r.append(el('span',null,L3(nm+' 想借 🐚'+x.p,nm+' wants 🐚'+x.p,nm+' möchte 🐚'+x.p)),a);a.append(btn(L3('借，我来定条件','Set terms','Bedingungen'),()=>floanOffer(x),HM.coins<x.p,true),' ',no(L3('不借','No','Nein')))}
+    else if(x.st==='ask'){r.append(el('span',null,L3('等 '+nm+' 答应借你 🐚'+x.p,'Waiting for '+nm+': 🐚'+x.p,'Warte auf '+nm+': 🐚'+x.p)),a);a.append(no(L3('不借了','Cancel','Abbrechen')))}
+    else if(x.st==='offer'&&x.me==='b'){r.append(el('span',null,L3(nm+' 愿意借你 🐚'+x.p+'，'+rate,nm+' offers 🐚'+x.p+', '+rate,nm+' bietet 🐚'+x.p+', '+rate)),a);a.append(btn(L3('看条件','See terms','Ansehen'),()=>floanTake(x),false,true),' ',no(L3('不要','No','Nein')))}
+    else if(x.st==='offer'){r.append(el('span',null,L3('等 '+nm+' 点头，🐚'+x.p+' 先押着','Waiting for '+nm+', 🐚'+x.p+' set aside','Warte auf '+nm+', 🐚'+x.p+' liegen bereit')),a);a.append(no(L3('收回','Take back','Zurücknehmen')))}
+    else if(x.me==='b'){r.append(el('span',null,L3('你欠 '+nm+' 🐚'+x.owe+'，'+rate,'You owe '+nm+' 🐚'+x.owe+', '+rate,'Du schuldest '+nm+' 🐚'+x.owe+', '+rate)),a);const c=Math.min(HM.coins,x.owe);a.append(btn(c>=x.owe?L3('还清','Pay off','Abzahlen'):L3('先还 🐚'+c,'Pay 🐚'+c,'🐚'+c+' zahlen'),()=>floanPay(x),c<1,true))}
+    else{r.append(el('span',null,L3(nm+' 欠你 🐚'+x.owe+'，'+rate,nm+' owes you 🐚'+x.owe+', '+rate,nm+' schuldet dir 🐚'+x.owe+', '+rate)),a);if(x.late)a.append(btn(x.force?L3('正在强制收','Collecting','Wird eingetrieben'):L3('强制还钱','Force payment','Eintreiben'),()=>floanDo({t:'flForce',id2:x.id},()=>say(L3('行，'+nm+' 的电脑一开就收。','OK, it gets collected once '+nm+' is online.','Gut, sobald '+nm+' online ist, wird eingetrieben.'),3200)),x.force,true),' ');a.append(btn(L3('敲门催债','Knock','Anklopfen'),()=>floanDo({t:'flKnock',id2:x.id},()=>say(L3('咚咚咚！'+nm+'，还钱！','Knock knock! '+nm+', pay up!','Klopf klopf! '+nm+', zahlen!'),2600))),' ',btn(L3('不用还了','Forgive','Erlassen'),async()=>{if(await choose(L3('真的不要 '+nm+' 还了？🐚'+x.owe+' 就当送了。','Forgive '+nm+'’s 🐚'+x.owe+'?',nm+' die 🐚'+x.owe+' erlassen?'),[{label:L3('不要了','Forgive','Erlassen'),value:'y'},{label:T('算了'),value:null}])==='y')floanDo({t:'flDrop',id2:x.id},()=>say(L3('算了算了，朋友嘛。','Never mind, that’s what friends are for.','Schon gut, unter Freunden.'),2600))}))}
+    box.appendChild(r)});
+  const b=el('div','bank-acts');b.appendChild(btn(L3('找朋友借','Ask a friend','Freund fragen'),()=>floanAsk()));box.appendChild(b)}
+function floanMsg(d){if(!d||typeof d!=='object')return;floanLoad(true);const nm=cleanName(d.n)||T('朋友'),c=d.c|0;
+  const t=d.k==='ask'?L3('🤝 '+nm+' 想跟你借 🐚'+c+'，去贝壳街「低保社 · 借钱」看看','🤝 '+nm+' wants to borrow 🐚'+c+'. See Loans in Shell Street','🤝 '+nm+' möchte 🐚'+c+' leihen. Siehe Kredite in der Muschelstraße'):d.k==='offer'?L3('🤝 '+nm+' 愿意借你 🐚'+c+'，去贝壳街看看条件','🤝 '+nm+' offers you 🐚'+c+'. See the terms in Shell Street','🤝 '+nm+' bietet dir 🐚'+c+'. Bedingungen in der Muschelstraße'):d.k==='take'?L3('🤝 '+nm+' 点头了，🐚'+c+' 借出去了','🤝 '+nm+' accepted your 🐚'+c,'🤝 '+nm+' hat deine 🐚'+c+' angenommen'):d.k==='refuse'?L3(nm+' 没要，🐚'+c+' 退回来了',nm+' declined, 🐚'+c+' is coming back',nm+' hat abgelehnt, 🐚'+c+' kommen zurück'):d.k==='force'?L3('🔨 '+nm+' 不等了，要强制收 🐚'+c+'！','🔨 '+nm+' is done waiting and is collecting 🐚'+c+'!','🔨 '+nm+' wartet nicht länger und treibt 🐚'+c+' ein!'):d.k==='no'?L3(nm+' 这次没借，可能手头也紧。',nm+' said no this time.',nm+' hat diesmal abgelehnt.'):d.k==='pay'?(d.done?L3('🤝 '+nm+' 把钱还清了，🐚'+c,'🤝 '+nm+' paid it all back, 🐚'+c,'🤝 '+nm+' hat alles zurückgezahlt, 🐚'+c):L3('🤝 '+nm+' 还了你 🐚'+c,'🤝 '+nm+' paid back 🐚'+c,'🤝 '+nm+' hat 🐚'+c+' zurückgezahlt')):d.k==='drop'?L3(nm+' 说不用还了！',nm+' says you can keep it!',nm+' erlässt dir die Schulden!'):d.k==='knock'?L3('咚咚咚！'+nm+' 来催债了，你还欠 🐚'+c+'……我说你不在家行不行？','Knock knock! '+nm+' is here about the 🐚'+c+'… should I say you’re out?','Klopf klopf! '+nm+' will die 🐚'+c+'… soll ich sagen, du bist nicht da?'):'';
+  if(t)say(t,5000)}
+/* 每 15 秒看一次：过期就从进账里扣，每天哭诉一次 */
+function bankTick(now=Date.now()){if(FLO.list.some(x=>x.st==='on'))floanLoad();floanForced(now);const l=bankOf(LIFE).loan;if(!loanLate(l,now))return;const before=l.w,take=loanCollect(LIFE,HM,now);
+  if(take){bankDone();const done=!bankOwes();if(take>=50||done)moment('🦈 '+L3('催债的拿走了 🐚'+take,'collectors took 🐚'+take,'Eintreiber haben 🐚'+take+' geholt')+(done?L3('，还清了',', all paid',', alles bezahlt'):''),'trade');if(take>=50||done)say(done?L3('催债的把最后 🐚'+take+' 拿走了，总算还清了。','They took the last 🐚'+take+'. We’re finally free.','Sie haben die letzten 🐚'+take+' geholt. Endlich frei.'):L3('刚进账就被催债的拿走 🐚'+take+'，还差 🐚'+loanOwe(LIFE.bank.loan,now)+'。','Money came in and they took 🐚'+take+' right away, 🐚'+loanOwe(LIFE.bank.loan,now)+' left.','Kaum war Geld da, haben sie 🐚'+take+' geholt, noch 🐚'+loanOwe(LIFE.bank.loan,now)+'.'),4200);if(done)return}
+  else if(l.w!==before)saveLife();
+  const day=new Date(now).toDateString();if(l.nag===day||OUT)return;l.nag=day;saveLife();const owe=loanOwe(l,now),i=Math.floor((now-l.t)/BANK_DAY)%3;
+  const t=[L3('我今天洗了四十个盘子，钳子都泡皱了，才还了一点利息……还欠 🐚'+owe+'。','I washed forty plates today, my claws are all wrinkly, and it barely covered the interest… still 🐚'+owe+'.','Ich hab heute vierzig Teller gespült, meine Scheren sind ganz schrumpelig, und es reicht kaum für die Zinsen… noch 🐚'+owe+'.'),L3('催债的又来敲门了，我躲在贝壳后面没敢出声。还欠 🐚'+owe+'，你想想办法嘛。','They knocked again and I hid behind a shell. We still owe 🐚'+owe+', please think of something.','Sie haben wieder geklopft, ich hab mich hinter einer Muschel versteckt. Noch 🐚'+owe+', lass dir was einfallen.'),L3('餐厅老板说我洗得挺干净，问我要不要长期干。都怪那 🐚'+owe+'！','The restaurant boss likes how I wash up and offered me a permanent job. All because of that 🐚'+owe+'!','Der Restaurantchef findet, ich spüle gut, und will mich fest einstellen. Alles wegen dieser 🐚'+owe+'!')][i];
+  lifeRemember('market',t);say(t,5500)}
 function lifeDay(){const d=new Date().toDateString();if(LIFE.d!==d){LIFE.d=d;LIFE.n=0}}
 function moodNow(){const m=LIFE.m;return m&&m.k&&Date.now()<(m.u||0)?m.k:''}
 function setMood(k,hours,why){LIFE.m={k,u:Date.now()+hours*3600000,why:String(why||'').slice(0,80)};saveLife()}
 const JOBS=[['🍽️',['在海鲜餐厅洗盘子','washing dishes at the seafood restaurant','Teller spülen im Fischrestaurant'],2,4],['🛟',['当沙滩救生员','being a beach lifeguard','Rettungsschwimmer am Strand'],3,5],['📦',['给海鸥送快递','delivering parcels for the seagulls','Pakete für die Möwen ausliefern'],2,5]];
 function lifeLeavingLine(kind){const where=kind==='work'?L3('去打工','to work','zur Arbeit'):(L3('去沙滩转转','to the beach','zum Strand'));const detail=persIs('dumb')?L3('路上想找点好吃的小虾','look for a tasty little shrimp on the way','unterwegs nach einer leckeren Garnele suchen'):persIs('genki','friendly')?L3('希望能遇到新朋友聊两句','try to meet someone new for a chat','hoffen, jemanden zum Plaudern zu treffen'):persIs('poet')?L3('想看看今天海边有什么新鲜事','see what’s new by the shore today','sehen, was es heute Neues am Strand gibt'):L3('我带上小水壶，走安静的小路','take my little water bottle and follow the quiet path','meine kleine Trinkflasche mitnehmen und den ruhigen Weg nehmen');return L3('我出门'+where+'，'+detail+'。','I’m heading '+where+', and I’ll '+detail+'.','Ich gehe '+where+' und werde '+detail+'.')}
 function lifeJobOK(){lifeDay();return (LIFE.n|0)<LIFE_MAX}
-function lifeJobGo(){lifeDay();LIFE.n=(LIFE.n|0)+1;saveLife();const j=Math.random()*JOBS.length|0,dur=(40+Math.random()*40)*1000;lastTrip=Date.now();
+function lifeJobGo(){lifeDay();LIFE.n=(LIFE.n|0)+1;saveLife();const j=loanLate(bankOf(LIFE).loan,Date.now())?0:Math.random()*JOBS.length|0 /* 被催债时只能去洗盘子 */,dur=(40+Math.random()*40)*1000;lastTrip=Date.now();
   OUT={t:Date.now(),dur,kind:'job',job:j};outVisual(lifeLeavingLine('work'),JOBS[j][0]+' '+L3('打工中','at work','bei der Arbeit'));OUT.tm=setTimeout(()=>plazaBack(false),dur)}
 function lifeJobBack(o,early){const j=JOBS[o.job];if(!j)return'';if(early)return L3('活还没干完就被你叫回来了……这次没工钱 😮‍💨','You called me back before I finished… no pay this time 😮‍💨','Zu früh zurückgerufen… diesmal kein Lohn 😮‍💨');
   const c=j[2]+(Math.random()*(j[3]-j[2]+1)|0);HM.coins+=c;saveHome();LIFE.sh=(LIFE.sh|0)+c;saveLife();sfx('back');heart(1);
@@ -7936,7 +8080,7 @@ async function friendPick(title){const l=friendList();if(!l.length){say(T('还�
 const friendByNick=n=>{n=cleanName(n);if(!n)return'';const l=Object.entries(FRIENDS).filter(([b,f])=>!BLOCK[b]&&cleanName(f.name)===n);return l.length===1?l[0][0]:''};
 const nudge=(peer,k)=>{if(peer&&room)room.emit('poke',{to:peer,gf:k||1}).catch(()=>{})};
 /* 送贝壳给朋友 */
-async function giveShells(fr){if(!btlOK()){say(T('要连着联机服务器才能送贝壳'),2400);return}fr=fr||await friendPick(T('送贝壳给谁？'));if(!fr)return;
+async function giveShells(fr){if(bankNoGift())return;if(!btlOK()){say(T('要连着联机服务器才能送贝壳'),2400);return}fr=fr||await friendPick(T('送贝壳给谁？'));if(!fr)return;
   if(HM.coins<1){say(T('一个贝壳都没有啦，先去赶海吧'),2400);return}
   const c=await askPrice(T('送多少贝壳给 ')+fr.pn+T('（')+fr.name+T('）？你有 🐚')+HM.coins+T('（1~')+HM.coins+T('）'),Math.min(10,HM.coins),T('🐚 送出'),HM.coins);if(!c)return;
   if(HM.coins<c){say(T('贝壳不够啦'),2000);return}
@@ -7992,7 +8136,7 @@ async function giftMenu(fr,what){if(!btlOK()){say(T('要连着联机服务器才
   const i=await choose(T('送哪一个？'),l.slice(0,15).map((x,i)=>({label:x.label,value:i})).concat([{label:T('算了'),value:null}]));if(i==null)return;
   giftSend(fr,l[i])}
 /* 请朋友喝饮料：花自己的贝壳买，对方的小钳端给对方本人喝。走家具同一条通道，编号 drk_ 开头；对方是旧版时服务器先留着 */
-async function giveDrink(fr){const k=await choose(L3('请 '+fr.name+' 喝什么？你有 🐚'+HM.coins,'What drink for '+fr.name+'? You have 🐚'+HM.coins,'Welches Getränk für '+fr.name+'? Du hast 🐚'+HM.coins),Object.keys(DRINK_ART).map(k=>({label:SNACK[k].e+' '+T(SNACK[k].n)+' · 🐚'+SNACK[k].p,value:k})).concat([{label:T('算了'),value:null}]));
+async function giveDrink(fr){if(bankNoGift())return;const k=await choose(L3('请 '+fr.name+' 喝什么？你有 🐚'+HM.coins,'What drink for '+fr.name+'? You have 🐚'+HM.coins,'Welches Getränk für '+fr.name+'? Du hast 🐚'+HM.coins),Object.keys(DRINK_ART).map(k=>({label:SNACK[k].e+' '+T(SNACK[k].n)+' · 🐚'+SNACK[k].p,value:k})).concat([{label:T('算了'),value:null}]));
   if(!k||!DRINK_ART[k])return;const it=SNACK[k],n=T(it.n);if(HM.coins<it.p){say(T('贝壳不够啦'),2000);return}
   try{const r=await room._request({t:'giftObj',to:fr.by,fi:'drk_'+k,c:1},8000);if(!r?.ok){say(T('没送出去，等会儿再试'),2600);return}
     HM.coins-=it.p;saveHome();homeRefresh();giftFly(drinkEl(k).outerHTML,fr.by);nudge(fr.peer);hop();heart(2);sfx('pop');
@@ -8021,7 +8165,7 @@ function receiveSafeGift(x,fee=0){if(!x||typeof x.rid!=='string'||!/^[a-f0-9]{32
       else if(x.mob&&(!it.mine||it.mobAid!==x.aid||it.u!==o.u||it.k!==o.k)){it.mine=true;delete it.got;if(x.aid)it.mobAid=x.aid;it.u=o.u;it.k=o.k;if(!it.n)it.n=n;if(!it.z)it.z=validSize(o.z);it.code=longCode(it.n,it.u,it.k,validSize(it.z),it.sleep||''); /* 电脑上改的名字/大小不被手机同步盖回去 */if(!store.set('clawd-items',ITEMS))throw new Error('作品保存失败');cloudSave()} /* 同 id 改了内容：更新原来那件 */
       if((o.k==='d'||o.k==='q')&&!(x.mob&&had))addHome(customHomeId(o.k,it),1);text=CXN[o.k]+T('「')+n+T('」')}
     else throw new Error('不认识这份礼物')
-  }else if(Number.isSafeInteger(x.c)&&x.c>0){const coins=next.coins+x.c;if(!Number.isSafeInteger(coins))throw new Error('贝壳数量超出限制');next.coins=coins;text='🐚 '+x.c}
+  }else if(Number.isSafeInteger(x.c)&&x.c>0){const coins=next.coins+x.c;if(!Number.isSafeInteger(coins))throw new Error('贝壳数量超出限制');next.coins=coins;text='🐚 '+x.c+(x.ln===1?L3('（借你的）',' (a loan)',' (geliehen)'):x.ln===2?L3('（还你的）',' (paid back)',' (zurückgezahlt)'):x.ln===3?L3('（没借成，退回）',' (loan declined, returned)',' (nicht geliehen, zurück)'):'')}
   else if(typeof x.n==='string'&&x.n){text=T('「')+cleanName(x.n)+T('」');shop=true}
   else throw new Error('不认识这份礼物');
   if(!store.set('clawd-home',next))throw new Error('礼物保存失败');HM=next;return{who,text,shop,ref:!!x.r,mob:!!x.mob,game:!!x.game}}
@@ -8069,7 +8213,7 @@ async function giftGet(){if(!btlOK()){giftRetry(20000);return} /* 没连上就�
     if(!giftWarned&&Date.now()-giftFailSince>5*60000){giftWarned=true;say(L3('连接服务器有点慢，礼物稍后自动再试','Server is slow; will retry receiving gifts','Server ist langsam; Geschenke werden erneut versucht'),3500)}}
   }finally{giftBusy=false;if(giftAgain){giftAgain=false;setTimeout(giftGet,500)}}}
 /* 商店卡片上的 🎁：买下送朋友 / 打赏作者 */
-async function shopGiftMenu(x){if(!btlOK()){say(T('要连着联机服务器才行'),2400);return}
+async function shopGiftMenu(x){if(bankNoGift())return;if(!btlOK()){say(T('要连着联机服务器才行'),2400);return}
   const v=await choose('「'+x.n+'」 · '+(x.a||T('大家的')),[{label:T('🎁 买下送朋友')+' · 🐚'+x.p,value:'g'},{label:T('💝 打赏作者'),value:'t'},{label:T('算了'),value:null}]);
   if(v==='t'){if(x.m){say(T('这是你自己画的呀'),2000);return}const c=await askPrice(T('打赏作者 ')+(x.a||T('大家的'))+T(' 多少贝壳？你有 🐚')+HM.coins+T('（金额随意，全给作者）'),Math.min(5,Math.max(1,HM.coins)),T('💝 打赏'),HM.coins);if(!c)return;
     if(HM.coins<c){say(T('贝壳不够啦'),2000);return}
@@ -9755,6 +9899,7 @@ async function startRoom(){
   /* 有作品被举报下架：服务器只会发给后台标了「这是我自己的」的设备。同一批最多每 4 小时提醒一次，不烦人 */
   room.on('ownerReview',m=>{const n=m?.data?.n|0;if(n<1)return;const last=store.get('clawd-ownrev',0);if(Date.now()-last<4*3600e3)return;store.set('clawd-ownrev',Date.now());setTimeout(()=>{wake();hop();sfx('msg');say('🚩 '+n+L3(' 件作品被举报下架了（打开后台看看）',' work(s) hidden after reports (check the admin page)',' Werk(e) nach Meldungen ausgeblendet (Admin-Seite ansehen)'),7000)},1500)});
   srvSaveInit();room.on('saveChanged',m=>{if((m?.data?.rev||0)>(srvBase?.rev||0))srvSavePull().catch(()=>{})});
+  room.on('floan',m=>{try{floanMsg(m?.data)}catch(e){}});
   room.on('mktNews',m=>{try{const d=m?.data;mktNewsAdd(d);
     if(d?.kind==='lottoDraw'){const it=mktNewsClean(d);if(it)say(mktNewsText(it),5200); /* 开奖小气泡，不抢焦点不开面板 */
       try{gameStateFetch();gameMailFetch()}catch(e){}}}catch(e){}});

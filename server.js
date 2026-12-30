@@ -301,6 +301,61 @@ function saveAdjustCoins(by, delta, reason) {
 function saveCoinsOf(by) { const r = saveRecord(by); return r && Number.isSafeInteger(r.data.home && r.data.home.coins) ? r.data.home.coins : null; }
 /*/SAVE*/
 
+/*FLOAN*/
+/* 朋友之间借贝壳：账本在服务器，钱走送礼物同一条通道（先存好再扣）。
+   ask 借的人开口 -> offer 借出的人定利息和期限（贝壳先押在账本里）-> on 借的人点头才到账。
+   利息按天算（借了就算一天），连本带利到两倍封顶；过了期限借出的人可以强制还钱（force），由对方电脑自动还。还清或算了就删掉。 */
+const FLOAN = new PMap('floan'), FL_MAX = 100000, FL_RATES = [0, 1, 2, 3, 5], FL_DUES = [1, 3, 7, 14, 30, 0], /* 0 = 不强制 */ FL_OPEN = 5, FL_KNOCK_MS = 3600000;
+const floanOwe = (x, now = Date.now()) => x.st !== 'on' ? 0 : Math.max(0, Math.min(x.p * 2, x.p + Math.ceil(x.p * x.r / 100) * Math.max(1, Math.ceil((now - x.t) / 864e5))) - x.paid);
+const floanLate = (x, now) => x.st === 'on' && x.due > 0 && now - x.t > x.due * 864e5;
+const floanOf = by => [...FLOAN.entries()].filter(([, x]) => x && (x.a === by || x.b === by));
+function floanTell(to, data) { try { for (const set of rooms.values()) for (const x of set) if (x.by === to && !x.mob) send(x.ws, { t: 'msg', topic: 'floan', data, peer: '', by: '' }); } catch (e) {} }
+async function floanReq(c, m, now = Date.now()) {
+  const by = c.by, no = err => ({ ok: false, err }), nick = String((c.presence && c.presence.nick) || '').replace(/[\u0000-\u001f]/g, '').trim().slice(0, 20);
+  if (!okBy(by) || c.mob) return no('bad');
+  if (m.t === 'flList') return { ok: true, list: floanOf(by).slice(0, 60).map(([id, x]) => ({ id, me: x.a === by ? 'a' : 'b', by: x.a === by ? x.b : x.a, n: x.a === by ? x.bn : x.an, p: x.p, r: x.r, st: x.st, t: x.t, due: x.due || 0, force: !!x.force, late: floanLate(x, now), paid: x.paid, owe: floanOwe(x, now) })) };
+  if (m.t === 'flAsk') {
+    const to = String(m.to || ''), p = Number(m.p);
+    if (!okBy(to) || to === by || !Number.isSafeInteger(p) || p < 1 || p > FL_MAX) return no('bad');
+    const mine = floanOf(by).filter(([, x]) => x.b === by);
+    if (mine.some(([, x]) => x.a === to)) return no('dup'); if (mine.length >= FL_OPEN) return no('many');
+    FLOAN.set(crypto.randomBytes(8).toString('hex'), { a: to, an: String(m.n || '').replace(/[\u0000-\u001f]/g, '').slice(0, 20), b: by, bn: nick, p, r: 0, due: 0, st: 'ask', t: now, paid: 0 });
+    floanTell(to, { k: 'ask', n: nick, c: p }); return { ok: true };
+  }
+  const id = String(m.id2 || ''), x = FLOAN.get(id); if (!x || (x.a !== by && x.b !== by)) return no('gone');
+  if (m.t === 'flOffer') {
+    const r = Number(m.r), due = Number(m.due); if (x.a !== by || x.st !== 'ask') return no('gone'); if (!FL_RATES.includes(r) || !FL_DUES.includes(due)) return no('bad');
+    const have = gameCoins(by); if (have != null && have < x.p) return no('broke');
+    FLOAN.set(id, { ...x, an: nick || x.an, r, due, st: 'offer' }); floanTell(x.b, { k: 'offer', n: nick, c: x.p, r, due }); return { ok: true, c: x.p };
+  }
+  if (m.t === 'flTake') {
+    if (x.b !== by || x.st !== 'offer') return no('gone');
+    FLOAN.set(id, { ...x, st: 'on', t: now }); // 先改状态再送钱，连点两下也只到账一次
+    try { await giftPushSafe(by, { f: x.an, c: x.p, ln: 1 }, c); } catch (e) { FLOAN.set(id, x); return no('storage'); }
+    floanTell(x.a, { k: 'take', n: nick, c: x.p }); return { ok: true, c: x.p };
+  }
+  if (m.t === 'flNo') {
+    if (x.st === 'on') return no('gone'); FLOAN.delete(id);
+    if (x.st === 'offer') { try { await giftPushSafe(x.a, { f: x.bn, c: x.p, ln: 3 }, c); } catch (e) { FLOAN.set(id, x); return no('storage'); } } // 押着的贝壳退回去
+    if (x.a === by) floanTell(x.b, { k: 'no', n: nick }); else if (x.st === 'offer') floanTell(x.a, { k: 'refuse', n: nick, c: x.p }); return { ok: true };
+  }
+  if (m.t === 'flPay') {
+    if (x.b !== by || x.st !== 'on') return no('gone');
+    const c0 = Number(m.c), owe = floanOwe(x, now); if (!Number.isSafeInteger(c0) || c0 < 1) return no('bad');
+    const pay = Math.min(c0, owe), have = gameCoins(by); if (have != null && have < pay) return no('broke');
+    const next = { ...x, paid: x.paid + pay }, done = floanOwe(next, now) <= 0; if (done) FLOAN.delete(id); else FLOAN.set(id, next);
+    try { if (pay > 0) await giftPushSafe(x.a, { f: nick, c: pay, ln: 2 }, c); }
+    catch (e) { const cur = FLOAN.get(id); FLOAN.set(id, cur ? { ...cur, paid: Math.max(0, cur.paid - pay) } : x); return no('storage'); }
+    floanTell(x.a, { k: 'pay', n: nick, c: pay, done }); return { ok: true, c: pay, done };
+  }
+  if (x.a !== by || x.st !== 'on') return no('gone');
+  if (m.t === 'flDrop') { FLOAN.delete(id); floanTell(x.b, { k: 'drop', n: nick }); return { ok: true }; }
+  if (m.t === 'flForce') { if (!floanLate(x, now)) return no('early'); FLOAN.set(id, { ...x, force: 1 }); floanTell(x.b, { k: 'force', n: nick, c: floanOwe(x, now) }); return { ok: true }; }
+  if (m.t === 'flKnock') { if (now - (x.kn || 0) < FL_KNOCK_MS) return no('wait'); FLOAN.set(id, { ...x, kn: now }); floanTell(x.b, { k: 'knock', n: nick, c: floanOwe(x, now) }); return { ok: true }; }
+  return no('bad');
+}
+/*/FLOAN*/
+
 /*GAME*/
 /* ---------- 小游戏：轮盘开贝壳 / 彩票 / 刮刮乐（服务器结算） ----------
    偷贝壳、叠叠乐、朋友对赌已下架：服务器拒绝新局，进行中的叠叠乐/对赌和未用完的陷阱
@@ -2017,6 +2072,8 @@ wss.on('connection', (ws, req) => {
       if ((v.used | 0) >= v.max) return no('full');
       GCU.set(k + ':' + by, now); GC.set(k, { ...v, used: (v.used | 0) + 1 }); console.log('官方兑换码被用了：', k, (v.used | 0) + 1, '/', v.max);
       send(ws, { t: 'res', id: m.id, ok: true, c: v.c | 0, note: v.note || '' });
+    } else if (['flList', 'flAsk', 'flOffer', 'flTake', 'flNo', 'flPay', 'flDrop', 'flKnock', 'flForce'].includes(m.t)) {
+      floanReq(c, m).then(r => send(ws, { t: 'res', id: m.id, ...r })).catch(e => { console.warn('朋友借钱出错：', e.message); send(ws, { t: 'res', id: m.id, ok: false, err: 'storage' }); });
     } else if (m.t === 'shopTip' || m.t === 'gift') {
       // 打赏作者 / 给朋友送贝壳：贝壳在送的人电脑上扣，服务器记给对方，对方上线领
       const no = err => send(ws, { t: 'res', id: m.id, ok: false, err });
