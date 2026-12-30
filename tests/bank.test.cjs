@@ -2,7 +2,7 @@ const test=require('node:test');const assert=require('node:assert/strict');const
 const rd=f=>fs.readFileSync(path.join(__dirname,'..',f),'utf8'),desk=rd('clawd2/index.html'),phone=rd('mobile.html');
 const core=s=>s.match(/\/\*BANK\*\/[\s\S]*?\/\*\/BANK\*\//)[0],view=s=>s.match(/\/\* 贝壳街里「低保社 · 高利贷」那一栏[\s\S]*?\/\*\/BANKVIEW\*\//)[0],srv=rd('server.js');
 const D=86400000,T=1798600000000;
-const C=vm.runInNewContext(core(desk)+'({bankOf,loanOwe,loanLate,aidBlock,aidTake,loanTake,loanPay,loanCollect,seaPay,seaPos,seaHit})',{});
+const C=vm.runInNewContext(core(desk)+'({bankOf,loanOwe,loanLate,aidBlock,aidTake,loanTake,loanPay,loanCollect,seaPay,seaPick,SEA_KINDS,seaStart,seaStep})',{});
 test('bank rules and panel are the same on computer and phone',()=>{assert.equal(core(phone),core(desk));assert.equal(view(phone),view(desk))});
 test('relief: only when really broke, once per 24h',()=>{
   const life={market:{pos:{xq:{n:0,c:0}},lev:[]}},home={coins:99};
@@ -31,13 +31,19 @@ test('broken saves are repaired, debts block gifting shells, only the computer c
   for(const f of ['giveShells(fr)','shopGiftMenu(x)'])assert.ok(desk.includes('async function '+f+'{if(bankNoGift())return;'));
   assert.equal((desk.match(/if\(bankNoGift\(\)\)return;/g)||[]).length,3);
   assert.equal((phone.match(/loanCollect\(/g)||[]).length,1);assert.match(phone,/off:GS\.busy\|\|svPendingDesktop\(\)/)});
-test('catching seafood: 50-200 a catch, misses pay nothing, 20 casts a day, shark debt first',()=>{
-  const life={},home={coins:0};{const l={},h={coins:0};assert.equal(C.seaPay(l,h,T,true,0).to,'coins');assert.equal(h.coins,50)}C.loanTake(life,home,500,T);home.coins=0;
-  assert.equal(C.seaPay(life,home,T,false,.9).c,0);assert.equal(life.bank.loan.paid,0);
-  assert.equal(C.seaPay(life,home,T,true,0).v,50);assert.equal(C.seaPay(life,home,T,true,.999999).v,200);
-  const r=(C.seaPay(life,home,T,true,.999999),C.seaPay(life,home,T,true,.999999));assert.equal(r.v,200);assert.equal(r.c,100);assert.equal(r.done,true);assert.equal(home.coins,0);
-  for(let i=5;i<20;i++)assert.equal(C.seaPay(life,home,T,true,0).to,'coins');assert.equal(home.coins,750);assert.equal(C.seaPay(life,home,T,true,0),null);assert.ok(C.seaPay(life,home,T+D,true,0));
-  assert.deepEqual([0,500,1000,1500,2000].map(t=>C.seaPos(t,1000)),[0,50,100,50,0]);assert.deepEqual([29,30,45,50,51].map(x=>C.seaHit(x,[30,20])),[false,true,true,true,false])});
+test('catching seafood: harder pays more, misses pay nothing, no daily cap, shark debt first',()=>{
+  const life={},home={coins:0};C.loanTake(life,home,500,T);home.coins=0;
+  assert.equal(C.seaPay(life,home,T,'fish',false,.9).c,0);assert.equal(C.seaPay(life,home,T,'nope',true,0),null);
+  assert.equal(C.seaPay(life,home,T,'gold',true,0).v,300);const r=C.seaPay(life,home,T,'gold',true,.999999);assert.equal(r.v,500);assert.equal(r.c,250);assert.equal(r.done,true);assert.equal(home.coins,0);
+  for(let i=0;i<200;i++)assert.equal(C.seaPay(life,home,T,'shrimp',true,0).c,50);assert.equal(home.coins,10000);
+  C.SEA_KINDS.slice(1).forEach((k,i)=>{const p=C.SEA_KINDS[i];assert.ok(k[2]>=p[3]&&k[4]<p[4]&&k[6]>p[6])});assert.equal(C.SEA_KINDS.reduce((s,k)=>s+k[1],0),100);assert.equal(C.seaPick(0),'shrimp');assert.equal(C.seaPick(.9999),'gold')});
+test('chasing the fish: easy ones forgive slow hands, doing nothing or always holding loses',()=>{
+  const mk=n=>{let s=n;return()=>(s=s*16807%2147483647)/2147483647};
+  /* 真人反应慢：看到的是 0.25 秒前的画面 */
+  const play=(seed,kind,how,dt=1/60,lag=.25)=>{const r=mk(seed),s=C.seaStart(kind,r),past=[];while(!s.end){past.push({x:s.x,v:s.v,z:s.z});C.seaStep(s,dt,how(past[Math.max(0,past.length-1-Math.round(lag/dt))],s),r)}return s};
+  const follow=p=>p.x+p.v*.3<p.z,win=(k,how,dt,lag)=>{let n=0;for(let i=1;i<=50;i++)if(play(i*7919,k,how,dt,lag).end==='hit')n++;return n*2};
+  const rate=C.SEA_KINDS.map(k=>win(k[0],follow));console.log('win% at 0.25s reaction',rate.join(' '));
+  assert.ok(rate[0]>=95&&rate[1]>=90);assert.ok(rate[4]>=30);assert.ok(win('fish',follow,1/30)>=85);assert.ok(win('fish',()=>false)<=35);assert.ok(win('fish',()=>true)<=35);assert.ok(win('lobster',()=>false)<=4)});
 const A='a'.repeat(12),B='b'.repeat(12),Z='z'.repeat(12);
 function server(){const sent=[],coins={};let fail=false;const ctx=vm.createContext({PMap:class extends Map{constructor(){super()}},rooms:new Map(),send(){},Buffer,crypto:require('node:crypto'),okBy:v=>/^[a-z0-9]{8,40}$/i.test(v),gameCoins:by=>coins[by]??null,giftPushSafe:async(to,x)=>{if(fail)throw new Error('x');sent.push([to,x.c,x.ln])}});
   vm.runInContext(srv.match(/\/\*FLOAN\*\/[\s\S]*?\/\*\/FLOAN\*\//)[0]+';globalThis.S={floanReq,FLOAN}',ctx);
@@ -53,6 +59,9 @@ test('friend loan: lender sets terms, borrower agrees, money moves once, force o
   const two=await Promise.all([s.q(B,{t:'flTake',id2:id}),s.q(B,{t:'flTake',id2:id})]);assert.equal(two.filter(r=>r.ok).length,1);assert.deepEqual(s.sent,[[B,1000,1]]);
   assert.equal((await s.q(B,{t:'flList'},T+D+1)).list[0].owe,1040);assert.equal((await s.q(B,{t:'flList'},T+500*D)).list[0].owe,2000);
   assert.equal((await s.q(A,{t:'flForce',id2:id},T+3*D)).err,'early');assert.equal((await s.q(B,{t:'flForce',id2:id},T+4*D)).ok,false);assert.ok((await s.q(A,{t:'flForce',id2:id},T+3*D+1)).ok);assert.equal((await s.q(B,{t:'flList'})).list[0].force,true);
+  /* 延期：借的人申请，借出的人点头，强制取消，期限往后挪 */
+  assert.equal((await s.q(A,{t:'flExt',id2:id,d:3})).ok,false);assert.equal((await s.q(B,{t:'flExt',id2:id,d:99})).ok,false);assert.ok((await s.q(B,{t:'flExt',id2:id,d:3})).ok);assert.equal((await s.q(B,{t:'flExt',id2:id,d:1})).ok,false);assert.equal((await s.q(B,{t:'flExtRe',id2:id,ok:1})).ok,false);
+  assert.ok((await s.q(A,{t:'flExtRe',id2:id,ok:0},T+4*D)).ok);assert.equal(s.book.get(id).due,3);assert.equal(s.book.get(id).force,1);await s.q(B,{t:'flExt',id2:id,d:3});assert.ok((await s.q(A,{t:'flExtRe',id2:id,ok:1},T+4*D)).ok);assert.equal(s.book.get(id).due,7);assert.ok(!s.book.get(id).force);assert.equal((await s.q(A,{t:'flForce',id2:id},T+7*D)).err,'early');
   s.setFail(true);assert.equal((await s.q(B,{t:'flPay',id2:id,c:9999})).err,'storage');assert.equal(s.book.get(id).paid,0);s.setFail(false);
   assert.equal((await s.q(B,{t:'flPay',id2:id,c:100})).c,100);assert.ok((await s.q(A,{t:'flKnock',id2:id})).ok);assert.equal((await s.q(A,{t:'flKnock',id2:id})).err,'wait');
   const r=await s.q(B,{t:'flPay',id2:id,c:9999});assert.equal(r.c,920);assert.equal(r.done,true);assert.equal(s.book.size,0);assert.deepEqual(s.sent.slice(1),[[A,100,2],[A,920,2]])});

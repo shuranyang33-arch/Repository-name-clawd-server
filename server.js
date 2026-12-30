@@ -313,7 +313,7 @@ function floanTell(to, data) { try { for (const set of rooms.values()) for (cons
 async function floanReq(c, m, now = Date.now()) {
   const by = c.by, no = err => ({ ok: false, err }), nick = String((c.presence && c.presence.nick) || '').replace(/[\u0000-\u001f]/g, '').trim().slice(0, 20);
   if (!okBy(by) || c.mob) return no('bad');
-  if (m.t === 'flList') return { ok: true, list: floanOf(by).slice(0, 60).map(([id, x]) => ({ id, me: x.a === by ? 'a' : 'b', by: x.a === by ? x.b : x.a, n: x.a === by ? x.bn : x.an, p: x.p, r: x.r, st: x.st, t: x.t, due: x.due || 0, force: !!x.force, late: floanLate(x, now), paid: x.paid, owe: floanOwe(x, now) })) };
+  if (m.t === 'flList') return { ok: true, list: floanOf(by).slice(0, 60).map(([id, x]) => ({ id, me: x.a === by ? 'a' : 'b', by: x.a === by ? x.b : x.a, n: x.a === by ? x.bn : x.an, p: x.p, r: x.r, st: x.st, t: x.t, due: x.due || 0, force: !!x.force, ext: x.ext || 0, late: floanLate(x, now), paid: x.paid, owe: floanOwe(x, now) })) };
   if (m.t === 'flAsk') {
     const to = String(m.to || ''), p = Number(m.p);
     if (!okBy(to) || to === by || !Number.isSafeInteger(p) || p < 1 || p > FL_MAX) return no('bad');
@@ -348,7 +348,15 @@ async function floanReq(c, m, now = Date.now()) {
     catch (e) { const cur = FLOAN.get(id); FLOAN.set(id, cur ? { ...cur, paid: Math.max(0, cur.paid - pay) } : x); return no('storage'); }
     floanTell(x.a, { k: 'pay', n: nick, c: pay, done }); return { ok: true, c: pay, done };
   }
+  if (m.t === 'flExt') { // 借的人申请延期：借出的人点头才算
+    const d = Number(m.d); if (x.b !== by || x.st !== 'on' || !x.due) return no('gone'); if (![1, 3, 7].includes(d) || x.ext) return no('bad');
+    FLOAN.set(id, { ...x, ext: d }); floanTell(x.a, { k: 'ext', n: nick, c: d }); return { ok: true };
+  }
   if (x.a !== by || x.st !== 'on') return no('gone');
+  if (m.t === 'flExtRe') { // 同意就从今天和原期限里晚的那个往后加，强制也一起取消
+    if (!x.ext) return no('gone'); const d = x.ext, { ext, force, ...rest } = x;
+    FLOAN.set(id, m.ok ? { ...rest, due: Math.max(x.due, Math.ceil((now - x.t) / 864e5)) + d } : { ...x, ext: 0 }); floanTell(x.b, { k: m.ok ? 'extok' : 'extno', n: nick, c: d }); return { ok: true };
+  }
   if (m.t === 'flDrop') { FLOAN.delete(id); floanTell(x.b, { k: 'drop', n: nick }); return { ok: true }; }
   if (m.t === 'flForce') { if (!floanLate(x, now)) return no('early'); FLOAN.set(id, { ...x, force: 1 }); floanTell(x.b, { k: 'force', n: nick, c: floanOwe(x, now) }); return { ok: true }; }
   if (m.t === 'flKnock') { if (now - (x.kn || 0) < FL_KNOCK_MS) return no('wait'); FLOAN.set(id, { ...x, kn: now }); floanTell(x.b, { k: 'knock', n: nick, c: floanOwe(x, now) }); return { ok: true }; }
@@ -2072,7 +2080,7 @@ wss.on('connection', (ws, req) => {
       if ((v.used | 0) >= v.max) return no('full');
       GCU.set(k + ':' + by, now); GC.set(k, { ...v, used: (v.used | 0) + 1 }); console.log('官方兑换码被用了：', k, (v.used | 0) + 1, '/', v.max);
       send(ws, { t: 'res', id: m.id, ok: true, c: v.c | 0, note: v.note || '' });
-    } else if (['flList', 'flAsk', 'flOffer', 'flTake', 'flNo', 'flPay', 'flDrop', 'flKnock', 'flForce'].includes(m.t)) {
+    } else if (['flList', 'flAsk', 'flOffer', 'flTake', 'flNo', 'flPay', 'flDrop', 'flKnock', 'flForce', 'flExt', 'flExtRe'].includes(m.t)) {
       floanReq(c, m).then(r => send(ws, { t: 'res', id: m.id, ...r })).catch(e => { console.warn('朋友借钱出错：', e.message); send(ws, { t: 'res', id: m.id, ok: false, err: 'storage' }); });
     } else if (m.t === 'shopTip' || m.t === 'gift') {
       // 打赏作者 / 给朋友送贝壳：贝壳在送的人电脑上扣，服务器记给对方，对方上线领
