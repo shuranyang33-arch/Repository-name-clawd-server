@@ -270,9 +270,10 @@ nav{gap:2px;padding:0 8px 8px}nav button{flex:1 1 auto;font-size:14px}
 .mk-top{display:flex;justify-content:space-between;align-items:baseline;gap:10px}.mk-top b{font-size:20px;font-variant-numeric:tabular-nums}.mk-top span b{font-size:15px}
 .fold[open]>summary .sum{visibility:hidden}.hold-r:has(.hold-sell){margin:5px 0}
 .hold-r .hold-sell{flex:none;margin-left:8px;border:1px solid var(--acc);background:var(--field);color:var(--acc);border-radius:999px;padding:3px 14px;font:inherit;font-size:13px;font-weight:700}
-.sellbox{margin:4px 0 10px;padding:10px;border-radius:14px;background:var(--card)}.sellbox .acts{margin-top:0}.sellbox .acts button{flex:1}.sellbox .acts button.on{background:var(--acc2);border-color:var(--acc);font-weight:600}
+#mkv .stk-held{display:none}.sellbox{margin:4px 0 10px;padding:10px;border-radius:14px;background:var(--card)}.sellbox .acts{margin-top:0}.sellbox .acts button{flex:1}.sellbox .acts button.on{background:var(--acc2);border-color:var(--acc);font-weight:600}
 .sellbox .qtyrow input[type=number]{font-size:16px}.sellgo{display:block;width:100%;margin-top:8px;padding:10px;border-radius:999px;border:0;background:var(--acc);color:#fff;font:inherit;font-weight:700}.sell-x{display:block;margin:6px auto 0;border:0;background:none;color:var(--mute);font:inherit;font-size:13px}
 .tiles{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:8px 0}.tiles.four{grid-template-columns:repeat(4,1fr)}
+.tiles.line{display:flex;overflow-x:auto;scrollbar-width:none;margin:0 -14px;padding:0 14px 2px}.tiles.line::-webkit-scrollbar{display:none}.tiles.line .tile{flex:0 0 76px}
 .tile{border:1px solid var(--line);background:var(--field);border-radius:14px;padding:8px 4px;font:inherit;font-size:12.5px;color:var(--ink);text-align:center;min-width:0;line-height:1.4}.tile i{display:block;font-style:normal;font-size:24px;line-height:1.3}.tile small{display:block;color:var(--mute);font-size:11.5px}.tile.on{border-color:var(--acc);background:var(--acc2)}.tile.none{border-style:dashed;color:var(--mute)}
 .cs-sub{border-top:1px solid var(--line);margin-top:10px}.cs-sub>summary{padding:10px 0 4px;font-size:13.5px;font-weight:600;color:var(--ink);cursor:pointer}
 </style>
@@ -1319,7 +1320,7 @@ function renderMk(){const box=$('mkv');if(!box)return;if(GS.scratchDown)return;b
     {const order=pinsOf(m);body.appendChild(holdSummary([...rows].sort((a,b)=>pinRank(order,a.id)-pinRank(order,b.id)).filter(r=>(m.pos[r.id]?.n||0)>0).map(r=>{const o=m.pos[r.id],v=o.n*r.price;return{name:r.name,n:o.n,c:o.c,net:v-tradeFee(v)-o.c}}),m.lev.map(x=>({name:stockName(x.id),side:x.side,x:x.lev,n:x.n,margin:x.margin,eq:levEquityM(x,lifeStockPrice(x.id,s))}))))}
     sellRowsM(body.lastChild,rows,m,s,lifeOn);
     const tipRow=el('div','qrow');
-    const tipB=el('button','btn',L3('🤫 买小道消息 ·内幕消息','🤫 Buy a tip · insider','🤫 Tipp kaufen')+' 🐚'+tipPriceM());
+    const tipB=el('button','btn',L3('🤫 买小道消息','🤫 Buy a tip','🤫 Tipp kaufen')+' 🐚'+tipPriceM());
     tipB.disabled=!lifeOn||GS.busy;tipB.onclick=()=>tipBuyM();tipRow.appendChild(tipB);
     if(m.tip&&m.tip.day===new Date().toDateString())tipRow.appendChild(el('span','lab',
       lifeStockState(m.tip.id,s).phase==='gone'?L3(stockName(m.tip.id)+' 已经退市了，这条消息作废',stockName(m.tip.id)+' has been delisted, this tip is void',stockName(m.tip.id)+' ist nicht mehr an der Börse, der Tipp ist hinfällig'):L3('今天的消息：'+stockName(m.tip.id)+' 可能'+(m.tip.up?'涨':'跌'),'Today: '+stockName(m.tip.id)+' may '+(m.tip.up?'rise':'fall'),'Heute: '+stockName(m.tip.id)+' '+(m.tip.up?'steigt':'fällt'))));
@@ -1598,10 +1599,11 @@ const CSUI={sel:-1,open:{}};
 /* 跑一个动作：存档没到先拦住；成功才记动态、弹提示 */
 function homeAct(fn,msg,mom){if(svPendingDesktop()){toast(svPendingNote());return false}let ok=false;svMutate(d=>{ok=fn(d);if(ok&&mom)svMoment(mom)});toast(ok?msg:L3('没弄成，再试一次','That didn’t work, try again','Hat nicht geklappt'));return ok}
 const tileM=(ic,name,sub,dis,fn,cls)=>{const b=el('button','tile'+(cls?' '+cls:''));b.type='button';b.append(el('i',null,ic),name);if(sub)b.append(el('small',null,sub));b.disabled=!!dis;if(fn)b.onclick=fn;return b};
+let feedX=0; /* 零食横着滑，重画时停在原处 */
 function renderFeed(){const c=$('feedCard');if(!c)return;c.innerHTML='';const h=SV.data.home,day=new Date().toDateString(),n=h.fd?.d===day?h.fd.n|0:0,out=!!deskPeer()?.presence?.out,left=Math.max(0,FEED_MAX-n);
   $('feedSum').textContent=out?L3('它出门了，回来再喂','Out right now','Gerade unterwegs'):left?L3('今天还能吃 '+left+' 次',left+' more today','heute noch '+left+'×'):L3('今天吃饱了','Full for today','Heute satt');
-  const g=el('div','tiles');Object.entries(SNACK_M).forEach(([k,it])=>g.appendChild(tileM(it[1],L3(...it[0]),'🐚'+it[2],out||!left||svPendingDesktop()||h.coins<it[2],()=>{
-    const nm=L3(...it[0]);if(homeAct(d=>feedDo(d,k,new Date().toDateString()),it[1]+' '+L3(...it[4]),it[5]?L3('喝了'+nm+' ','Drank '+nm+' ','Hat getrunken: '+nm+' ')+it[1]:L3('吃了'+nm+' ','Ate '+nm+' ','Hat gegessen: '+nm+' ')+it[1])){const r=meCv.getBoundingClientRect();heartAt(r.left+r.width/2,r.top+20)}})));c.appendChild(g)}
+  const old=c.querySelector('.tiles')?.scrollLeft||feedX,g=el('div','tiles line');g.onscroll=()=>{feedX=g.scrollLeft};Object.entries(SNACK_M).forEach(([k,it])=>g.appendChild(tileM(it[1],L3(...it[0]),'🐚'+it[2],out||!left||svPendingDesktop()||h.coins<it[2],()=>{
+    const nm=L3(...it[0]);if(homeAct(d=>feedDo(d,k,new Date().toDateString()),it[1]+' '+L3(...it[4]),it[5]?L3('喝了'+nm+' ','Drank '+nm+' ','Hat getrunken: '+nm+' ')+it[1]:L3('吃了'+nm+' ','Ate '+nm+' ','Hat gegessen: '+nm+' ')+it[1])){const r=meCv.getBoundingClientRect();heartAt(r.left+r.width/2,r.top+20)}})));c.appendChild(g);g.scrollLeft=old}
 function renderCastle(){const c=$('csCard');if(!c)return;c.innerHTML='';const h=SV.data.home,s=slotsOf(h),unl=unlOf(h),inv=h.inv||{},pend=svPendingDesktop(),deco=Array.isArray(h.deco)?h.deco:[];
   const nameOf=id=>HI_M[id]?L3(...HI_M[id][0]):L3('自己画的','My own','Selbst gemalt'),icOf=id=>HI_M[id]?.[1]||'🎨';
   $('csSum').textContent=L3('摆了 '+s.filter(Boolean).length+' 件',s.filter(Boolean).length+' placed',s.filter(Boolean).length+' aufgestellt');if(CSUI.sel>=unl)CSUI.sel=-1;
@@ -1908,7 +1910,7 @@ function renderPomo(){const c=$('pomoCard');if(!c)return;pomoTickM();
   go.classList.add('pomo-go');ring.after(go);c.appendChild(wrap)}
 /*/POMO-MOBILE*/
 function renderAllow(){const c=$('allowCard');if(!c)return;
-  $('allowSum').textContent='👛 🐚'+fmtN(svPocket())+' · '+L3('贝壳 ','shells ','Muscheln ')+svCoinsText();
+  $('allowSum').textContent='🐚'+fmtN(svPocket());
   c.innerHTML='';
   if(svPendingDesktop())c.append(el('div','sub',svPendingNote()));
   c.append(el('b',null,'👛 🐚 '+fmtN(svPocket())),el('br'),
@@ -1992,7 +1994,7 @@ if('serviceWorker' in navigator)navigator.serviceWorker.register('/sw.js').catch
 function renderInstall(){const c=$('installCard');if(!c)return;
   const isStandalone=navigator.standalone===true||matchMedia('(display-mode: standalone)').matches;
   $('installSum').textContent=isStandalone?L3('已在主屏幕','On home screen','Auf dem Home-Bildschirm'):L3('像 App 一样打开','Open like an app','Wie eine App öffnen');
-  c.innerHTML='';
+  c.closest('.blk').hidden=isStandalone;c.innerHTML='';
   if(isStandalone){c.append(el('b',null,L3('📱 已添加到主屏幕','📱 On your home screen','📱 Auf dem Home-Bildschirm')),el('br'),
     L3('从图标打开就是同一只小钳，配对和存档都在。','Opening from the icon keeps pairing and save.','Vom Symbol öffnen behält Paarung und Spielstand.'));return}
   c.append(el('b',null,L3('📱 添加到主屏幕','📱 Add to Home Screen','📱 Zum Home-Bildschirm')),el('br'),
