@@ -160,7 +160,7 @@ button.mupd{position:fixed;left:50%;top:calc(10px + env(safe-area-inset-top));tr
 .qbtn{border:1px solid var(--line);background:var(--field);border-radius:999px;padding:5px 12px;font:inherit;font-size:13px;color:var(--ink)}
 .qbtn.on{background:var(--acc2);border-color:var(--acc);font-weight:600}
 .stk-card{border-top:1px dashed var(--line);padding:10px 0}.stk-card:first-of-type{border-top:0}
-.market-pin{border:0;background:none;padding:4px;font:inherit;font-size:14px;line-height:1;opacity:.28;filter:grayscale(1)}.market-pin.on{opacity:1!important;filter:none}.acts button[hidden]{display:none}.market-levbox{margin-top:8px;font-size:13px}.stk-px{white-space:nowrap}.stk-card .row b{white-space:nowrap}.stk-card.mk{padding:14px 0}.stk-acts button{flex:1 1 calc(50% - 6px);padding:8px 10px}.stk-acts .stk-buy{background:var(--acc);border-color:var(--acc);color:#fff}.market-levbox>summary{color:var(--mute);padding:4px 0}
+.market-pin{border:0;background:none;padding:4px;font:inherit;font-size:14px;line-height:1;opacity:.28;filter:grayscale(1)}.market-pin{white-space:nowrap}.market-pin.on{font-weight:700;color:var(--ink);opacity:1!important;filter:none}.acts button[hidden]{display:none}.market-levbox{margin-top:8px;font-size:13px}.stk-arrow{border:0;background:none;padding:2px 4px;font:inherit;font-size:13px;line-height:1;color:var(--ink);opacity:.55;cursor:pointer}.stk-held{display:none;flex-basis:100%;font-size:12px;font-variant-numeric:tabular-nums}.folded .stk-held{display:block}.market-body[hidden]{display:none}.stk-card.mk>.row:first-child{flex-wrap:wrap;gap:4px;cursor:pointer}.stk-card.mk>.row:first-child .row{gap:6px}.stk-card.mk .stk-px .px{font-size:15px}.stk-card.mk .stk-px .sub{font-size:12.5px;margin-left:-4px}.stk-px{white-space:nowrap;margin-left:auto}.stk-card .row b{white-space:nowrap}.stk-card.mk{padding:14px 0}.stk-acts button{flex:1 1 calc(50% - 6px);padding:8px 10px}.stk-acts .stk-buy{background:var(--acc);border-color:var(--acc);color:#fff}.market-levbox>summary{color:var(--mute);padding:4px 0}
 .sea{position:relative;aspect-ratio:144/66;margin-top:8px;border-radius:14px;overflow:hidden;background:#24659b;box-shadow:0 3px 10px rgba(35,74,132,.28);touch-action:manipulation;container-type:inline-size}.sea>i{position:absolute;display:block;background-size:100% 100%;image-rendering:pixelated}.sea-l{inset:0}.sea-weed{transform-origin:50% 92%;animation:sea-sway 3.6s ease-in-out infinite alternate}@keyframes sea-sway{from{transform:skewX(-1.6deg)}to{transform:skewX(1.8deg)}}.sea .sea-wave{left:-34%;width:168%;top:23.5%;height:7.6%;background-size:33.3cqw 100%;background-repeat:repeat-x;animation:sea-wave 5s linear infinite}@keyframes sea-wave{to{transform:translateX(33.3cqw)}}
 .sea-boat{left:38%;width:23.6%;top:1.5%;height:30.3%;transform-origin:50% 90%;animation:sea-bob 3s ease-in-out infinite alternate}@keyframes sea-bob{from{transform:translateY(-1px) rotate(-2.5deg)}to{transform:translateY(2px) rotate(2.5deg)}}.sea-mini{left:100%;width:4.86%;aspect-ratio:7/5;animation:sea-mini linear infinite}@keyframes sea-mini{to{transform:translateX(-112cqw)}}.sea>.sea-bub{bottom:9%;width:6px;height:6px;border-radius:50%;border:1.5px solid rgba(255,255,255,.7);animation:sea-rise 6.5s linear infinite}@keyframes sea-rise{0%{transform:none;opacity:0}12%{opacity:.9}100%{transform:translate(8px,-24cqw);opacity:0}}
 .sea>.sea-mini{transition:opacity .2s}.sea.got>.sea-mini,.sea.gone>.sea-mini{opacity:0}.sea.still>.sea-mini{opacity:1}.sea-prey{position:absolute;left:50%;top:63%;transform:translate(-50%,-50%);z-index:1}.sea-prey svg{display:block;width:11.4cqw;height:auto;filter:brightness(0);opacity:.42}.sea.on .sea-prey{animation:sea-swim .9s ease-in-out infinite alternate}@keyframes sea-swim{from{transform:translate(-50%,-40%) rotate(-4deg)}to{transform:translate(-50%,-60%) rotate(4deg)}}.sea.on.rare .sea-prey svg{filter:brightness(0) drop-shadow(0 0 5px #ffe27a);opacity:.8}.sea.got .sea-prey{z-index:3}.sea.got .sea-prey svg{width:14cqw;filter:drop-shadow(0 0 6px rgba(255,250,215,.95));opacity:1}.sea.got:not(.still) .sea-prey{animation:sea-up .55s cubic-bezier(.3,1.5,.5,1)}@keyframes sea-up{from{transform:translate(-50%,10%) scale(.7)}to{transform:translate(-50%,-50%)}}.sea.gone .sea-prey{transform:translate(42cqw,-60%);opacity:0;transition:.55s ease-in}
@@ -1103,6 +1103,17 @@ const fmtN=n=>Math.floor(Number(n)||0).toLocaleString();
 const stockName=id=>lifeStockName(id,Math.floor(Date.now()/LIFE_SLOT))[MKI]||id;
 const TRADE_FEE=.003;
 const tradeFee=amt=>Math.floor(amt*TRADE_FEE);
+/* 可以置顶好几只，先点的排前面。m.pins 是顺序；m.pin 一直等于第一只，给标题行和没更新的旧版用 */
+const pinsOf=m=>{const ok=id=>LIFE_STOCKS.some(s=>s[0]===id);if(!Array.isArray(m.pins))return ok(m.pin)?[m.pin]:[];const p=[...new Set(m.pins.filter(ok))];return p.length&&ok(m.pin)&&p[0]!==m.pin?[m.pin,...p.filter(x=>x!==m.pin)]:p};
+const pinToggle=(m,id)=>{const p=pinsOf(m);m.pins=p.includes(id)?p.filter(x=>x!==id):[...p,id];m.pin=m.pins[0]||'xq'};
+const pinRank=(p,id)=>{const i=p.indexOf(id);return i<0?99:i};
+const pinLabel=(p,id)=>p.length>1&&p.includes(id)?'📌'+(p.indexOf(id)+1):'📌';
+/* 每只股票单独折叠，记在本机。没点过的：置顶的和手里有货的展开，其余收起 */
+const stkFolds=()=>{try{const o=JSON.parse(localStorage.getItem('clawd-stkfold')||'{}');return o&&typeof o==='object'?o:{}}catch(e){return{}}};
+const stkIsOpen=(id,def)=>{const v=stkFolds()[id];return typeof v==='boolean'?v:def};
+function stkFold(card,head,body,id,def,held){const arrow=el('button','stk-arrow'),set=v=>{body.hidden=!v;card.className=card.className.replace(' folded','')+(v?'':' folded');arrow.textContent=v?'▾':'▸';arrow.setAttribute?.('aria-expanded',String(v));arrow.setAttribute?.('aria-label',v?L3('收起','Collapse','Einklappen'):L3('展开','Expand','Ausklappen'))};
+  let open=stkIsOpen(id,def);arrow.type='button';head.appendChild(arrow);if(held)head.appendChild(el('div','stk-held',held));set(open);
+  head.onclick=()=>{open=!open;set(open);try{localStorage.setItem('clawd-stkfold',JSON.stringify({...stkFolds(),[id]:open}))}catch(e){}}}
 /* 全卖小账单：卖出总额 − 手续费 − 本金 = 净赚，每一笔都列出来 */
 const sellBill=(n,price,c,net)=>{const f=v=>(Math.round(v*100)/100).toLocaleString('en-US'),amt=n*price,box=el('details','sellbill'),sum=el('summary'),row=(k,v,cls)=>{const r=el('div',cls);r.append(el('span',null,k),el('b',null,v));box.appendChild(r)};
   /* 默认收起只看净赚，点开看每一笔；开合记住，行情刷新也不弹回去 */
@@ -1268,7 +1279,7 @@ function renderMk(){const box=$('mkv');if(!box)return;if(GS.scratchDown)return;b
     if(m.tip&&m.tip.day===new Date().toDateString())tipRow.appendChild(el('span','lab',
       lifeStockState(m.tip.id,s).phase==='gone'?L3(stockName(m.tip.id)+' 已经退市了，这条消息作废',stockName(m.tip.id)+' has been delisted, this tip is void',stockName(m.tip.id)+' ist nicht mehr an der Börse, der Tipp ist hinfällig'):L3('今天的消息：'+stockName(m.tip.id)+' 可能'+(m.tip.up?'涨':'跌'),'Today: '+stockName(m.tip.id)+' may '+(m.tip.up?'rise':'fall'),'Heute: '+stockName(m.tip.id)+' '+(m.tip.up?'steigt':'fällt'))));
     body.appendChild(tipRow);
-    const ordered=[...rows].sort((a,b)=>(b.id===m.pin)-(a.id===m.pin));
+    const pins=pinsOf(m),ordered=[...rows].sort((a,b)=>pinRank(pins,a.id)-pinRank(pins,b.id));
     ordered.forEach(r=>{const change=r.price-r.hist[0],pct=r.hist[0]?change/r.hist[0]*100:0,
       tr=change>0?'up':change<0?'down':'flat',color=tr==='up'?cssVar('--up','#c74350'):tr==='down'?cssVar('--down','#238361'):cssVar('--mute','#9a8f84'),
       p=m.pos[r.id]||{n:0,c:0},pf=Math.round((p.n*r.price-tradeFee(p.n*r.price)-p.c)*100)/100;
@@ -1276,7 +1287,7 @@ function renderMk(){const box=$('mkv');if(!box)return;if(GS.scratchDown)return;b
       l.append(el('span','sym',r.id==='xq'?'XQ':r.id.slice(0,2).toUpperCase()),el('b',null,r.name+(r.phase==='gone'?L3('（已退市）',' (delisted)',' (delistet)'):r.phase==='distress'?L3('（⚠️ 可能破产）',' (⚠️ bankruptcy risk)',' (⚠️ Pleitegefahr)'):'')));
       const right=el('div');right.append(el('span','px '+tr,'🐚 '+r.price),
         el('span','sub '+tr,'  '+(change>0?'▲ +':change<0?'▼ ':'• ')+pct.toFixed(1)+'%'));right.className='stk-px';
-      const pinB=el('button','market-pin'+(r.id===m.pin?' on':''),'📌');pinB.setAttribute('aria-label',r.id===m.pin?L3('已置顶','Pinned','Angeheftet'):L3('置顶','Pin','Anheften'));pinB.onclick=()=>r.id!==m.pin&&svMutate(d=>{d.life.market.pin=r.id});l.append(pinB);top.append(l,right);c.appendChild(top);if(r.phase==='gone')c.appendChild(el('div','sub',lifeIpoText(lifeStockState(r.id,s))));c.appendChild(mkChart(r.hist,color));
+      const pinned=pins.includes(r.id),pinB=el('button','market-pin'+(pinned?' on':''),pinLabel(pins,r.id));pinB.setAttribute('aria-label',pinned?L3('取消置顶','Unpin','Lösen'):L3('置顶','Pin','Anheften'));pinB.onclick=e=>{e.stopPropagation();svMutate(d=>pinToggle(d.life.market,r.id))};l.append(pinB);top.append(l,right);c.appendChild(top);if(r.phase==='gone')c.appendChild(el('div','sub',lifeIpoText(lifeStockState(r.id,s))));c.appendChild(mkChart(r.hist,color));
       if(p.n&&r.price)c.appendChild(sellBill(p.n,r.price,p.c,pf));
       /* 和电脑版一样：每只股自选交易数量，可拖滑杆也可直接输数字 */
       const maxBuy=r.price?Math.min(maxBuyShares(r.price,SV.data.home.coins),Number.MAX_SAFE_INTEGER-p.n):0,maxSell=p.n,maxQ=Math.max(maxBuy,maxSell);
@@ -1310,7 +1321,8 @@ function renderMk(){const box=$('mkv');if(!box)return;if(GS.scratchDown)return;b
       qinp.oninput=()=>{const v=Math.floor(Number(qinp.value));if(Number.isSafeInteger(v)&&v>=1){qty=Math.min(v,Math.max(maxQ,1));qrange.value=String(qty);syncQty()}};
       qinp.onchange=()=>{qty=maxQ?Math.min(Math.max(1,Math.floor(Number(qinp.value))||1),maxQ):0;qinp.value=String(qty);qrange.value=String(qty);syncQty()};
       syncQty();
-      c.append(acts,lb);body.appendChild(c)});body.appendChild(help);
+      c.append(acts,lb);const cb=el('div','market-body');cb.append(...[...c.children].slice(1));c.appendChild(cb);
+      stkFold(c,top,cb,r.id,pinned||p.n>0||m.lev.some(x=>x.id===r.id),p.n?L3('持有 ','','')+p.n.toLocaleString('en-US')+L3(' 股 · ',' shares · ',' Aktien · ')+(pf<0?L3('亏 ','loss ','Verlust '):L3('赚 ','gain ','Gewinn '))+Math.abs(Math.round(pf)).toLocaleString('en-US')+' 🐚':'');body.appendChild(c)});body.appendChild(help);
     if(m.lev.length){body.appendChild(el('h4',null,L3('借钱/做空的单子','Leverage / short positions','Hebel-/Short-Positionen')));
       m.lev.forEach((x,i)=>{const price=lifeStockPrice(x.id,s),eq=Math.round(levEquityM(x,price)),
         liq=x.side==='long'?(x.debt+x.margin*.1)/x.n:x.entry+(x.margin*.9-x.debt)/x.n,
