@@ -160,7 +160,11 @@ button.mupd{position:fixed;left:50%;top:calc(10px + env(safe-area-inset-top));tr
 .qbtn{border:1px solid var(--line);background:var(--field);border-radius:999px;padding:5px 12px;font:inherit;font-size:13px;color:var(--ink)}
 .qbtn.on{background:var(--acc2);border-color:var(--acc);font-weight:600}
 .stk-card{border-top:1px dashed var(--line);padding:10px 0}.stk-card:first-of-type{border-top:0}
-.plate{position:relative;width:180px;height:180px;margin:8px auto 2px;border-radius:50%;background:radial-gradient(circle,#fff 0 56%,#e6e9ee 57% 59%,#fbfcfe 60% 100%);box-shadow:0 2px 8px rgba(0,0,0,.18),inset 0 0 0 2px #dfe4ea;overflow:hidden}.plate canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none;cursor:none}.plate .sponge{position:absolute;left:0;top:0;width:42px;height:28px;margin:-14px 0 0 -21px;border-radius:14px;background:linear-gradient(#f7d64a 0 64%,#4f9d69 65%);box-shadow:0 2px 5px rgba(0,0,0,.28);pointer-events:none}.plate .foam{position:absolute;width:12px;height:12px;margin:-6px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#fff,rgba(190,225,255,.75));box-shadow:0 0 0 1px rgba(150,195,235,.6);pointer-events:none;animation:foam .8s ease-out forwards}@keyframes foam{to{transform:translateY(-22px) scale(1.7);opacity:0}}.bank-s{font-size:12px;line-height:1.5;opacity:.72;margin-top:3px}.plate.shine::after{content:'✨';position:absolute;inset:0;display:grid;place-items:center;font-size:54px}
+.sea{position:relative;aspect-ratio:360/150;min-height:140px;margin-top:8px;border-radius:14px;overflow:hidden;background:#226a8f;touch-action:manipulation}.sea-bg{position:absolute;inset:0;width:100%;height:100%}.sea-w1{animation:sea-wave 7s linear infinite}.sea-w2{animation:sea-wave 4s linear infinite reverse}@keyframes sea-wave{to{transform:translateX(-24px)}}.sea-weed{animation:sea-sway 3.4s ease-in-out infinite alternate}@keyframes sea-sway{from{transform:skewX(-5deg)}to{transform:skewX(6deg)}}.sea-bub{position:absolute;bottom:8px;width:6px;height:6px;border-radius:50%;border:1.5px solid rgba(255,255,255,.65);animation:sea-rise 6.5s linear infinite}@keyframes sea-rise{0%{transform:none;opacity:0}12%{opacity:.9}100%{transform:translate(8px,-98px);opacity:0}}
+.sea-prey{position:absolute;left:50%;top:92px;transform:translate(-50%,-50%);z-index:1}.sea.got .sea-prey{z-index:3}.sea-prey svg{display:block;filter:brightness(0);opacity:.34}.sea.on .sea-prey{animation:sea-swim 2.1s ease-in-out infinite alternate}@keyframes sea-swim{0%{transform:translate(calc(-50% - 105px),-42%)}50%{transform:translate(-50%,-62%)}100%{transform:translate(calc(-50% + 105px),-42%)}}.sea.got .sea-prey svg{filter:drop-shadow(0 0 5px rgba(255,255,255,.75));opacity:1}.sea.got:not(.still) .sea-prey{animation:sea-up .55s cubic-bezier(.3,1.5,.5,1)}@keyframes sea-up{from{transform:translate(-50%,10%) scale(.7)}to{transform:translate(-50%,-50%)}}.sea.gone .sea-prey{transform:translate(170px,-60%);opacity:0;transition:.55s ease-in}
+.sea-net{position:absolute;left:50%;top:36px;width:92px;height:88px;margin-left:-46px;border-radius:0 0 46px 46px;border:3px solid #b98a55;background:repeating-linear-gradient(45deg,rgba(255,244,220,.7) 0 1.5px,transparent 1.5px 9px),repeating-linear-gradient(-45deg,rgba(255,244,220,.7) 0 1.5px,transparent 1.5px 9px);transform:translateY(-150px);z-index:2}.sea.got .sea-net,.sea.gone .sea-net{transform:none;transition:transform .22s ease-in}.sea.still .sea-net{display:none}
+.sea-msg{position:absolute;left:50%;top:7px;transform:translateX(-50%);max-width:92%;padding:2px 10px;border-radius:999px;background:rgba(255,253,247,.92);color:#2c4a57;text-align:center;font-size:12px;line-height:1.5;z-index:3;white-space:nowrap}
+.sea-bar{position:relative;height:20px;margin:12px 10px 4px;border-radius:999px;background:color-mix(in srgb,var(--ink) 14%,transparent);box-shadow:inset 0 1px 3px rgba(0,0,0,.18)}.sea-bar i{position:absolute;display:block}.sea-zone{top:0;height:100%;border-radius:999px;background:linear-gradient(#8fdca0,#4fae6b);box-shadow:inset 0 1px 0 rgba(255,255,255,.6)}.sea-dot{left:0;top:50%;width:22px;height:22px;margin:-13px 0 0 -13px;border-radius:50%;border:2px solid #fff;background:radial-gradient(circle at 50% 50%,#fff 0 26%,#f2913d 28% 100%);box-shadow:0 2px 5px rgba(0,0,0,.32)}.sea-bar.hit .sea-dot{box-shadow:0 0 0 4px rgba(79,174,107,.45)}.sea-bar.miss .sea-dot{box-shadow:0 0 0 4px rgba(199,67,80,.4)}@media(prefers-reduced-motion:reduce){.sea-w1,.sea-w2,.sea-weed,.sea-bub{animation:none}}.bank-s{font-size:12px;line-height:1.5;opacity:.72;margin-top:3px}.plate.shine::after{content:'✨';position:absolute;inset:0;display:grid;place-items:center;font-size:54px}
 .fl-row{display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap;margin-top:7px;font-size:12px}.fl-row>span:first-child{flex:1 1 150px;overflow-wrap:anywhere}
 .bank-t{display:block;font-size:13px}.bank-gap{margin-top:12px;padding-top:10px;border-top:1px solid var(--line)}.bank-acts{display:flex;gap:6px;flex-wrap:wrap;margin-top:7px}.bank-acts button{flex:1 1 calc(50% - 3px)}
 .btn:disabled{opacity:.45}
@@ -999,12 +1003,16 @@ function loanPay(life,home,now){const b=bankOf(life),pay=Math.min(home.coins,loa
 function loanCollect(life,home,now){const l=bankOf(life).loan;if(!loanLate(l,now))return 0;
   if(!Number.isSafeInteger(l.w)||home.coins<=l.w){l.w=home.coins;return 0}
   const take=Math.min(loanOwe(l,now),Math.ceil((home.coins-l.w)/2));home.coins-=take;l.paid+=take;l.w=home.coins;if(loanOwe(l,now)<=0)life.bank.loan=null;return take}
-/* 洗盘子还债：玩家动手擦干净一个盘子算 50，一天最多 40 个。先抵高利贷；只欠朋友时工钱进钱包，自己拿去还。 */
-const WASH_PAY=50,WASH_MAX=40;
-function washOf(life,now){const b=bankOf(life),d=new Date(now).toDateString();if(!b.wash||b.wash.d!==d||!Number.isSafeInteger(b.wash.n))b.wash={d,n:0};return b.wash}
-function washPay(life,home,now,friendDebt){const b=bankOf(life),w=washOf(life,now);if(w.n>=WASH_MAX||(!b.loan&&!friendDebt))return null;w.n++;
-  if(!b.loan){home.coins+=WASH_PAY;return{c:WASH_PAY,to:'coins',done:false}}
-  const c=Math.min(WASH_PAY,loanOwe(b.loan,now));b.loan.paid+=c;const done=loanOwe(b.loan,now)<=0;if(done)b.loan=null;return{c,to:'loan',done}}
+/* 抓海鲜还债：滑块停在绿区里就抓到一只，50~200 随机，没停准就空手。一天 20 网。先抵高利贷；只欠朋友时卖的钱进钱包，自己拿去还。 */
+const SEA_MAX=20,SEA_LOW=50,SEA_HIGH=200;
+function seaOf(life,now){const b=bankOf(life),d=new Date(now).toDateString();if(!b.sea||b.sea.d!==d||!Number.isSafeInteger(b.sea.n))b.sea={d,n:0};return b.sea}
+function seaPay(life,home,now,friendDebt,hit,rnd){const b=bankOf(life),w=seaOf(life,now);if(w.n>=SEA_MAX||(!b.loan&&!friendDebt))return null;w.n++;
+  if(!hit)return{v:0,c:0,to:'',done:false};const v=SEA_LOW+Math.floor(rnd*(SEA_HIGH-SEA_LOW+1));
+  if(!b.loan){home.coins+=v;return{v,c:v,to:'coins',done:false}}
+  const c=Math.min(v,loanOwe(b.loan,now));b.loan.paid+=c;const done=loanOwe(b.loan,now)<=0;if(done)b.loan=null;return{v,c,to:'loan',done}}
+/* 滑块位置 0~100，来回匀速 */
+const seaPos=(ms,lap)=>{const u=(ms/lap)%2;return(u>1?2-u:u)*100};
+const seaHit=(x,zone)=>x>=zone[0]&&x<=zone[0]+zone[1];
 /*/BANK*/
 /* 贝壳街里「低保社 · 高利贷」那一栏的内容，电脑手机共用 */
 function bankSum(life,coins,now){const l=bankOf(life).loan;
@@ -1021,34 +1029,43 @@ function bankFill(box,o){const {life,coins,now,off,btn}=o,l=bankOf(life).loan,ro
     bill.append(row(L3('借了','Borrowed','Geliehen'),f(l.p)),row(L3('利息（'+d+' 天）','Interest ('+d+' d)','Zinsen ('+d+' T.)'),'+'+f(total-l.p)),row(L3('已经还了','Paid back','Zurückgezahlt'),'−'+f(l.paid)),row(L3('还欠','Still owed','Noch offen'),f(owe)+' 🐚','bill-sum'));
     box.append(bill,el('div','bank-s',late?L3('催债的已经上门了，现在进账扣一半，还清为止。','The collectors are here: half of everything you receive is taken until it is paid.','Die Eintreiber sind da: Die Hälfte aller Eingänge geht weg, bis alles bezahlt ist.'):L3('再过 '+Math.max(1,Math.ceil((l.t+LOAN_FREE*BANK_DAY-now)/3600000))+' 小时不还，就要来催债了。','Collectors come in '+Math.max(1,Math.ceil((l.t+LOAN_FREE*BANK_DAY-now)/3600000))+' h.','Die Eintreiber kommen in '+Math.max(1,Math.ceil((l.t+LOAN_FREE*BANK_DAY-now)/3600000))+' Std.')));
     const pay=Math.min(coins,owe),b=el('div','bank-acts');b.appendChild(btn(pay>=owe?L3('还清 🐚'+owe,'Pay off 🐚'+owe,'🐚'+owe+' abbezahlen'):L3('先还 🐚'+pay,'Pay 🐚'+pay+' now','Erst 🐚'+pay+' zahlen'),o.pay,off||pay<1,true));box.appendChild(b)}}
-/* 盘子状态放外面，面板刷新重画也不会把擦过的地方变脏 */
-let PLATE=null;
-function plateNew(){const pts=[],blobs=[],bits=[],turn=Math.random()*6.283,P=[['#7a3f1d','#a8612f'],['#b23a22','#dd6a45'],['#c98a1e','#edb84d']];
-  for(let i=0;i<6;i++){const a=turn+i*1.047+Math.random()*.5,d=i?24+Math.random()*30:6,r=15+Math.random()*10,x=90+Math.cos(a)*d,y=90+Math.sin(a)*d,e=[];for(let k=0;k<11;k++)e.push(r*(.72+Math.random()*.55));
-    blobs.push({x,y,r,e,c:P[i%3]});for(let k=0;k<11;k++){const b=Math.random()*6.283,q=Math.sqrt(Math.random())*r*.85;pts.push({x:x+Math.cos(b)*q,y:y+Math.sin(b)*q,ok:false})}}
-  for(let i=0;i<20;i++){const a=Math.random()*6.283,d=Math.sqrt(Math.random())*60,x=90+Math.cos(a)*d,y=90+Math.sin(a)*d;bits.push({x,y,a:Math.random()*3.14,k:i%5===0?'leaf':i%2?'rice':'dot'});pts.push({x,y,ok:false})}
-  return{pts,blobs,bits,wipes:[],done:false}}
-/* 剩菜：边缘不规则的酱汁（带一点反光）、饭粒、葱花和酱点 */
-function plateDirt(g,p){for(const b of p.blobs){const n=b.e.length,P=b.e.map((r,i)=>[b.x+Math.cos(i*6.283/n)*r,b.y+Math.sin(i*6.283/n)*r]),mid=i=>[(P[i%n][0]+P[(i+1)%n][0])/2,(P[i%n][1]+P[(i+1)%n][1])/2];
-    g.beginPath();g.moveTo(...mid(0));for(let i=1;i<=n;i++)g.quadraticCurveTo(...P[i%n],...mid(i));const f=g.createRadialGradient(b.x-b.r*.3,b.y-b.r*.35,2,b.x,b.y,b.r*1.25);f.addColorStop(0,b.c[1]);f.addColorStop(1,b.c[0]);g.globalAlpha=.93;g.fillStyle=f;g.fill();
-    g.globalAlpha=.4;g.strokeStyle='#fff';g.lineWidth=2;g.lineCap='round';g.beginPath();g.arc(b.x,b.y,b.r*.6,3.6,4.6);g.stroke()}
-  g.globalAlpha=1;for(const b of p.bits){g.save();g.translate(b.x,b.y);g.rotate(b.a);g.beginPath();if(b.k==='rice'){g.ellipse(0,0,4.2,1.9,0,0,6.3);g.fillStyle='#fffaf0';g.strokeStyle='#cbb994';g.lineWidth=.7;g.fill();g.stroke()}else if(b.k==='leaf'){g.arc(0,0,3.4,0,6.3);g.strokeStyle='#4f9a3c';g.lineWidth=2.4;g.stroke()}else{g.arc(0,0,1.8,0,6.3);g.fillStyle='#8a3b1c';g.fill()}g.restore()}}
-const plateLeft=p=>p.pts.filter(q=>!q.ok).length/p.pts.length;
-function plateWipe(p,x0,y0,x,y){const n=Math.max(1,Math.ceil(Math.hypot(x-x0,y-y0)/6));for(let i=0;i<=n;i++){const u=x0+(x-x0)*i/n,v=y0+(y-y0)*i/n;for(const q of p.pts)if(!q.ok&&Math.hypot(q.x-u,q.y-v)<17)q.ok=true}p.wipes.push([x0,y0,x,y]);return plateLeft(p)<=.06}
-function washFill(box,o){const w=washOf(o.life,o.now);
-  box.append(el('b','bank-t bank-gap',L3('🍽️ 没钱还？动手洗盘子','🍽️ No money? Wash dishes','🍽️ Kein Geld? Teller spülen')),el('div','bank-s',L3('把油渍擦干净，一个盘子抵 🐚'+WASH_PAY+'。今天洗了 '+w.n+' / '+WASH_MAX+' 个。','Wipe off the grease, 🐚'+WASH_PAY+' per plate. Today: '+w.n+' / '+WASH_MAX+'.','Fett abwischen, 🐚'+WASH_PAY+' pro Teller. Heute: '+w.n+' / '+WASH_MAX+'.')));
-  if(w.n>=WASH_MAX){box.appendChild(el('div','bank-s',L3('今天的盘子洗完了，明天再来。','No dishes left today, come back tomorrow.','Für heute ist alles gespült, morgen wieder.')));return}
-  if(!PLATE||PLATE.done)PLATE=plateNew();const p=PLATE,wrap=el('div','plate'),cv=el('canvas');wrap.appendChild(cv);box.appendChild(wrap);
-  const R=Math.min(3,window.devicePixelRatio||1);cv.width=cv.height=180*R;const g=cv.getContext('2d');g.scale(R,R);
-  const wipe=s=>{g.globalCompositeOperation='destination-out';g.lineWidth=34;g.lineCap='round';g.beginPath();g.moveTo(s[0],s[1]);g.lineTo(s[2]+.01,s[3]);g.stroke()};
-  plateDirt(g,p);p.wipes.forEach(wipe);
-  const sp=el('div','sponge');wrap.appendChild(sp);const put=(x,y)=>{sp.style.transform='translate('+x+'px,'+y+'px) rotate(-12deg)'};put(126,130);let foamN=0;
-  const foam=(x,y)=>{if(foamN++%4)return;const b=el('i','foam');b.style.left=x+(Math.random()*26-13)+'px';b.style.top=y+(Math.random()*18-9)+'px';b.onanimationend=()=>b.remove();wrap.appendChild(b)};
-  let last=null;const at=e=>{const r=cv.getBoundingClientRect();return[(e.clientX-r.left)*180/r.width,(e.clientY-r.top)*180/r.height]};
-  const end=()=>{if(last){last=null;o.hold(false)}},go=(x,y)=>{if(p.done)return;const l=last||[x,y];last=[x,y];put(x,y);foam(x,y);const clean=plateWipe(p,l[0],l[1],x,y);wipe(p.wipes[p.wipes.length-1]);
-    if(clean){p.done=true;g.clearRect(0,0,180,180);wrap.classList.add('shine');setTimeout(()=>{last=null;o.hold(false);o.clean()},420)}};
-  cv.onpointerdown=e=>{e.preventDefault();if(p.done)return;o.hold(true);last=null;try{cv.setPointerCapture(e.pointerId)}catch(err){}go(...at(e))};
-  cv.onpointermove=e=>{if(!last&&!p.done)put(...at(e));if(last&&!p.done){e.preventDefault();go(...at(e))}};cv.onpointerup=cv.onpointercancel=()=>{if(!p.done)end()}}
+/* 抓海鲜的小场景。SEA 放外面：面板刷新后还能看到上一网的结果 */
+let SEA={last:null};
+/* 跟小钳一样的像素画：每个字母一种颜色，点是透明 */
+const SEA_ART={
+ shrimp:[{o:'#8f3d2a',r:'#f08a63',l:'#ffc3a0',k:'#2b1a16',f:'#e0603d'},'......ooooo.....|....oorrrrroo...|..oorrlrrlrrro..|.orkrrlrrlrrrro.|.orrrrroooorrlo.|o.oooooo...orro.|.o.o.o.o...orlo.|..........oorro.|.........offfo..|.........ooooo..'],
+ fish:[{o:'#1f4e79',b:'#4d9be0',s:'#3a80c4',l:'#d8efff',w:'#ffffff',k:'#14202c',m:'#1f4e79'},'......oooo......|....oobbbboo...o|..oobbbbbbbbo.ob|.obwkbbsbbsbbobb|.obbbbbbsbbsbbbb|.obmbbsbbsbbbobb|..oolllllllbo.ob|....oolllloo...o|......oooo......'],
+ squid:[{o:'#6b3f7f',p:'#c58be0',l:'#e6c3f5',w:'#ffffff',k:'#22142a'},'.....oo.....|....oppo....|...olpppo...|..olpppppo..|.oopppppp oo.|opoppppppopo|.oopppppp oo.|..oppppppo..|..owkppwko..|..oppppppo..|..opopopop..|.opo.po.opo.|.o..op..o.o.|....o....o..'],
+ lobster:[{o:'#7c1f1a',r:'#df4b3a',l:'#ff9a7d',k:'#1e0d0b'},'.oo.........oo.|orro.......orro|orrro.....orrro|orolo.....oloro|.ooro.o.o.oroo.|...oro.o.oro...|....oorrroo....|....okrrrko....|...oorrlrroo...|..o.orrrrro.o..|...oorlllroo...|..o.orrrrro.o..|.....orlro.....|....orrrrro....|....oo.o.oo....']};
+function seaPx(rows,pal,x=0,y=0,s=1){return rows.map((r,j)=>[...r].map((c,i)=>pal[c]?'<rect x="'+(x+i*s)+'" y="'+(y+j*s)+'" width="'+s+'" height="'+s+'" fill="'+pal[c]+'"/>':'').join('')).join('')}
+function seaSprite(k){const [pal,a]=SEA_ART[k],rows=a.replace(/ /g,'o').split('|'),w=rows[0].length,h=rows.length;return '<svg viewBox="0 0 '+w+' '+h+'" width="'+w*3+'" height="'+h*3+'" shape-rendering="crispEdges">'+seaPx(rows,pal)+'</svg>'}
+/* 海底背景：太阳、云、浪花、光柱、珊瑚、水草、沙地 */
+function seaScene(){const R=(x,y,w,h,c,o)=>'<rect x="'+x+'" y="'+y+'" width="'+w+'" height="'+h+'" fill="'+c+'"'+(o?' opacity="'+o+'"':'')+'/>',wave=(y,c,cls)=>{let s='';for(let x=-24;x<420;x+=24)s+=R(x,y+3,24,5,c)+R(x+3,y+1.5,12,2,c)+R(x+6,y,6,2,c);return '<g class="'+cls+'">'+s+'</g>'},weed=(x,h,c)=>{let s='';for(let i=0;i<h;i++)s+=R(x+(i%4<2?0:3),134-i*4,3,4,c);return '<g class="sea-weed" style="transform-origin:'+x+'px 138px">'+s+'</g>'},cloud=(x,y)=>R(x,y+3,27,5,'#fff',.9)+R(x+5,y,14,4,'#fff',.9);
+  return '<svg class="sea-bg" viewBox="0 0 360 150" preserveAspectRatio="xMidYMax slice" shape-rendering="crispEdges">'+R(0,0,360,40,'#cdeef2')+R(0,0,360,14,'#fbe3c4')+R(0,14,360,9,'#eceacb')+R(292,7,18,18,'#ffc65c')+R(289,10,24,12,'#ffc65c')+cloud(46,9)+cloud(208,5)+wave(29,'#9bdbe3','sea-w1')
+   +R(0,37,360,30,'#4fb3cc')+R(0,60,360,30,'#3a9abb')+R(0,86,360,30,'#2c80a6')+R(0,112,360,40,'#226a8f')+wave(33,'#4fb3cc','sea-w2')
+   +'<g fill="#fff" opacity=".09" shape-rendering="auto"><path d="M70 40h26l-44 100h-40z"/><path d="M170 40h18l-22 100h-34z"/><path d="M270 40h28l-6 100h-44z"/></g>'
+   +R(0,138,360,12,'#e8cf9a')+R(0,136,90,3,'#e8cf9a')+R(210,135,110,4,'#e8cf9a')+R(20,143,5,2,'#cfb27a')+R(130,142,6,2,'#cfb27a')+R(250,144,5,2,'#cfb27a')+R(322,142,6,2,'#cfb27a')
+   +weed(34,9,'#4f9d69')+weed(43,6,'#72bd7c')+weed(318,10,'#4f9d69')+weed(328,7,'#72bd7c')
+   +R(62,122,4,15,'#ef7f86')+R(56,118,4,10,'#ef7f86')+R(56,126,8,4,'#ef7f86')+R(70,115,4,13,'#ef7f86')+R(64,126,8,4,'#ef7f86')+R(286,120,4,16,'#f2a65a')+R(292,115,4,12,'#f2a65a')+R(288,125,7,4,'#f2a65a')
+   +'</svg>'}
+const seaKind=v=>v<90?['shrimp',L3('小虾','a shrimp','eine Garnele')]:v<130?['fish',L3('小鱼','a fish','einen Fisch')]:v<165?['squid',L3('鱿鱼','a squid','einen Tintenfisch')]:['lobster',L3('大龙虾','a big lobster','einen dicken Hummer')];
+function seaText(r){if(!r)return'';if(!r.v)return L3('网空了，它溜了。','Empty net, it got away.','Netz leer, es ist entwischt.');const k=seaKind(r.v)[1];
+  return r.to==='loan'?L3('抓到'+k+'，抵掉 🐚'+r.c,'Caught '+k+', 🐚'+r.c+' off the debt',k+' gefangen, 🐚'+r.c+' weniger Schulden'):L3('抓到'+k+'，卖了 🐚'+r.c,'Caught '+k+', sold for 🐚'+r.c,k+' gefangen, für 🐚'+r.c+' verkauft')}
+function seaFill(box,o){const w=seaOf(o.life,o.now),over=w.n>=SEA_MAX;
+  box.append(el('b','bank-t bank-gap',L3('🎣 没钱还？去抓海鲜','🎣 No money? Catch seafood','🎣 Kein Geld? Meeresfrüchte fangen')),el('div','bank-s',L3('滑块跑到绿色那段时收网，一只值 🐚'+SEA_LOW+'~'+SEA_HIGH+'，没停准就没有。今天 '+w.n+' / '+SEA_MAX+' 网。','Pull the net while the slider is in the green part. Each catch is worth 🐚'+SEA_LOW+'–'+SEA_HIGH+', a miss gets nothing. Today: '+w.n+' / '+SEA_MAX+'.','Zieh das Netz ein, wenn der Schieber im grünen Teil ist. Ein Fang bringt 🐚'+SEA_LOW+'–'+SEA_HIGH+', daneben gibt es nichts. Heute: '+w.n+' / '+SEA_MAX+'.')));
+  const sea=el('div','sea'),prey=el('span','sea-prey'),show=k=>{prey.innerHTML=seaSprite(k)},msg=el('div','sea-msg',seaText(SEA.last)||L3('水底下有东西在动……','Something is moving down there…','Da unten bewegt sich was…')),bar=el('div','sea-bar'),green=el('i','sea-zone'),dot=el('i','sea-dot');
+  sea.innerHTML=seaScene();show(SEA.last&&SEA.last.v?seaKind(SEA.last.v)[0]:'fish');if(SEA.last&&SEA.last.v)sea.classList.add('got','still');for(let i=0;i<5;i++){const u=el('i','sea-bub');u.style.cssText='left:'+(12+i*19)+'%;animation-delay:'+(-i*1.3)+'s';sea.appendChild(u)}sea.append(prey,el('i','sea-net'),msg);bar.append(green,dot);green.style.display='none';box.append(sea,bar);
+  let run=null,raf=0;const b=el('div','bank-acts'),go=o.btn(over?L3('今天收工了，明天再来','Done for today, back tomorrow','Schluss für heute, morgen wieder'):L3('下网','Cast the net','Netz auswerfen'),()=>{},over,true);b.appendChild(go);box.appendChild(b);if(over)return;
+  const stop=()=>{cancelAnimationFrame(raf);run=null;o.hold(false)},draw=t=>{if(!run)return;if(!go.isConnected){stop();return}
+    if(t-run.t0>15000){stop();green.style.display='none';msg.textContent=L3('等太久，网自己漂回来了，不算次数。','Waited too long, the net drifted back. Not counted.','Zu lange gewartet, das Netz ist zurückgetrieben. Zählt nicht.');go.textContent=L3('下网','Cast the net','Netz auswerfen');return}
+    dot.style.left=seaPos(t-run.t0,run.lap)+'%';raf=requestAnimationFrame(draw)};
+  const press=()=>{if(!run){const width=15+Math.random()*8;run={t0:performance.now(),lap:850+Math.random()*450,zone:[12+Math.random()*(76-width),width]};o.hold(true);sea.classList.remove('got','still','gone');show(['shrimp','fish','squid','lobster'][Math.random()*4|0]);sea.classList.add('on');
+      green.style.cssText='left:'+run.zone[0]+'%;width:'+run.zone[1]+'%';msg.textContent=L3('看准了……','Steady…','Ganz ruhig…');go.textContent=L3('收网！','Pull!','Einholen!');raf=requestAnimationFrame(draw);return}
+    const x=seaPos(performance.now()-run.t0,run.lap),hit=seaHit(x,run.zone);cancelAnimationFrame(raf);run=null;dot.style.left=x+'%';go.disabled=true;sea.classList.remove('on');bar.classList.add(hit?'hit':'miss');
+    const r=o.pull(hit);SEA.last=r;if(r){msg.textContent=seaText(r);if(r.v){show(seaKind(r.v)[0]);sea.classList.add('got')}else sea.classList.add('gone')}
+    setTimeout(()=>{o.hold(false);o.done(r)},950)};
+  /* 按下就算，不等松手，手感才准；键盘的空格/回车走 click */
+  go.onpointerdown=e=>{if(e.button)return;e.preventDefault();press()};go.onclick=e=>{if(e.detail===0)press()}}
 /*/BANKVIEW*/
 let GS={loaded:false,sess:null,scratch:null,scratchBatch:null,lotto:null,coins:null,msg:'',busy:false,pick:[],bet:100,lottoQty:20,scratchQty:20,news:[],qtyBy:{},lev:2,scratchPct:0,scratchDown:false,scratchCv:null,scratchClaiming:null};
 const mkOpen={bank:false,stock:false,news:false,roulette:false,lotto:false,scratch:false};
@@ -1297,8 +1314,9 @@ function renderMk(){const box=$('mkv');if(!box)return;if(GS.scratchDown)return;b
       aid:act(d=>aidTake(d.life,d.home,Date.now()),n=>'🍚 '+L3('去低保社领了 🐚'+n,'got 🐚'+n+' from the relief office','🐚'+n+' von der Muschelhilfe geholt')),
       take:p=>act(d=>loanTake(d.life,d.home,p,Date.now()),n=>'🦈 '+L3('借了高利贷 🐚'+n,'borrowed 🐚'+n+' from the loan shark','🐚'+n+' beim Kredithai geliehen'))(),
       pay:act(d=>loanPay(d.life,d.home,Date.now()),(n,d)=>'🦈 '+(d.life.bank.loan?L3('还了高利贷 🐚'+n,'paid back 🐚'+n,'🐚'+n+' zurückgezahlt'):L3('高利贷还清了，最后还了 🐚'+n,'paid off the loan, last payment 🐚'+n,'Kredit abbezahlt, zuletzt 🐚'+n)))})
-    if(SV.data.life.bank.loan&&!svPendingDesktop())washFill(body,{life:SV.data.life,now:Date.now(),hold:v=>{GS.scratchDown=v},clean:()=>{let r=null;svMutate(d=>{r=washPay(d.life,d.home,Date.now(),false);if(r?.done)svMoment('🍽️ '+L3('洗盘子把高利贷还清了','washed dishes until the loan was paid off','mit Tellerspülen den Kredit abbezahlt'),'trade')});
-      GS.msg=!r?'':r.done?L3('🍽️ 盘子洗完，债也还清了！','🍽️ Dishes done, debt gone!','🍽️ Teller sauber, Schulden weg!'):L3('🍽️ 这个干净了，抵掉 🐚'+r.c,'🍽️ Clean! 🐚'+r.c+' off the debt','🍽️ Sauber! 🐚'+r.c+' weniger Schulden');renderMk()}});
+    if(SV.data.life.bank.loan&&!svPendingDesktop())seaFill(body,{life:SV.data.life,now:Date.now(),hold:v=>{GS.scratchDown=v},done:()=>renderMk(),
+      btn:(x,fn,dis,go)=>{const b=el('button','btn'+(go?' pri':''),x);b.disabled=!!dis;b.onclick=fn;return b},
+      pull:hit=>{let r=null;const rnd=Math.random();svMutate(d=>{r=seaPay(d.life,d.home,Date.now(),false,hit,rnd);if(r?.done)svMoment('🎣 '+L3('抓海鲜把高利贷还清了','caught seafood until the loan was paid off','gefischt, bis der Kredit weg war'),'trade')});return r}});
     body.appendChild(el('div','bank-s',L3('🤝 跟朋友借贝壳，要在电脑上弄。','🤝 Borrowing from friends works on the computer.','🤝 Von Freunden leihen geht am Computer.')))}));
   box.appendChild(foldM('roulette',L3('🐚 轮盘开贝壳','🐚 Shell roulette','🐚 Muschel-Roulette'),
     sess?L3('进行中 ×','Playing ×','Läuft ×')+(sess.mult||0):L3('9 个贝壳藏 2 个炸弹','2 bombs in 9 shells','2 Bomben in 9 Muscheln'),body=>{

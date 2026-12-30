@@ -2,7 +2,7 @@ const test=require('node:test');const assert=require('node:assert/strict');const
 const rd=f=>fs.readFileSync(path.join(__dirname,'..',f),'utf8'),desk=rd('clawd2/index.html'),phone=rd('mobile.html');
 const core=s=>s.match(/\/\*BANK\*\/[\s\S]*?\/\*\/BANK\*\//)[0],view=s=>s.match(/\/\* 贝壳街里「低保社 · 高利贷」那一栏[\s\S]*?\/\*\/BANKVIEW\*\//)[0],srv=rd('server.js');
 const D=86400000,T=1798600000000;
-const C=vm.runInNewContext(core(desk)+'({bankOf,loanOwe,loanLate,aidBlock,aidTake,loanTake,loanPay,loanCollect,washPay})',{});
+const C=vm.runInNewContext(core(desk)+'({bankOf,loanOwe,loanLate,aidBlock,aidTake,loanTake,loanPay,loanCollect,seaPay,seaPos,seaHit})',{});
 test('bank rules and panel are the same on computer and phone',()=>{assert.equal(core(phone),core(desk));assert.equal(view(phone),view(desk))});
 test('relief: only when really broke, once per 24h',()=>{
   const life={market:{pos:{xq:{n:0,c:0}},lev:[]}},home={coins:99};
@@ -31,12 +31,13 @@ test('broken saves are repaired, debts block gifting shells, only the computer c
   for(const f of ['giveShells(fr)','shopGiftMenu(x)'])assert.ok(desk.includes('async function '+f+'{if(bankNoGift())return;'));
   assert.equal((desk.match(/if\(bankNoGift\(\)\)return;/g)||[]).length,3);
   assert.equal((phone.match(/loanCollect\(/g)||[]).length,1);assert.match(phone,/off:GS\.busy\|\|svPendingDesktop\(\)/)});
-test('washing dishes: 50 a plate, 40 a day, shark debt first, wallet when only friends are owed',()=>{
-  const life={},home={coins:0};assert.equal(C.washPay(life,home,T,false),null);
-  C.loanTake(life,home,500,T);home.coins=0;let r;for(let i=0;i<11;i++)r=C.washPay(life,home,T,false);
-  assert.equal(JSON.stringify(r),'{"c":50,"to":"loan","done":true}');assert.equal(life.bank.loan,null);assert.equal(home.coins,0);
-  for(let i=11;i<40;i++)assert.equal(C.washPay(life,home,T,true).to,'coins');assert.equal(home.coins,29*50);
-  assert.equal(C.washPay(life,home,T,true),null);assert.ok(C.washPay(life,home,T+D,true))});
+test('catching seafood: 50-200 a catch, misses pay nothing, 20 casts a day, shark debt first',()=>{
+  const life={},home={coins:0};assert.equal(C.seaPay(life,home,T,false,true,0),null);C.loanTake(life,home,500,T);home.coins=0;
+  assert.equal(C.seaPay(life,home,T,false,false,.9).c,0);assert.equal(life.bank.loan.paid,0);
+  assert.equal(C.seaPay(life,home,T,false,true,0).v,50);assert.equal(C.seaPay(life,home,T,false,true,.999999).v,200);
+  const r=(C.seaPay(life,home,T,false,true,.999999),C.seaPay(life,home,T,false,true,.999999));assert.equal(r.v,200);assert.equal(r.c,100);assert.equal(r.done,true);assert.equal(home.coins,0);
+  for(let i=5;i<20;i++)assert.equal(C.seaPay(life,home,T,true,true,0).to,'coins');assert.equal(home.coins,750);assert.equal(C.seaPay(life,home,T,true,true,0),null);assert.ok(C.seaPay(life,home,T+D,true,true,0));
+  assert.deepEqual([0,500,1000,1500,2000].map(t=>C.seaPos(t,1000)),[0,50,100,50,0]);assert.deepEqual([29,30,45,50,51].map(x=>C.seaHit(x,[30,20])),[false,true,true,true,false])});
 const A='a'.repeat(12),B='b'.repeat(12),Z='z'.repeat(12);
 function server(){const sent=[],coins={};let fail=false;const ctx=vm.createContext({PMap:class extends Map{constructor(){super()}},rooms:new Map(),send(){},Buffer,crypto:require('node:crypto'),okBy:v=>/^[a-z0-9]{8,40}$/i.test(v),gameCoins:by=>coins[by]??null,giftPushSafe:async(to,x)=>{if(fail)throw new Error('x');sent.push([to,x.c,x.ln])}});
   vm.runInContext(srv.match(/\/\*FLOAN\*\/[\s\S]*?\/\*\/FLOAN\*\//)[0]+';globalThis.S={floanReq,FLOAN}',ctx);
