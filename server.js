@@ -927,6 +927,8 @@ const GIFT = new PMap('gift');
 // 手机作品备份：by（和电脑同一个身份，扫电脑上的二维码就是同一个 by 和钥匙）-> { t, arts, look }
 const MART = new PMap('mart'); const mbRate = new Map();
 const MB_MAX_CHARS = 900000, MB_MAX_ARTS = 100;
+// 电脑衣柜里自己画的 / 别人送的作品，抄一份给自己的手机穿（2027-01-01 舒然：手机衣柜要和电脑一样）。by -> { t, h, arts }
+const DART = new PMap('dart'); const DART_MAX = 500000;
 // 手机作品同步到电脑：每件新作品作为一份「礼物」排队（电脑上线领取，沿用有回执的礼物通道）；MSYNC 记每件的状态 0 = 已排队 1 = 电脑已收到
 const MSYNC = new PMap('msync');
 function mobMarkDelivered(by, aid) {
@@ -2199,10 +2201,11 @@ wss.on('connection', (ws, req) => {
       if (pk && pk.f === by && !pk.rep) { pk.rep = 1; BTL_P.set(bid, pk); const b = BTL_REP.get(pk.by) || { r: [] }; if (!b.r.includes(by)) { b.r.push(by); BTL_REP.set(pk.by, b); console.log('漂流瓶被举报：', shortId(pk.by), b.r.length); } }
       send(ws, { t: 'res', id: m.id, ok: true });
     } else if (m.t === 'shopList') {
-      const n = (by && SHOP_N.get(by)) || []; if (n.length) SHOP_N.delete(by);
-      const e = (by && SHOP_E.get(by)) || null; if (e) SHOP_E.delete(by);
+      // 手机只是来看商店：作者的收入、上架提醒这些一次性的留给电脑领，手机领走就丢了
+      const n = (by && !c.mob && SHOP_N.get(by)) || []; if (n.length) SHOP_N.delete(by);
+      const e = (by && !c.mob && SHOP_E.get(by)) || null; if (e) SHOP_E.delete(by);
       const o = (by && SHOP_O.get(by)) || [];
-      const pn = (by && PROP_N.get(by)) || []; if (pn.length) PROP_N.delete(by);
+      const pn = (by && !c.mob && PROP_N.get(by)) || []; if (pn.length) PROP_N.delete(by);
       const q = by ? [...SUBQ.values()].filter(v => v.by === by).map(v => ({ k: v.k, u: v.u })) : []; // 我还在排队审核的投稿：客户端据此知道哪些「审核中」已经有结果了
       /* 客户端带上它已经有的（id → 图的指纹），没变的就不再发图，只发名字价格这些 */
       const have = m.have && typeof m.have === 'object' ? m.have : {}, hv = v => crypto.createHash('sha1').update(v.u + '|' + (v.sleep || '')).digest('hex').slice(0, 10);
@@ -2286,6 +2289,23 @@ wss.on('connection', (ws, req) => {
         o = { k, u, z: m.z || 'm', sleep: m.sleep, n };
       }
       return giftPushSafe(to, { f: nick, o }, c).then(() => { console.log('送朋友东西：', o.fi || o.k); send(ws, { t: 'res', id: m.id, ok: true }); }).catch(e => { console.warn('存礼物失败：', e.message); no('storage'); });
+    } else if (m.t === 'deskArts') {
+      // 电脑存（先报指纹，没变就不传图）；手机取。都只碰自己身份的那一份
+      const no = err => send(ws, { t: 'res', id: m.id, ok: false, err });
+      if (!by) return no('bad');
+      const v = DART.get(by), h = typeof m.h === 'string' ? m.h.slice(0, 40) : '';
+      if (c.mob) return send(ws, { t: 'res', id: m.id, ok: true, h: v ? v.h : '', ...(v && v.h !== h ? { arts: v.arts } : { same: 1 }) });
+      if (!h) return no('bad');
+      if (!m.arts) return send(ws, { t: 'res', id: m.id, ok: true, need: v && v.h === h ? 0 : 1 });
+      if (!Array.isArray(m.arts) || m.arts.length > 200) return no('bad');
+      const nowD = Date.now(), rk = 'd:' + by, rd = mbRate.get(rk) || { t: nowD, n: 0 };
+      if (nowD - rd.t > 3600e3) { rd.t = nowD; rd.n = 0; } if (++rd.n > 60) return no('limit'); mbRate.set(rk, rd);
+      const arts = m.arts.filter(x => x && typeof x === 'object' && ['b', 'h', 'x', 's', 'g', 'f', 'u', 'v'].includes(x.k) && itemOK(x.k, String(x.u || '')) && itemMetaOK(x.k, x))
+        .map(x => ({ id: String(x.id || '').replace(/[^\w-]/g, '').slice(0, 24), n: String(x.n || '').replace(/[\u0000-\u001f]/g, '').trim().slice(0, 12), k: x.k, u: x.u, z: x.z || 'm', ...(x.sleep ? { sleep: x.sleep } : {}), ...(x.m ? { m: 1 } : {}) }));
+      if (JSON.stringify(arts).length > DART_MAX) return no('big');
+      DART.set(by, { t: nowD, h, arts }); while (DART.size > 20000) DART.delete(DART.keys().next().value);
+      send(ws, { t: 'res', id: m.id, ok: true });
+      for (const x of rooms.get(room) || []) if (x.by === by && x.mob) send(x.ws, { t: 'msg', topic: 'deskArts', data: { h }, peer: '', by });
     } else if (m.t === 'mobBackup' || m.t === 'mobGet') {
       // 手机作品备份：上传只有手机连接（c.mob）；读取电脑也能读自己身份的备份——作品被别的窗口领走回执后，这台电脑靠对账把缺的补回来，不再显示已同步却没有
       const no = err => send(ws, { t: 'res', id: m.id, ok: false, err });
