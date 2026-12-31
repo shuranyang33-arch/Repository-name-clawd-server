@@ -16,3 +16,6 @@ test('hands: crabs keep claws, drawn characters get hands in their own colour, b
   const p=[];for(let y=0;y<10;y++)for(let x=0;x<10;x++)p.push([x,y,x===0||x===9?'#26232b':x<3||x>6?'#ffffff':'#4f7fd9']);
   assert.equal(H.kpColor(p,'#d97757'),'#ffffff');assert.equal(H.kpColor([],'#d97757'),'#d97757');assert.equal(H.kpColor([[0,0,'#111111'],[1,0,'#111111']],'#d97757'),'#111111');
 });
+test('artwork action buttons do not share a class with the sea scene (it stretched them)',()=>{
+  const d=fs.readFileSync(path.join(__dirname,'..','clawd2/index.html'),'utf8');assert.doesNotMatch(d,/el\('button','sea'/);assert.match(d,/\.mine button\.sbtn\{/);
+});
