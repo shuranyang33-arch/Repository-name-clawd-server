@@ -6539,7 +6539,8 @@ function srvApply(d){
   HM.coins=Number.isSafeInteger(HM.coins)?Math.max(0,HM.coins):0;
   if(!Array.isArray(HM.slots))HM.slots=[];
   HM.slots=HSLOT.map((_,i)=>FSP[HM.slots[i]]||customHomeItem('d',HM.slots[i])||customHomeItem('q',HM.slots[i])?HM.slots[i]:null);
-  HM.unl=Math.min(HSLOT.length,Math.max(5,HM.unl|0));pocketEnsure();
+  HM.unl=Math.min(HSLOT.length,Math.max(5,HM.unl|0));for(const k of ['fx','fxOn','deco'])if(!Array.isArray(HM[k]))HM[k]=[];if(HM.en==null){HM.en=3;HM.enT=Date.now()} /* 在手机上领养的存档没有这几栏：不补上，广播状态会报错，朋友和自己的手机都看不到它在干嘛 */
+  pocketEnsure();
   LIFE=svObj(svClone(d.life));if(!Array.isArray(LIFE.mem))LIFE.mem=[];delete LIFE.tr;
   hist=Array.isArray(d.hist)?d.hist.filter(h=>h&&typeof h.content==='string').slice(-100):hist;
   MOM=Array.isArray(d.mom)?d.mom.slice(0,LOG_MAX):MOM;
@@ -6864,6 +6865,7 @@ function brPlace(){const sc=$('brScene'),w=$('brWorld');if(!sc||!w)return;bubAvo
     if(arrived){const done=BR.target.done;BR.target=null;beachSrvMove(brWrap(cur.x),cur.y);
       const mk=w.querySelector('.br-mark');if(mk)mk.remove();setTimeout(brGreetCheck,300);
       if(done)done()}}
+  if(BR.mfol&&BR.disp.me){if(BR.target||stepToward(BR.disp.me,BR.mfol,BR_SPEED*1.5))BR.mfol=null}
   const me=BR.disp.me||BR.pos.me||{x:118,y:24};
   /* 走过左右边缘就整组平移一个世界宽，画面内容由复制层接上，镜头不跳 */
   if(me.x>=BRW||me.x<0){const sh=me.x>=BRW?-BRW:BRW;
@@ -7278,6 +7280,7 @@ function beachSrvApply(d){if(!d||!Array.isArray(d.peers)||!Array.isArray(d.items
   const gotKind=d.got?.[my];
   if(gotKind&&!OUT.specialPicked){const g=BEACH_GIFTS.find(x=>x[0]===gotKind);OUT.specialPicked={kind:gotKind,icon:g?g[1]:'✨'};
     beachTrove(OUT.specialPicked.icon+'✨');BR.say='special';say(beachLine('special'),2600)}
+  {const mine=d.peers.find(x=>x.by===my);if(mine?.mm&&mine.mm!==BR.mm){BR.mm=mine.mm;BR.lastClick=Date.now();BR.target=null;if(!BR.disp.me)BR.disp.me={...(BR.pos.me||{x:mine.x,y:mine.y})};BR.mfol={x:mine.x,y:brClampY(mine.y)};BR.pos.me={x:mine.x,y:brClampY(mine.y)}}} /* 手机上让它走：这边跟过去，不往回拽 */
   const peerBys=new Set(d.peers.map(x=>x.by));
   (BR.peerBys||[]).forEach(by=>{if(by!==my&&!peerBys.has(by))brPartyPrune(by)}); /* 上次还在同步里、这次没了=离开了，立刻清 */
   BR.peerBys=[...peerBys];
@@ -9189,6 +9192,7 @@ async function onFriendMsg(m,p){const k=m.data.fr;if(!p.by)return;if(m.data?.pro
     room.emit('poke',data).catch(()=>say(T('手机同步失败，请稍后再试'),3000))}return}
   if(k==='ptok'){if(p.by===myBy())setMyPt(m.data?.tok);return}
   if(k==='mcomb'){if(p.by===myBy()){const f=allFriends.find(x=>x.by===m.data?.by&&!x.isMe);inviteBeach(f||null)}return} /* 手机好友卡邀请赶海：只认自己手机，电脑走同一邀请流程 */
+  if(k==='mbeach'){if(p.by===myBy()){if(m.data?.home){if(beachTrip()){const un=!!OUT.unlimited;beachSceneClose(true);plazaBack(!un)}}else if(!OUT)plazaGo(true,true)}return} /* 自己的手机喊它去赶海 / 回家 */
   if(k==='mpet'){if(p.by===myBy())phonePet(m.data);return}
   if(k==='mktask'){if(p.by===myBy())marketToPhone(m.peer);return}
   if(k==='mtrade'||k==='mlev'||k==='mlevclose'||k==='mtip'||k==='mpin'||k==='mallow'||k==='mchat'){if(p.by!==myBy())return;
