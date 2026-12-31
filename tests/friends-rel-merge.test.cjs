@@ -18,9 +18,9 @@ test('visit button not hidden behind homeReady/homeRoom',()=>{
   assert.ok(!desk.includes("p.presence?.homeRoom===1&&p.presence?.vis!==false)B(L3('去 TA 家'"));
   assert.ok(desk.includes("if(MATCH?.host!==p.peer)B(L3('🏠 去 TA 家'"));
 });
-test('mobile friend list: one line each, actions in a sheet, no romance line or babies',()=>{
+test('mobile friend list: one line each, actions in a sheet, romance only inside the sheet',()=>{
   const fr=mob.slice(mob.indexOf('function renderFr(){'),mob.indexOf('const mkMid='));
-  assert.ok(!/romanceLine|babyCardM|babyWishCardM/.test(fr)); // 2026-12-31 舒然：手机上只留好友
+  assert.ok(!fr.slice(0,fr.indexOf('function frSheet(')).includes('romanceLine')&&fr.includes('romanceLine(f)')); // 2026-12-31 舒然：手机上只留好友
   assert.ok(fr.includes('chatOpen(by)')&&fr.includes("L3('去 TA 家'")&&fr.includes('knock(pc)'));
   assert.ok(mob.includes('pokeFriend(p.peer,p.by'));
 });
