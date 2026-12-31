@@ -65,7 +65,7 @@ test('friend home/beach tags only while I am out, cleared on return', () => {
   assert.ok(desk.includes("tg.className='frtag stbub'"), 'status cloud always on friend');
   assert.ok(desk.includes("const out=OUT?(partyBys().has(frNow(el)?.by)?'comb':frNow(el)?.presence?.out):null"), 'frsign gated on OUT');
   assert.ok(desk.includes("pet.classList.remove('out');try{renderFriends()}"), 'plazaBack re-renders yard');
-  assert.ok(mob.includes("!deskPeer()?.presence?.out?"), 'mobile status gated on my crab out');
+  assert.ok(mob.includes("away=pc&&!!dk?.out"), 'mobile status gated on my crab out');
 });
 
 // --- 好友卡邀请一起赶海 ---
@@ -76,9 +76,9 @@ test('friend card invite-to-beach button desktop+mobile, offline grey', () => {
   assert.ok(desk.includes("plazaGo(true,true,p)"), 'self departs unlimited with target');
   assert.ok(desk.includes("fr:'comb',ms:0,unlimited:1"), 'existing comb invite flow');
   assert.ok(desk.includes("k==='mcomb'") && desk.includes('p.by===myBy()'), 'mobile relay only own phone');
-  assert.ok(mob.includes('🌊 邀请一起赶海') && mob.includes('inviteBeachM(p)'));
+  assert.ok(mob.includes('一起赶海') && mob.includes('inviteBeachM(pc)'));
   assert.ok(mob.includes("fr:'mcomb'"), 'mobile relays to own desktop');
-  assert.ok(mob.includes('ib.disabled=true'), 'mobile offline grey');
+  assert.ok(mob.includes('if(pc&&deskPeer()){'), 'mobile only offers it when both computers are on');
   assert.ok(server.includes('beachSyncAllow'), 'server allows late invite into trip');
   assert.ok(desk.includes('br-bg'), 'loop background copies');
 });

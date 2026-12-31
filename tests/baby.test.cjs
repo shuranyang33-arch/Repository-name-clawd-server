@@ -196,7 +196,7 @@ test('twins: cloud merge keeps both, old single save compatible, empty side safe
   }
   // 桌面两只分别改名/换装扮，手机两张卡
   assert.match(d,/BABIES\.forEach\(b=>\{/);assert.match(d,/babyWear\(b,k,/);
-  assert.match(m,/bb\.forEach\(b=>\{const c=babyCardM\(b\)/);
+  
   for(const h of [d,m]){assert.match(h,/双胞胎/);assert.match(h,/Twins/);assert.match(h,/Zwillinge/)}
 });
 

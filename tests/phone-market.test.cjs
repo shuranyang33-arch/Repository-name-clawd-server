@@ -22,7 +22,7 @@ test('computer answers a phone request and pushes holdings after each trade', ()
 
 test('phone plays Shell Street itself from the cloud save, computer off included', () => {
   assert.match(phone, /<button data-t="mk"><svg.*?<\/svg>贝壳街<\/button>/);
-  assert.match(phone, /<button data-c="dm" class="on">私聊<\/button>/); // 私聊收进聊天栏分段
+  assert.match(phone, /row\(av\(myLook\(\)\),ME\.p,/); // 和自己小钳的聊天是聊天列表第一行
   assert.match(phone, /<section id="s-mk">/);
   assert.match(phone, /t:'saveGet'/);
   assert.match(phone, /t:'savePut',baseRev:SV\.baseRev/);

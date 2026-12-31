@@ -17,7 +17,7 @@ test('top tabs are home/friends/market/create/chat/focus, in order', () => {
   assert.deepEqual([...nav.matchAll(/data-t="(\w+)"[^>]*><svg.*?<\/svg>([^<]+)</g)].map(m => m[1] + ':' + m[2]),
     ['home:首页', 'fr:好友', 'mk:贝壳街', 'cr:创作', 'ch:聊天', 'pomo:专注']);
   for (const id of ['s-home', 's-pomo', 's-fr', 's-mk', 's-cr', 's-ch']) assert.ok(html.includes(`id="${id}"`), id);
-  assert.match(html, /let tab='home',chatSub='dm'/);
+  assert.match(html, /let tab='home',chatSub='ls'/);
 });
 
 test('home holds day/mine/allowance/alerts/install; friends tab only the friend list', () => {
@@ -28,21 +28,18 @@ test('home holds day/mine/allowance/alerts/install; friends tab only the friend 
   assert.ok(!fr.includes('data-blk="day"') && !fr.includes('data-blk="allow"'));
 });
 
-test('chat tab gathers DM, group chat and notes as segments', () => {
-  assert.deepEqual([...CHAT_SUBS], ['dm', 'gc', 'nt']);
+test('chat tab is one list: my crab, lobby, every friend; tapping opens the conversation', () => {
+  assert.deepEqual([...CHAT_SUBS], ['ls', 'dm', 'gc', 'nt']);
   const ch = html.slice(html.indexOf('id="s-ch"'), html.indexOf('id="dmBar"'));
-  assert.deepEqual([...ch.matchAll(/data-c="(\w+)"[^>]*>([^<]+)</g)].map(m => m[1] + ':' + m[2]),
-    ['dm:私聊', 'gc:群聊', 'nt:小纸条']);
-  for (const id of ['p-dm', 'p-gc', 'p-nt', 'dmlog', 'log', 'notes']) assert.ok(ch.includes(`id="${id}"`), id);
-  // input bars follow the segment, notes have no bar
-  assert.match(html, /gcBar'\)\.hidden=!\s*\(tab==='ch'&&chatSub==='gc'\)/);
+  for (const id of ['chHead', 'chBack', 'chList', 'p-ls', 'p-dm', 'p-gc', 'p-nt', 'dmlog', 'log', 'notes']) assert.ok(ch.includes(`id="${id}"`), id);
+  assert.match(html, /gcBar'\)\.hidden=!\(tab==='ch'&&\(chatSub==='gc'\|\|chatSub==='nt'\)\)/); // 大厅和好友共用输入框
   assert.match(html, /dmBar'\)\.hidden=!\s*\(tab==='ch'&&chatSub==='dm'\)/);
   assert.match(html, /function setChatSub\(c\)/);
-  // old tab names land on the right segment; badges go to the chat tab + segment
-  assert.equal(topTab('dm'), 'ch'); assert.equal(topTab('gc'), 'ch'); assert.equal(topTab('nt'), 'ch');
+  for (const k of ['ls', 'dm', 'gc', 'nt']) assert.equal(topTab(k), 'ch');
   assert.equal(topTab('cr'), 'cr'); assert.equal(topTab('junk'), 'home');
   assert.match(html, /if\(CHAT_SUBS\.includes\(t\)\)chatSub=t;tab=topTab\(t\)/);
   assert.match(html, /mark\('gc'\)/); assert.match(html, /mark\('nt'\)/);
+  assert.match(html, /notes\.unshift\(\{to:p\.by,/); // 发出去的记着是发给谁，对话才拼得起来
 });
 
 test('create is its own tab with the canvas inline, no modal', () => {

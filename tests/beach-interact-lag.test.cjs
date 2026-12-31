@@ -37,7 +37,7 @@ test('party is single truth: friend tag and sign derive from party, not stale pr
   assert.match(desk,/const o=partyBys\(\)\.has\(p\?\.by\)\?'comb':p\?\.presence\?\.out/);
   assert.match(desk,/partyBys\(\)\.has\(frNow\(el\)\?\.by\)\?'comb'/);
   assert.match(desk,/function outSignSync\(\)\{if\(!OUT\|\|OUT\.job!=null\)return;const names=\(OUT\.party\|\|\[\]\)/);
-  assert.match(mob,/deskPeer\(\)\?\.presence\?\.bp\|\|\[\]\)\.some\(m=>m\.by&&m\.by===p\.by\)\?L3\('🌊 赶海中'/);
+  assert.match(mob,/party=\(dk\?\.bp\|\|\[\]\)\.some\(m=>m\.by&&m\.by===by\)[\s\S]{0,400}party\?sea\(\)/);
 });
 test('three states: invited-not-accepted no together sign, accepted tag comb, offline pruned',()=>{
   const src=desk.slice(desk.indexOf('function partyBys'),desk.indexOf('function combNo'));

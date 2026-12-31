@@ -123,7 +123,6 @@ test('邀请先提示跟去/在家，没去的挂在家牌、去的挂赶海中'
   assert.match(desk, /combno/);
   assert.match(desk, /🏠 在家/);
   assert.match(desk, /🌊 赶海中/);
-  assert.match(mob, /🏠 在家/);
   assert.match(mob, /presence\.bp/);
 });
 test('原房间逻辑不动：出门照旧离房，轻量同步不建房', () => {

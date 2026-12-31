@@ -19,10 +19,10 @@ test('render only rebuilds the visible tab and coalesces bursts', () => {
   let rafCb = null;
   const ctx = {
     tab: 'fr', chatSub: 'dm',
-    $: id => id === 'shells' ? null : ({ set textContent(v) { calls.push('name:' + v); } }),
+    $: id => id === 'shells' || id === 'myDev' ? null : ({ set textContent(v) { calls.push('name:' + v); } }),
     T: (s, a, b) => s.replace('{0}', a).replace('{1}', b),
     ME: { n: '我', p: '小钳' },
-    renderHome: rec('home'), renderFeed: rec('feed'), renderWard: rec('ward'), renderLook: rec('look'), svCoinsText: () => '1', renderCastle: rec('castle'), renderDay: rec('day'), renderAllow: rec('allow'),
+    renderHome: rec('home'), renderFeed: rec('feed'), renderWard: rec('ward'), renderLook: rec('look'), okConn: false, renderChats: rec('chats'), chatHead() {}, svCoinsText: () => '1', renderCastle: rec('castle'), renderDay: rec('day'), renderAllow: rec('allow'),
     renderPush: rec('push'), renderInstall: rec('install'), renderPomo: rec('pomo'),
     pomoTickM: rec('pomoTick'), renderFr: rec('fr'), renderChips: rec('chips'),
     renderLog: rec('log'), renderDM: rec('dm'), renderNotes: rec('notes'),
