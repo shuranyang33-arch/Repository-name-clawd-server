@@ -292,9 +292,16 @@ input[type=range]{accent-color:var(--acc)}.cs-sub>summary{list-style:none}.cs-su
 /* 小钳陪你打字：趴在输入框上沿，钳子单独画，不贴在角色身上（大家会自己画角色） */
 .bar{position:relative}
 .kp{position:absolute;z-index:2;left:0;top:0;width:0;height:0;pointer-events:none;transition:transform .16s ease-out}
-.kp span{position:absolute;left:-29px;top:-52px;width:58px;height:53px;overflow:hidden}.kp canvas{position:absolute;left:6px;top:15px;width:46px;height:46px;transform:translateY(46px);opacity:0;transition:transform .22s cubic-bezier(.3,1.5,.6,1),opacity .12s}.kp.on canvas{transform:none;opacity:1}.kp.on.hit canvas{transform:translateY(2px) scaleY(.96)}.kp.on.no canvas{animation:kpNo .22s}.kp.on.yay canvas{animation:kpYay .42s}
-.kp i{position:absolute;z-index:2;top:-7px;width:6px;height:8px;background:var(--kc);opacity:0;transform-origin:top;transition:height .07s ease-out,opacity .12s}.kp i::after{content:'';position:absolute;left:-3px;bottom:-4px;width:12px;height:8px;background:var(--kc);clip-path:polygon(0 0,100% 0,100% 100%,62% 100%,62% 45%,38% 45%,38% 100%,0 100%)}
-.kp i.l{left:-15px}.kp i.r{left:9px}.kp.on i.dn{opacity:1;height:24px}
+.kp span{position:absolute;left:-29px;top:-52px;width:58px;height:53px;overflow:hidden}.kp canvas{position:absolute;left:6px;top:15px;width:46px;height:46px;transform-origin:50% 80%;transform:translateY(46px);opacity:0;transition:transform .22s cubic-bezier(.3,1.5,.6,1),opacity .12s}.kp.on canvas{transform:none;opacity:1}.kp.on.hit canvas{transform:translateY(2px) rotate(var(--ln,0deg)) scaleY(.95)}.kp.on.no canvas{animation:kpNo .22s}.kp.on.yay canvas{animation:kpYay .42s}
+/* 手平时搭在框沿上；敲：先抬、斜着伸下去、拍扁一点、弹回来，每次角度不一样（--r）；停手会点手指，删字擦一擦，发送举手 */
+.kp i{position:absolute;z-index:2;top:-7px;width:6px;height:5px;background:var(--kc);opacity:0;transform-origin:50% 0;border-radius:999px 999px 0 0;transition:opacity .12s}.kp i::after{content:'';position:absolute;left:-3px;bottom:-4px;width:12px;height:8px;background:var(--kc);transform-origin:50% 100%;clip-path:polygon(0 0,100% 0,100% 100%,62% 100%,62% 45%,38% 45%,38% 100%,0 100%)}
+.kp i.l{left:-15px;--o:1}.kp i.r{left:9px;--o:-1}.kp.on i{opacity:1}
+.kp.idle i{animation:kpIdle 1.5s ease-in-out infinite}.kp.idle i.r{animation-delay:.18s}.kp.no i.r{animation:kpWipe .36s ease-in-out}.kp.yay i{animation:kpCheer .62s ease-out}.kp i.dn{animation:kpTap .3s linear}.kp i.dn::after{animation:kpSq .3s linear}
+@keyframes kpTap{0%{height:5px}14%{height:4px;transform:translateY(-4px) rotate(calc(var(--r)*-.7))}40%{height:25px;transform:rotate(var(--r))}56%{height:23px;transform:rotate(var(--r))}80%{height:3px;transform:translateY(-2px) rotate(calc(var(--r)*-.25))}100%{height:5px}}
+@keyframes kpSq{0%,30%{transform:none}42%{transform:scale(1.28,.72)}58%{transform:scale(.94,1.08)}100%{transform:none}}
+@keyframes kpIdle{0%,44%,64%,100%{transform:none}54%{transform:translateY(-3px) rotate(calc(var(--o)*9deg))}74%{transform:translateY(-3px) rotate(calc(var(--o)*9deg))}84%{transform:none}}
+@keyframes kpWipe{0%,100%{height:5px}20%{height:22px;transform:rotate(-20deg)}45%{height:22px;transform:rotate(38deg)}70%{height:22px;transform:rotate(-8deg)}}
+@keyframes kpCheer{0%,100%{height:5px}25%{height:17px;transform:translateY(-12px) rotate(calc(var(--o)*150deg))}45%{height:17px;transform:translateY(-14px) rotate(calc(var(--o)*128deg))}65%{height:17px;transform:translateY(-12px) rotate(calc(var(--o)*152deg))}}
 .kpp{position:absolute;z-index:2;pointer-events:none;width:12px;height:8px;background:var(--kc);clip-path:polygon(0 0,100% 0,100% 100%,62% 100%,62% 45%,38% 45%,38% 100%,0 100%);animation:kpP .7s ease-out forwards}
 @keyframes kpP{from{opacity:.4}to{opacity:0}}@keyframes kpNo{25%{transform:translateX(-3px)}75%{transform:translateX(3px)}}@keyframes kpYay{40%{transform:translateY(-10px)}}
 /* 不是螃蟹就换手：hand 小圆手，paw 肉垫爪；印子也跟着换 */
@@ -2038,12 +2045,13 @@ function keyPal(inp){const bar=inp.parentElement,k=el('div','kp'),bx=el('span'),
   const place=()=>{const w=inp.clientWidth-24,s=inp.value.split('\n').pop();mc.font=getComputedStyle(inp).font;const tw=mc.measureText(s).width,x=w>40?(tw<=w?tw:tw%w):0;k.style.transform='translate('+Math.round(inp.offsetLeft+Math.max(26,Math.min(inp.clientWidth-20,x+40)))+'px,'+inp.offsetTop+'px)'};
   const draw=()=>{if(k.classList.contains('on')&&!document.hidden)crab(cv,myLook(),false,pf)};
   const flash=(c,ms)=>{k.classList.remove(c);void k.offsetWidth;k.classList.add(c);setTimeout(()=>k.classList.remove(c),ms)};
-  const print=a=>{const b=bar.getBoundingClientRect(),r=a.getBoundingClientRect(),p=el('div','kpp '+kh);p.style.cssText='--kc:'+kc+';left:'+(r.left-b.left-3)+'px;top:'+(inp.offsetTop+13)+'px';bar.appendChild(p);setTimeout(()=>p.remove(),720)};
-  const press=a=>{a.classList.add('dn');flash('hit',90);setTimeout(()=>{if(k.classList.contains('on'))print(a);a.classList.remove('dn')},130)};
-  const show=()=>{clearTimeout(hide);if(!kpOn())return;len=inp.value.length;kc=col();kh=hand();k.dataset.h=kh;k.style.setProperty('--kc',kc);place();k.classList.add('on');draw()};
+  let idle=0;const rest=()=>{k.classList.remove('idle');clearTimeout(idle);idle=setTimeout(()=>k.classList.add('idle'),1600)};
+  const print=(a,g)=>{const b=bar.getBoundingClientRect(),o=k.getBoundingClientRect(),p=el('div','kpp '+kh);p.style.cssText='--kc:'+kc+';left:'+Math.round(o.left-b.left+(a===L?-12:12)-Math.sin(g*Math.PI/180)*26-6)+'px;top:'+(inp.offsetTop+13)+'px';bar.appendChild(p);setTimeout(()=>p.remove(),720)};
+  const press=(a,g=Math.round(Math.random()*30-12)*(a===L?1:-1))=>{a.style.setProperty('--r',g+'deg');k.style.setProperty('--ln',(a===L?-4:4)+'deg');a.classList.remove('dn');void a.offsetWidth;a.classList.add('dn');clearTimeout(a._t);a._t=setTimeout(()=>a.classList.remove('dn'),300);setTimeout(()=>{if(k.classList.contains('on')){flash('hit',90);print(a,g)}},115);rest()};
+  const show=()=>{clearTimeout(hide);if(!kpOn())return;len=inp.value.length;kc=col();kh=hand();k.dataset.h=kh;k.style.setProperty('--kc',kc);place();k.classList.add('on');draw();rest()};
   inp.addEventListener('focus',show);inp.addEventListener('blur',()=>{hide=setTimeout(()=>k.classList.remove('on'),260)});
-  inp.addEventListener('input',()=>{if(!kpOn())return;if(!k.classList.contains('on'))show();const n=inp.value.length,d=n-len;len=n;place();if(d<0)flash('no',230);else press((side^=1)?L:R)});
-  kpAll.push({draw,sent:()=>{len=0;if(!k.classList.contains('on'))return;press(L);press(R);setTimeout(()=>{place();flash('yay',430)},150)},off:()=>k.classList.remove('on'),inp})}
+  inp.addEventListener('input',()=>{if(!kpOn())return;if(!k.classList.contains('on'))show();const n=inp.value.length,d=n-len;len=n;place();if(d<0){flash('no',360);rest()}else press((side^=1)?L:R)});
+  kpAll.push({draw,sent:()=>{len=0;if(!k.classList.contains('on'))return;press(L,-6);press(R,6);k.style.setProperty('--ln','0deg');setTimeout(()=>{place();flash('yay',620)},310)},off:()=>k.classList.remove('on'),inp})}
 const kpSent=id=>{const p=kpAll.find(x=>x.inp.id===id);if(p)try{p.sent()}catch(e){}};
 /*/KEYPAL*/
 keyPal($('dmInp'));keyPal($('inp'));
