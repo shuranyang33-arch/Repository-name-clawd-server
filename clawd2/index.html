@@ -1232,6 +1232,10 @@ svg.px{width:1.2em;height:1.2em;display:inline-block;vertical-align:-.22em}
 .kp span{position:absolute;left:-29px;top:-52px;width:58px;height:53px;overflow:hidden}.kp span svg{position:absolute;left:6px;top:15px;width:46px;height:46px;shape-rendering:crispEdges;transform:translateY(46px);opacity:0;transition:transform .22s cubic-bezier(.3,1.5,.6,1),opacity .12s}.kp.on span svg{transform:none;opacity:1}.kp.on.hit span svg{transform:translateY(2px) scaleY(.96)}.kp.on.no span svg{animation:kpNo .22s}.kp.on.yay span svg{animation:kpYay .42s}
 .kp i{position:absolute;z-index:2;top:-7px;width:6px;height:8px;background:var(--kc);opacity:0;transition:height .07s ease-out,opacity .12s}.kp i::after{content:'';position:absolute;left:-3px;bottom:-4px;width:12px;height:8px;background:var(--kc);clip-path:polygon(0 0,100% 0,100% 100%,62% 100%,62% 45%,38% 45%,38% 100%,0 100%)}.kp i.l{left:-15px}.kp i.r{left:9px}.kp.on i.dn{opacity:1;height:24px}
 .kpp{position:absolute;z-index:2;pointer-events:none;width:12px;height:8px;background:var(--kc);clip-path:polygon(0 0,100% 0,100% 100%,62% 100%,62% 45%,38% 45%,38% 100%,0 100%);animation:kpP .7s ease-out forwards}@keyframes kpP{from{opacity:.4}to{opacity:0}}@keyframes kpNo{25%{transform:translateX(-3px)}75%{transform:translateX(3px)}}@keyframes kpYay{40%{transform:translateY(-10px)}}
+/* 不是螃蟹就换手：hand 小圆手，paw 肉垫爪；印子也跟着换 */
+.kp[data-h=hand] i,.kp[data-h=paw] i{width:7px}.kp[data-h=hand] i::after,.kp[data-h=paw] i::after{clip-path:none;border-radius:999px;height:11px;bottom:-5px}.kp[data-h=paw] i::after{left:-3.5px;width:14px;background:linear-gradient(#0004,#0004) 4px 100%/1px 5px no-repeat,linear-gradient(#0004,#0004) 9px 100%/1px 5px no-repeat,var(--kc)}
+.kp[data-h=hand] i,.kp[data-h=paw] i,.kpp.hand,.kpp.paw{filter:drop-shadow(0 0 .6px currentColor) drop-shadow(0 0 .6px currentColor)}
+.kpp.hand{clip-path:none;border-radius:999px;height:11px}.kpp.paw{clip-path:none;width:14px;height:13px;background:radial-gradient(ellipse 4.5px 3.6px at 7px 9px,var(--kc) 96%,transparent),radial-gradient(circle 1.9px at 2.4px 4.6px,var(--kc) 92%,transparent),radial-gradient(circle 1.9px at 7px 2.4px,var(--kc) 92%,transparent),radial-gradient(circle 1.9px at 11.6px 4.6px,var(--kc) 92%,transparent)}
 @media(prefers-reduced-motion:reduce){.kp,.kp *{transition:none!important;animation:none!important}.kpp{display:none}}
 /* 公告借用「找功能」那一行，不多占一行：搜索框缩在右边露出放大镜，点它就展开、公告缩成小喇叭，两边互换；点 ✕ 整行还给搜索 */
 #featbar:has(#ntbar:not([hidden])){display:flex;flex-wrap:wrap;align-items:flex-start;gap:7px}#featbar:has(#ntbar:not([hidden])) #featlist{flex-basis:100%}
@@ -2618,16 +2622,28 @@ function chatHow(){const r=chatRecent();
 const sysText=()=>T('你的名字叫「')+PNAME+T('」，是')+(isNonCrab()?SYS_CUSTOM:SYS0)+(isNonCrab()?T('\n不要提钳子、蟹壳、横着走或吐泡泡等螃蟹特征。'):'')+T('\n你的性格是「')+PERS[PKEY].n+T('」：')+PERS[PKEY].d+T('。说话时始终保持这个性格（但不要真的伤人）。')+(LIFE.on?L3('\n主人提建议时，自己判断是否接受。','\nWhen your owner gives advice, decide for yourself whether to take it.','\nWenn dein Mensch dir einen Rat gibt, entscheide selbst, ob du ihn annimmst.'):'')
 q.addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey&&!e.isComposing&&e.keyCode!==229){e.preventDefault();$('form').requestSubmit()}});
 q.addEventListener('input',()=>{q.style.height='auto';q.style.height=Math.min(120,q.scrollHeight)+'px'});
+/*KPHAND*/
+/* 用哪种手：auto 时螃蟹用钳子，自己画了身体的用小圆手。颜色从画的左右两边（一般就是手的位置）取最多的那种，描边的深色不算 */
+const KP_H=['auto','claw','hand','paw',false],kpNorm=v=>v===true||!KP_H.includes(v)?'auto':v;
+const kpHand=(v,custom)=>v==='claw'||v==='hand'||v==='paw'?v:custom?'hand':'claw';
+function kpColor(p,fallback){const b=p.filter(e=>!e[5]&&/^#[0-9a-f]{6}/i.test(e[2]||'')&&Number.isFinite(e[0])&&Number.isFinite(e[1]));if(!b.length)return fallback;
+  const lum=c=>parseInt(c.slice(1,3),16)*.3+parseInt(c.slice(3,5),16)*.59+parseInt(c.slice(5,7),16)*.11,ys=b.map(e=>e[1]),y0=Math.min(...ys),h=Math.max(...ys)-y0,rows=new Map(),cnt=new Map(),add=(c,n)=>cnt.set(c,(cnt.get(c)||0)+n);
+  for(const e of b)if(e[1]>=y0+h*.45&&e[1]<=y0+h*.8&&lum(e[2])>=60){const r=rows.get(e[1])||[];r.push(e);rows.set(e[1],r)}
+  for(const r of rows.values()){r.sort((a,b)=>a[0]-b[0]);for(const e of [...r.slice(0,2),...r.slice(-2)])add(e[2].slice(0,7),1)}
+  if(!cnt.size)for(const e of b)add(e[2].slice(0,7),1);
+  return[...cnt].sort((a,b)=>b[1]-a[1])[0][0]}
+const kpName=v=>v===false?L3('关','off','aus'):v==='claw'?L3('钳子','claws','Scheren'):v==='hand'?L3('小圆手','round hands','runde Hände'):v==='paw'?L3('肉垫爪','paws','Pfoten'):L3('自动','auto','auto');
+/*/KPHAND*/
 /*KEYPAL*/
 /* 小钳陪你打字：打一个字敲一下，跟着字往右挪；删字摇头，发送两只钳子一起拍。只看框里的字变长还是变短，不记内容；只管小钳自己的输入框，不碰别的软件 */
-const kpOn=()=>store.get('clawd-keypal',true)!==false;let kpOff=()=>{};
+const kpSet=()=>kpNorm(store.get('clawd-keypal','auto')),kpOn=()=>kpSet()!==false;let kpOff=()=>{};
 {const bar=$('form'),k=document.createElement('div'),bx=document.createElement('span'),L=document.createElement('i'),R=document.createElement('i'),mc=document.createElement('canvas').getContext('2d');k.className='kp';L.className='l';R.className='r';k.append(bx,L,R);k.setAttribute('aria-hidden','true');bar.appendChild(k);
-  let len=0,side=0,hide=0;const col=()=>{try{return bodyC(LOOK,4)}catch(e){return LOOK.c}},live=()=>k.classList.contains('on');
+  let len=0,side=0,hide=0,kc='',kh='claw';const col=()=>{try{return LOOK.cx?.b?kpColor(pixels(false,false,{...LOOK,cx:{b:LOOK.cx.b},h:'x',x:'none',s:'none',g:'none',f:'none'},0),LOOK.c):bodyC(LOOK,4)}catch(e){return LOOK.c}},live=()=>k.classList.contains('on');
   const place=()=>{const cs=getComputedStyle(q),w=q.clientWidth-parseFloat(cs.paddingLeft)-parseFloat(cs.paddingRight),s=q.value.split('\n').pop();mc.font=cs.font;const tw=mc.measureText(s).width,x=w>40?(tw<=w?tw:tw%w):0;k.style.transform='translate('+Math.round(q.offsetLeft+Math.max(26,Math.min(q.clientWidth-20,x+40)))+'px,'+q.offsetTop+'px)'};
   const flash=(c,ms)=>{k.classList.remove(c);void k.offsetWidth;k.classList.add(c);setTimeout(()=>k.classList.remove(c),ms)};
-  const print=a=>{if(q.offsetHeight>56)return;const b=bar.getBoundingClientRect(),r=a.getBoundingClientRect(),p=document.createElement('div');p.className='kpp';p.style.cssText='--kc:'+col()+';left:'+(r.left-b.left-3)+'px;top:'+(q.offsetTop+13)+'px';bar.appendChild(p);setTimeout(()=>p.remove(),720)};
+  const print=a=>{if(q.offsetHeight>56)return;const b=bar.getBoundingClientRect(),r=a.getBoundingClientRect(),p=document.createElement('div');p.className='kpp '+kh;p.style.cssText='--kc:'+kc+';left:'+(r.left-b.left-3)+'px;top:'+(q.offsetTop+13)+'px';bar.appendChild(p);setTimeout(()=>p.remove(),720)};
   const press=a=>{a.classList.add('dn');flash('hit',90);setTimeout(()=>{if(live())print(a);a.classList.remove('dn')},130)};
-  const show=()=>{clearTimeout(hide);if(!kpOn())return;len=q.value.length;k.style.setProperty('--kc',col());try{bx.innerHTML=miniSvg(LOOK)}catch(e){return}place();void k.offsetWidth;k.classList.add('on')};
+  const show=()=>{clearTimeout(hide);if(!kpOn())return;len=q.value.length;kc=col();kh=kpHand(kpSet(),!!LOOK.cx?.b);k.dataset.h=kh;k.style.setProperty('--kc',kc);try{bx.innerHTML=miniSvg(LOOK)}catch(e){return}place();void k.offsetWidth;k.classList.add('on')};
   kpOff=()=>k.classList.remove('on');
   q.addEventListener('focus',show);q.addEventListener('blur',()=>{hide=setTimeout(kpOff,260)});
   q.addEventListener('input',()=>{if(!kpOn())return;if(!live())show();const n=q.value.length,d=n-len;len=n;place();if(d<0)flash('no',230);else press((side^=1)?L:R)});
@@ -3471,7 +3487,7 @@ function buildProf(d){d.appendChild(el('h4',null,L3('🪪 我的小名片','🪪
   tg(!!PROF.pz,L3('沙滩优先遇到会说中文的','Prefer Chinese speakers at the beach','Am Strand lieber Chinesisch-Sprechende'),()=>{PROF.pz=!PROF.pz;saveProf()});
   tg(CHATSET.rd,L3('私聊显示已读','Read receipts in chats','Lesebestätigungen'),()=>{CHATSET.rd=!CHATSET.rd;store.set('clawd-chatset',CHATSET)});
   tg(CHATSET.ty,L3('私聊显示“正在输入”','Show “typing…” in chats','„schreibt …“ anzeigen'),()=>{CHATSET.ty=!CHATSET.ty;store.set('clawd-chatset',CHATSET)});
-  tg(kpOn(),L3('打字时小钳陪着敲','Typing buddy','Tippt mit'),()=>{store.set('clawd-keypal',!kpOn());kpOff()});d.appendChild(o);
+  tg(kpOn(),L3('陪你打字：','Typing buddy: ','Tippt mit: ')+kpName(kpSet()),()=>{store.set('clawd-keypal',KP_H[(KP_H.indexOf(kpSet())+1)%KP_H.length]);kpOff()});d.appendChild(o);
   d.appendChild(el('div','note',L3('城市资料只会在双方同意成为好友后点对点交换。','City details are exchanged directly only after both people accept the friendship.','Stadtangaben werden erst nach beidseitiger Freundschaft direkt ausgetauscht.')))}
 let SCREEN=store.get('clawd-screen-sense',false)===true,screenBusy=false,screenLast='',screenLastAt=0;
 /*SCREEN_SENSE*/
