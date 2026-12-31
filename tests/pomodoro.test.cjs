@@ -70,7 +70,7 @@ test('pomo: focus entry on top bar desktop, own section mobile',()=>{
   const d=fs.readFileSync('clawd2/index.html','utf8'),m=fs.readFileSync('mobile.html','utf8');
   assert.equal((d.match(/<div class="tabs">.*?<\/div>/s)[0].match(/<button/g)||[]).length,5);assert.match(d,/<div class="tabs">[\s\S]*?id="tPomo"/);
   assert.match(d,/id="tPomo">🍅 专注</);assert.match(d,/🍅 专注（番茄钟）/);assert.match(d,/id="pomoPage"/);assert.doesNotMatch(d,/foldBlock\('pomo'/);
-  assert.match(m,/data-t="pomo">🍅 专注/);assert.match(m,/id="s-pomo"/);
+  assert.match(m,/data-t="pomo"><svg.*?<\/svg>专注/);assert.match(m,/id="s-pomo"/);
 });
 
 test('pomo: playlist link remembered, embed only full-playback platforms (Spotify opens full version)',()=>{
@@ -106,7 +106,7 @@ test('pomo: cat/mins clicks write fresh state, not stale pre-tick object',()=>{
   assert.match(html,/const upd=fn=>\{const q=pomoState\(\);fn\(q\);pomoSave\(\);buildPomoPage\(true\)\}/);
   assert.match(html,/q\.ban=q\.ban\.includes\(c\)/);
   assert.doesNotMatch(html,/p\.ban=on\?p\.ban\.filter/);
-  assert.match(mob,/q\.ban=q\.ban\.includes\(cat\)/);
+  assert.doesNotMatch(mob,/Off-limits this round/); // 手机网页看不到别的软件，这块只在电脑上设（2026-12-31 舒然）
 });
 test('pomo: custom duration UI desktop+mobile, trilingual, input guard',()=>{
   for(const src of[html,mob]){

@@ -14,8 +14,8 @@ const { TABS, CHAT_SUBS, topTab } = ctx;
 test('top tabs are home/friends/market/create/chat/focus, in order', () => {
   assert.deepEqual([...TABS], ['home', 'fr', 'mk', 'cr', 'ch', 'pomo']);
   const nav = html.slice(html.indexOf('<nav>'), html.indexOf('</nav>'));
-  assert.deepEqual([...nav.matchAll(/data-t="(\w+)"[^>]*>([^<]+)</g)].map(m => m[1] + ':' + m[2]),
-    ['home:首页', 'fr:好友', 'mk:贝壳街', 'cr:创作', 'ch:聊天', 'pomo:🍅 专注']);
+  assert.deepEqual([...nav.matchAll(/data-t="(\w+)"[^>]*><svg.*?<\/svg>([^<]+)</g)].map(m => m[1] + ':' + m[2]),
+    ['home:首页', 'fr:好友', 'mk:贝壳街', 'cr:创作', 'ch:聊天', 'pomo:专注']);
   for (const id of ['s-home', 's-pomo', 's-fr', 's-mk', 's-cr', 's-ch']) assert.ok(html.includes(`id="${id}"`), id);
   assert.match(html, /let tab='home',chatSub='dm'/);
 });

@@ -91,7 +91,7 @@ function mobileCtx() {
     crGrid: Array(24 * 20).fill(null), crUndoStack: [], crRedoStack: [],
     crSel: null, crLasso: null,
     $: () => ({ style: {} }),
-    crCommitSel() {}, crSetSize() {}, crRenderTypes() {}, crUi() {}, crDraw() {}, console
+    crCommitSel() {}, crZoomTo() {}, crSetSize() {}, crRenderTypes() {}, crUi() {}, crDraw() {}, console
   });
   vm.runInContext(code, ctx);
   return ctx;

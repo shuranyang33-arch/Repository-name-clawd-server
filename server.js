@@ -2496,8 +2496,18 @@ wss.on('connection', (ws, req) => {
       if (!l.some(x => x.mid === mid && x.from === by)) { l.push({ from: by, text, mid, at: now3, e }); while (l.length > 50) l.shift(); MAIL.set(to, l); }
       while (MAIL.size > 5000) MAIL.delete(MAIL.keys().next().value);
       send(ws, { t: 'res', id: m.id, ok: true });
+    } else if (m.t === 'focusGet') {
+      // 一起专注：只告诉你「互相加了好友的人」现在是不是在专注、几点结束，别的都不给
+      const mine = (saveRecord(by) || {}).data?.friends || {}, now4 = Date.now(), l = [];
+      for (const id of Array.isArray(m.by) ? m.by.slice(0, 100) : []) {
+        if (typeof id !== 'string' || !Object.hasOwn(mine, id)) continue;
+        const d = (saveRecord(id) || {}).data; if (!d || !d.friends || !Object.hasOwn(d.friends, by)) continue;
+        const q = d.home && d.home.pomo; if (q && q.phase === 'focus' && Number.isFinite(q.endAt) && q.endAt > now4 && q.endAt < now4 + 181 * 60000) l.push({ by: id, s: Number(q.startAt) || 0, e: q.endAt });
+      }
+      send(ws, { t: 'res', id: m.id, ok: true, l });
     } else if (m.t === 'mailGet') {
-      if (c.mob) return send(ws, { t: 'res', id: m.id, ok: true, mail: [] });
+      // 手机一般不取信（留给电脑）；手机上领养、又没开着电脑的人，只能在手机上收
+      if (c.mob && !((saveRecord(by) || {}).data?.born === 'phone' && ![...(rooms.get(room) || [])].some(x => x.by === by && !x.mob))) return send(ws, { t: 'res', id: m.id, ok: true, mail: [] });
       const l = mailFor(by); MAIL.delete(by);
       send(ws, { t: 'res', id: m.id, ok: true, mail: l });
     } else if (m.t === 'codeGet') {
