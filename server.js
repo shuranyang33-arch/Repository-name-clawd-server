@@ -1429,7 +1429,10 @@ const server = http.createServer((req, res) => {
       let html = b.toString('utf8').replace('<meta charset="utf-8">', '<meta charset="utf-8"><meta name="m-ver" content="' + pageVer(b) + '">');
       if (q) html = html.replace('href="/manifest.webmanifest"', 'href="/manifest.webmanifest?h=' + encodeURIComponent(q) + '"');
       res.setHeader('referrer-policy', 'no-referrer');
-      return out('text/html; charset=utf-8', html, 'no-store');
+      // 没换版就回 304，不用每次打开都重新下整页（180KB）；换了版照样马上拿到新的
+      const tag = '"' + pageVer(b) + '-' + crypto.createHash('sha1').update(q || '').digest('hex').slice(0, 8) + '"'; res.setHeader('etag', tag);
+      if (String(req.headers['if-none-match'] || '').includes(tag.slice(1, -1))) { res.writeHead(304, { 'cache-control': 'private, no-cache' }); return res.end(); }
+      return out('text/html; charset=utf-8', html, 'private, no-cache');
     }
   }
   if (p === '/manifest.webmanifest') { let h = ''; try { h = new URL(req.url, 'http://x').searchParams.get('h') || ''; } catch {} return out('application/manifest+json', manifestFor(h), 'no-store'); }
@@ -2210,12 +2213,13 @@ wss.on('connection', (ws, req) => {
       /* 客户端带上它已经有的（id → 图的指纹），没变的就不再发图，只发名字价格这些 */
       const have = m.have && typeof m.have === 'object' ? m.have : {}, hv = v => crypto.createHash('sha1').update(v.u + '|' + (v.sleep || '')).digest('hex').slice(0, 10);
       const slimArt = x => { x.hv = hv(x); if (have[x.id] === x.hv) { delete x.u; delete x.sleep; x.same = 1; } return x; };
-      const list = [...SHOP].filter(([id, v]) => !shopHidden(id) && (m.canvas2 === 1 || !needsCustomCanvas(v))).map(([id, v]) => slimArt({ id, n: v.n, k: v.k, u: v.u, oldU: v.oldU || undefined, z: v.z || 'm', sleep: v.sleep, a: v.nick || '', p: v.remixOf ? 0 : shopP(v), m: !!by && v.by === by, remixOf: v.remixOf || undefined, origN: v.origN || undefined, origA: v.remixOf ? (SHOP.get(v.remixOf)?.nick || undefined) : undefined, canUse: !v.remixOf || (!!by && (v.by === by || SHOP.get(v.remixOf)?.by === by || (SHOP_O.get(by) || []).includes(v.remixOf))) }));
+      const list = [...SHOP].filter(([id, v]) => !shopHidden(id) && (typeof m.only !== 'string' || v.k === m.only) && /* 手机衣柜一次只要一栏，不拉整个商店 */ (m.canvas2 === 1 || !needsCustomCanvas(v))).map(([id, v]) => slimArt({ id, n: v.n, k: v.k, u: v.u, oldU: v.oldU || undefined, z: v.z || 'm', sleep: v.sleep, a: v.nick || '', p: v.remixOf ? 0 : shopP(v), m: !!by && v.by === by, remixOf: v.remixOf || undefined, origN: v.origN || undefined, origA: v.remixOf ? (SHOP.get(v.remixOf)?.nick || undefined) : undefined, canUse: !v.remixOf || (!!by && (v.by === by || SHOP.get(v.remixOf)?.by === by || (SHOP_O.get(by) || []).includes(v.remixOf))) }));
       /* 慢网：客户端说一次最多收多少（max），图就分小包给——自己的作品排最前，这包装不下的标 later，客户端接着来要。断了也是接着下，不用从头来 */
       let more = 0;
       if (Number(m.max) > 0) {
         const cap = Math.min(2e6, Math.max(20000, Number(m.max))); let used = 0;
-        for (const x of [...list].sort((a, b) => (b.m ? 1 : 0) - (a.m ? 1 : 0))) {
+        const first = x => x.m || o.includes(x.id) ? 1 : 0;
+        for (const x of [...list].sort((a, b) => first(b) - first(a))) {
           if (x.same) continue;
           const size = Buffer.byteLength(x.u || '') + Buffer.byteLength(x.sleep || '');
           if (used && used + size > cap) { delete x.u; delete x.sleep; delete x.oldU; x.later = 1; more++; } else used += size;

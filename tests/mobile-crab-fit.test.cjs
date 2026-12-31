@@ -39,7 +39,7 @@ test('大装扮/适配偏移超出默认取景也装下，且居中', () => {
 });
 
 test('顶栏/好友/宝宝/贴纸都走自动取景，没有固定取景残留', () => {
-  assert.match(html, /function crab\(cv,look,sleep,f=0\)\{drawPix\(cv,pixels\(look,sleep,f\)\)\}/);
+  assert.match(html, /function crab\(cv,look,sleep,f=0\)\{[^\n]*drawPix\(cv,pixels\(look,sleep,f\)\)/);
   assert.match(html, /drawPix\(cv,stkPix\(/);
   assert.ok(!html.includes('g.setTransform(CS,0,0,CS,1.5*CS,6.5*CS)'));
   // 小屏 CSS 尺寸不变：整只缩放进框，不靠裁切

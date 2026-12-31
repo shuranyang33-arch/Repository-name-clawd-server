@@ -676,7 +676,10 @@ function drawPix(cv,p){const R=Math.max(17*CS,Math.min(640,Math.round((cv.client
   p.forEach(([x,y,c,h,w,d])=>{if(d){g.setTransform(k,0,0,k,-vx*k,-vy*k);g.strokeStyle=c;g.lineWidth=.62;g.lineCap='round';g.stroke(new Path2D(d));g.setTransform(1,0,0,1,0,0);return}
     const l=Math.round((x-vx)*k),t=Math.round((y-vy)*k);g.fillStyle=c;g.fillRect(l,t,Math.max(1,Math.round((x+(w||1)-vx)*k)-l),Math.max(1,Math.round((y+(h||1)-vy)*k)-t))})}
 /*/CRABFIT*/
-function crab(cv,look,sleep,f=0){drawPix(cv,pixels(look,sleep,f))}
+/* 同一个样子、同一帧就不重画：自己画的大图一格一格画很费，不动的图没必要每半秒来一遍 */
+const lookFr=new WeakMap(),frKey=(l,f)=>{let n=lookFr.get(l);if(n===undefined){const a=l.cx?Object.values(l.cx):[];n=a.some(u=>cxFr(u).length>1)?0:l.cx?.b?8:2;lookFr.set(l,n)}return n===8?(f%8<4?0:1):n===2?f%2:f};
+function crab(cv,look,sleep,f=0){const k=(sleep?'z':'')+frKey(look,f)+':'+(cv.clientWidth||0);if(cv._l===look&&cv._k===k)return;drawPix(cv,pixels(look,sleep,f));cv._l=look;cv._k=k}
+const cleanC=new WeakMap(),lookC=(o,c)=>{if(!o||typeof o!=='object')return cleanLook(o,c);let x=cleanC.get(o);if(!x)cleanC.set(o,x=cleanLook(o,c));return x};
 let MOBILE_LOOK=ls.get('lookOverride',null);
 /* 自己的外观缓存：cleanLook 要对每件装扮跑 UOK 校验，主宠 500ms 重绘/每次 render 都重跑很贵。
    外观变更处都是整对象替换（ME.look=/MOBILE_LOOK=），按源对象身份失效即可 */
@@ -992,7 +995,7 @@ setInterval(()=>{if(document.hidden||tab!=='home')return;roTick();if(RO.act!=='w
 /*/ROAM*/
 const deskAway=()=>{const d=deskPeer();return !okConn||!d||!!d.presence?.out};
 const seaDraw=()=>BM?.mini&&tab==='home'&&!seaTall?0:seaside($('sea'),pf,0,0,tab==='home'?10:7,seaTall);
-function drawMe(){if(document.hidden)return;const d=deskPeer();if(!inConv())seaDraw();crab(meCv,myLook(),document.body.classList.contains('sub')?!!d?.presence?.zz:RO.act==='nap',pf)}
+function drawMe(){if(document.hidden)return;const d=deskPeer();if(!inConv())seaDraw();if(BM?.mini&&tab==='home')return;crab(meCv,myLook(),document.body.classList.contains('sub')?!!d?.presence?.zz:RO.act==='nap',pf)}
 setInterval(()=>{pf++;drawMe();kpTick();if(pf%20===0){try{if(pomoCleanM(SV.data.home.pomo).phase!=='idle')renderPomo();else pomoTickM()}catch(e){}}},500);
 $('sea').parentNode.addEventListener('click',e=>{if(tab!=='home'||e.target.closest('button,#me,.who'))return;RO.act='idle';roGo(e.clientX-innerWidth/2)});
 /* 手机上摸它：电脑在线就让电脑上那只马上有反应；不在线（或出门了）就先攒着，等电脑上线一起补上 */
@@ -1012,7 +1015,7 @@ let flushT;const flushSoon=(ms=2500)=>{clearTimeout(flushT);flushT=setTimeout(fl
 
 /* ---------- 联机 ---------- */
 const peers=new Map();let ws=null,myPeer='',okConn=false,backoff=2000,wakeT,retryT=null;
-const WSURL=location.origin.replace(/^http/,'ws')+'/?room=clawd&mob=1&uid='+encodeURIComponent(ME.u)+(ME.k?'&k='+encodeURIComponent(ME.k):'');
+const WSURL=location.origin.replace(/^http/,'ws')+'/?room=clawd&mob=1&ls=1&uid='+encodeURIComponent(ME.u)+(ME.k?'&k='+encodeURIComponent(ME.k):'');
 let badKey=false;
 function setConn(t,on){$('conn').textContent=t;$('dot').classList.toggle('on',!!on)}
 function connect(){if(ws&&ws.readyState<=1)return;clearTimeout(retryT);retryT=null;setConn(okConn?T('重新连接中…'):T('连接中…'));clearTimeout(wakeT);wakeT=setTimeout(()=>{if(!okConn)setConn(T('服务器在醒来…（第一次大概要一分钟）'))},5000);
@@ -1050,12 +1053,13 @@ setInterval(mCheck,10*60000);setTimeout(mCheck,20000);
 function onMsg(m){
   if(m.t==='res'){const f=pending[m.id];if(f){delete pending[m.id];f(m)}return}
   if(m.t==='welcome'){okConn=true;CTRL={off:[],notice:null};noticeDraw();myPeer=m.peer;peers.clear();(m.peers||[]).forEach(p=>peers.set(p.peer,p));syncPeers(m.peers);setTimeout(()=>frFlushM([...peers.values()]),1800);setTimeout(mailM,2500);setTimeout(dartPull,3500);if(BM)setTimeout(bJoin,400);setConn(T('在线'),1);presence();askSync();svPull().catch(()=>{});fetchNews();setTimeout(syncLookFits,800);render();pushRefresh();flushSoon(1500);mbCheck()}
-  else if(m.t==='peers'){(m.joined||[]).forEach(p=>peers.set(p.peer,p));(m.updated||[]).forEach(p=>peers.set(p.peer,p));(m.left||[]).forEach(id=>peers.delete(id));syncPeers([...(m.joined||[]),...(m.updated||[])]);setTimeout(()=>frFlushM((m.joined||[]).map(p=>peers.get(p.peer)).filter(Boolean)),1800);
+  else if(m.t==='peers'){(m.joined||[]).forEach(p=>peers.set(p.peer,p));(m.updated||[]).forEach(p=>{const o=peers.get(p.peer);if(p.presence?.ls&&!p.presence.look&&o?.presence?.look)p.presence.look=o.presence.look;peers.set(p.peer,p)});(m.left||[]).forEach(id=>peers.delete(id));syncPeers([...(m.joined||[]),...(m.updated||[])]);setTimeout(()=>frFlushM((m.joined||[]).map(p=>peers.get(p.peer)).filter(Boolean)),1800);
     if((m.joined||[]).some(p=>p.by===ME.u&&!p.presence?.mob))setTimeout(()=>{askSync();giveTok();svPull().catch(()=>{})},1500);
     if((m.updated||[]).some(p=>p.by===ME.u&&!p.presence?.mob)&&svPendingDesktop())setTimeout(()=>svPull().catch(()=>{}),1500);
     if([...(m.joined||[]),...(m.updated||[])].some(p=>p.by===ME.u&&!p.presence?.mob))flushSoon(3000);
     (m.joined||[]).forEach(p=>{if(p.by!==ME.u&&!p.presence?.mob&&isFriend(p.by)&&Date.now()-(onl[p.by]||0)>3600000){onl[p.by]=Date.now();setTimeout(()=>{const q=peers.get(p.peer);if(q)toast(T('{0} 上线啦 👋',nm(q)))},1500)}});
-    render()}
+    /* 不认识的人换状态不用整页重画，攒着慢慢来；自己和好友的还是马上 */
+    if([...(m.joined||[]),...(m.updated||[])].some(p=>p.by===ME.u||isFriend(p.by)))render();else if(!strT)strT=setTimeout(()=>{strT=0;render()},tab==='home'?15000:2500)}
   else if(m.t==='msg')onTopic(m)}
 const onl={};
 /*FRIENDS-M*/
@@ -1063,7 +1067,7 @@ const onl={};
 const numOfM=id=>{let h=2166136261;for(const c of String(id)){h^=c.charCodeAt(0);h=Math.imul(h,16777619)>>>0}return String(10000000+h%90000000)},peerNum=p=>/^\d{8}$/.test(p.presence?.num||'')?p.presence.num:numOfM(p.by),MYNUM=numOfM(ME.u);
 const inviteUrl=()=>location.origin+'/m?add='+MYNUM;
 const frObj=k=>{const o=ls.get(k,null);return o&&typeof o==='object'&&!Array.isArray(o)?o:{}},frQ=()=>frObj('frq'),frSent=()=>frObj('frsent'),frWant=()=>frObj('frwant');
-const anyPeer=by=>friendPeer(by)||friendMob(by);
+let strT=0;const anyPeer=by=>friendPeer(by)||friendMob(by);
 function frAddM(by,o){return svMutate(d=>{d.friends=d.friends||{};d.friends[by]={...(d.friends[by]||{}),num:o.num||numOfM(by),pn:clean(o.pn,12)||'小钳',name:clean(o.name,12)||'朋友',t:Date.now()};d.mom.unshift({t:('🤝 '+L3('和 '+(clean(o.name,12)||'朋友')+' 成为了好友','Became friends with '+(clean(o.name,12)||'a friend'),'Jetzt befreundet mit '+(clean(o.name,12)||'jemandem'))).slice(0,80),at:Date.now()})}).catch(()=>{}).then(()=>{syncPeers([...peers.values()].filter(p=>p.by===by));render()})}
 function frAsk(p,again){if(isFriend(p.by)||p.by===ME.u)return;const s=frSent(),o=s[p.by];s[p.by]={t:Date.now(),n:again?(o?.n|0)+1:0,name:nm(p),pn:pn(p),num:peerNum(p)};ls.set('frsent',s);emit('poke',{to:p.peer,fr:'req',num:MYNUM,...(again?{again:1}:{})})}
 function frByNum(n){n=String(n).replace(/\D/g,'');if(n.length!==8){toast(L3('ID 是 8 位数字','The ID has 8 digits','Die ID hat 8 Ziffern'));return false}if(n===MYNUM){toast(L3('这是你自己的 ID 😂','That is your own ID 😂','Das ist deine eigene ID 😂'));return false}
@@ -1938,22 +1942,27 @@ const snackIc=k=>{if(!DRINK_ART[k])return pixIc(PIC[k]?k:'shell');const e=el('sp
 const shellTx=(n,c)=>{const e=el('span','shl'+(c?' '+c:''));e.append(pixIc('shell'),String(n));return e};
 const tileM=(ic,name,sub,dis,fn,cls)=>{const b=el('button','tile'+(cls?' '+cls:''));b.type='button';{const i=el('i');i.append(ic);b.append(i,name)}if(sub){const x=el('small');x.append(sub);b.append(x)}b.disabled=!!dis;if(fn)b.onclick=fn;return b};
 let feedX=0; /* 零食横着滑，重画时停在原处 */
-function renderFeed(){const c=$('feedCard');if(!c)return;c.innerHTML='';const h=SV.data.home,day=new Date().toDateString(),n=h.fd?.d===day?h.fd.n|0:0,out=!!deskPeer()?.presence?.out,left=Math.max(0,FEED_MAX-n);
+function renderFeed(){const c=$('feedCard');if(!c)return;const h=SV.data.home,day=new Date().toDateString(),n=h.fd?.d===day?h.fd.n|0:0,out=!!deskPeer()?.presence?.out,left=Math.max(0,FEED_MAX-n);
   $('feedSum').textContent=out?L3('它出门了，回来再喂','Out right now','Gerade unterwegs'):left?L3('今天还能吃 '+left+' 次',left+' more today','heute noch '+left+'×'):L3('今天吃饱了','Full for today','Heute satt');
-  const old=c.querySelector('.tiles')?.scrollLeft||feedX,g=el('div','tiles line');g.onscroll=()=>{feedX=g.scrollLeft};Object.entries(SNACK_M).forEach(([k,it])=>g.appendChild(tileM(snackIc(k),L3(...it[0]),shellTx(it[2]),out||!left||svPendingDesktop()||h.coins<it[2],()=>{
+  const sg=[out,left,svPendingDesktop(),h.coins,LANG,document.body.classList.contains('sub')].join();if(renderFeed.sg===sg&&c.firstChild)return;renderFeed.sg=sg; /* 没变就不重画 */
+  const old=c.querySelector('.tiles')?.scrollLeft||feedX;c.innerHTML='';const g=el('div','tiles line');g.onscroll=()=>{feedX=g.scrollLeft};Object.entries(SNACK_M).forEach(([k,it])=>g.appendChild(tileM(snackIc(k),L3(...it[0]),shellTx(it[2]),out||!left||svPendingDesktop()||h.coins<it[2],()=>{
     const nm=L3(...it[0]);if(homeAct(d=>feedDo(d,k,new Date().toDateString()),it[1]+' '+L3(...it[4]),it[5]?L3('喝了'+nm+' ','Drank '+nm+' ','Hat getrunken: '+nm+' ')+it[1]:L3('吃了'+nm+' ','Ate '+nm+' ','Hat gegessen: '+nm+' ')+it[1])){const r=meCv.getBoundingClientRect();heartAt(r.left+r.width/2,r.top+20)}})));c.appendChild(g);g.scrollLeft=old}
 /* 衣柜：官方装扮和颜色，免费。规则和电脑版 setLook 一样：换官方的就把同一格自己画的那件放下（作品还在「创作」里） */
 let wdTab='b',wdSig='',wdMore=1;
 const WD_TABS=()=>[['b',L3('角色','Characters','Figuren')],['h',L3('帽子','Hats','Hüte')],['x',L3('眼镜','Glasses','Brillen')],['s',L3('围巾','Scarves','Schals')],['g',L3('手套','Gloves','Handschuhe')],['f',L3('鞋子','Shoes','Schuhe')],['u',L3('其他','Other','Anderes')],['v',L3('特效','Effects','Effekte')],['c',L3('颜色','Colours','Farben')]];
 /* 作品从三处来：手机上画的 MOBILE_ARTS；电脑衣柜里的 DARTS（电脑上线时抄过来）；商店里大家画的 MSHOP（和电脑同一个商店，买断，贝壳给作者） */
 const dbKV=(k,v)=>new Promise(done=>{try{const q=indexedDB.open('clawd-m',1);q.onupgradeneeded=()=>q.result.createObjectStore('kv');q.onerror=()=>done(null);q.onsuccess=()=>{try{const db=q.result,t=db.transaction('kv',v===undefined?'readonly':'readwrite'),st=t.objectStore('kv'),x=v===undefined?st.get(k):st.put(v,k);t.oncomplete=()=>{done(v===undefined?x.result??null:true);db.close()};t.onerror=()=>{done(null);db.close()}}catch(e){done(null)}}}catch(e){done(null)}});
-let DARTS=[],dartH='',MSHOP=[],MOWN=new Set(),shBusy=false,shAt=0,shVer=0,shLoaded=false;
+let DARTS=[],dartH='',MSHOP=[],MOWN=new Set(),shBusy=false,shVer=0,shLoaded=false;
 const okArt=x=>x&&typeof x.n==='string'&&typeof x.u==='string'&&['b','h','x','s','g','f','u','v'].includes(x.k)&&UOK.test(x.u);
 const wdCache=(async()=>{const a=await dbKV('darts:'+ME.u),b=await dbKV('shop');if(a&&Array.isArray(a.arts)&&!dartH){DARTS=a.arts.filter(okArt);dartH=String(a.h||'')}if(Array.isArray(b)&&!MSHOP.length)MSHOP=b.filter(okArt);shVer++})();
 async function dartPull(){await wdCache;try{const r=await req({t:'deskArts',h:dartH},20000);if(!r?.ok||r.same||!Array.isArray(r.arts))return;DARTS=r.arts.filter(okArt);dartH=r.h;shVer++;dbKV('darts:'+ME.u,{h:dartH,arts:DARTS});renderWard()}catch(e){}}
-async function shopPullM(force){await wdCache;if(shBusy||!okConn||!force&&Date.now()-shAt<120000)return;shBusy=true;try{for(let i=0;i<120;i++){const have={};MSHOP.forEach(x=>{if(x.hv)have[x.id]=x.hv});const r=await req({t:'shopList',canvas2:1,have,max:150000},40000);if(!r?.ok||!Array.isArray(r.l))break;const old=new Map(MSHOP.map(x=>[x.id,x]));
-    MSHOP=r.l.map(x=>{const o=old.get(x.id);if((x.same||x.later)&&o){x.u=o.u;x.sleep=o.sleep;if(x.later)x.hv=''}return x}).filter(okArt).map(x=>({id:String(x.id),n:clean(x.n)||L3('无名作品','Untitled','Ohne Namen'),k:x.k,u:x.u,z:validSize(x.z),sleep:x.sleep||'',a:clean(x.a),p:Number.isSafeInteger(x.p)&&x.p>=0?x.p:10,m:!!x.m,remixOf:x.remixOf||'',origN:clean(x.origN),can:x.canUse!==false,hv:x.hv||''}));
-    MOWN=new Set(Array.isArray(r.o)?r.o:[]);shLoaded=true;shVer++;if(i<1||!r.more)renderWard();if(!r.more)break}shAt=Date.now();dbKV('shop',MSHOP)}catch(e){}finally{shBusy=false;renderWard()}}
+/* 一次只要正在看的这一栏，够这一屏就停；「再看一些」再接着拿 */
+const shAtK={},shTot={},shDone={},shBad={};let shNext=null;const shReady=k=>MSHOP.reduce((n,x)=>n+(x.k===k?1:0),0);
+const shNeed=k=>Date.now()-(shBad[k]||0)>8000&&(!shAtK[k]||Date.now()-shAtK[k]>300000||!shDone[k]&&shReady(k)<Math.min(shTot[k]||0,wdMore*20+12));
+async function shopPullM(k){if(shBusy){shNext=k;return}shBusy=true;await wdCache;try{for(let i=0;i<40&&okConn;i++){const have={},old=new Map();MSHOP.forEach(x=>{if(x.k===k){old.set(x.id,x);if(x.hv)have[x.id]=x.hv}});const r=await req({t:'shopList',canvas2:1,only:k,have,max:90000},30000);if(!r?.ok||!Array.isArray(r.l)){shBad[k]=Date.now();break}
+    shDone[k]=!r.more;const mine=r.l.filter(x=>x.k===k);shTot[k]=mine.length;MOWN=new Set(Array.isArray(r.o)?r.o:[]);shLoaded=true;
+    MSHOP=[...MSHOP.filter(x=>x.k!==k),...mine.map(x=>{const o=old.get(x.id);if((x.same||x.later)&&o){x.u=o.u;x.sleep=o.sleep;if(x.later)x.hv=''}return x}).filter(okArt).map(x=>({id:String(x.id),n:clean(x.n)||L3('无名作品','Untitled','Ohne Namen'),k:x.k,u:x.u,z:validSize(x.z),sleep:x.sleep||'',a:clean(x.a),p:Number.isSafeInteger(x.p)&&x.p>=0?x.p:10,m:!!x.m,remixOf:x.remixOf||'',origN:clean(x.origN),can:x.canUse!==false,hv:x.hv||''}))];
+    shAtK[k]=Date.now();shVer++;renderWard();if(!r.more||shReady(k)>=wdMore*20+12||shNext&&shNext!==k)break}dbKV('shop',MSHOP)}catch(e){shBad[k]=Date.now()}finally{shBusy=false;shVer++;const n=shNext;shNext=null;if(n&&n!==k)shopPullM(n);renderWard()}}
 const artHave=x=>x.m||MOWN.has(x.id);
 /* 穿上一件作品：和电脑 wear 一样，换角色会先脱掉别的 */
 function artLookM(a,base=myLook()){const l={...base},cx={...(l.cx||{})},cxZ={...(l.cxZ||{})};cx[a.k]=a.u;cxZ[a.k]=validSize(a.z);l.cx=cx;l.cxZ=cxZ;for(const q of['cxFit','cxFps'])if(l[q]&&a.k in l[q]){l[q]={...l[q]};delete l[q][a.k]}if(!['b','u','v'].includes(a.k))l[a.k]='none';if(a.k==='b'){l.cxSleep=a.sleep?{b:a.sleep}:undefined;if(!a.sleep)delete l.cxSleep;return stripOutfits(l)}return cleanLook(l,l.c)}
@@ -1969,23 +1978,26 @@ const WD_NAME=(k,id)=>L3(...(k==='h'&&id==='supersanta'?['超级圣诞帽','Supe
 function wearM(k,id){const nl={...myLook()};if(k==='c'){nl.c=id;delete nl.c2}else{nl[k]=id;for(const q of['cx','cxZ','cxFit','cxFps'])if(nl[q]&&k in nl[q]){nl[q]={...nl[q]};delete nl[q][k]}}
   const l=cleanLook(nl,nl.c);MOBILE_LOOK=null;ls.set('lookOverride',null);ME.look=l;ME.c=l.c;ls.set('me',ME);svMutate(d=>{d.profile.look=l}).catch(()=>{});mbDirty();$('crReset').hidden=true;drawMe();presence();renderWard();
   meCv.classList.add('hop');setTimeout(()=>meCv.classList.remove('hop'),160)}
+const wdCv=new Map(),wdQ=[];let wdRaf=0;
+/* 一帧只画几张，画多了也不卡手 */
+function wdDraw(cv,look){wdQ.push([cv,look]);if(!wdRaf)wdRaf=requestAnimationFrame(function go(){const t=performance.now();wdRaf=0;while(wdQ.length&&performance.now()-t<7){const [c,l]=wdQ.shift();if(c.isConnected)crab(c,cleanLook(l,l.c),false);else wdCv.forEach((v,k)=>{if(v===c)wdCv.delete(k)})}if(wdQ.length)wdRaf=requestAnimationFrame(go)})}
 function renderWard(){const c=$('wdCard');if(!c)return;const l=myLook(),pend=svPendingDesktop();
   const nmOf=k=>[...MOBILE_ARTS,...DARTS,...MSHOP].find(a=>a.k===k&&a.u===l.cx[k])?.n||L3('自己画的','My own','Selbst gemalt');
   const on=['b','h','x','s','g','f'].map(k=>l.cx?.[k]?nmOf(k):k!=='b'&&l[k]!=='none'?WD_NAME(k,l[k]):'').filter(Boolean);
   $('wdSum').textContent=on.length?on.join(' · '):L3('还没戴东西','Nothing on yet','Noch nichts an');
-  if(!blkOpen.ward)return;if(okConn){if(Date.now()-shAt>120000)shopPullM();if(!renderWard.d){renderWard.d=1;dartPull()}}const sig=JSON.stringify([wdTab,l,pend,shVer,shBusy,wdMore,MOBILE_ARTS.length,MOBILE_ARTS.map(a=>a.n).join()]);if(sig===wdSig&&c.firstChild)return;wdSig=sig;c.innerHTML=''; /* 样子没变就不重画，画布多，省电 */
+  if(!blkOpen.ward)return;if(okConn){if(wdTab!=='c'&&shNeed(wdTab)&&!shBusy)shopPullM(wdTab);else if(shBusy&&wdTab!=='c')shNext=wdTab;if(!renderWard.d){renderWard.d=1;dartPull()}}const sig=JSON.stringify([wdTab,l,pend,shVer,shBusy,wdMore,MOBILE_ARTS.length,MOBILE_ARTS.map(a=>a.n).join()]);if(sig===wdSig&&c.firstChild)return;wdSig=sig;c.innerHTML=''; /* 样子没变就不重画，画布多，省电 */
   const tb=el('div','wdt');tb.setAttribute('role','tablist');WD_TABS().forEach(([k,n])=>{const b=el('button',k===wdTab?'on':'',n);b.type='button';b.setAttribute('role','tab');b.setAttribute('aria-selected',k===wdTab);b.onclick=()=>{wdTab=k;wdMore=1;renderWard()};tb.appendChild(b)});const tx0=renderWard.x||0;tb.onscroll=()=>{renderWard.x=tb.scrollLeft};
-  const g=el('div','tiles four wd'),add=(look,n,sel,f,sm,to=g)=>{const b=el('button','tile'+(sel?' on':'')),cv=el('canvas');b.type='button';b.disabled=pend;b.setAttribute('aria-pressed',!!sel);crab(cv,cleanLook(look,look.c),false);b.append(cv,el('span',null,n));if(sm){const q=el('small');q.append(...[].concat(sm));b.appendChild(q)}b.onclick=f;to.appendChild(b)};
+  const g=el('div','tiles four wd'),add=(look,n,sel,f,sm,to=g,art=0)=>{const b=el('button','tile'+(sel?' on':''));let cv=el('canvas');b.type='button';b.disabled=pend;b.setAttribute('aria-pressed',!!sel);{const ky=(art?art.id+art.hv+art.u.length+art.u.slice(-40):'')+JSON.stringify(art?[look.c,look.e,look.cxZ]:look)+wdTab,o=wdCv.get(ky);if(o&&!o.isConnected)cv=o;else{if(wdCv.size>260)wdCv.clear();wdCv.set(ky,cv);wdDraw(cv,look)}}b.append(cv,el('span',null,n));if(sm){const q=el('small');q.append(...[].concat(sm));b.appendChild(q)}b.onclick=f;to.appendChild(b)};
   const bare={c:l.c,e:l.e,e2:l.e2,c2:l.c2};
   if(wdTab==='c')CRAB_COLS.forEach(([v,...n])=>add({c:v},L3(...n),l.c===v&&!l.c2,()=>wearM('c',v)));
   else{const k=wdTab,off={h:HATS,x:GLASSES,s:SCARF,g:GLOVES,f:SHOES}[k];if(off)['none',...Object.keys(off)].forEach(id=>add({...bare,[k]:id},WD_NAME(k,id),!l.cx?.[k]&&l[k]===id,()=>wearM(k,id)));else add(bare,k==='b'?L3('小螃蟹','Crab','Krabbe'):L3('无','None','Nichts'),!l.cx?.[k],()=>wearM(k,'none'))}
   c.append(tb,g);tb.scrollLeft=tx0;
   if(wdTab!=='c'){const k=wdTab,seen=new Set(),uniq=a=>a.filter(x=>x.k===k&&!seen.has(x.u)&&seen.add(x.u)),look=a=>k==='b'?{c:l.c,cx:{b:a.u},cxZ:{b:a.z}}:{...bare,cx:{[k]:a.u},cxZ:{[k]:a.z}},cur=l.cx?.[k];
     /* 自己的：手机画的、电脑衣柜里的、买过的，跟在官方后面 */
-    uniq([...MOBILE_ARTS,...DARTS]).forEach(a=>add(look(a),a.n||L3('我画的','Mine','Meins'),cur===a.u,()=>wearArt(a)));uniq(MSHOP.filter(x=>artHave(x)&&(x.can||!x.remixOf))).forEach(a=>add(look(a),a.n,cur===a.u,()=>wearArt(a)));
+    uniq([...MOBILE_ARTS,...DARTS]).forEach(a=>add(look(a),a.n||L3('我画的','Mine','Meins'),cur===a.u,()=>wearArt(a),0,g,{id:a.id,hv:'',u:a.u}));uniq(MSHOP.filter(x=>artHave(x)&&(x.can||!x.remixOf))).forEach(a=>add(look(a),a.n,cur===a.u,()=>wearArt(a),0,g,a));
     const nw=el('button','tile none'),pl=el('i',null,'＋');nw.type='button';nw.append(pl,el('span',null,L3('自己画','Draw one','Selbst malen')));nw.onclick=()=>{setTab('cr')};g.appendChild(nw);
-    const all=uniq(MSHOP.filter(x=>!artHave(x)||x.remixOf&&!x.can)),n=wdMore*20,h=el('h4','wdh',L3('大家画的','Made by players','Von Spielern'));if(all.length)h.appendChild(el('small',null,' '+all.length));c.appendChild(h);
-    if(all.length){const g2=el('div','tiles four wd');all.slice(0,n).forEach(x=>add(look(x),x.n,cur===x.u,()=>shopSheetM(x),x.remixOf?L3('二创','Remix','Version'):x.p?[pixIc('shell'),String(x.p)]:L3('免费','Free','Gratis'),g2));c.appendChild(g2);if(all.length>n){const m=el('button','btn',L3('再看一些','Show more','Mehr zeigen'));m.type='button';m.style.cssText='width:100%;min-height:46px';m.onclick=()=>{wdMore++;renderWard()};c.appendChild(m)}}
+    const all=uniq(MSHOP.filter(x=>!artHave(x)||x.remixOf&&!x.can)),n=wdMore*20,h=el('h4','wdh',L3('大家画的','Made by players','Von Spielern'));const tot=Math.max(all.length,(shTot[k]||0)-MSHOP.filter(x=>x.k===k&&artHave(x)).length);if(all.length)h.appendChild(el('small',null,' '+tot));c.appendChild(h);
+    if(all.length){const g2=el('div','tiles four wd');all.slice(0,n).forEach(x=>add(look(x),x.n,cur===x.u,()=>shopSheetM(x),x.remixOf?L3('二创','Remix','Version'):x.p?[pixIc('shell'),String(x.p)]:L3('免费','Free','Gratis'),g2,x));c.appendChild(g2);if(tot>Math.min(n,all.length)&&!(shBusy&&all.length<n)){const m=el('button','btn',L3('再看一些','Show more','Mehr zeigen'));m.type='button';m.style.cssText='width:100%;min-height:46px';m.onclick=()=>{wdMore++;renderWard()};c.appendChild(m)}}
     else c.appendChild(el('div','sub',shBusy||okConn&&!shLoaded?L3('正在拿大家的作品…','Loading…','Lädt…'):!okConn?L3('连上以后就能看到大家画的','Connect to see them','Verbinde dich, um sie zu sehen'):L3('这一类还没人上架','Nothing here yet','Hier gibt es noch nichts')))}
   if(wdTab==='c'&&l.cx?.b)c.appendChild(el('div','sub',L3('你现在用的是自己画的样子，换颜色看不出来。','You are using your own drawing, so colours do not show.','Du nutzt eine eigene Zeichnung, Farben sieht man nicht.')));
   if(pend)c.appendChild(el('div','sub',svPendingNote()))}
@@ -2205,7 +2217,7 @@ function bPaint(){const o=BM,cv=o.cv,g=cv.getContext('2d'),W=Math.ceil(o.SW/4),H
   B_ROCK.forEach((d,i)=>{const x=Math.round(sx(d.x)),y=Math.round(fy(d.y)),a=Math.round(d.r*k*.78),b=Math.round(a*.72),c=night?['#3b3a52','#4d4c66','#626180']:['#77706f','#958c88','#b4aaa3'];R(x-a-1,y+1,a*2+3,2,C.sh);for(let j=0;j<=b;j++){const q=Math.round(a*Math.sqrt(Math.max(0,1-(j/b)**2)));R(x-q,y-j,q*2+1,1,c[0]);R(x-q+1,y-j,Math.max(1,Math.round(q*1.3)),1,c[1]);if(j>b*.45)R(x-q+2,y-j,Math.max(1,Math.round(q*.7)),1,c[2])}});
   if(o.mini){const bg=pageBg(),L=6,fd=10;for(let y=H-fd;y<H;y++){const q=(y-H+fd+1)/fd*L,i=Math.min(L,q|0);R(0,y,W,1,mixC(C.sand,bg,i/L));if(i<L&&q-i>.45)for(let x=y&1;x<W;x+=2)R(x,y,1,1,mixC(C.sand,bg,(i+1)/L))}}}
 function bActor(k,name,look,cls){let a=BM.act.get(k);if(!a){const e=el('button','ba'+(cls?' '+cls:'')),cv=el('canvas'),n=el('b'),s=el('span','bs');e.type='button';s.hidden=true;e.append(s,n,el('i'),cv);BM.lay.appendChild(e);a={e,cv,n,s,x:0,y:20,mv:0,f:0};BM.act.set(k,a);e.onclick=v=>{v.stopPropagation();bPick(k)}}
-  if(a.nm!==name){a.nm=name;a.n.textContent=name}const sg=JSON.stringify(look);if(a.sg!==sg){a.sg=sg;a.look=look;a.own=!!look.cx?.b;crab(a.cv,look,false)}return a}
+  if(a.nm!==name){a.nm=name;a.n.textContent=name}if(a.look!==look){a.look=look;a.own=!!look.cx?.b;crab(a.cv,look,false)}return a}
 function bSay(k,t,ms=3000){const a=BM?.act.get(k);if(!a||!t)return;BM.act.forEach(b=>{if(b!==a&&Math.abs(bD(b.x-a.x))<42&&Math.abs(b.y-a.y)<12)b.s.hidden=true});a.s.textContent=t;a.s.hidden=false;clearTimeout(a.st);a.st=setTimeout(()=>{a.s.hidden=true},ms)}
 /* 选中一个朋友或村民：走过去，底下出来能玩的 */
 function bPick(k){const o=BM;if(k==='me'){bFx(o.act.get('me'),'❤️');bSay('me',L3('点哪我走哪','Tap and I will walk there','Tipp, dann laufe ich hin'));return}const a=o.act.get(k);if(!a)return;o.sel=o.sel===k?'':k;o.act.forEach((x,q)=>x.e.classList.toggle('sel',q===o.sel));bBar();if(!o.sel)return;bGo(a.x+(bD(a.x-o.me.x)>0?-23:23),a.y);
@@ -2224,7 +2236,7 @@ let bSendT=0;function bSend(now){const o=BM;if(!o||now-bSendT<420)return;bSendT=
 /* 服务器发来的最新海滩 */
 function bApply(d){const o=BM;if(!o||!Array.isArray(d.peers)||!Array.isArray(d.items))return;const my=d.peers.find(p=>p.by===ME.u),now=Date.now();o.srv=d;
   if(my){if(!o.in){o.in=1;o.me.x=o.cam=my.x;o.me.y=bY(my.y)}const dm=my.dm||0;if(dm!==o.dm){o.dm=dm;if(o.dmSeen&&!(o.tgt&&!o.tgt.auto))o.tgt={x:my.x,y:bY(my.y),desk:1};o.dmSeen=1;o.dmAt=now}}
-  const keep=new Set(['me']);d.peers.forEach(p=>{if(p.by===ME.u)return;keep.add(p.by);const q=anyPeer(p.by),f=FL().find(x=>x[0]===p.by),neu=!o.act.has(p.by),a=bActor(p.by,f?.[1]||clean(q?.presence?.nick)||clean(p.pn)||T('朋友'),cleanLook(q?.presence?.look||f?.[4],q?.presence?.col||okCol('#'+(parseInt(numOfM(p.by))%0x7f7f7f+0x606060).toString(16).padStart(6,'0'))));if(neu){a.x=p.x;a.y=bY(p.y)}a.tx=p.x;a.ty=bY(p.y);a.carry=p.carry});
+  const keep=new Set(['me']);d.peers.forEach(p=>{if(p.by===ME.u)return;keep.add(p.by);const q=anyPeer(p.by),f=FL().find(x=>x[0]===p.by),neu=!o.act.has(p.by),a=bActor(p.by,f?.[1]||clean(q?.presence?.nick)||clean(p.pn)||T('朋友'),lookC(q?.presence?.look||f?.[4],q?.presence?.col||okCol('#'+(parseInt(numOfM(p.by))%0x7f7f7f+0x606060).toString(16).padStart(6,'0'))));if(neu){a.x=p.x;a.y=bY(p.y)}a.tx=p.x;a.ty=bY(p.y);a.carry=p.carry});
   o.act.forEach((a,k)=>{if(!keep.has(k)&&k[0]!=='v'){a.e.remove();o.act.delete(k);if(o.sel===k){o.sel='';bBar()}}});
   const ids=new Set(d.items.map(i=>i.id));o.it.forEach((e,id)=>{if(!ids.has(id)){o.it.delete(id);e.e.classList.add('gone');setTimeout(()=>e.e.remove(),260)}});
   d.items.forEach(i=>{if(o.it.has(i.id))return;const e=el('span','bi'+(i.kind!=='shell'?' sp':''));e.append(pixIc(B_IC[i.icon]||'shell'));if(o.ready)e.style.animationDelay=(Math.random()*.5).toFixed(2)+'s';o.lay.appendChild(e);o.it.set(i.id,{e,x:i.x,y:bY(i.y)})});o.ready=1;
