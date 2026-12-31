@@ -772,7 +772,7 @@ html.flw .fr.out svg,html.flw #pet.out svg{opacity:1;filter:none}html.flw #pet.o
 .dress .note{font-size:12px;opacity:.65;text-align:center;margin:4px 0}
 .toast{position:absolute;left:50%;bottom:76px;transform:translateX(-50%);background:var(--ink);color:var(--paper);padding:8px 14px;border-radius:999px;font-size:13.5px;box-shadow:0 4px 12px rgba(0,0,0,.25);z-index:20;pointer-events:none;animation:toast 2.2s ease forwards;white-space:normal;max-width:86%;width:max-content;text-align:center;line-height:1.45}.toast.big{font-size:14.5px;padding:10px 16px;border-radius:22px}
 @keyframes toast{0%{opacity:0;transform:translate(-50%,6px)}12%,80%{opacity:1;transform:translate(-50%,0)}100%{opacity:0}}
-.mine{display:flex;flex-direction:column;gap:6px}.mine button.sea{flex:1 1 40%;min-height:34px;font-size:13.5px;font-weight:600;border:1.5px solid var(--c);color:var(--c)}.mine button.sea.on{background:var(--c);color:#fff}.mine .mi{display:flex;flex-wrap:wrap;align-items:center;gap:6px;background:var(--soft);border-radius:14px;padding:6px 8px}
+.mine{display:flex;flex-direction:column;gap:6px}.mine button.sbtn{flex:1 1 40%;min-height:34px;font-size:13.5px;font-weight:600;border:1.5px solid var(--c);color:var(--c)}.mine button.sbtn.on{background:var(--c);color:#fff}.mine .mi{display:flex;flex-wrap:wrap;align-items:center;gap:6px;background:var(--soft);border-radius:14px;padding:6px 8px}
 .mine .av{width:34px;height:34px;flex:none}.mine .av svg{width:30px;height:30px}.mine .mn{flex:1;min-width:0;font-size:13.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .mine .ddrop-btn{min-height:30px;font-size:12.5px}
 .mine .mine-item{overflow:hidden}.mine .mine-item>summary.mi{padding:8px 10px}.mine .mi-copy{display:flex;flex:1;flex-direction:column;min-width:0}.mine .mi-status{font-size:11px;opacity:.65}.mine .mi-kind{flex:none;padding:3px 7px;border:1px solid var(--line);border-radius:999px;background:var(--paper);font-size:11px;opacity:.8}.mine .mi-body{padding:0 10px 10px}.mine .mi-category{display:flex;align-items:center;gap:8px;width:100%;padding-top:2px}.mine .mi-category span{font-size:12px;opacity:.7}.mine .mi-category .ddrop{flex:1;min-width:0}
@@ -1006,6 +1006,7 @@ body.web .wrap.ws-full{width:100vw;height:100dvh}
 @media(max-width:480px){.tabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;padding:6px 8px 0}.tabs button{min-height:36px;font-size:13px;line-height:1.2;white-space:normal;overflow-wrap:anywhere;padding:4px 3px!important}}
 @media(max-width:260px){.tabs{grid-template-columns:repeat(2,minmax(0,1fr))}}
 #panel .idcard{padding:2px 12px}
+.frq-r{display:flex;align-items:center;gap:8px;padding:7px 0}.frq-r .t{flex:1;min-width:0}.frq-r b{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.frq .note{margin:0}#rel .frq-r+.note{margin-top:4px}#rel .frq.top{order:-3}
 .idrow{display:flex;align-items:center;gap:10px;padding:9px 0}
 .idrow+.idrow{border-top:1px solid var(--line)}
 .idt{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
@@ -1228,9 +1229,21 @@ svg.px{width:1.2em;height:1.2em;display:inline-block;vertical-align:-.22em}
 #panel.solo-on #soloBeachBar{display:none}
 /* 小钳陪你打字：趴在输入框上沿，钳子单独画，不贴在角色身上（跟手机版同一套，改一边要改另一边） */
 #form{position:relative}.kp{position:absolute;z-index:2;left:0;top:0;width:0;height:0;pointer-events:none;transition:transform .16s ease-out}
-.kp span{position:absolute;left:-29px;top:-52px;width:58px;height:53px;overflow:hidden}.kp span svg{position:absolute;left:6px;top:15px;width:46px;height:46px;shape-rendering:crispEdges;transform:translateY(46px);opacity:0;transition:transform .22s cubic-bezier(.3,1.5,.6,1),opacity .12s}.kp.on span svg{transform:none;opacity:1}.kp.on.hit span svg{transform:translateY(2px) scaleY(.96)}.kp.on.no span svg{animation:kpNo .22s}.kp.on.yay span svg{animation:kpYay .42s}
-.kp i{position:absolute;z-index:2;top:-7px;width:6px;height:8px;background:var(--kc);opacity:0;transition:height .07s ease-out,opacity .12s}.kp i::after{content:'';position:absolute;left:-3px;bottom:-4px;width:12px;height:8px;background:var(--kc);clip-path:polygon(0 0,100% 0,100% 100%,62% 100%,62% 45%,38% 45%,38% 100%,0 100%)}.kp i.l{left:-15px}.kp i.r{left:9px}.kp.on i.dn{opacity:1;height:24px}
+.kp span{position:absolute;left:-29px;top:-52px;width:58px;height:53px;overflow:hidden}.kp span svg{position:absolute;left:6px;top:15px;width:46px;height:46px;shape-rendering:crispEdges;transform-origin:50% 80%;transform:translateY(46px);opacity:0;transition:transform .22s cubic-bezier(.3,1.5,.6,1),opacity .12s}.kp.on span svg{transform:none;opacity:1}.kp.on.hit span svg{transform:translateY(2px) rotate(var(--ln,0deg)) scaleY(.95)}.kp.on.no span svg{animation:kpNo .22s}.kp.on.yay span svg{animation:kpYay .42s}
+/* 手平时搭在框沿上；敲：先抬、斜着伸下去、拍扁一点、弹回来，每次角度不一样（--r）；停手会点手指，删字擦一擦，发送举手 */
+.kp i{position:absolute;z-index:2;top:-7px;width:6px;height:5px;background:var(--kc);opacity:0;transform-origin:50% 0;border-radius:999px 999px 0 0;transition:opacity .12s}.kp i::after{content:'';position:absolute;left:-3px;bottom:-4px;width:12px;height:8px;background:var(--kc);transform-origin:50% 100%;clip-path:polygon(0 0,100% 0,100% 100%,62% 100%,62% 45%,38% 45%,38% 100%,0 100%)}
+.kp i.l{left:-15px;--o:1}.kp i.r{left:9px;--o:-1}.kp.on i{opacity:1}
+.kp.idle i{animation:kpIdle 1.5s ease-in-out infinite}.kp.idle i.r{animation-delay:.18s}.kp.no i.r{animation:kpWipe .36s ease-in-out}.kp.yay i{animation:kpCheer .62s ease-out}.kp i.dn{animation:kpTap .3s linear}.kp i.dn::after{animation:kpSq .3s linear}
+@keyframes kpTap{0%{height:5px}14%{height:4px;transform:translateY(-4px) rotate(calc(var(--r)*-.7))}40%{height:25px;transform:rotate(var(--r))}56%{height:23px;transform:rotate(var(--r))}80%{height:3px;transform:translateY(-2px) rotate(calc(var(--r)*-.25))}100%{height:5px}}
+@keyframes kpSq{0%,30%{transform:none}42%{transform:scale(1.28,.72)}58%{transform:scale(.94,1.08)}100%{transform:none}}
+@keyframes kpIdle{0%,44%,64%,100%{transform:none}54%{transform:translateY(-3px) rotate(calc(var(--o)*9deg))}74%{transform:translateY(-3px) rotate(calc(var(--o)*9deg))}84%{transform:none}}
+@keyframes kpWipe{0%,100%{height:5px}20%{height:22px;transform:rotate(-20deg)}45%{height:22px;transform:rotate(38deg)}70%{height:22px;transform:rotate(-8deg)}}
+@keyframes kpCheer{0%,100%{height:5px}25%{height:17px;transform:translateY(-12px) rotate(calc(var(--o)*150deg))}45%{height:17px;transform:translateY(-14px) rotate(calc(var(--o)*128deg))}65%{height:17px;transform:translateY(-12px) rotate(calc(var(--o)*152deg))}}
 .kpp{position:absolute;z-index:2;pointer-events:none;width:12px;height:8px;background:var(--kc);clip-path:polygon(0 0,100% 0,100% 100%,62% 100%,62% 45%,38% 45%,38% 100%,0 100%);animation:kpP .7s ease-out forwards}@keyframes kpP{from{opacity:.4}to{opacity:0}}@keyframes kpNo{25%{transform:translateX(-3px)}75%{transform:translateX(3px)}}@keyframes kpYay{40%{transform:translateY(-10px)}}
+/* 不是螃蟹就换手：hand 小圆手，paw 肉垫爪；印子也跟着换 */
+.kp[data-h=hand] i,.kp[data-h=paw] i{width:7px}.kp[data-h=hand] i::after,.kp[data-h=paw] i::after{clip-path:none;border-radius:999px;height:11px;bottom:-5px}.kp[data-h=paw] i::after{left:-3.5px;width:14px;background:linear-gradient(#0004,#0004) 4px 100%/1px 5px no-repeat,linear-gradient(#0004,#0004) 9px 100%/1px 5px no-repeat,var(--kc)}
+.kp[data-h=hand] i,.kp[data-h=paw] i,.kpp.hand,.kpp.paw{filter:drop-shadow(0 0 .6px currentColor) drop-shadow(0 0 .6px currentColor)}
+.kpp.hand{clip-path:none;border-radius:999px;height:11px}.kpp.paw{clip-path:none;width:14px;height:13px;background:radial-gradient(ellipse 4.5px 3.6px at 7px 9px,var(--kc) 96%,transparent),radial-gradient(circle 1.9px at 2.4px 4.6px,var(--kc) 92%,transparent),radial-gradient(circle 1.9px at 7px 2.4px,var(--kc) 92%,transparent),radial-gradient(circle 1.9px at 11.6px 4.6px,var(--kc) 92%,transparent)}
 @media(prefers-reduced-motion:reduce){.kp,.kp *{transition:none!important;animation:none!important}.kpp{display:none}}
 /* 公告借用「找功能」那一行，不多占一行：搜索框缩在右边露出放大镜，点它就展开、公告缩成小喇叭，两边互换；点 ✕ 整行还给搜索 */
 #featbar:has(#ntbar:not([hidden])){display:flex;flex-wrap:wrap;align-items:flex-start;gap:7px}#featbar:has(#ntbar:not([hidden])) #featlist{flex-basis:100%}
@@ -2487,7 +2500,7 @@ function love(n=1,talk){if(OUT)return;
 
 /* ---------- 戳、蹭、双击、拖着走 ---------- */
 let d=null,raf=0,taps=0,tapT,rub=0,lastRub=0;
-pet.addEventListener('pointerdown',e=>{if(e.button!==0)return;if(frFly.has(pet)){e.preventDefault();return} /* 正在天上飞，先不让抓 */if(e.target.closest?.('#petst')){e.stopPropagation();e.preventDefault();if(noticeNew())setChat(true);else if(typeof DANCE!=='undefined'&&DANCE.style)danceTap();else stMenuToggle();return}if(e.target.closest?.('#mailsign')){e.stopPropagation();openMail();return}if(OUT){if(beachTrip()||OUT.beachSeen||OUT.party||OUT.with){stopWalk();try{pet.setPointerCapture(e.pointerId)}catch(_){}d={sx:e.screenX,sy:e.screenY,moved:false,t:Date.now(),p:P?{...P}:null,beachTap:true};return} /* 赶海中点小人直接打开大海滩，叫回来只在海滩框「回家」按钮，不弹叫回来 */if(!asking){const o=OUT,pr=choose(o.with?T('它正和 ')+o.with.pn+T(' 一起赶海呢，要叫它回来吗？'):o.job!=null?L3('螃蟹正在打工呢，要叫它回来吗？','Your crab is at work. Call it back?','Deine Krabbe ist bei der Arbeit. Zurückrufen?'):o.p?SL(T('螃蟹在外面玩呢，要叫它回来吗？'),L3('它在外面玩呢，要叫它回来吗？','It is out playing. Call it back?','Es spielt draußen. Zurückrufen?')):SL(T('螃蟹正在赶海，要叫它回来吗？'),L3('它正在赶海，要叫它回来吗？','It is beachcombing. Call it back?','Es sammelt Muscheln. Zurückrufen?')),[{label:T('让它玩吧'),value:0},{label:T('叫回来'),value:1,go:true}]),box=$('ask');box.classList.add('recall');pr.then(v=>{if(v===1&&OUT===o)plazaBack(true)}).finally(()=>box.classList.remove('recall'))}if($('ask').classList.contains('recall')){stopWalk();try{pet.setPointerCapture(e.pointerId)}catch(_){}d={sx:e.screenX,sy:e.screenY,moved:false,t:Date.now(),p:P?{...P}:null}}return}stopWalk();try{pet.setPointerCapture(e.pointerId)}catch(_){}const wsDrag=mode==='chat'&&!wsViewMode&&$('panel').classList.contains('ws-open');d={sx:e.screenX,sy:e.screenY,moved:false,t:Date.now(),p:P?{...P}:null,wsPet:wsDrag,off:{...wsPetOff}}});
+pet.addEventListener('pointerdown',e=>{if(e.button!==0)return;if(frFly.has(pet)){e.preventDefault();return} /* 正在天上飞，先不让抓 */if(e.target.closest?.('#petst')){e.stopPropagation();e.preventDefault();if(noticeNew())setChat(true);else if(frHas()){setChat(true);setTab('rel')}else if(typeof DANCE!=='undefined'&&DANCE.style)danceTap();else stMenuToggle();return}if(e.target.closest?.('#mailsign')){e.stopPropagation();openMail();return}if(OUT){if(beachTrip()||OUT.beachSeen||OUT.party||OUT.with){stopWalk();try{pet.setPointerCapture(e.pointerId)}catch(_){}d={sx:e.screenX,sy:e.screenY,moved:false,t:Date.now(),p:P?{...P}:null,beachTap:true};return} /* 赶海中点小人直接打开大海滩，叫回来只在海滩框「回家」按钮，不弹叫回来 */if(!asking){const o=OUT,pr=choose(o.with?T('它正和 ')+o.with.pn+T(' 一起赶海呢，要叫它回来吗？'):o.job!=null?L3('螃蟹正在打工呢，要叫它回来吗？','Your crab is at work. Call it back?','Deine Krabbe ist bei der Arbeit. Zurückrufen?'):o.p?SL(T('螃蟹在外面玩呢，要叫它回来吗？'),L3('它在外面玩呢，要叫它回来吗？','It is out playing. Call it back?','Es spielt draußen. Zurückrufen?')):SL(T('螃蟹正在赶海，要叫它回来吗？'),L3('它正在赶海，要叫它回来吗？','It is beachcombing. Call it back?','Es sammelt Muscheln. Zurückrufen?')),[{label:T('让它玩吧'),value:0},{label:T('叫回来'),value:1,go:true}]),box=$('ask');box.classList.add('recall');pr.then(v=>{if(v===1&&OUT===o)plazaBack(true)}).finally(()=>box.classList.remove('recall'))}if($('ask').classList.contains('recall')){stopWalk();try{pet.setPointerCapture(e.pointerId)}catch(_){}d={sx:e.screenX,sy:e.screenY,moved:false,t:Date.now(),p:P?{...P}:null}}return}stopWalk();try{pet.setPointerCapture(e.pointerId)}catch(_){}const wsDrag=mode==='chat'&&!wsViewMode&&$('panel').classList.contains('ws-open');d={sx:e.screenX,sy:e.screenY,moved:false,t:Date.now(),p:P?{...P}:null,wsPet:wsDrag,off:{...wsPetOff}}});
 pet.addEventListener('pointermove',e=>{
   if(d&&!(e.buttons&1)){endDrag();return} /* 鼠标早就松开了（松开事件丢了）：收尾，别让小人一直跟着鼠标跑 */
   if(d)d.t=Date.now();
@@ -2617,20 +2630,34 @@ function chatHow(){const r=chatRecent();
 const sysText=()=>T('你的名字叫「')+PNAME+T('」，是')+(isNonCrab()?SYS_CUSTOM:SYS0)+(isNonCrab()?T('\n不要提钳子、蟹壳、横着走或吐泡泡等螃蟹特征。'):'')+T('\n你的性格是「')+PERS[PKEY].n+T('」：')+PERS[PKEY].d+T('。说话时始终保持这个性格（但不要真的伤人）。')+(LIFE.on?L3('\n主人提建议时，自己判断是否接受。','\nWhen your owner gives advice, decide for yourself whether to take it.','\nWenn dein Mensch dir einen Rat gibt, entscheide selbst, ob du ihn annimmst.'):'')
 q.addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey&&!e.isComposing&&e.keyCode!==229){e.preventDefault();$('form').requestSubmit()}});
 q.addEventListener('input',()=>{q.style.height='auto';q.style.height=Math.min(120,q.scrollHeight)+'px'});
+/*KPHAND*/
+/* 用哪种手：auto 时螃蟹用钳子，自己画了身体的用小圆手。颜色从画的左右两边（一般就是手的位置）取最多的那种，描边的深色不算 */
+const KP_H=['auto','claw','hand','paw',false],kpNorm=v=>v===true||!KP_H.includes(v)?'auto':v;
+const kpHand=(v,custom)=>v==='claw'||v==='hand'||v==='paw'?v:custom?'hand':'claw';
+function kpColor(p,fallback){const b=p.filter(e=>!e[5]&&/^#[0-9a-f]{6}/i.test(e[2]||'')&&Number.isFinite(e[0])&&Number.isFinite(e[1]));if(!b.length)return fallback;
+  const lum=c=>parseInt(c.slice(1,3),16)*.3+parseInt(c.slice(3,5),16)*.59+parseInt(c.slice(5,7),16)*.11,ys=b.map(e=>e[1]),y0=Math.min(...ys),h=Math.max(...ys)-y0,rows=new Map(),cnt=new Map(),add=(c,n)=>cnt.set(c,(cnt.get(c)||0)+n);
+  for(const e of b)if(e[1]>=y0+h*.45&&e[1]<=y0+h*.8&&lum(e[2])>=60){const r=rows.get(e[1])||[];r.push(e);rows.set(e[1],r)}
+  for(const r of rows.values()){r.sort((a,b)=>a[0]-b[0]);for(const e of [...r.slice(0,2),...r.slice(-2)])add(e[2].slice(0,7),1)}
+  if(!cnt.size)for(const e of b)add(e[2].slice(0,7),1);
+  return[...cnt].sort((a,b)=>b[1]-a[1])[0][0]}
+const kpName=v=>v===false?L3('关','off','aus'):v==='claw'?L3('钳子','claws','Scheren'):v==='hand'?L3('小圆手','round hands','runde Hände'):v==='paw'?L3('肉垫爪','paws','Pfoten'):L3('自动','auto','auto');
+/*/KPHAND*/
 /*KEYPAL*/
 /* 小钳陪你打字：打一个字敲一下，跟着字往右挪；删字摇头，发送两只钳子一起拍。只看框里的字变长还是变短，不记内容；只管小钳自己的输入框，不碰别的软件 */
-const kpOn=()=>store.get('clawd-keypal',true)!==false;let kpOff=()=>{};
+const kpArt=u=>{const D=cxDim(u),C=cxCol(u);return[...cxFr(u)[0]].map((ch,i)=>[i%D.w,i/D.w|0,C(ch)]).filter(e=>e[2])};
+const kpSet=()=>kpNorm(store.get('clawd-keypal','auto')),kpOn=()=>kpSet()!==false;let kpOff=()=>{};
 {const bar=$('form'),k=document.createElement('div'),bx=document.createElement('span'),L=document.createElement('i'),R=document.createElement('i'),mc=document.createElement('canvas').getContext('2d');k.className='kp';L.className='l';R.className='r';k.append(bx,L,R);k.setAttribute('aria-hidden','true');bar.appendChild(k);
-  let len=0,side=0,hide=0;const col=()=>{try{return bodyC(LOOK,4)}catch(e){return LOOK.c}},live=()=>k.classList.contains('on');
+  let len=0,side=0,hide=0,kc='',kh='claw';const col=()=>{try{return LOOK.cx?.b?kpColor(kpArt(LOOK.cx.b),LOOK.c):bodyC(LOOK,4)}catch(e){return LOOK.c}},live=()=>k.classList.contains('on');
   const place=()=>{const cs=getComputedStyle(q),w=q.clientWidth-parseFloat(cs.paddingLeft)-parseFloat(cs.paddingRight),s=q.value.split('\n').pop();mc.font=cs.font;const tw=mc.measureText(s).width,x=w>40?(tw<=w?tw:tw%w):0;k.style.transform='translate('+Math.round(q.offsetLeft+Math.max(26,Math.min(q.clientWidth-20,x+40)))+'px,'+q.offsetTop+'px)'};
   const flash=(c,ms)=>{k.classList.remove(c);void k.offsetWidth;k.classList.add(c);setTimeout(()=>k.classList.remove(c),ms)};
-  const print=a=>{if(q.offsetHeight>56)return;const b=bar.getBoundingClientRect(),r=a.getBoundingClientRect(),p=document.createElement('div');p.className='kpp';p.style.cssText='--kc:'+col()+';left:'+(r.left-b.left-3)+'px;top:'+(q.offsetTop+13)+'px';bar.appendChild(p);setTimeout(()=>p.remove(),720)};
-  const press=a=>{a.classList.add('dn');flash('hit',90);setTimeout(()=>{if(live())print(a);a.classList.remove('dn')},130)};
-  const show=()=>{clearTimeout(hide);if(!kpOn())return;len=q.value.length;k.style.setProperty('--kc',col());try{bx.innerHTML=miniSvg(LOOK)}catch(e){return}place();void k.offsetWidth;k.classList.add('on')};
+  let idle=0;const rest=()=>{k.classList.remove('idle');clearTimeout(idle);idle=setTimeout(()=>k.classList.add('idle'),1600)};
+  const print=(a,g)=>{if(q.offsetHeight>56)return;const b=bar.getBoundingClientRect(),o=k.getBoundingClientRect(),p=document.createElement('div');p.className='kpp '+kh;p.style.cssText='--kc:'+kc+';left:'+Math.round(o.left-b.left+(a===L?-12:12)-Math.sin(g*Math.PI/180)*26-6)+'px;top:'+(q.offsetTop+13)+'px';bar.appendChild(p);setTimeout(()=>p.remove(),720)};
+  const press=(a,g=Math.round(Math.random()*30-12)*(a===L?1:-1))=>{a.style.setProperty('--r',g+'deg');k.style.setProperty('--ln',(a===L?-4:4)+'deg');a.classList.remove('dn');void a.offsetWidth;a.classList.add('dn');clearTimeout(a._t);a._t=setTimeout(()=>a.classList.remove('dn'),300);setTimeout(()=>{if(live()){flash('hit',90);print(a,g)}},115);rest()};
+  const show=()=>{clearTimeout(hide);if(!kpOn())return;len=q.value.length;kc=col();kh=kpHand(kpSet(),!!LOOK.cx?.b);k.dataset.h=kh;k.style.setProperty('--kc',kc);try{bx.innerHTML=miniSvg(LOOK)}catch(e){return}place();void k.offsetWidth;k.classList.add('on');rest()};
   kpOff=()=>k.classList.remove('on');
   q.addEventListener('focus',show);q.addEventListener('blur',()=>{hide=setTimeout(kpOff,260)});
-  q.addEventListener('input',()=>{if(!kpOn())return;if(!live())show();const n=q.value.length,d=n-len;len=n;place();if(d<0)flash('no',230);else press((side^=1)?L:R)});
-  bar.addEventListener('submit',()=>{const had=!!q.value.trim();setTimeout(()=>{if(!had||q.value||!live())return;len=0;press(L);press(R);setTimeout(()=>{place();flash('yay',430)},170)},0)},true)}
+  q.addEventListener('input',()=>{if(!kpOn())return;if(!live())show();const n=q.value.length,d=n-len;len=n;place();if(d<0){flash('no',360);rest()}else press((side^=1)?L:R)});
+  bar.addEventListener('submit',()=>{const had=!!q.value.trim();setTimeout(()=>{if(!had||q.value||!live())return;len=0;press(L,-6);press(R,6);k.style.setProperty('--ln','0deg');setTimeout(()=>{place();flash('yay',620)},310)},0)},true)}
 /*/KEYPAL*/
 let files=[],LIFE_ADVICE_MODE=false;
 function localReply(){const pool=[...(PERS[PKEY]?.tap||[]),...(PERS[PKEY]?.ask||[])];const line=pool.length?pool[Math.random()*pool.length|0]:'🦀';
@@ -3470,7 +3497,7 @@ function buildProf(d){d.appendChild(el('h4',null,L3('🪪 我的小名片','🪪
   tg(!!PROF.pz,L3('沙滩优先遇到会说中文的','Prefer Chinese speakers at the beach','Am Strand lieber Chinesisch-Sprechende'),()=>{PROF.pz=!PROF.pz;saveProf()});
   tg(CHATSET.rd,L3('私聊显示已读','Read receipts in chats','Lesebestätigungen'),()=>{CHATSET.rd=!CHATSET.rd;store.set('clawd-chatset',CHATSET)});
   tg(CHATSET.ty,L3('私聊显示“正在输入”','Show “typing…” in chats','„schreibt …“ anzeigen'),()=>{CHATSET.ty=!CHATSET.ty;store.set('clawd-chatset',CHATSET)});
-  tg(kpOn(),L3('打字时小钳陪着敲','Typing buddy','Tippt mit'),()=>{store.set('clawd-keypal',!kpOn());kpOff()});d.appendChild(o);
+  tg(kpOn(),L3('陪你打字：','Typing buddy: ','Tippt mit: ')+kpName(kpSet()),()=>{store.set('clawd-keypal',KP_H[(KP_H.indexOf(kpSet())+1)%KP_H.length]);kpOff()});d.appendChild(o);
   d.appendChild(el('div','note',L3('城市资料只会在双方同意成为好友后点对点交换。','City details are exchanged directly only after both people accept the friendship.','Stadtangaben werden erst nach beidseitiger Freundschaft direkt ausgetauscht.')))}
 let SCREEN=store.get('clawd-screen-sense',false)===true,screenBusy=false,screenLast='',screenLastAt=0;
 /*SCREEN_SENSE*/
@@ -4464,8 +4491,9 @@ function levCheck(now=Date.now()){lifeMarketEnsure();bustCheck(now);const m=LIFE
 /* 后台的公告和功能开关（服务器发 ctrl） */
 let NOTICE=null;let CTRL_OFF=[];const srvOff=k=>CTRL_OFF.includes(k),offText=()=>L3('这个功能先关一会儿，修好就回来','Paused for a fix, back soon','Kurz pausiert, bald wieder da');
 /* 公告不抢着说：开机那会儿小钳话多，气泡会被盖掉。没看过就写在面板「找功能」那一行，头旁的状态云提示一下，点云朵就打开面板。点了 ✕ 才算看过 */
+const frHas=()=>{try{return frList().length>0}catch(e){return false}}; /* 好友申请那段在后面才初始化 */
 const noticeOn=()=>!!NOTICE&&NOTICE.until>Date.now(),noticeNew=()=>noticeOn()&&store.get('clawd-notice-read','')!==NOTICE.id,noticeLabel=()=>L3('📣 有公告','📣 News','📣 Neuigkeit');
-function noticePaint(){try{document.body.classList.toggle('stcloud-hide',typeof MYST!=='undefined'&&!!MYST.hide&&!noticeNew());stBubSet(document.getElementById('petst'),stNow)}catch(e){}noticeBar()}
+function noticePaint(){try{document.body.classList.toggle('stcloud-hide',typeof MYST!=='undefined'&&!!MYST.hide&&!noticeNew()&&!frHas());stBubSet(document.getElementById('petst'),stNow)}catch(e){}noticeBar()}
 let ntId='';
 function noticeBar(){const b=document.getElementById('ntbar');if(!b)return;const on=noticeNew();b.hidden=!on;if(!on){ntId='';b.innerHTML='';return}if(ntId===NOTICE.id)return;ntId=NOTICE.id;b.innerHTML='';b.classList.remove('open');
   b.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 10v4a1 1 0 0 0 1 1h3l8 4V5L8 9H5a1 1 0 0 0-1 1z"/><path d="M19.5 9.5a4 4 0 0 1 0 5"/><path d="M8.5 15.5l1.2 4"/></svg>';const s=el('button','t',NOTICE.text),x=el('button','x');x.innerHTML='<svg viewBox="0 0 12 12" aria-hidden="true"><path d="M2 2l8 8M10 2l-8 8"/></svg>';s.type=x.type='button';s.title=NOTICE.text;s.onclick=()=>b.classList.toggle('open');x.title=L3('知道了','Got it','Verstanden');x.setAttribute('aria-label',x.title);x.onclick=()=>noticeRead();b.append(s,x)}
@@ -5696,8 +5724,8 @@ function mineBody(it,key){const onShop=shopEntryFor(it),row=el('div','mine mine-
     const fitBtn=FIT_K.includes(it.k)?el('button',null,'🧩 '+T('适配')):null;if(fitBtn){fitBtn.type='button';fitBtn.title=T('分别调整螃蟹和小人穿这件饰品的位置、大小，并同步给大家');fitBtn.onclick=()=>openFitEditor(it)}
     const del=el('button',null,'🗑');del.type='button';del.title=T('删除');del.setAttribute('aria-label',T('删除「')+it.n+T('」'));del.onclick=()=>{if(!del.dataset.ok){del.dataset.ok=1;del.textContent=T('确定？');setTimeout(()=>{if(del.isConnected){delete del.dataset.ok;del.textContent='🗑'}},2500);return}
       if(CXK.includes(it.k)&&LOOK.cx?.[it.k]===it.u)unwear(it.k);if(it.k==='d'||it.k==='q')dropCustomInventory(it,it.k);mobDelMark(it.mobAid);ITEMS=ITEMS.filter(x=>x!==it);MINE_OPEN.delete(key);store.set('clawd-items',ITEMS);cloudSave();buildDress()};
-    const sb=el('button','sea'+(it.sea?' on':''),it.sea?T('🌊 漂着呢 · 收回'):T('🍾 扔漂流瓶'));sb.type='button';sb.title=it.sea?T('在海里漂着（点一下收回来）'):T('装进漂流瓶扔进大海，别人赶海时可能捡到');sb.onclick=()=>it.sea?fromSea(it):toSea(it);
-    const up=el('button','sea'+(onShop?' on':''),it.noList?L3('🚫 不能上架','🚫 No listing','🚫 Kein Shop'):onShop?T('🏪 已上架')+' · 🐚'+onShop.p:L3('🏪 上架商店','🏪 List in shop','🏪 In den Shop'));up.type='button';up.title=it.noList?L3('改自别人送的/捡来的，只能自己用','Edited from a gift/find — personal use only','Aus Geschenk/Fund — nur für dich'):onShop?T('点一下改价'):L3('直接上架到商店，自己定价，卖出的贝壳归你','List it in the shop right away: your price, sales shells are yours','Direkt in den Shop: dein Preis, Verkaufsmuscheln gehören dir');up.onclick=()=>it.noList?shopSubmit(it):onShop?shopReprice(onShop):shopSubmit(it);
+    const sb=el('button','sbtn'+(it.sea?' on':''),it.sea?T('🌊 漂着呢 · 收回'):T('🍾 扔漂流瓶'));sb.type='button';sb.title=it.sea?T('在海里漂着（点一下收回来）'):T('装进漂流瓶扔进大海，别人赶海时可能捡到');sb.onclick=()=>it.sea?fromSea(it):toSea(it);
+    const up=el('button','sbtn'+(onShop?' on':''),it.noList?L3('🚫 不能上架','🚫 No listing','🚫 Kein Shop'):onShop?T('🏪 已上架')+' · 🐚'+onShop.p:L3('🏪 上架商店','🏪 List in shop','🏪 In den Shop'));up.type='button';up.title=it.noList?L3('改自别人送的/捡来的，只能自己用','Edited from a gift/find — personal use only','Aus Geschenk/Fund — nur für dich'):onShop?T('点一下改价'):L3('直接上架到商店，自己定价，卖出的贝壳归你','List it in the shop right away: your price, sales shells are yours','Direkt in den Shop: dein Preis, Verkaufsmuscheln gehören dir');up.onclick=()=>it.noList?shopSubmit(it):onShop?shopReprice(onShop):shopSubmit(it);
     const off=onShop?shopOffButton(it,onShop):null;
     const gi=el('button',null,'🎁');gi.type='button';gi.title=T('送一份给朋友（你自己的还在）');gi.setAttribute('aria-label',T('把「')+it.n+T('」送给朋友'));gi.onclick=async()=>{if(!btlOK()){say(T('要连着联机服务器才能送礼物'),2400);return}const fr=await friendPick(T('把「')+it.n+T('」送给谁？'));if(fr)giftSend(fr,{o:{k:it.k,u:it.u,n:it.n,z:it.z,sleep:it.sleep},n:it.n})};
     body.append(slotpick);if(CXK.includes(it.k)||it.k==='b')body.append(size);body.append(w,cp,ed,dup);if(fitBtn)body.appendChild(fitBtn);if(on&&FLYKS.includes(it.k)&&desktop?.window?.virtual){const tf=el('button',null,L3('🛫 试飞','🛫 Test flight','🛫 Testflug'));tf.type='button';tf.onclick=()=>flyTry(flyNameOf(it.k));body.appendChild(tf)}body.append(gi,del,sb,up);if(off)body.appendChild(off);row.appendChild(body);return row}
@@ -6071,8 +6099,8 @@ function openPack(pk){wsCloseView();$('panel').classList.remove('ws-open');lastS
   d.appendChild(el('div','note',pk.s.length?T('点一张就能改。存好以后，在聊天里点贴纸按钮就能发'):T('先画第一张吧：可以拿自己的小人当底稿，再加表情、加字')));
   if(!PACKS.includes(pk))return;
   const bar=el('div','mine');const row=el('div','mi');
-  const sb=el('button','sea'+(pk.sea?' on':''),pk.sea?T('🌊 漂着呢 · 收回'):T('🍾 扔漂流瓶'));sb.type='button';sb.title=pk.sea?T('在海里漂着（点一下收回来）'):T('装进漂流瓶扔进大海，别人赶海时可能捡到');sb.onclick=()=>pk.sea?fromSeaPk(pk):toSeaPk(pk);
-  const onShop=SHOP.find(x=>x.k==='e'&&(x.id===pk.shopId||x.u===pkStr(pk)||(x.m&&x.oldU&&x.oldU===pkStr(pk))));const up=el('button','sea'+(onShop?' on':''),onShop?T('🏪 已上架')+' · 🐚'+onShop.p:L3('🏪 上架商店','🏪 List in shop','🏪 In den Shop'));up.type='button';up.title=onShop?T('点一下改价'):L3('直接上架到商店，自己定价，卖出的贝壳归你','List it in the shop right away: your price, sales shells are yours','Direkt in den Shop: dein Preis, Verkaufsmuscheln gehören dir');up.onclick=()=>onShop?shopReprice(onShop):shopSubmit({n:pk.n||T('我的表情包'),k:'e',u:pkStr(pk),_pk:pk});
+  const sb=el('button','sbtn'+(pk.sea?' on':''),pk.sea?T('🌊 漂着呢 · 收回'):T('🍾 扔漂流瓶'));sb.type='button';sb.title=pk.sea?T('在海里漂着（点一下收回来）'):T('装进漂流瓶扔进大海，别人赶海时可能捡到');sb.onclick=()=>pk.sea?fromSeaPk(pk):toSeaPk(pk);
+  const onShop=SHOP.find(x=>x.k==='e'&&(x.id===pk.shopId||x.u===pkStr(pk)||(x.m&&x.oldU&&x.oldU===pkStr(pk))));const up=el('button','sbtn'+(onShop?' on':''),onShop?T('🏪 已上架')+' · 🐚'+onShop.p:L3('🏪 上架商店','🏪 List in shop','🏪 In den Shop'));up.type='button';up.title=onShop?T('点一下改价'):L3('直接上架到商店，自己定价，卖出的贝壳归你','List it in the shop right away: your price, sales shells are yours','Direkt in den Shop: dein Preis, Verkaufsmuscheln gehören dir');up.onclick=()=>onShop?shopReprice(onShop):shopSubmit({n:pk.n||T('我的表情包'),k:'e',u:pkStr(pk),_pk:pk});
   const off=onShop?shopOffButton({k:'e',u:pkStr(pk),_pk:pk},onShop):null;
   const del=el('button',null,T('🗑 删掉这套'));del.type='button';del.onclick=()=>{if(!del.dataset.ok){del.dataset.ok=1;del.textContent=T('确定删掉？');setTimeout(()=>{if(del.isConnected){delete del.dataset.ok;del.textContent=T('🗑 删掉这套')}},2500);return}
     if(pk.sea)seaReq({t:'seaDel',k:'e',u:pk.su||pkStr(pk)}).catch(()=>{});mobDelMark(pk.mobAid);PACKS=PACKS.filter(x=>x!==pk);pkSave();buildDress()};
@@ -6176,7 +6204,7 @@ function stEmoji(t){const m=String(t||'').match(/^(\p{Extended_Pictographic}(?:�
   if(/勿扰|disturb|stören/.test(t))return'⛔';if(/在家|home|zuhause/i.test(t))return'🏠';return'💬'}
 function stCloudInner(label){const txt=label.replace(/^(\p{Extended_Pictographic}(?:️|‍\p{Extended_Pictographic})*)\s*/u,'')||label;
   return xqCloudSVG(60)+xqCloudSVG(84)+'<span class="xq-content"><span class="xq-emoji">'+esc(stEmoji(label))+'</span><i>'+esc(txt)+'</i></span>'}
-function stBubSet(el,t){if(!el)return;const label=el.id==='petst'&&typeof noticeNew==='function'&&noticeNew()?noticeLabel():String(t||'');
+function stBubSet(el,t){if(!el)return;const label=el.id==='petst'&&typeof noticeNew==='function'&&noticeNew()?noticeLabel():el.id==='petst'&&frHas()?frLabel():String(t||'');
   if(el._stbub===label)return;el._stbub=label;const _ab=el.querySelector('#abars');
   el.innerHTML=stCloudInner(label);if(_ab)el.appendChild(_ab);el.title=label}
 
@@ -6497,6 +6525,7 @@ function buildRel0(){const box=$('rel');const top=box.scrollTop;box.innerHTML=''
     line(L3('我的 ID','My ID','Meine ID'),myNum,L3('复制我的 ID','Copy my ID','Meine ID kopieren'),T('ID 复制好啦：')+myNum);
     line(L3('小钳 QQ 交流群','Xiaoqian QQ group','QQ-Gruppe von Xiaoqian'),'1080653715',L3('复制小钳 QQ 群号','Copy Xiaoqian QQ group number','QQ-Gruppennummer von Xiaoqian kopieren'),L3('QQ群号已复制','QQ group number copied','QQ-Gruppennummer kopiert'));
     box.appendChild(c)}
+  frCard(box);
   const seen=new Set(),list=[];
   Object.entries(FOND).forEach(([k,o])=>{if(!o||typeof o!=='object')return;const p=allFriends.find(x=>fkey(x)===k);seen.add(k);list.push({k,o,p})});
   [...eligible,...allFriends.filter(isFriend)].forEach(p=>{const k=fkey(p);if(p.isMe||seen.has(k))return;seen.add(k);list.push({k,o:{n:0},p})});
@@ -7665,9 +7694,9 @@ async function introPal(by){const o=PALS[by];if(!o||FRIENDS[by]||BLOCK[by]||intr
   const v=await choose(o.pn+T(' 是我在沙滩认识的好朋友（见过 ')+o.n+T(' 次啦）\n它家主人叫 ')+o.name+pfLine(o)+T('，要不要认识一下？'),[{label:T('以后再说'),value:0},{label:T('不想再遇到'),value:2},{label:T('认识一下 🤝'),value:1,go:true}],false,60000);introBusy=false;
   if(v===1){o.ask=o.n+4;savePlaza();const p=allFriends.find(x=>x.by===by);if(!p){say(T('TA 现在不在线，下次碰到再帮你问'),2600);o.ask=o.n+1;savePlaza();return}sendReq(p)}
   else if(v===2)blockBy(by);else{o.ask=(o.n|0)+3;savePlaza()}}
-function sendReq(p){if(FRIENDS[p.by]){say(T('你们已经是好友啦'),2000);return}frWait[p.by]=Date.now();
-  room.emit('poke',{to:p.peer,fr:'req',num:myNum}).then(()=>{toast(T('🤝 好友申请发给 ')+nameOf(p)+T(' 啦，等 TA 同意'),3500,true);if(memOpen&&grpMgr)showMembers()}).catch(()=>toast(T('发不出去，可能没有互动权限'),3000,true))}
-function blockBy(by){const o=PALS[by]||FRIENDS[by]||{};BLOCK[by]={name:cleanName(o.name)||T('朋友'),pn:cleanName(o.pn)||'小钳',t:Date.now()};delete PALS[by];delete sentProfiles[by];if(FRIENDS[by]){delete FRIENDS[by];saveFriends()}savePlaza();
+function sendReq(p){if(FRIENDS[p.by]){say(T('你们已经是好友啦'),2000);return}frMark(p);
+  room.emit('poke',{to:p.peer,fr:'req',num:myNum}).then(()=>{toast(T('🤝 好友申请发给 ')+nameOf(p)+T(' 啦，等 TA 同意'),3500,true);frPaint();if(memOpen&&grpMgr)showMembers()}).catch(()=>{frClear(p.by);toast(T('发不出去，可能没有互动权限'),3000,true)})}
+function blockBy(by){const o=PALS[by]||FRIENDS[by]||{};BLOCK[by]={name:cleanName(o.name)||T('朋友'),pn:cleanName(o.pn)||'小钳',t:Date.now()};delete PALS[by];if(FREQ[by]){delete FREQ[by];frSave()}delete sentProfiles[by];if(FRIENDS[by]){delete FRIENDS[by];saveFriends()}savePlaza();
   allFriends=allFriends.filter(p=>p.by!==by);refreshYard();matchQueue();say(T('好，以后不会再遇到 TA 了'),2200);if(tab==='rel'&&mode==='chat')buildRel()}
 async function togglePlaza(){if(!PLAZA){if(!store.get('clawd-plaza-ok',false)){const v=await choose(T('打开以后，你的螃蟹赶海时可能碰到同样在赶海的螃蟹，就一起在海滩上玩，你能看见它们。\n别人只能看到你的昵称和你的螃蟹。见过几次以后，螃蟹会问你要不要认识对方，加好友要两边都同意。\n不喜欢谁可以随时屏蔽。'),[{label:T('算了'),value:0},{label:T('去吧 🏖️'),value:1,go:true}]);if(v!==1)return;store.set('clawd-plaza-ok',true)}
     PLAZA=true;plazaNext=Date.now()+60000;say(T('好耶，一会儿我就去赶海 🌊'),2200)}
@@ -9312,6 +9341,40 @@ function pickFriends(){const regular=regularVisitors(),now=Date.now();
 function refreshYard(){pickFriends();renderFriends()}
 function saveFriends(){store.set('clawd-friends',FRIENDS)}
 let frWait={};
+/*FREQ*/
+/* 好友申请留底：收到的先存再问，没看见、超时、关机都还在，好友页最上面能同意；发出去的也记着，对方上线时自动再提醒（每人最多 3 次、间隔 12 小时） */
+const frObj=k=>{const o=store.get(k,{});return o&&typeof o==='object'&&!Array.isArray(o)?o:{}},FR_KEEP=14*864e5;
+let FREQ=frObj('clawd-freq'),FRSENT=frObj('clawd-frsent'),FROKQ=frObj('clawd-frokq'),FRNO=frObj('clawd-frno');
+const frSave=()=>{store.set('clawd-freq',FREQ);store.set('clawd-frsent',FRSENT);store.set('clawd-frokq',FROKQ);store.set('clawd-frno',FRNO)};
+for(const o of [FREQ,FRSENT,FROKQ,FRNO])for(const by of Object.keys(o)){const v=o[by],at=typeof v==='number'?v:v?.t;if(!(at>Date.now()-FR_KEEP*(o===FREQ?2:1))||(o!==FROKQ&&FRIENDS[by]))delete o[by]}
+Object.keys(FRSENT).forEach(by=>{frWait[by]=FRSENT[by].t});
+const frList=()=>Object.entries(FREQ).filter(([by])=>!FRIENDS[by]&&!BLOCK[by]).sort((a,b)=>b[1].t-a[1].t),frLabel=()=>L3('🤝 有好友申请','🤝 Friend request','🤝 Freundschaftsanfrage');
+function frMark(p,again){const o=FRSENT[p.by];FRSENT[p.by]={t:Date.now(),n:again?(o?.n|0)+1:0,name:rawName(p),pn:petName(p)};frWait[p.by]=Date.now();frSave()}
+function frClear(by){delete frWait[by];delete FRSENT[by];frSave();frPaint()}
+function frPaint(){const n=frList().length,b=$('tRel');try{navLabel(b,'rel');if(n){const i=document.createElement('i');i.textContent=n>99?'99+':n;b.appendChild(i)}noticePaint()}catch(e){}if(tab==='rel'&&mode==='chat')buildRel()}
+function frGot(p){let look=lookOf(p);if(JSON.stringify(look).length>20000)look={c:look.c,h:'none'};const isNew=!FREQ[p.by];FREQ[p.by]={t:Date.now(),num:pNum(p),pn:petName(p),name:rawName(p),look};
+  const l=Object.entries(FREQ).sort((a,b)=>b[1].t-a[1].t);if(l.length>50)l.slice(50).forEach(([by])=>delete FREQ[by]);frSave();frPaint();return isNew}
+const frPeer=by=>allFriends.find(x=>x.by===by&&!x.isMe);
+/* 同意 / 不了：对方在线就马上告诉 TA；不在线，同意的先成为好友，等 TA 上线再补发 */
+function frAnswer(by,yes){const o=FREQ[by];if(!o)return;const p=frPeer(by);delete FREQ[by];
+  if(yes){delete FRNO[by];if(p){befriend(p);room?.emit('poke',{to:p.peer,fr:'ok'}).catch(()=>{})}else{FRIENDS[by]={num:o.num,pn:o.pn,name:o.name,t:Date.now()};FROKQ[by]=Date.now();saveFriends();refreshYard();hop();heart(3)}
+    delete frWait[by];delete FRSENT[by];say(T('和 ')+(p?nameOf(p):o.name)+T(' 成为好友啦！'),2600)}
+  else{FRNO[by]=Date.now();if(p)room?.emit('poke',{to:p.peer,fr:'no'}).catch(()=>{})}
+  frSave();frPaint()}
+/* 有人上线：补发「我同意了」，或者把还没回的申请再递一次 */
+function frFlush(p){if(!p?.by||p.isMe||p.presence?.mob||!p.presence||!room||BLOCK[p.by])return;
+  if(FROKQ[p.by]){delete FROKQ[p.by];frSave();if(FRIENDS[p.by])room.emit('poke',{to:p.peer,fr:'ok'}).then(()=>sendProfileToFriend(p)).catch(()=>{});return}
+  const s=FRSENT[p.by];if(!s||FRIENDS[p.by]||(s.n|0)>=3||Date.now()-s.t<12*3600e3)return;
+  frMark(p,true);room.emit('poke',{to:p.peer,fr:'req',num:myNum,again:1}).catch(()=>{})}
+/* 好友页最上面：待处理的申请 + 我发出去还没回的 */
+function frCard(box){const l=frList(),s=Object.entries(FRSENT).filter(([by])=>!FRIENDS[by]);if(!l.length&&!s.length)return;const c=el('div','blk frq'+(l.length?' top':''));c.dataset.blk='freq';
+  if(l.length){c.appendChild(el('div','blk-t',L3('🤝 想加你好友','🤝 Friend requests','🤝 Freundschaftsanfragen')));
+    l.forEach(([by,o])=>{const r=el('div','frq-r'),t=el('div','t');t.append(el('b',null,o.name),el('div','sub','ID '+o.num+' · '+ago(o.t)));
+      const no=el('button','hostb',T('不了')),ok=el('button','hostb on',T('同意 🤝'));no.type=ok.type='button';no.onclick=()=>frAnswer(by,false);ok.onclick=()=>frAnswer(by,true);r.append(avatar(o.look||{c:'#d97757',h:'none'}),t,no,ok);c.appendChild(r)})}
+  if(s.length){const n=el('div','note',L3('⏳ 等对方同意：','⏳ Waiting for: ','⏳ Warten auf: ')+s.map(([,o])=>o.name).join(L3('、',', ',', ')));n.title=L3('TA 下次上线时会自动再提醒','They get reminded when they come online','Beim nächsten Online-Kommen wird erinnert');c.appendChild(n)}
+  box.appendChild(c)}
+setTimeout(frPaint,2000); /* 开机就把没处理的申请亮出来 */
+/*/FREQ*/
 async function addFriend(){
   if(!room){say(T('联机还没连上，等一下再试'),2200);return}
   const t=await ask(T('输入朋友的数字 ID（你的是 ')+(myNum||'—')+T('）'),true,[T('算了'),T('加好友 🤝')]);if(!t)return;
@@ -9323,9 +9386,9 @@ async function addFriend(){
 function reqFriend(p){if(!room||!p?.by)return;
   if(FRIENDS[p.by]){toast(T('你们已经是好友啦'),2500,true);return}
   if(frWait[p.by]&&Date.now()-frWait[p.by]<120000){toast(T('已经申请过啦，等 ')+nameOf(p)+T(' 同意 ⏳'),3000,true);return}
-  frWait[p.by]=Date.now();
-  room.emit('poke',{to:p.peer,fr:'req',num:myNum}).then(()=>{toast(T('🤝 好友申请发给 ')+nameOf(p)+T(' 啦，等 TA 同意'),3500,true);if(memOpen&&grpMgr)showMembers()}).catch(()=>toast(T('发不出去，可能没有互动权限'),3000,true))}
-function befriend(p){if(!p.by)return;moment(T('和 ')+petName(p)+T('（')+nameOf(p)+T('家的）成为了好朋友 🤝'));FRIENDS[p.by]={num:pNum(p),pn:petName(p),name:nameOf(p),t:Date.now()};delete sentProfiles[p.by];saveFriends();sendProfileToFriend(p);refreshYard();hop();heart(3)}
+  frMark(p);
+  room.emit('poke',{to:p.peer,fr:'req',num:myNum}).then(()=>{toast(T('🤝 好友申请发给 ')+nameOf(p)+T(' 啦，等 TA 同意'),3500,true);frPaint();if(memOpen&&grpMgr)showMembers()}).catch(()=>{frClear(p.by);toast(T('发不出去，可能没有互动权限'),3000,true)})}
+function befriend(p){if(!p.by)return;if(FREQ[p.by]){delete FREQ[p.by];frSave();setTimeout(frPaint,0)}moment(T('和 ')+petName(p)+T('（')+nameOf(p)+T('家的）成为了好朋友 🤝'));FRIENDS[p.by]={num:pNum(p),pn:petName(p),name:nameOf(p),t:Date.now()};delete sentProfiles[p.by];saveFriends();sendProfileToFriend(p);refreshYard();hop();heart(3)}
 /* ---------- 绑关系：人和人由主人自己定；螃蟹和螃蟹由螃蟹自己提，主人点头。两边都同意才算，存在 FRIENDS[by].rel / .crel ---------- */
 const RELS={gm:[T('闺蜜'),'👭'],xd:[T('兄弟'),'🍻'],jm:[T('姐妹'),'🌸'],jy:[T('基友'),'😎'],ql:[T('情侣'),'💞']};
 const relTag=(rt,crab)=>RELS[rt]?(crab?'🦀':'')+RELS[rt][1]+' '+RELS[rt][0]:'';
@@ -9427,12 +9490,13 @@ async function onFriendMsg(m,p){const k=m.data.fr;if(!p.by)return;if(m.data?.pro
     marketToPhone(m.peer);return}
   {const nm=nameOf(p);if(k==='req'&&!FRIENDS[p.by])phone('req',nm+T(' 想加你好友'));else if(FRIENDS[p.by]&&k==='knock')phone('knock',nm+T(' 家的 ')+petName(p)+T(' 想来你家玩'));else if(FRIENDS[p.by]&&k==='inv')phone('inv',nm+T(' 请你的螃蟹去 TA 家玩啦 🏠'));else if(FRIENDS[p.by]&&k==='rel'&&RELS[m.data?.rt])phone('req',m.data.c?nm+T(' 家的 ')+petName(p)+T(' 想和你的螃蟹当')+RELS[m.data.rt][0]:nm+T(' 想和你当')+RELS[m.data.rt][0])}
   if(k==='req'){if(FRIENDS[p.by]){room.emit('poke',{to:m.peer,fr:'ok'}).catch(()=>{});return}
-    if(frWait[p.by]){delete frWait[p.by];befriend(p);room.emit('poke',{to:m.peer,fr:'ok'}).catch(()=>{});say(T('和 ')+nameOf(p)+T(' 成为好友啦！'),2600);return}
-    wake();hop();const v=await choose(nameOf(p)+T(' 家的 ')+petName(p)+T('（ID ')+pNum(p)+T('）想加你好友'),[{label:T('不了'),value:0},{label:T('同意 🤝'),value:1,go:true}],false,60000);
-    if(v===1){befriend(p);room.emit('poke',{to:m.peer,fr:'ok'}).catch(()=>{});say(T('和 ')+nameOf(p)+T(' 成为好友啦！'),2600)}
-    else if(v===0)room.emit('poke',{to:m.peer,fr:'no'}).catch(()=>{})}
-  else if(k==='ok'&&(frWait[p.by]||FRIENDS[p.by])){delete frWait[p.by];if(!FRIENDS[p.by]){befriend(p);sfx('msg');toast('🎉 '+nameOf(p)+T(' 同意啦！以后 TA 的')+petName(p)+T('会来串门'),4500,true);if(memOpen&&grpMgr)showMembers()}}
-  else if(k==='no'&&frWait[p.by]){delete frWait[p.by];toast(nameOf(p)+T(' 这次没同意…'),3000,true);if(memOpen&&grpMgr)showMembers()}
+    if(frWait[p.by]){frClear(p.by);befriend(p);room.emit('poke',{to:m.peer,fr:'ok'}).catch(()=>{});say(T('和 ')+nameOf(p)+T(' 成为好友啦！'),2600);return}
+    if(m.data.again&&FRNO[p.by]){room.emit('poke',{to:m.peer,fr:'no'}).catch(()=>{});return} /* 已经说过「不了」，自动补发的就不再来烦 */
+    const fresh=frGot(p);if(!fresh&&m.data.again)return;sfx('msg');hop();if(asking)return; /* 正在回答别的问题：不抢，红点和头顶的云会提醒 */
+    wake();const v=await choose(nameOf(p)+T(' 家的 ')+petName(p)+T('（ID ')+pNum(p)+T('）想加你好友'),[{label:T('不了'),value:0},{label:L3('等会儿','Later','Später'),value:2},{label:T('同意 🤝'),value:1,go:true}],false,60000);
+    if(v===1||v===0)frAnswer(p.by,v===1);else if(FREQ[p.by])say(L3('放在「好友」页了，想好再点 🤝','Saved on the Friends tab 🤝','Liegt unter „Freunde“ bereit 🤝'),3200)}
+  else if(k==='ok'&&(frWait[p.by]||FRIENDS[p.by])){frClear(p.by);if(!FRIENDS[p.by]){befriend(p);sfx('msg');toast('🎉 '+nameOf(p)+T(' 同意啦！以后 TA 的')+petName(p)+T('会来串门'),4500,true);if(memOpen&&grpMgr)showMembers()}}
+  else if(k==='no'&&frWait[p.by]){frClear(p.by);toast(nameOf(p)+T(' 这次没同意…'),3000,true);if(memOpen&&grpMgr)showMembers()}
   else if(k==='del'&&FRIENDS[p.by]){delete FRIENDS[p.by];delete sentProfiles[p.by];saveFriends();refreshYard()}
   else if(k==='rel'||k==='relok'||k==='relno'||k==='relx'){if(FRIENDS[p.by])relGot(m,p);return}
   else if(k==='meet'){plazaMet(m,p);return}
@@ -9659,7 +9723,7 @@ function gotoFeat(key,feat){const f=feat||FEATS.find(x=>x.k===key);if(!f)return;
   document.addEventListener('keydown',e=>{if(e.key==='Escape'&&list.classList.contains('on'))close()},true);
   document.addEventListener('pointerdown',e=>{if(!e.target.closest('#featbar'))close()},true)})();
 
-const setNavLabels=()=>{if(!$('cSolo').querySelector('i'))navLabel($('cSolo'),'chat');navLabel($('tDress'),'dress');navLabel($('tHome'),'play');navLabel($('tRel'),'rel');navLabel($('tPomo'),'pomo');$('featq').placeholder=L3('🔍 找功能：试试搜「性格」「提醒」「屏幕」','🔍 Find a feature: try “personality”','🔍 Funktion finden: z. B. „Persönlichkeit“');$('menub').title=L3('设置','Settings','Einstellungen');$('menub').setAttribute('aria-label',L3('设置','Settings','Einstellungen'))};
+const setNavLabels=()=>{if(!$('cSolo').querySelector('i'))navLabel($('cSolo'),'chat');navLabel($('tDress'),'dress');navLabel($('tHome'),'play');if(!$('tRel').querySelector('i'))navLabel($('tRel'),'rel');navLabel($('tPomo'),'pomo');$('featq').placeholder=L3('🔍 找功能：试试搜「性格」「提醒」「屏幕」','🔍 Find a feature: try “personality”','🔍 Funktion finden: z. B. „Persönlichkeit“');$('menub').title=L3('设置','Settings','Einstellungen');$('menub').setAttribute('aria-label',L3('设置','Settings','Einstellungen'))};
 setNavLabels();if(typeof ResizeObserver!=='undefined')new ResizeObserver(setNavLabels).observe($('panel'));window.addEventListener('resize',setNavLabels);
 $('soloBeachBtn').onclick=()=>goComb();beachBtnSync();
 $('sChat').onclick=()=>queueTab('solo');$('tDress').onclick=()=>queueTab('dress');$('tHome').onclick=()=>queueTab('home');$('tRel').onclick=()=>queueTab('rel');$('tPomo').onclick=()=>queueTab('pomo');
@@ -10010,7 +10074,7 @@ async function startRoom(){
   pushMe=()=>{try{if(srvProfileDirty())srvSaveSoon()}catch(e){}room.presence({col,aff:AFF,v:1,look:myLookPub(),pn:PNAME,crownHidden:CROWN_HIDDEN,gt:!!gTalk&&gIn,ps:PKEY,num:myNum,gc:gIn,vis:visOn,homeRoom:homeReady?1:undefined,grp:GRP.id,gn:GRP.n,st:stNow,...(()=>{const dys=pubMoments(MOM,PLPUB);return{dy:dys[0]?.t||'',dys}})(),here:hereList(),nick:myName||undefined,zz:!!sleeping,plz:PLAZA?1:undefined,cb:COMB?1:0,out:OUT?(OUT.job!=null?'work':'comb'):undefined,bp:OUT&&OUT.job==null?(OUT.party||[]).map(m=>({by:m.by,pn:m.pn,look:beachPalLook(m)})).slice(0,3):undefined,bu:OUT?.unlimited?1:undefined,bv:beachTrip()?brVillagers().map(vi=>({pn:rName(RESIDENTS[vi]),look:cleanLook(villLookSpec(vi))})):undefined,pt:MYPT||undefined,fx:fxP(),cs:csP(),pf:pfP(),dn:danceDn()}).catch(()=>{});room._request?.({t:'admStat',coins:Math.max(0,Math.floor(Number(HM.coins)||0)),ver:String(store.get('clawd-lastver','')||'')},8000).catch(()=>{})};pushMe();crownMe();setInterval(()=>{pushMe();try{srvSaveTick()}catch(e){}},60000);
   if(room._request){const getPt=()=>room._request({t:'pushMine'},8000).then(r=>{if(r?.ok&&r.tok)setMyPt(r.tok)}).catch(()=>{});setTimeout(getPt,4000);setInterval(getPt,30*60000);
     const getMail=()=>room._request({t:'mailGet'},8000).then(r=>{if(r?.ok&&Array.isArray(r.mail)&&r.mail.length)gotMail(r.mail)}).catch(()=>{});setTimeout(getMail,5000);setInterval(getMail,90000)}
-  room.onPeers(ch=>{[...(ch.joined||[]),...(ch.updated||[])].forEach(p=>{notePt(p);dmFlush(p)});
+  room.onPeers(ch=>{[...(ch.joined||[]),...(ch.updated||[])].forEach(p=>{notePt(p);dmFlush(p);frFlush(p)});
     const mine=ch.peers.find(p=>p.sameTab);if(MATCH&&(!mine||myPeer&&mine.peer!==myPeer))matchApply({active:false,reason:'disconnected'});if(mine){myPeer=mine.peer;if(homePeer!==mine.peer){homePeer=mine.peer;homeReady=false;setTimeout(()=>matchEnsure(true),300)}}crownMe();
     const before=new Set(friends.map(p=>p.peer));
     allFriends=ch.peers.filter(p=>!p.sameTab&&p.kind==='viewer'&&!p.presence?.mob&&!BLOCK[p.by]);allPeers=ch.peers.filter(p=>!p.sameTab&&p.kind==='viewer'&&!BLOCK[p.by]);partyTruthSync();pickFriends();
