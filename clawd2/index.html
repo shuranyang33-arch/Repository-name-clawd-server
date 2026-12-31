@@ -2636,9 +2636,10 @@ const kpName=v=>v===false?L3('关','off','aus'):v==='claw'?L3('钳子','claws','
 /*/KPHAND*/
 /*KEYPAL*/
 /* 小钳陪你打字：打一个字敲一下，跟着字往右挪；删字摇头，发送两只钳子一起拍。只看框里的字变长还是变短，不记内容；只管小钳自己的输入框，不碰别的软件 */
+const kpArt=u=>{const D=cxDim(u),C=cxCol(u);return[...cxFr(u)[0]].map((ch,i)=>[i%D.w,i/D.w|0,C(ch)]).filter(e=>e[2])};
 const kpSet=()=>kpNorm(store.get('clawd-keypal','auto')),kpOn=()=>kpSet()!==false;let kpOff=()=>{};
 {const bar=$('form'),k=document.createElement('div'),bx=document.createElement('span'),L=document.createElement('i'),R=document.createElement('i'),mc=document.createElement('canvas').getContext('2d');k.className='kp';L.className='l';R.className='r';k.append(bx,L,R);k.setAttribute('aria-hidden','true');bar.appendChild(k);
-  let len=0,side=0,hide=0,kc='',kh='claw';const col=()=>{try{return LOOK.cx?.b?kpColor(pixels(false,false,{...LOOK,cx:{b:LOOK.cx.b},h:'x',x:'none',s:'none',g:'none',f:'none'},0),LOOK.c):bodyC(LOOK,4)}catch(e){return LOOK.c}},live=()=>k.classList.contains('on');
+  let len=0,side=0,hide=0,kc='',kh='claw';const col=()=>{try{return LOOK.cx?.b?kpColor(kpArt(LOOK.cx.b),LOOK.c):bodyC(LOOK,4)}catch(e){return LOOK.c}},live=()=>k.classList.contains('on');
   const place=()=>{const cs=getComputedStyle(q),w=q.clientWidth-parseFloat(cs.paddingLeft)-parseFloat(cs.paddingRight),s=q.value.split('\n').pop();mc.font=cs.font;const tw=mc.measureText(s).width,x=w>40?(tw<=w?tw:tw%w):0;k.style.transform='translate('+Math.round(q.offsetLeft+Math.max(26,Math.min(q.clientWidth-20,x+40)))+'px,'+q.offsetTop+'px)'};
   const flash=(c,ms)=>{k.classList.remove(c);void k.offsetWidth;k.classList.add(c);setTimeout(()=>k.classList.remove(c),ms)};
   const print=a=>{if(q.offsetHeight>56)return;const b=bar.getBoundingClientRect(),r=a.getBoundingClientRect(),p=document.createElement('div');p.className='kpp '+kh;p.style.cssText='--kc:'+kc+';left:'+(r.left-b.left-3)+'px;top:'+(q.offsetTop+13)+'px';bar.appendChild(p);setTimeout(()=>p.remove(),720)};

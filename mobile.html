@@ -2030,9 +2030,10 @@ const kpName=v=>v===false?L3('关','off','aus'):v==='claw'?L3('钳子','claws','
 /*/KPHAND*/
 /*KEYPAL*/
 /* 小钳陪你打字（手机）：打一个字敲一下，跟着字往右挪；删字摇头，发送两只钳子一起拍。只看框里的字变长还是变短，不记内容 */
+const kpArt=u=>{const D=cxDim(u),C=cxCol(u);return[...cxFr(u)[0]].map((ch,i)=>[i%D.w,i/D.w|0,C(ch)]).filter(e=>e[2])};
 const kpSet=()=>kpNorm(ls.get('keypal','auto')),kpOn=()=>kpSet()!==false,kpAll=[];
 function keyPal(inp){const bar=inp.parentElement,k=el('div','kp'),bx=el('span'),cv=el('canvas'),L=el('i','l'),R=el('i','r'),mc=document.createElement('canvas').getContext('2d');bx.appendChild(cv);k.append(bx,L,R);k.setAttribute('aria-hidden','true');bar.appendChild(k);
-  let len=0,side=0,hide=0;const col=()=>{const l=myLook();try{return l.cx?.b?kpColor(pixels({...l,cx:{b:l.cx.b},h:'x',x:'none',s:'none',g:'none',f:'none'},false,0),l.c):bodyC(l,4)}catch(e){return l.c||'#d97757'}},hand=()=>kpHand(kpSet(),!!myLook().cx?.b);let kc='',kh='claw';
+  let len=0,side=0,hide=0;const col=()=>{const l=myLook();try{return l.cx?.b?kpColor(kpArt(l.cx.b),l.c):bodyC(l,4)}catch(e){return l.c||'#d97757'}},hand=()=>kpHand(kpSet(),!!myLook().cx?.b);let kc='',kh='claw';
   /* 站在最后一个字的右边一点，别挡住刚打的字 */
   const place=()=>{const w=inp.clientWidth-24,s=inp.value.split('\n').pop();mc.font=getComputedStyle(inp).font;const tw=mc.measureText(s).width,x=w>40?(tw<=w?tw:tw%w):0;k.style.transform='translate('+Math.round(inp.offsetLeft+Math.max(26,Math.min(inp.clientWidth-20,x+40)))+'px,'+inp.offsetTop+'px)'};
   const draw=()=>{if(k.classList.contains('on')&&!document.hidden)crab(cv,myLook(),false,pf)};
