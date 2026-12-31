@@ -289,6 +289,15 @@ nav{gap:2px;padding:0 8px 8px}nav button{flex:1 1 auto;font-size:14px}
 .mk-top b{font-size:26px;letter-spacing:-.01em}.mk-top span b{font-size:16px}
 input[type=range]{accent-color:var(--acc)}.cs-sub>summary{list-style:none}.cs-sub>summary::-webkit-details-marker{display:none}
 #notice{display:flex;align-items:flex-start;gap:10px;margin:2px 12px 6px;padding:11px 14px;border-radius:14px;background:var(--acc2);font-size:14px;overflow-wrap:anywhere}#notice[hidden]{display:none}#notice span{flex:1}#notice button{border:0;background:none;color:var(--mute);font:inherit;padding:0 4px}
+/* 小钳陪你打字：趴在输入框上沿，钳子单独画，不贴在角色身上（大家会自己画角色） */
+.bar{position:relative}
+.kp{position:absolute;z-index:2;left:0;top:0;width:0;height:0;pointer-events:none;transition:transform .16s ease-out}
+.kp span{position:absolute;left:-29px;top:-52px;width:58px;height:53px;overflow:hidden}.kp canvas{position:absolute;left:6px;top:15px;width:46px;height:46px;transform:translateY(46px);opacity:0;transition:transform .22s cubic-bezier(.3,1.5,.6,1),opacity .12s}.kp.on canvas{transform:none;opacity:1}.kp.on.hit canvas{transform:translateY(2px) scaleY(.96)}.kp.on.no canvas{animation:kpNo .22s}.kp.on.yay canvas{animation:kpYay .42s}
+.kp i{position:absolute;z-index:2;top:-7px;width:6px;height:8px;background:var(--kc);opacity:0;transform-origin:top;transition:height .07s ease-out,opacity .12s}.kp i::after{content:'';position:absolute;left:-3px;bottom:-4px;width:12px;height:8px;background:var(--kc);clip-path:polygon(0 0,100% 0,100% 100%,62% 100%,62% 45%,38% 45%,38% 100%,0 100%)}
+.kp i.l{left:-15px}.kp i.r{left:9px}.kp.on i.dn{opacity:1;height:24px}
+.kpp{position:absolute;z-index:2;pointer-events:none;width:12px;height:8px;background:var(--kc);clip-path:polygon(0 0,100% 0,100% 100%,62% 100%,62% 45%,38% 45%,38% 100%,0 100%);animation:kpP .7s ease-out forwards}
+@keyframes kpP{from{opacity:.4}to{opacity:0}}@keyframes kpNo{25%{transform:translateX(-3px)}75%{transform:translateX(3px)}}@keyframes kpYay{40%{transform:translateY(-10px)}}
+@media(prefers-reduced-motion:reduce){.kp,.kp *{transition:none!important;animation:none!important}.kpp{display:none}}
 </style>
 </head>
 <body>
@@ -746,10 +755,10 @@ document.querySelectorAll('.seg button').forEach(b=>b.onclick=()=>setChatSub(b.d
 /* 摸摸 */
 const PET=['嘿嘿～','痒！','你在外面也想我啦？','我在家乖乖的','咔嚓咔嚓 🦀','再摸一下嘛','今天过得怎么样？','手机里也是我！','要早点回来哦','（开心地横着走）'].map(x=>T(x)),PET_NONCRAB=['嘿嘿～','痒！','你在外面也想我啦？','我在家乖乖的','你来陪我啦','再摸一下嘛','今天过得怎么样？','手机里也是我！','要早点回来哦','（开心地跳了一下）'].map(x=>T(x));
 const PET_LIVE=[T('电脑上的{0}蹭了蹭屏幕 ❤️',ME.p),T('它在电脑那边跳了一下！'),T('嘿嘿，电脑上的我感觉到了'),T('隔着手机也摸得到～')];
-let pf=0;const meCv=$('me');
+let pf=0;const meCv=$('me');function kpTick(){try{kpAll.forEach(p=>p.draw())}catch(e){}}
 const deskAway=()=>{const d=deskPeer();return !okConn||!d||!!d.presence?.out};
 function drawMe(){if(document.hidden)return;const d=deskPeer();crab(meCv,myLook(),!d||!!d.presence?.zz,pf)}
-setInterval(()=>{pf++;drawMe();if(pf%20===0){try{if(pomoCleanM(SV.data.home.pomo).phase!=='idle')renderPomo();else pomoTickM()}catch(e){}}},500);
+setInterval(()=>{pf++;drawMe();kpTick();if(pf%20===0){try{if(pomoCleanM(SV.data.home.pomo).phase!=='idle')renderPomo();else pomoTickM()}catch(e){}}},500);
 /* 手机上摸它：电脑在线就让电脑上那只马上有反应；不在线（或出门了）就先攒着，等电脑上线一起补上 */
 const petQ=()=>{const q=ls.get('mpet',null);return q&&typeof q.n==='number'&&q.n>0?q:{n:0,at:0}};
 let lastLive=0;
@@ -1984,7 +1993,7 @@ function localReplyM(){const pers=SV.data.profile.pers||'friendly';
     poet:['你的话像海风一样吹过来了。','星星都听见啦。','慢慢讲，我在听。']}[pers]||['🦀'];
   return pool[Math.random()*pool.length|0]}
 async function sendDM(){const inp=$('dmInp'),text=inp.value.trim().slice(0,500);
-  if(!text||dmBusy)return;inp.value='';dmBusy=true;
+  if(!text||dmBusy)return;inp.value='';kpSent('dmInp');dmBusy=true;
   await svMutate(d=>{d.hist.push({role:'user',content:text,show:text,at:Date.now()});d.hist=d.hist.slice(-100)});
   dmTyping=true;renderDM();
   let answer='';
@@ -2003,6 +2012,24 @@ async function sendDM(){const inp=$('dmInp'),text=inp.value.trim().slice(0,500);
     d.hist=d.hist.slice(-100);d.profile.aff=(d.profile.aff|0)+1});
   dmBusy=false;renderDM()}
 $('dmSend').onclick=sendDM;
+/*KEYPAL*/
+/* 小钳陪你打字（手机）：打一个字敲一下，跟着字往右挪；删字摇头，发送两只钳子一起拍。只看框里的字变长还是变短，不记内容 */
+const kpOn=()=>ls.get('keypal',true)!==false,kpAll=[];
+function keyPal(inp){const bar=inp.parentElement,k=el('div','kp'),bx=el('span'),cv=el('canvas'),L=el('i','l'),R=el('i','r'),mc=document.createElement('canvas').getContext('2d');bx.appendChild(cv);k.append(bx,L,R);k.setAttribute('aria-hidden','true');bar.appendChild(k);
+  let len=0,side=0,hide=0;const col=()=>{const l=myLook();try{return bodyC(l,4)}catch(e){return l.c||'#d97757'}};
+  /* 站在最后一个字的右边一点，别挡住刚打的字 */
+  const place=()=>{const w=inp.clientWidth-24,s=inp.value.split('\n').pop();mc.font=getComputedStyle(inp).font;const tw=mc.measureText(s).width,x=w>40?(tw<=w?tw:tw%w):0;k.style.transform='translate('+Math.round(inp.offsetLeft+Math.max(26,Math.min(inp.clientWidth-20,x+40)))+'px,'+inp.offsetTop+'px)'};
+  const draw=()=>{if(k.classList.contains('on')&&!document.hidden)crab(cv,myLook(),false,pf)};
+  const flash=(c,ms)=>{k.classList.remove(c);void k.offsetWidth;k.classList.add(c);setTimeout(()=>k.classList.remove(c),ms)};
+  const print=a=>{const b=bar.getBoundingClientRect(),r=a.getBoundingClientRect(),p=el('div','kpp');p.style.cssText='--kc:'+col()+';left:'+(r.left-b.left-3)+'px;top:'+(inp.offsetTop+13)+'px';bar.appendChild(p);setTimeout(()=>p.remove(),720)};
+  const press=a=>{a.classList.add('dn');flash('hit',90);setTimeout(()=>{if(k.classList.contains('on'))print(a);a.classList.remove('dn')},130)};
+  const show=()=>{clearTimeout(hide);if(!kpOn())return;len=inp.value.length;k.style.setProperty('--kc',col());place();k.classList.add('on');draw()};
+  inp.addEventListener('focus',show);inp.addEventListener('blur',()=>{hide=setTimeout(()=>k.classList.remove('on'),260)});
+  inp.addEventListener('input',()=>{if(!kpOn())return;if(!k.classList.contains('on'))show();const n=inp.value.length,d=n-len;len=n;place();if(d<0)flash('no',230);else press((side^=1)?L:R)});
+  kpAll.push({draw,sent:()=>{len=0;if(!k.classList.contains('on'))return;press(L);press(R);setTimeout(()=>{place();flash('yay',430)},150)},off:()=>k.classList.remove('on'),inp})}
+const kpSent=id=>{const p=kpAll.find(x=>x.inp.id===id);if(p)try{p.sent()}catch(e){}};
+/*/KEYPAL*/
+keyPal($('dmInp'));keyPal($('inp'));
 $('dmInp').addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();sendDM()}});
 
 /* ---------- PWA：添加到主屏幕 ---------- */
@@ -2085,7 +2112,7 @@ function renderHome(){const c=$('homeCard');$('homeSum').textContent=homeStatus(
   {const hb=el('button','btn'+(stHideM()?' pri':''),stHideM()?L3('👁 状态云朵：不显示','👁 Status cloud: hidden','👁 Statuswolke: ausgeblendet'):L3('☁️ 状态云朵：显示中','☁️ Status cloud: shown','☁️ Statuswolke: sichtbar'));hb.type='button';
    hb.title=L3('只藏自己头旁的状态云朵，电脑上也会同步','Hides only your own status cloud; syncs to desktop','Blendet nur deine eigene Statuswolke aus; wird mit dem Computer synchronisiert');
    hb.onclick=async()=>{await svMutate(d=>{d.profile.stHide=!d.profile.stHide});toast(stHideM()?L3('状态云朵不显示啦','Status cloud hidden','Statuswolke ausgeblendet'):L3('状态云朵显示啦','Status cloud shown','Statuswolke sichtbar'))};
-   foot.append(hb);if(godOn()){const g=el('button','btn',L3('👁 上帝视角','👁 Admin','👁 Admin'));g.type='button';g.onclick=()=>{location.href='/admin'};foot.append(g)}}
+   const kb=el('button','btn',kpOn()?L3('⌨️ 陪你打字：开','⌨️ Typing buddy: on','⌨️ Tippt mit: an'):L3('⌨️ 陪你打字：关','⌨️ Typing buddy: off','⌨️ Tippt mit: aus'));kb.type='button';kb.setAttribute('aria-pressed',String(kpOn()));kb.onclick=()=>{ls.set('keypal',!kpOn());kpAll.forEach(p=>p.off());renderHome()};foot.append(hb,kb);if(godOn()){const g=el('button','btn',L3('👁 上帝视角','👁 Admin','👁 Admin'));g.type='button';g.onclick=()=>{location.href='/admin'};foot.append(g)}}
   const d=deskPeer(),q=petQ();
   const saved=q.n?el('span',null,T('（攒了 {0} 下摸摸，等它回来补给它）',q.n)):null;
   if(!d){c.append(el('b',null,homeStatus()),el('br'),
@@ -2530,7 +2557,7 @@ function renderLog(){const box=$('log');const m=document.querySelector('main');c
     const sk=stkOf(x.t);d.append(el('div','nm',x.k==='a'?x.pn+(x.me?T('（你家的）'):T('（{0}家的）',T(x.n))):T(x.n)),x.e?pkCv(x.e):sk?stkCv(sk,x.me&&!x.look?myLook():cleanLook(x.look)):el('div','b',x.t));box.appendChild(d)});if(stick)scrollLog()}
 function sendG(over){const t=over||$('inp').value.trim();if(!t)return;const at=[...atSel].filter(id=>peers.has(id));const txt=(at.length?at.map(id=>'@'+nm(peers.get(id))+' ').join(''):'')+t;
   if(!emit('gchat',{t:txt.slice(0,1200),k:'u',g:ME.g||'',pn:ME.p,look:myLook(),at:at.slice(0,20),ai:[]})){toast(T('没连上，等会儿再试'));return}
-  glog.push({k:'u',n:'你',pn:ME.p,t:txt.slice(0,1200),me:true,at:Date.now(),look:stkOf(txt)?myLook():undefined});glog=glog.slice(-150);ls.set('glog',glog);if(!over)$('inp').value='';atSel.clear();renderChips();renderLog();scrollLog()}
+  glog.push({k:'u',n:'你',pn:ME.p,t:txt.slice(0,1200),me:true,at:Date.now(),look:stkOf(txt)?myLook():undefined});glog=glog.slice(-150);ls.set('glog',glog);if(!over){$('inp').value='';kpSent('inp')}atSel.clear();renderChips();renderLog();scrollLog()}
 function openStk(){const box=$('stkp');if(!box.hidden){box.hidden=true;return}box.innerHTML='';STK.forEach(([id])=>{const b=el('button');b.append(stkCv(id,myLook()),el('span',null,T(id)));b.onclick=()=>{box.hidden=true;sendG('[贴纸:'+id+']')};box.appendChild(b)});box.hidden=false}
 $('stb').onclick=openStk;
 $('send').onclick=()=>sendG();
