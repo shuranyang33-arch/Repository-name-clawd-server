@@ -189,35 +189,6 @@ button.mupd{position:fixed;left:50%;top:calc(10px + env(safe-area-inset-top));tr
 .typing i:nth-child(2){animation-delay:.15s}.typing i:nth-child(3){animation-delay:.3s}
 @keyframes tp{0%,100%{opacity:.3;transform:translateY(0)}50%{opacity:1;transform:translateY(-3px)}}
 @media(prefers-reduced-motion:reduce){.typing i{animation:none}.fold .chev{transition:none}}
-/* 赶海小场景（手机首页，桌面赶海时同步显示）：自己真实样子整只装下，通用前倾动作；配色同桌面 v1 清晨浅海 */
-.mbeach{position:relative;height:196px;cursor:pointer;border-radius:14px;overflow:hidden;margin:8px 0 2px;box-shadow:inset 0 0 34px rgba(60,90,110,.16),inset 0 -14px 22px rgba(140,100,50,.12);
-  background:
-   radial-gradient(circle at 16% 24%,rgba(255,255,255,.75) 0 2px,transparent 3px),
-   radial-gradient(circle at 68% 16%,rgba(255,255,255,.6) 0 2px,transparent 3px),
-   radial-gradient(circle at 86% 32%,rgba(255,255,255,.55) 0 1.6px,transparent 2.8px),
-   radial-gradient(circle at 14% 78%,rgba(190,150,90,.35) 0 1.4px,transparent 2.4px),
-   radial-gradient(circle at 82% 84%,rgba(190,150,90,.35) 0 1.4px,transparent 2.4px),
-   radial-gradient(ellipse 55% 16% at 2% 46%,rgba(70,130,140,.35) 0 62%,transparent 72%),radial-gradient(circle at 12% 12%,rgba(255,214,120,.95) 0 20px,transparent 58px),linear-gradient(180deg,#bfe6f2,#fdf0cd 21%,#8fd0dc 22.5%,#55aec6 34%,#358aa8 44%,#ecd3a0 45.5%,#ecd3a0 49%,#f9ecca 51%,#eed49e);
-  box-shadow:inset 0 1px 0 rgba(255,255,255,.7),0 3px 8px -3px rgba(120,85,45,.35)}
-.mbeach::after{content:"";position:absolute;left:-8%;right:-8%;top:42%;height:14px;border-radius:50%;
-  background:radial-gradient(ellipse at 50% 0,rgba(255,255,255,.95) 0 54%,transparent 70%);animation:mbeachWave 2.6s ease-in-out infinite alternate}
-.mbeach .mcrab{position:absolute;z-index:2;left:42%;bottom:10px;width:88px;height:88px;margin-left:-44px;transition:left 1.8s ease-in-out,bottom 1.8s ease-in-out;image-rendering:pixelated;filter:drop-shadow(0 3px 2px rgba(90,60,30,.25));animation:mbeachDig 3.4s ease-in-out infinite;transform-origin:50% 92%}
-.mbeach .mshell{position:absolute;z-index:1;font-size:16px;line-height:1;opacity:.92;filter:drop-shadow(0 1px 1px rgba(120,85,45,.35))}
-.mbeach .mtrove{position:absolute;left:62%;top:6%;font-size:26px;line-height:1;filter:drop-shadow(0 2px 3px rgba(120,85,45,.35))}
-@keyframes mbeachWave{from{transform:translateX(-2%) scaleY(.92)}to{transform:translateX(3%) scaleY(1.06)}}
-@keyframes mbeachDig{0%,100%{transform:translateX(-12px)}32%{transform:translateX(3px) translateY(2px) rotate(3deg)}48%{transform:translateX(5px) translateY(4px) rotate(5deg)}64%{transform:translateX(2px) rotate(-2deg)}}
-@media(prefers-reduced-motion:reduce){.mbeach::after,.mbeach .mcrab{animation:none}}
-@media (prefers-color-scheme:dark){.mbeach{filter:brightness(.9) saturate(.92)}}
-.mbeach .mactor.vill{animation:mbeachWander 9s ease-in-out infinite alternate}@keyframes mbeachWander{0%{margin-left:-26px}50%{margin-left:18px;margin-bottom:8px}100%{margin-left:34px}}
-.mbeach .mactor{position:absolute;z-index:1;display:flex;flex-direction:column;align-items:center;transform:translateX(-50%)}
-.mbeach .mactor canvas{width:56px;height:56px;image-rendering:pixelated;filter:drop-shadow(0 3px 2px rgba(90,60,30,.25));animation:mbeachDig 3.4s ease-in-out infinite}
-.mbeach .mactor b{order:-1;font-size:11px;color:#5b4632;background:rgba(255,252,245,.92);border-radius:999px;padding:0 7px;max-width:92px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.mbeach .msay{position:absolute;left:50%;top:34px;transform:translateX(-50%);z-index:3;font-size:11.5px;color:#5b4632;background:rgba(255,252,245,.95);border-radius:999px;padding:2px 9px;white-space:nowrap;box-shadow:0 2px 5px rgba(120,85,45,.22)}
-.mbeach .mtag{position:absolute;left:6px;top:6px;z-index:3;font-size:9px;font-weight:700;color:#fff;background:rgba(74,157,184,.85);border-radius:999px;padding:0 6px;line-height:1.6;pointer-events:none}
-.mbeach .msun{position:absolute;left:5%;top:4%;font-size:26px}
-/* 手机沙滩同桌面按时间换：白天A / 黄昏B / 夜里C */
-.mbeach.tod-dusk{background:radial-gradient(ellipse 55% 16% at 2% 46%,rgba(90,70,120,.4) 0 62%,transparent 72%),radial-gradient(circle at 14% 20%,rgba(255,150,90,.95) 0 22px,transparent 62px),linear-gradient(180deg,#f2a9a0,#f9d9a8 21%,#b7a6d4 22.5%,#8d8fc0 34%,#6d74a8 44%,#f0c493 45.5%,#f0c493 49%,#f9dfba 51%,#eec48f)}
-.mbeach.tod-night{background:radial-gradient(circle at 16% 24%,rgba(255,255,255,.9) 0 1.8px,transparent 3px),radial-gradient(circle at 68% 16%,rgba(255,255,255,.8) 0 1.6px,transparent 2.8px),radial-gradient(circle at 86% 32%,rgba(255,255,255,.7) 0 1.4px,transparent 2.6px),radial-gradient(circle at 84% 12%,rgba(220,235,255,.9) 0 15px,transparent 48px),linear-gradient(180deg,#0d2438,#1d4258 21%,#1e5068 22.5%,#174257 34%,#12384c 44%,#7d705c 45.5%,#7d705c 49%,#a08c6e 51%,#87755c)}
 
 .pomo-wrap{text-align:center;padding:4px 2px 10px}.pomo-title{font-size:16px;font-weight:700}.pomo-sub{font-size:12.5px;opacity:.62;margin:4px 0 12px}
 .pomo-ring{width:150px;height:150px;margin:6px auto 12px;border-radius:50%;display:flex;flex-direction:column;align-items:center;justify-content:center;background:radial-gradient(closest-side,var(--paper,#fff) 78%,transparent 79% 100%),conic-gradient(var(--c,#e07840) calc(var(--p,0)*1turn),var(--line,#ddd) 0)}
@@ -380,6 +351,17 @@ main{margin-top:0;background:none;border-radius:0;padding-top:6px;-webkit-mask-i
 #notice{margin:2px 12px 8px}
 .sheetx>div{animation-duration:.36s;animation-timing-function:cubic-bezier(.2,.9,.25,1);will-change:transform}@keyframes shUp{from{transform:translateY(100%)}}.sheetx{animation:scIn .3s ease-out}@keyframes scIn{from{background-color:#0000}}
 .sheetx>div::before{content:'';position:sticky;top:0;z-index:4;display:block;width:36px;height:4px;margin:-4px auto 8px;background:var(--line)}.sheetx h3{cursor:grab}#wdCard{min-height:272px}
+/* 赶海：整屏的海滩 */
+#goSea{position:absolute;right:16px;top:calc(66px + env(safe-area-inset-top));z-index:2;border:0;border-radius:999px;padding:7px 13px;background:var(--tag);color:#3b2a1f;font:inherit;font-size:13.5px;font-weight:600;display:inline-flex;align-items:center;gap:6px}#goSea[hidden]{display:none}#goSea .pic svg{width:17px;height:14px}body.sub #goSea{display:none}body.away:not(.sub) :is(#me,#meSh,#meSay){visibility:hidden}
+#bch{position:fixed;inset:0;z-index:6;overflow:hidden;background:#f3dcb4;touch-action:manipulation;-webkit-user-select:none;user-select:none;animation:bcIn .42s cubic-bezier(.2,.8,.3,1)}#bch.out{opacity:0;transform:translateY(24px);transition:opacity .26s,transform .26s}@keyframes bcIn{from{opacity:0;transform:scale(1.06)}}
+#bch>canvas{position:absolute;left:0;top:0;image-rendering:pixelated}#bch .bl{position:absolute;inset:0;overflow:hidden}
+.bt{position:absolute;left:14px;right:14px;top:calc(14px + env(safe-area-inset-top));z-index:200;display:flex;align-items:center;justify-content:space-between}.bt .btn{min-height:42px;padding:0 18px;background:var(--tag);border:0;color:#3b2a1f;font-weight:600}.bt .shl{background:var(--tag);color:#3b2a1f;border-radius:999px;padding:8px 16px;font-weight:700}.bt .shl .pic svg{width:18px;height:15px}
+.bb{position:absolute;left:0;right:0;bottom:0;z-index:200;display:flex;flex-wrap:wrap;justify-content:center;gap:8px;padding:12px 14px calc(18px + env(safe-area-inset-bottom))}.bb .btn{min-height:46px;padding:0 17px;background:var(--tag);color:#3b2a1f;border:0;font-size:15px;font-weight:600}.bh{background:var(--tag);color:#3b2a1f;border-radius:999px;padding:7px 15px;font-size:13px;opacity:.9}
+.ba{position:absolute;left:0;top:0;width:0;height:0;border:0;background:none;padding:0;transition:none!important;scale:1!important;filter:none!important;font:inherit}.ba canvas{position:absolute;left:-46px;bottom:-8px;width:92px;height:92px;transform-origin:50% 92%;transition:transform .14s}.ba.vill canvas{left:-39px;width:78px;height:78px}.ba i{position:absolute;left:-30px;top:-5px;width:60px;height:8px;background:linear-gradient(#0000002e,#0000002e) 0 0/60px 4px no-repeat,linear-gradient(#0000002e,#0000002e) 6px 4px/48px 4px no-repeat}
+.ba b{position:absolute;top:10px;left:0;transform:translateX(-50%);white-space:nowrap;background:var(--tag);color:#3b2a1f;border-radius:999px;font-size:11.5px;font-weight:600;line-height:1.5;padding:1px 9px;z-index:1}.ba.vill b{opacity:.75;font-weight:400}.ba.sel b{background:#d9654c;color:#fff;opacity:1}
+.bs{position:absolute;bottom:88px;left:0;transform:translateX(-50%);z-index:3;width:max-content;max-width:180px;background:var(--tag);color:#3b2a1f;border-radius:14px;padding:6px 12px;font-size:13.5px;line-height:1.4}.bs[hidden]{display:none}.ba:has(.bs:not([hidden])){z-index:150!important}
+.bi{position:absolute;left:0;top:0;pointer-events:none}.bi .pic{position:absolute;left:-13px;top:-20px;animation:biIn .5s cubic-bezier(.3,1.5,.5,1) backwards;animation-delay:inherit}.bi .pic svg{width:26px;height:22px}.bi.sp .pic svg{width:34px;height:30px;filter:drop-shadow(0 0 6px #fff6)}@keyframes biIn{from{opacity:0;transform:translateY(-22px)}}.bi.gone .pic{transition:.24s;opacity:0;transform:translateY(-26px) scale(1.2)}
+.bfx{position:absolute;z-index:180;font-size:24px;margin-left:-12px;pointer-events:none;animation:up .9s ease-out forwards}.bfx .pic svg{width:26px;height:22px}.bm{position:absolute;left:0;top:0;z-index:1}.bm::before{content:'';position:absolute;left:-12px;top:-6px;width:24px;height:12px;border:3px solid #ffffffb0;border-radius:50%}
 /* 选中的页签：底色滑过去，图标变深、蹦一下 */
 #navPill{position:absolute;left:0;top:6px;width:58px;height:32px;background:var(--acc2);transition:translate .44s cubic-bezier(.3,1.3,.5,1);clip-path:polygon(0 8px,4px 8px,4px 4px,8px 4px,8px 0,calc(100% - 8px) 0,calc(100% - 8px) 4px,calc(100% - 4px) 4px,calc(100% - 4px) 8px,100% 8px,100% calc(100% - 8px),calc(100% - 4px) calc(100% - 8px),calc(100% - 4px) calc(100% - 4px),calc(100% - 8px) calc(100% - 4px),calc(100% - 8px) 100%,8px 100%,8px calc(100% - 4px),4px calc(100% - 4px),4px calc(100% - 8px),0 calc(100% - 8px))}
 nav button{position:relative;z-index:1}nav button svg{transition:color .25s}nav button.on{color:color-mix(in srgb,var(--acc) 72%,#3a1c10)!important}:root[data-dark] nav button.on{color:color-mix(in srgb,var(--acc) 40%,#fff)!important}
@@ -481,6 +463,7 @@ body.conv header,body.conv nav{display:none}body.conv .bar{padding-bottom:calc(8
   <i id="meSh" aria-hidden="true"></i><div id="meSay" role="status" hidden></div>
   <canvas id="me" width="17" height="17" title="摸摸它" role="button" tabindex="0" aria-label="摸摸它"></canvas>
   <button id="shells" type="button" hidden></button>
+  <button id="goSea" type="button" hidden></button>
   <div class="who"><b id="pgName" hidden></b><b id="myName">你</b><div class="s" id="myS"><span class="dot" id="dot"></span><span id="conn">连接中…</span><span id="myDev"></span></div></div>
 </header>
 <nav>
@@ -994,7 +977,7 @@ const roMax=()=>Math.max(0,innerWidth/2-70);
 function roPos(){for(const e of[meCv,$('meSh'),$('meSay')])e.style.translate=(e.id==='meSay'?Math.max(-roMax()+44,Math.min(roMax()-44,RO.x)):RO.x)+'px 0'}
 function roGo(x){x=Math.max(-roMax(),Math.min(roMax(),x));const d=Math.abs(x-RO.x),t=d/38;if(d<8||roStill())return;RO.x=x;RO.act='walk';RO.until=Date.now()+t*1000;for(const e of[meCv,$('meSh'),$('meSay')])e.style.setProperty('--wt',t.toFixed(2)+'s');roPos()}
 let roSayT;function petSay(t,ms=2600){if(document.body.classList.contains('sub')){toast(t,ms);return}const b=$('meSay');b.textContent=t;b.hidden=false;clearTimeout(roSayT);roSayT=setTimeout(()=>{b.hidden=true},ms)}
-function roTick(now=Date.now()){if(document.hidden||tab!=='home'||now<RO.until)return;if(RO.act==='walk'){RO.act='idle';RO.until=now+1200+Math.random()*3200;meCv.style.rotate='';return}
+function roTick(now=Date.now()){if(document.hidden||tab!=='home'||BM||document.body.classList.contains('away')||now<RO.until)return;if(RO.act==='walk'){RO.act='idle';RO.until=now+1200+Math.random()*3200;meCv.style.rotate='';return}
   const h=new Date().getHours(),night=h>=23||h<7,q=Math.random();RO.act='idle';
   if(q<(night?.35:.1)){RO.act='nap';RO.until=now+9000+Math.random()*9000;return}
   if(q<(night?.42:.24)){RO.until=now+4200;meCv.classList.add('hop');setTimeout(()=>meCv.classList.remove('hop'),180);petSay(roLine());return}
@@ -1047,9 +1030,9 @@ const devM=by=>devsOf(by).map(d=>{const e=el('span','dev');e.innerHTML='<svg vie
 function statusM(by){const p=anyPeer(by),pr=p?.presence||{};if(!p)return[el('span',null,T('离线'))];const o=FOC[by],dk=deskPeer()?.presence,sea=()=>L3('赶海中','At the beach','Am Strand');
   /* 赶海：先看我电脑上的同行名单；我自己没出门时，不信对方可能过期的「出门」 */
   const party=(dk?.bp||[]).some(m=>m.by&&m.by===by),pc=!pr.mob,away=pc&&!!dk?.out;
-  const tx=o?L3('专注中，还剩 '+foLeft(o)+' 分','Focusing, '+foLeft(o)+' min left','Im Fokus, noch '+foLeft(o)+' Min.'):party?sea():away&&pr.out==='work'?L3('小钳在打工','Crab at work','Krabbe arbeitet'):away&&pr.out?sea():pc&&pr.zz?L3('小钳睡着了','Crab asleep','Krabbe schläft'):devsOf(by).map(devName).join(L3('、',', ',', ')).replace(/iPad$/,L3('iPad ','iPad','iPad'))+L3('在线',' online',' online');
+  const tx=(party||pr.bch)&&!o?sea():o?L3('专注中，还剩 '+foLeft(o)+' 分','Focusing, '+foLeft(o)+' min left','Im Fokus, noch '+foLeft(o)+' Min.'):party?sea():away&&pr.out==='work'?L3('小钳在打工','Crab at work','Krabbe arbeitet'):away&&pr.out?sea():pc&&pr.zz?L3('小钳睡着了','Crab asleep','Krabbe schläft'):devsOf(by).map(devName).join(L3('、',', ',', ')).replace(/iPad$/,L3('iPad ','iPad','iPad'))+L3('在线',' online',' online');
   return[...devM(by),el('span',null,tx)]}
-function presence(){let look=myLook();try{if(deskPeer()||JSON.stringify(look).length>60000)look=undefined}catch(e){look=undefined}send({t:'presence',data:{mob:1,dev:MYDEV==='pad'?PADN:MYDEV,vis:false,nick:ME.n,pn:ME.p,col:ME.c,...(look?{look}:{}),gc:false,st:T('在手机上')}})}
+function presence(){let look=myLook();const bch=BM?1:0;try{if(deskPeer()||JSON.stringify(look).length>60000)look=undefined}catch(e){look=undefined}send({t:'presence',data:{mob:1,dev:MYDEV==='pad'?PADN:MYDEV,vis:false,nick:ME.n,pn:ME.p,col:ME.c,...(look?{look}:{}),gc:false,...(bch?{bch}:{}),st:bch?L3('赶海中','At the beach','Am Strand'):T('在手机上')}})}
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)drawMe();if(!document.hidden&&(!ws||ws.readyState>1)){clearTimeout(retryT);retryT=null;connect()}if(!document.hidden){mCheck();if(okConn){if(SV.dirty)svFlush().catch(()=>{});else svPull().catch(()=>{})}}});
 /* 自动更新：回到前台时、之后每 10 分钟问一次服务器有没有新版。手头没在编辑就直接刷新；在画画或打字就先在顶上提示，点一下再刷新（不会把没保存的东西弄丢） */
 const MVER=document.querySelector('meta[name="m-ver"]')?.content||'';let mUpdBar=null;
@@ -1061,7 +1044,7 @@ setInterval(mCheck,10*60000);setTimeout(mCheck,20000);
 
 function onMsg(m){
   if(m.t==='res'){const f=pending[m.id];if(f){delete pending[m.id];f(m)}return}
-  if(m.t==='welcome'){okConn=true;CTRL={off:[],notice:null};noticeDraw();myPeer=m.peer;peers.clear();(m.peers||[]).forEach(p=>peers.set(p.peer,p));syncPeers(m.peers);setTimeout(()=>frFlushM([...peers.values()]),1800);setTimeout(mailM,2500);setConn(T('在线'),1);presence();askSync();svPull().catch(()=>{});fetchNews();setTimeout(syncLookFits,800);render();pushRefresh();flushSoon(1500);mbCheck()}
+  if(m.t==='welcome'){okConn=true;CTRL={off:[],notice:null};noticeDraw();myPeer=m.peer;peers.clear();(m.peers||[]).forEach(p=>peers.set(p.peer,p));syncPeers(m.peers);setTimeout(()=>frFlushM([...peers.values()]),1800);setTimeout(mailM,2500);if(BM)setTimeout(bJoin,400);setConn(T('在线'),1);presence();askSync();svPull().catch(()=>{});fetchNews();setTimeout(syncLookFits,800);render();pushRefresh();flushSoon(1500);mbCheck()}
   else if(m.t==='peers'){(m.joined||[]).forEach(p=>peers.set(p.peer,p));(m.updated||[]).forEach(p=>peers.set(p.peer,p));(m.left||[]).forEach(id=>peers.delete(id));syncPeers([...(m.joined||[]),...(m.updated||[])]);setTimeout(()=>frFlushM((m.joined||[]).map(p=>peers.get(p.peer)).filter(Boolean)),1800);
     if((m.joined||[]).some(p=>p.by===ME.u&&!p.presence?.mob))setTimeout(()=>{askSync();giveTok();svPull().catch(()=>{})},1500);
     if((m.updated||[]).some(p=>p.by===ME.u&&!p.presence?.mob)&&svPendingDesktop())setTimeout(()=>svPull().catch(()=>{}),1500);
@@ -1138,6 +1121,7 @@ let CTRL={off:[],notice:null};const srvOff=k=>CTRL.off.includes(k);
 function ctrlApply(d){CTRL={off:Array.isArray(d?.off)?d.off.filter(x=>typeof x==='string'):[],notice:d?.notice&&typeof d.notice.text==='string'?d.notice:null};noticeDraw();if(tab==='mk')renderMk()}
 function noticeDraw(){const b=$('notice'),n=CTRL.notice,show=!!n&&n.until>Date.now()&&ls.get('notice','')!==n.id;b.hidden=!show;b.innerHTML='';if(!show)return;const x=el('button',null,'✕');x.type='button';x.setAttribute('aria-label',L3('知道了','Got it','Okay'));x.onclick=()=>{ls.set('notice',n.id);noticeDraw()};b.append(el('span',null,'📣 '+n.text.slice(0,120)),x)}
 function onTopic(m){const d=m.data||{};if(m.topic==='ctrl'){ctrlApply(d);return}const from=peers.get(m.peer)||{peer:m.peer,by:m.by,presence:{}};
+  if(m.topic==='beachSync'){if(BM)bApply(d);return}
   if(m.topic==='saveChanged'){if((d.rev||0)>(SV.baseRev||0))svPull().catch(()=>{});return}
   if(m.topic==='mktNews'){if(d&&typeof d==='object'){GS.news=[d,...GS.news.filter(x=>!(x.t===d.t&&x.amt===d.amt&&x.name===d.name))].slice(0,20);
     if(d.kind==='lottoDraw'){toast(newsTextM(d),4200);fetchGame()}if(tab==='mk')renderMk()}return}
@@ -1146,6 +1130,7 @@ function onTopic(m){const d=m.data||{};if(m.topic==='ctrl'){ctrlApply(d);return}
     if(d.fr==='mkt'){if(m.by===ME.u&&!from?.presence?.mob)mkSave(d);return}
     if(d.fr==='req'||d.fr==='ok'||d.fr==='no'){frGotM(d.fr,m,from);return}
     if(d.fr==='finv'){foInvited(d,m,from);return}
+    if(d.fr==='comb'){seaInvited(d,m,from);return}
     if(d.fr==='flist'&&m.by===ME.u&&Array.isArray(d.l)){ls.set('fl',d.l.filter(x=>Array.isArray(x)&&typeof x[0]==='string').slice(0,200).map(x=>[x[0].slice(0,40),clean(x[1]),clean(x[2]),typeof x[3]==='string'&&x[3].length<1200?x[3]:'',x[4]&&typeof x[4]==='object'?cleanLook(x[4]):null,RELS[x[5]]?x[5]:'',RELS[x[6]]?x[6]:'']));if(d.g!=null){ME.g=clean(d.g,32);ME.gn=clean(d.gn)||'大厅';ls.set('me',ME)}if(d.me&&typeof d.me==='object')syncMe(d.me.n,d.me.p,d.me.look);render();return}
     if(d.to!==myPeer)return;
     if(d.act==='poke'){const now=Date.now();if(now-(pokeGot[m.by]||0)>=3000){pokeGot[m.by]=now;
@@ -1931,6 +1916,11 @@ const PIC={fish:['......KKKK......','...KKKBBBBKK..K.','..KBBBBBBBBBKKBK','.KBWB
   castle:['........RR......','.......KRRR.....','.......K........','.SS.SS.SS.SS.SS.','.SSSSSSSSSSSSSS.','..SSSSSSSSSSSS..','..SSsSSSSSSsSS..','..SSsSSSSSSsSS..','..SSSSSKKSSSSS..','..SSSSKKKKSSSS..','..SSSSKKKKSSSS..','.sssssKKKKsssss.'],
   purse:['.....OO..OO.....','....OOOOOOOO....','...KKKKKKKKKK...','..KRRRRRRRRRRK..','.KRRRRRRRRRRRRK.','.KRWRRRRRRRRRRK.','.KRWRRRRRRRRRRK.','.KRRRRRRRRRRRrK.','..KRRRRRRRRrrK..','...KKKKKKKKKK...'],
   gear:['......KKKK......','..KK..KNNK..KK..','.KNNKKNNNNKKNNK.','.KNNNNNNNNNNNNK.','..KNNNKKKKNNNK..','..KNNK....KNNK..','KKNNK......KNNKK','KNNNK......KNNNK','KKNNK......KNNKK','..KNNK....KNNK..','..KNNNKKKKNNNK..','.KNNNNNNNNNNNNK.','.KNNKKNNNNKKNNK.','..KK..KNNK..KK..','......KKKK......'],
+  star:['.....R.....','.....R.....','....RRR....','RRRRRPRRRRR','.RRRPRPRRR.','..RRRPRRR..','..RRRRRRR..','.RRR...RRR.','.RR.....RR.'],
+  oyster:['...KKKKK...','.KKNNNNNKK.','KNNnNNnNNNK','KNnNWWNnNNK','KNNNWWNNNNK','.KKNNNNNKK.','...KKKKK...'],
+  weed:['..g...G..','..gG.gG..','...GgG...','.G..Gg.G.','.gG.G.Gg.','..gGGGg..','....G....','....g....'],
+  bottle:['....ss....','....ss....','...KLLK...','..KLWWLK..','..KLWWLK..','..KLWLLK..','..KLLLLK..','...KKKK...'],
+  paper:['KKKKKKKKK','KWWWWWWWK','KWRRWNNWK','KWWWWWWWK','KWNNNNWWK','KKKKKKKKK'],
   shell:['....KKKK....','..KKPPPPKK..','.KPPpPPpPPK.','.KPpPPPPpPK.','KPPpPpPpPPPK','KPpPPpPPpPPK','.KPPpPpPpPK.','..KPPPPPPK..','...KKPPKK...','....KKKK....']};
 function pixIc(k){const g=PIC[k],W=g[0].length,H=g.length,by={};g.forEach((q,y)=>{for(let x=0;x<W;){const c=q[x];let n=1;while(q[x+n]===c)n++;if(c!=='.')by[c]=(by[c]||'')+'M'+x+' '+y+'h'+n+'v1h-'+n+'z';x+=n}});const e=el('span','pic');e.innerHTML='<svg viewBox="0 0 '+W+' '+H+'" shape-rendering="crispEdges" aria-hidden="true">'+Object.entries(by).map(([c,v])=>'<path fill="'+PIC_C[c]+'" d="'+v+'"/>').join('')+'</svg>';return e}
 /* 饮料像素图和电脑版同一份：用 WhiteTowerAI/ohmygame-skills 的 pixel-liquid-gif（Apache-2.0）生成 */
@@ -2150,6 +2140,94 @@ function pomoTickM(now=Date.now()){const p=pomoCleanM(SV.data.home.pomo);
       q.phase='idle';q.endAt=0;d.home.pomo=q;
       d.mom.unshift({t:'🍅 '+L3('休息结束','Break over','Pause vorbei'),at:now});d.mom=d.mom.slice(0,5000)}).catch(()=>{});
     toast(L3('🍅 休息结束，要不要再来一轮？','🍅 Break over. Another round?','🍅 Pause vorbei. Noch eine Runde?'),4200)}}
+/*BEACH-M*/
+/* 手机赶海：和电脑同一片海滩（服务器 beachSync），位置、捡到的东西、朋友都是同步的。
+   电脑上那只已经在赶海：手机进去看的、挪的就是它，战利品由电脑结算；没开电脑：手机自己去，自己结算。 */
+const BW=260,bWrap=x=>((x%BW)+BW)%BW,bD=d=>{d=bWrap(d);return d>BW/2?d-BW:d},bY=y=>Math.max(6,Math.min(38,y)),B_ROCK=[{x:48,y:19,r:9},{x:160,y:28,r:10},{x:232,y:34,r:9}],B_DUNE=[{x:96,y:11,r:12},{x:205,y:13,r:13}];
+const B_IC={'🐚':'shell','⭐':'star','🦪':'oyster','🌿':'weed','👒':'hat','🍾':'bottle','📈':'paper','🎟️':'paper','🎫':'paper'};
+const B_VILL=[['阿沙','Sandy','Sandy','#f2c14e',{e:'#2f6fd6',g:'white',f:'red'}],['小浪','Wavey','Wellchen','#8fcf8f',{s:'stripe'}],['小潮','Tide','Gezeit','#7fb8e6',{h:'bow'}],['灯灯','Lamp','Lämpchen','#b49be0',{x:'round'}],['壳壳','Shelly','Muschel','#e8a3b5',{s:'green'}],['糊糊','Fuzzy','Wuschel','#d9a066',{g:'white'}],['老礁','Old Reef','Alter Fels','#8d8d99',{f:'boot'}],['小刺','Spike','Stachel','#5c5c66',{g:'white'}]];
+const deskSea=()=>{const o=deskPeer()?.presence?.out;return!!o&&o!=='work'};
+let BM=null;
+const bBlock=(x,y)=>B_ROCK.some(o=>Math.hypot(bD(x-o.x),(y-o.y)*1.6)<o.r);
+const bLine=(a,to)=>({poke:to?L3('别戳啦，痒','Stop, that tickles','Nicht, das kitzelt'):L3('戳你一下','Poke!','Stups!'),splash:to?L3('哇，好凉','Whoa, cold','Wow, kalt'):L3('泼水啦，看招','Splash!','Wasser marsch!'),give:to?L3('贝壳送我啦？谢谢','For me? Thanks','Für mich? Danke'):L3('这颗贝壳送你','This shell is for you','Die Muschel ist für dich'),greet:L3('你也来啦','You are here too','Du auch hier')}[a]||'');
+/* 天空、海、沙滩：格子和首页那片海一样大，左右走的时候沙子和礁石跟着退 */
+function bPaint(){const o=BM,cv=o.cv,g=cv.getContext('2d'),W=Math.ceil(o.SW/4),H=Math.ceil(o.SH/4),C=SEA_C[seaTod()],night=C===SEA_C.night,f=o.f;if(cv.width!==W||cv.height!==H){cv.width=W;cv.height=H;cv.style.width=W*4+'px';cv.style.height=H*4+'px'}
+  const R=(x,y,w,h,c)=>{g.fillStyle=c;g.fillRect(Math.round(x),Math.round(y),w,h)},hz=Math.round(H*.26),sh=Math.round(o.top/4),k=o.U/4,wc=BW*k,cx=o.cam*k,sx=x=>W/2+(((x*k-cx)%wc+wc*1.5)%wc-wc/2),n=C.sky.length;
+  for(let y=0;y<hz;y++){const p=y/hz*n,i=Math.min(n-1,p|0);R(0,y,W,1,C.sky[i]);if(i<n-1&&(i+1)/n*hz-y<=2)for(let x=y%2;x<W;x+=2)R(x,y,1,1,C.sky[i+1])}
+  if(night)for(let i=0;i<34;i++){if((f+i*3)%14)R(seaRnd(i,1)*W,seaRnd(i,2)*(hz-8),1,1,i%4?'#8f9bc4':'#f3f1e2')}
+  const ux=Math.round(W*.74),uy=Math.round(hz*.5),ur=night?6:7,disc=(r,c)=>{for(let y=-r;y<=r;y++){const q=Math.floor(Math.sqrt(r*r-y*y+r*.6));R(ux-q,uy+y,q*2+1,1,c)}};disc(ur+3,C.glow);disc(ur,C.sun);
+  [[.1,.34,15],[.55,.2,11],[.9,.72,18]].forEach(([a,b,l],i)=>{const x=((a*W+f*(.05+i*.02)-cx*.12)%(W+l*2)+W+l*2)%(W+l*2)-l,y=b*hz;R(x,y,l,2,C.cl);R(x+3,y-1,l-7,1,C.cl);R(x+5,y-2,Math.max(3,l-12),1,C.cl)});
+  for(let y=hz;y<sh+3;y++)R(0,y,W,1,C.sea[Math.min(2,(y-hz)/(sh-hz)*3|0)]);
+  for(let i=0;i<70;i++){const y=hz+1+(seaRnd(i,3)*(sh-hz-3)|0),x=sx(seaRnd(i,5)*BW+(f>>1)*.35%8);if(x<-8||x>W+2)continue;R(x,y,3+(seaRnd(i,4)*6|0),1,C.sea[Math.min(2,((y-hz)/(sh-hz)*3|0)+1)])}
+  for(let y=hz;y<sh-2;y+=2){const q=1+((y-hz)/4|0);R(ux-q+(f+y)%3-1,y,q*2+1,1,C.gl)}
+  const t=Math.sin(f*.3)*2+(o.surge||0),wy=x=>Math.sin((x+cx)/wc*Math.PI*2*9+f*.1)*1.4+Math.sin((x+cx)/wc*Math.PI*2*4)*1.6;
+  for(let x=0;x<W;x++){const e=Math.round(sh+t+wy(x));R(x,e,1,H-e,C.sand);R(x,e+1,1,4,C.wet);R(x,e,1,1,C.foam);if((x+f)%7<3)R(x,e-1,1,1,C.foam)}
+  const fy=y=>o.fy(y)/4;B_DUNE.forEach(d=>{const x=sx(d.x),y=fy(d.y),a=d.r*k*1.1,b=a*.34;for(let j=-b;j<=b;j++){const q=a*Math.sqrt(Math.max(0,1-j*j/b/b));R(x-q,y+j,Math.round(q*2),1,j>b*.3?C.dot:mixC(C.sand,'#ffffff',night?.07:.35))}});
+  for(let i=0;i<260;i++){const x=sx(seaRnd(i,6)*BW);if(x<0||x>W)continue;R(x,sh+8+seaRnd(i,7)*(H-sh-8),1,1,C.dot)}
+  for(let i=0;i<26;i++){const x=Math.round(sx(seaRnd(i,8)*BW)),y=Math.round(sh+16+seaRnd(i,9)*(H-sh-24));if(x<-8||x>W+8)continue;if(i%3){const c=night?['#2c4a45','#3d6156']:['#8fae6a','#a9c47f'];[-3,-1,1,3].forEach((q,j)=>{const h=3+((i+j)%3),b=(f+i)%8<2&&j%2?1:0;R(x+q,y-h+1,1,h,c[j%2]);R(x+q+(q<0?-1:1)+b,y-h,1,1,c[1])})}else{R(x,y,5,1,C.dot);R(x+1,y-1,3,1,C.dot);R(x+8,y+3,3,1,C.dot)}}
+  B_ROCK.forEach((d,i)=>{const x=Math.round(sx(d.x)),y=Math.round(fy(d.y)),a=Math.round(d.r*k*.78),b=Math.round(a*.72),c=night?['#3b3a52','#4d4c66','#626180']:['#77706f','#958c88','#b4aaa3'];R(x-a-1,y+1,a*2+3,2,C.sh);for(let j=0;j<=b;j++){const q=Math.round(a*Math.sqrt(Math.max(0,1-(j/b)**2)));R(x-q,y-j,q*2+1,1,c[0]);R(x-q+1,y-j,Math.max(1,Math.round(q*1.3)),1,c[1]);if(j>b*.45)R(x-q+2,y-j,Math.max(1,Math.round(q*.7)),1,c[2])}})}
+function bActor(k,name,look,cls){let a=BM.act.get(k);if(!a){const e=el('button','ba'+(cls?' '+cls:'')),cv=el('canvas'),n=el('b'),s=el('span','bs');e.type='button';s.hidden=true;e.append(s,n,el('i'),cv);BM.lay.appendChild(e);a={e,cv,n,s,x:0,y:20,mv:0,f:0};BM.act.set(k,a);e.onclick=v=>{v.stopPropagation();bPick(k)}}
+  if(a.nm!==name){a.nm=name;a.n.textContent=name}const sg=JSON.stringify(look);if(a.sg!==sg){a.sg=sg;a.look=look;a.own=!!look.cx?.b;crab(a.cv,look,false)}return a}
+function bSay(k,t,ms=3000){const a=BM?.act.get(k);if(!a||!t)return;BM.act.forEach(b=>{if(b!==a&&Math.abs(bD(b.x-a.x))<42&&Math.abs(b.y-a.y)<12)b.s.hidden=true});a.s.textContent=t;a.s.hidden=false;clearTimeout(a.st);a.st=setTimeout(()=>{a.s.hidden=true},ms)}
+/* 选中一个朋友或村民：走过去，底下出来能玩的 */
+function bPick(k){const o=BM;if(k==='me'){bSay('me',L3('点哪我走哪','Tap and I will walk there','Tipp, dann laufe ich hin'));return}const a=o.act.get(k);if(!a)return;o.sel=o.sel===k?'':k;o.act.forEach((x,q)=>x.e.classList.toggle('sel',q===o.sel));bBar();if(!o.sel)return;bGo(a.x+(bD(a.x-o.me.x)>0?-23:23),a.y);
+  if(k[0]==='v'){const L=[L3('今天捡到好几颗亮的','Found some shiny ones today','Heute ein paar glänzende gefunden'),L3('你也来吹海风呀','Here for the breeze too?','Auch wegen der Brise hier?'),L3('那边礁石旁边有东西','Something by that rock','Da liegt was am Felsen')];setTimeout(()=>bSay(k,L[Math.random()*L.length|0]),500)}}
+function bBar(){const o=BM,b=o.bar;b.innerHTML='';const k=o.sel,a=o.act.get(k);if(!a){b.appendChild(el('span','bh',L3('点哪走哪，点朋友一起玩','Tap to walk, tap a friend to play','Tippen zum Gehen, Freund antippen zum Spielen')));return}
+  const add=(n,f)=>{const x=el('button','btn',n);x.type='button';x.onclick=f;b.appendChild(x)};
+  if(o.rps){['✊','✌️','✋'].forEach((n,i)=>add(n,()=>{o.rps=0;bBar();bAct('rps',i)}));return}
+  add(L3('戳一戳','Poke','Stupsen'),()=>bAct('poke'));add(L3('泼水','Splash','Spritzen'),()=>bAct('splash'));if(k[0]!=='v'){add(L3('送贝壳','Give shell','Muschel geben'),()=>bAct('give'));add(L3('猜拳','RPS','Schere Stein'),()=>{o.rps=1;bBar()})}}
+async function bAct(act,choice){const o=BM,k=o?.sel,a=o?.act.get(k);if(!a)return;const fx=()=>bFx(a,act==='splash'?'💦':act==='give'?'🐚':act==='poke'?'👈':'✊');
+  if(k[0]==='v'){bSay('me',bLine(act));fx();a.hop=6;setTimeout(()=>bSay(k,bLine(act,1)),650);return}
+  try{const q=await req({t:'beachSyncAct',act,to:k,...(choice!=null?{choice}:{})},5000);if(!BM)return;if(q?.ok){if(act==='rps')bSay('me',L3('出好了，等 TA','Locked in','Gewählt'));bApply(q);return}
+    if(q?.err==='far'){bGo(a.x+(bD(a.x-o.me.x)>0?-21:21),a.y);o.todo={act,choice,k,t:Date.now()+9000};bSay('me',L3('等我走近点','Coming closer','Ich komme näher'))}else if(q?.err==='none')bSay('me',L3('我还没捡到贝壳呢','No shells yet','Noch keine Muschel'));else if(q?.err==='cool')bSay('me',L3('歇一下再来','One moment','Kurz warten'));else bSay('me',L3('TA 好像走了','They seem to have left','Wohl schon weg'))}catch(e){toast(T('没连上，等会儿再试'))}}
+function bFx(a,t){const x=el('span','bfx');if(t.nodeType)x.appendChild(t);else x.textContent=t;x.style.left=a.sx+'px';x.style.top=(a.sy-70)+'px';BM.lay.appendChild(x);setTimeout(()=>x.remove(),900)}
+function bGo(x,y,auto){const o=BM;x=bWrap(x);y=bY(y);for(const q of B_ROCK){const dx=bD(x-q.x),dy=(y-q.y)*1.6,d=Math.hypot(dx,dy);if(d<q.r){const k=(q.r+.8)/(d||1);x=bWrap(q.x+dx*k);y=bY(q.y+dy*k/1.6)}}o.tgt={x,y,auto};if(!auto){o.tap=Date.now();o.mark.style.display='';o.mk={x,y}}}
+let bSendT=0;function bSend(now){const o=BM;if(!o||now-bSendT<420)return;bSendT=now;req({t:'beachSyncMove',x:Math.round(o.me.x*10)/10,y:Math.round(o.me.y*10)/10},5000).then(q=>{if(!BM)return;if(q?.ok)bApply(q);else if(q?.err==='gone')bJoin()}).catch(()=>{})}
+/* 服务器发来的最新海滩 */
+function bApply(d){const o=BM;if(!o||!Array.isArray(d.peers)||!Array.isArray(d.items))return;const my=d.peers.find(p=>p.by===ME.u),now=Date.now();o.srv=d;
+  if(my){if(!o.in){o.in=1;o.me.x=o.cam=my.x;o.me.y=bY(my.y)}const dm=my.dm||0;if(dm!==o.dm){o.dm=dm;if(o.dmSeen&&!(o.tgt&&!o.tgt.auto))o.tgt={x:my.x,y:bY(my.y),desk:1};o.dmSeen=1;o.dmAt=now}}
+  const keep=new Set(['me']);d.peers.forEach(p=>{if(p.by===ME.u)return;keep.add(p.by);const q=anyPeer(p.by),f=FL().find(x=>x[0]===p.by),neu=!o.act.has(p.by),a=bActor(p.by,f?.[1]||clean(q?.presence?.nick)||clean(p.pn)||T('朋友'),cleanLook(q?.presence?.look||f?.[4],q?.presence?.col||okCol('#'+(parseInt(numOfM(p.by))%0x7f7f7f+0x606060).toString(16).padStart(6,'0'))));if(neu){a.x=p.x;a.y=bY(p.y)}a.tx=p.x;a.ty=bY(p.y);a.carry=p.carry});
+  o.act.forEach((a,k)=>{if(!keep.has(k)&&k[0]!=='v'){a.e.remove();o.act.delete(k);if(o.sel===k){o.sel='';bBar()}}});
+  const ids=new Set(d.items.map(i=>i.id));o.it.forEach((e,id)=>{if(!ids.has(id)){o.it.delete(id);e.e.classList.add('gone');setTimeout(()=>e.e.remove(),260)}});
+  d.items.forEach(i=>{if(o.it.has(i.id))return;const e=el('span','bi'+(i.kind!=='shell'?' sp':''));e.append(pixIc(B_IC[i.icon]||'shell'));if(o.ready)e.style.animationDelay=(Math.random()*.5).toFixed(2)+'s';o.lay.appendChild(e);o.it.set(i.id,{e,x:i.x,y:bY(i.y)})});o.ready=1;
+  const n=d.picked?.[ME.u]|0;if(n>o.pk&&o.pkIn){const m=o.act.get('me');bFx(m,pixIc('shell'));m.dip=7;navigator.vibrate?.(8)}if(n<o.pk&&!o.gaveAt)o.sum+=o.pk-n;o.gaveAt=0;o.pk=n;o.pkIn=1;const g=d.got?.[ME.u];if(g&&g!==o.got){o.got=g;bSay('me',L3('捡到个特别的！','Found something special!','Etwas Besonderes gefunden!'),3600)}
+  o.cnt.replaceChildren(pixIc('shell'),String(o.sum+o.pk));
+  if(d.wave?.id&&d.wave.id!==o.wave){if(o.wave!=null){o.surgeT=performance.now();bSay('me',L3('浪冲上来新东西了','The wave brought new things','Die Welle hat Neues gebracht'))}o.wave=d.wave.id}else if(o.wave==null)o.wave='';
+  const la=d.lastAct;if(la?.id&&la.id!==o.la){const first=o.la==null;o.la=la.id;if(!first){const fk=la.from===ME.u?'me':la.from,tk=la.to===ME.u?'me':la.to,ta=o.act.get(tk);
+    if(la.act==='rpsReq'){if(la.to===ME.u){o.sel=la.from;o.rps=1;bBar();bSay(la.from,L3('来猜拳！','Rock paper scissors!','Schere Stein Papier!'),6000)}}
+    else if(la.act==='rps'&&la.rps){const I=['✊','✌️','✋'];bSay(fk,I[la.rps.a],3600);bSay(tk,I[la.rps.b],3600);const w=la.rps.a===la.rps.b?0:(la.rps.a-la.rps.b+3)%3===2?1:-1,me=fk==='me'?w:tk==='me'?-w:0;if((fk==='me'||tk==='me'))setTimeout(()=>{if(!BM)return;if(me>0&&!o.desk)o.sum+=3;bSay('me',me>0?L3('赢啦，+3 贝壳','Won! +3 shells','Gewonnen! +3 Muscheln'):me<0?L3('输了，再来','Lost, again!','Verloren, nochmal!'):L3('平手','Draw','Unentschieden'));o.cnt.replaceChildren(pixIc('shell'),String(o.sum+o.pk))},1500)}
+    else{bSay(fk,bLine(la.act));if(ta){ta.hop=6;bFx(ta,la.act==='splash'?'💦':la.act==='give'?'🐚':la.act==='poke'?'👈':'👋')}setTimeout(()=>BM&&bSay(tk,bLine(la.act,1)),600)}}}else if(o.la==null)o.la='';
+  const cr=d.carryReq;if(cr&&cr.to===ME.u&&cr.id!==o.cr){o.cr=cr.id;const nm2=o.act.get(cr.from)?.nm||T('朋友');sheetM(L3(nm2+' 想驮着你走',nm2+' wants to carry you',nm2+' möchte dich tragen'),L3('驮着的时候捡到的，两个人都有份。','You both get what is picked up.','Ihr bekommt beide, was gesammelt wird.'),(b,close)=>{const a=y=>()=>{close();req({t:'beachSyncCarryAnswer',yes:y},5000).then(q=>q?.ok&&bApply(q)).catch(()=>{})};b.appendChild(pairM(L3('不了','No','Nein'),L3('好呀','OK','Gern'),a(0),a(1)))})}}
+async function bJoin(){const o=BM;if(!o||o.jn)return;o.jn=1;try{const q=o.host?await req({t:'beachSyncAttach',trip:o.host},8000).catch(()=>null):null,z=q?.ok?q:await req({t:'beachSyncBegin',allowed:o.inv||[],unlimited:1,dur:60000},8000);if(!BM)return;if(z?.ok){o.sum+=o.in&&!o.first?o.pk:0;o.pk=0;o.pkIn=0;o.first=0;bApply(z)}else toast(L3('海滩没连上，等会儿再试','Could not reach the beach','Strand nicht erreichbar'))}catch(e){toast(T('没连上，等会儿再试'))}finally{if(BM)BM.jn=0}}
+function bFrame(now){const o=BM;if(!o)return;requestAnimationFrame(bFrame);if(document.hidden)return;const dt=Math.min(.05,(now-(o.last||now))/1000);o.last=now;const me=o.act.get('me'),wall=Date.now();
+  const step=(p,tx,ty,v)=>{const dx=bD(tx-p.x),dy=ty-p.y,d=Math.hypot(dx,dy*.62);if(d<.4){p.x=bWrap(tx);p.y=ty;return true}const s=Math.min(d,v*dt),nx=p.x+dx/d*s,ny=bY(p.y+dy/d*s);if(!bBlock(nx,ny)){p.x=nx;p.y=ny}else if(!bBlock(nx,p.y)&&Math.abs(dx)>1)p.x=nx;else if(!bBlock(p.x,ny)&&Math.abs(dy)>1)p.y=ny;else{const q=B_ROCK.find(r=>Math.hypot(bD(nx-r.x),(ny-r.y)*1.6)<r.r);if(q){p.y=bY(p.y+(p.y<q.y||p.y>36?-1:1)*s);p.x+=Math.sign(dx)*s*.3}}p.x=bWrap(p.x);return false};
+  if(o.in){if(o.tgt){const w=o.tgt,done=step(o.me,w.x,w.y,w.desk?34:26);if(!w.desk)bSend(wall);if(done){o.tgt=null;o.mark.style.display='none';if(!w.desk){bSendT=0;bSend(wall)}o.rest=wall+(w.auto?1800+Math.random()*3000:3200)}}
+    else if(wall>(o.rest||0)&&!o.sel&&(!o.dmAt||!o.desk||wall-o.dmAt>9000)){let b=null,m=1e9;o.it.forEach(i=>{const d=Math.hypot(bD(i.x-o.me.x),i.y-o.me.y);if(d<m){m=d;b=i}});if(b)bGo(b.x,b.y,1);else{bGo(o.me.x+Math.random()*60-30,10+Math.random()*26,1)}}
+    if(o.todo){const a=o.act.get(o.todo.k);if(!a||wall>o.todo.t)o.todo=null;else if(Math.hypot(bD(a.x-o.me.x),a.y-o.me.y)<26){const t=o.todo;o.todo=null;bSendT=0;bSend(wall);setTimeout(()=>bAct(t.act,t.choice),450)}}}
+  me.x=o.me.x;me.y=o.me.y;me.mv=!!o.tgt;o.act.forEach((a,k)=>{if(k==='me')return;if(k[0]==='v'){if(a.tx==null||wall>(a.rest||0)&&!a.mv){const l=[...o.it.values()],i=l.length&&Math.random()<.6?l[Math.random()*l.length|0]:{x:a.x+Math.random()*90-45,y:9+Math.random()*27};if(o.sel!==k){a.tx=bWrap(i.x+(Math.random()<.5?-11:11));a.ty=bY(i.y+2);a.mv=1}}if(a.mv&&o.sel!==k){if(step(a,a.tx,a.ty,11)){a.mv=0;a.rest=wall+1200+Math.random()*3500;a.dip=7}}else a.mv=0;return}
+    const d=Math.hypot(bD(a.tx-a.x),a.ty-a.y);a.mv=d>.6;if(a.mv){const f=Math.min(1,dt*4.5);a.x=bWrap(a.x+bD(a.tx-a.x)*f);a.y+=(a.ty-a.y)*f}});
+  const want=bD(o.me.x-o.cam);o.cam=bWrap(o.cam+want*Math.min(1,dt*4));o.surge=o.surgeT?Math.max(0,Math.sin(Math.min(1,(now-o.surgeT)/2200)*Math.PI))*9:0;
+  if(now-(o.pt||0)>(Math.abs(want)>.3||o.surge?45:260)){o.pt=now;bPaint()}if(now-(o.ft||0)>260){o.ft=now;o.f++}
+  const X=x=>o.SW/2+bD(x-o.cam)*o.U,tk=now-(o.wt||0)>165;if(tk)o.wt=now;
+  o.it.forEach(i=>{const x=X(i.x);i.e.style.display=x<-40||x>o.SW+40?'none':'';i.e.style.transform='translate('+x.toFixed(1)+'px,'+o.fy(i.y).toFixed(1)+'px)';i.e.style.zIndex=100-Math.round(i.y)});
+  o.act.forEach((a,k)=>{const x=X(a.x),y=o.fy(a.y);a.sx=x;a.sy=y;a.e.style.display=x<-80||x>o.SW+80?'none':'';a.e.style.transform='translate('+x.toFixed(1)+'px,'+y.toFixed(1)+'px)';a.e.style.zIndex=101-Math.round(a.y);if(tk){a.f^=1;if(a.mv&&!a.own)crab(a.cv,a.look,false,a.f);else if(a.own&&!(a.f)&&(a.cw=(a.cw|0)+1)%2===0)crab(a.cv,a.look,false,a.cf=(a.cf|0)+1);const dp=a.dip>0?a.dip--:0,hp=a.hop>0?a.hop--:0;a.cv.style.transform=dp?'translateY(3px) scaleY(.9) rotate('+(dp%2?4:-2)+'deg)':hp?'translateY('+(hp%2?-10:0)+'px)':a.mv?'rotate('+((a.f?1:-1)*(a.own?3:1.5))+'deg)':''}});
+  if(o.mk)o.mark.style.transform='translate('+X(o.mk.x).toFixed(1)+'px,'+o.fy(o.mk.y).toFixed(1)+'px)'}
+function seaOpen(opt={}){if(BM)return;if(!okConn){toast(T('没连上，等会儿再试'));return}dockUp?.(1);dockFin?.();const o=el('div'),cv=el('canvas'),lay=el('div','bl'),hd=el('div','bt'),bar=el('div','bb'),home=el('button','btn',L3('回家','Go home','Nach Hause')),cnt=el('span','shl'),inv=el('button','btn',L3('喊好友','Invite','Einladen'));o.id='bch';o.setAttribute('role','dialog');o.setAttribute('aria-label',L3('赶海','Beachcombing','Strandsuche'));home.type=inv.type='button';if(deskSea()){home.textContent=L3('返回','Back','Zurück');inv.textContent=L3('叫它回家','Call it home','Heimrufen')}hd.append(home,cnt,inv);const mark=el('span','bm');mark.style.display='none';lay.appendChild(mark);o.append(cv,lay,hd,bar);document.body.appendChild(o);
+  BM={o,cv,lay,bar,cnt,mark,act:new Map(),it:new Map(),me:{x:118,y:24},cam:118,f:0,sel:'',pk:0,sum:0,first:1,desk:deskSea(),host:opt.host||'',inv:opt.inv||[],t0:Date.now()};const size=()=>{const b=BM;b.SW=innerWidth;b.SH=innerHeight;b.U=Math.min(b.SW/100,5.4);b.top=b.SH*.44;b.fy=y=>b.top+46+(38-bY(y))/32*(b.SH-b.top-46-150)};size();BM.size=size;addEventListener('resize',size);
+  bActor('me',L3('我','Me','Ich'),myLook(),'me');const h=Math.floor(Date.now()/3600000);const bv=deskPeer()?.presence?.bv;[0,1].forEach(i=>{const v=B_VILL[(h+i*3)%B_VILL.length],w=deskSea()&&Array.isArray(bv)?bv[i]:null,a=w?.pn&&w.look?bActor('v'+i,clean(w.pn),cleanLook(w.look),'vill'):bActor('v'+i,L3(v[0],v[1],v[2]),cleanLook({c:v[3],...v[4]},v[3]),'vill');a.x=[60,196][i];a.y=[15,29][i]});
+  cnt.append(pixIc('shell'),'0');bBar();hd.onclick=bar.onclick=e=>e.stopPropagation();o.onclick=e=>{const y=e.clientY,b=BM;if(b.sel){b.sel='';b.rps=0;b.act.forEach(x=>x.e.classList.remove('sel'));bBar()}bGo(b.cam+(e.clientX-b.SW/2)/b.U,38-(y-b.top-46)/(b.SH-b.top-46-150)*32)};
+  home.onclick=()=>BM.desk?seaClose():seaHome();inv.onclick=()=>BM.desk?seaHome():bInvite();presence();requestAnimationFrame(bFrame);bJoin();setTimeout(()=>BM&&bSay('me',L3('海风好舒服','What a nice breeze','Schöne Brise')),900)}
+function bInvite(){const l=FL().filter(f=>anyPeer(f[0]));sheetM(L3('喊谁一起赶海？','Who should come?','Wer kommt mit?'),l.length?'':L3('现在没有好友在线。','No friends online right now.','Gerade ist niemand online.'),(b,close)=>{l.forEach(f=>{const r=el('div','r'),cv=el('canvas'),q=anyPeer(f[0]),x=el('button','btn pri',BM?.act.has(f[0])?L3('在这儿了','Already here','Schon da'):L3('喊 TA','Ask','Fragen'));crab(cv,cleanLook(q.presence?.look||f[4],q.presence?.col),false);x.type='button';x.disabled=!!BM?.act.has(f[0]);x.onclick=()=>{req({t:'beachSyncAllow',by:f[0]},5000).catch(()=>{});const m=friendMob(f[0]),p=friendPeer(f[0]);const z=p||m;if(z)emit('poke',{to:z.peer,fr:'comb',ms:0,unlimited:1,hb:BM?.srv?.trip||ME.u});x.disabled=true;x.textContent=L3('喊了','Asked','Gefragt')};r.append(cv,el('span',null,f[1]||T('朋友')),x);b.appendChild(r)});const c=el('button','btn',L3('关上','Close','Schließen'));c.type='button';c.style.cssText='width:100%;min-height:48px;margin-top:8px';c.onclick=close;b.appendChild(c)})}
+/* 回家：电脑那只由电脑结算；手机自己去的，按电脑同一套算法结算 */
+function seaClose(){const o=BM;if(!o)return;BM=null;removeEventListener('resize',o.size);req({t:'beachSyncStop'},4000).catch(()=>{});o.o.classList.add('out');setTimeout(()=>o.o.remove(),280);presence();render();drawMe()}
+async function seaHome(){const o=BM;if(!o)return;if(o.desk){const d=deskPeer();if(d&&deskSea())emit('poke',{to:d.peer,fr:'mbeach',home:1});seaClose();toast(L3('它往回走了，捡到的由电脑那边结算','On its way home; your computer settles the haul','Auf dem Heimweg; der Computer rechnet ab'),3200);return}
+  const picked=o.sum+o.pk,pals=[...o.act.keys()].filter(k=>k!=='me'&&k[0]!=='v').length,stay=Date.now()-o.t0,q=Math.random();let c=q<.05?15+(Math.random()*16|0):q<.3?5+(Math.random()*5|0):1+(Math.random()*4|0);c=Math.floor(c*(1+.25*Math.min(3,pals))*Math.min(1,stay/20000))+Math.min(5,picked);const sp=o.got?8+(Math.random()*13|0):0;seaClose();if(!c&&!sp){petSay(L3('才刚到就回来啦','Back already','Schon zurück'));return}
+  await svMutate(d=>{d.home.coins+=c+sp;d.mom.unshift({t:('🌊 '+L3('赶海回来，带回 🐚'+(c+sp),'Back from the beach with 🐚'+(c+sp),'Zurück vom Strand mit 🐚'+(c+sp))).slice(0,80),at:Date.now()})}).catch(()=>{});petSay(sp?L3('带回 '+(c+sp)+' 个贝壳，那件特别的换了 '+sp+' 个',(c+sp)+' shells; the special find was worth '+sp,(c+sp)+' Muscheln; der besondere Fund brachte '+sp):L3('带回 '+c+' 个贝壳',c+' shells',c+' Muscheln'),4200)}
+/* 首页的入口。电脑那只在赶海时，家里就不再站着一只 */
+function seaBtn(){const b=$('goSea');if(!b)return;const s=deskSea(),w=deskPeer()?.presence?.out==='work';b.hidden=!!w;document.body.classList.toggle('away',s);const t=s?L3('它在赶海，去看看','At the beach, go see','Am Strand, ansehen'):L3('去赶海','Go to the beach','An den Strand');if(b.dataset.t!==t){b.dataset.t=t;b.replaceChildren(pixIc('star'),t)}}
+function seaGo(){if(deskPeer()&&!deskSea()){const d=deskPeer();emit('poke',{to:d.peer,fr:'mbeach'});toast(L3('喊电脑上那只出门了…','Sending your computer crab out…','Die Computer-Krabbe geht los…'));let n=0;const t=setInterval(()=>{if(deskSea()){clearInterval(t);seaOpen()}else if(++n>12){clearInterval(t);toast(L3('电脑上那只没动，更新一下电脑版再试','Your computer crab did not react. Update the desktop app','Keine Reaktion. Bitte die Computer-Version aktualisieren'),3600)}},500);return}seaOpen()}
+let seaInvAt={};function seaInvited(d,m,from){if(BM||!isFriend(m.by)||deskPeer()||Date.now()-(seaInvAt[m.by]||0)<20000)return;seaInvAt[m.by]=Date.now();document.querySelector('.sheetx:not(.clear)')?.remove();sheetM(L3(nm(from)+' 喊你去赶海',nm(from)+' invites you to the beach',nm(from)+' lädt dich an den Strand ein'),L3('在同一片海滩上，能看见彼此。','You will be on the same beach.','Ihr seid am selben Strand.'),(b,close)=>b.appendChild(pairM(L3('在家等','Stay home','Zu Hause bleiben'),L3('一起去','Go','Mitkommen'),()=>{close();emit('poke',{to:m.peer,fr:'combno'})},()=>{close();emit('poke',{to:m.peer,fr:'combok'});seaOpen({host:typeof d.hb==='string'?d.hb:m.by})})))}
+/*/BEACH-M*/
 /*FOCUS-TOGETHER*/
 /* 一起专注：谁在专注由服务器从存档里看，只给互为好友的人；电脑上开的番茄钟也算 */
 let FOC={},foAt=0;const foLeft=o=>Math.max(1,Math.ceil((o.e-Date.now())/60000));
@@ -2429,7 +2507,9 @@ function renderInstall(){const c=$('installCard');if(!c)return;
 let renderReq=0;
 function render(){if(renderReq)return;renderReq=requestAnimationFrame(()=>{renderReq=0;renderNow()})}
 function renderNow(){$('myName').textContent=T('{0} 和 {1}',ME.n,ME.p);{const d=$('myDev');if(d&&okConn)d.replaceChildren(...devM(ME.u));else d?.replaceChildren?.()}{const b=$('shells');if(b){b.hidden=false;const v=svCoinsText();if(b.dataset.v!==v){b.dataset.v=v;b.replaceChildren(shellTx(v))}}}
-  if(tab==='home'){dockDraw();renderHome();renderFeed();renderWard();renderLook();renderCastle();renderDay();renderAllow();renderPush();renderInstall()}
+  if(BM&&!BM.desk&&deskSea()){const o=BM;o.desk=true;o.o.querySelector('.bt .btn').textContent=L3('返回','Back','Zurück');o.o.querySelector('.bt .btn:last-child').textContent=L3('叫它回家','Call it home','Heimrufen')}
+  if(BM&&BM.desk&&!deskSea()&&okConn&&Date.now()-BM.t0>4000)seaClose();
+  if(tab==='home'){dockDraw();seaBtn();renderHome();renderFeed();renderWard();renderLook();renderCastle();renderDay();renderAllow();renderPush();renderInstall()}
   if(tab==='pomo')renderPomo();else pomoTickM();
   if(tab==='fr')renderFr();
   if(tab==='ch'){if(chatSub==='gc'){renderChips();renderLog()}else if(chatSub==='dm')renderDM();else if(chatSub==='nt')renderNotes();else renderChats();chatHead()}
@@ -2495,22 +2575,6 @@ function renderHome(){const c=$('homeCard');$('homeSum').textContent=homeStatus(
       a.append(b1,b2);c.appendChild(a)}
     if(saved)c.append(el('br'),saved);return}
   if(d.presence?.out){c.append(el('b',null,(d.presence.out==='work'?T('💼 {0} 出门打工啦',ME.p):T('🏖️ {0} 出门赶海啦',ME.p))));
-    if(d.presence.out!=='work'){const _bh=new Date().getHours(),_btod=_bh>=17&&_bh<20?'dusk':_bh>=6&&_bh<17?'day':'night';const sc=el('div','mbeach'+(_btod==='day'?'':' tod-'+_btod));sc.setAttribute('role','img');
-      sc.setAttribute('aria-label',L3(ME.p+' 在海边赶海，捡贝壳和海滩冲上来的东西',ME.p+' is beachcombing, picking up shells and things washed ashore',ME.p+' sucht am Strand Muscheln und Angespültes'));
-      const party=Array.isArray(d.presence.bp)?d.presence.bp.slice(0,3):[];
-      sc.innerHTML='<span class="msun">'+(_btod==='night'?'🌙':_btod==='dusk'?'🌇':'☀️')+'</span><span class="mtag">'+(d.presence.bu?L3('🌊 赶海中 · 不限时','🌊 Beach · no time limit','🌊 Strand · ohne Zeitlimit'):L3('🌊 赶海中','🌊 Beach','🌊 Strand'))+'</span><span class="mshell" style="left:8%;bottom:12%">🐚</span><span class="mshell" style="left:22%;bottom:30%">⭐</span><span class="mshell" style="right:14%;bottom:9%">🐚</span><span class="mshell" style="right:26%;bottom:26%">🍾</span><span class="mshell" style="left:64%;bottom:16%">🦪</span>';
-      party.forEach((m,i)=>{const name=typeof m==='string'?m:m?.pn||'';const a=el('span','mactor');a.style.left=[16,70,86][i]+'%';a.style.bottom=[26,10,30][i]+'%';
-        const peer=[...peers.values()].find(x=>x.by!==ME.u&&!x.presence?.mob&&pn(x)===name);
-        const pc=el('canvas');crab(pc,cleanLook(m?.look||peer?.presence?.look,peer?.presence?.col),false,0);
-        a.append(el('b',null,clean(name)),pc);sc.appendChild(a)});
-      (Array.isArray(d.presence.bv)?d.presence.bv.slice(0,3):[]).forEach((m,i)=>{const a=el('span','mactor vill');a.style.animationDelay=(i*2.3)+'s';a.style.left=[30,54,78][i]+'%';a.style.bottom=[8,34,14][i]+'%';
-        const pc=el('canvas');crab(pc,cleanLook(m?.look),false,0);a.append(el('b',null,clean(m?.pn||'')),pc);sc.appendChild(a)});
-      const msay=el('span','msay',myLook().cx?.b?L3('海风好舒服，想捡贝壳 ✨','Lovely sea breeze, let us find shells ✨','Schöne Meeresbrise, Muscheln suchen ✨'):L3('钳子痒痒，想捡贝壳 🦀','My claws are itching to find shells 🦀','Meine Scheren jucken, Muscheln suchen 🦀'));sc.appendChild(msay);
-      const cv=el('canvas','mcrab');crab(cv,myLook(),false,0);sc.append(cv);
-      sc.onclick=e=>{const r=sc.getBoundingClientRect();cv.style.left=Math.max(12,Math.min(88,(e.clientX-r.left)/r.width*100))+'%';
-        cv.style.bottom=Math.max(3,Math.min(36,(r.bottom-e.clientY)/r.height*100))+'%'}; // 只走到沙滩带，不进海
-      c.append(sc);
-      c.append(el('div','sub',party.length?L3('和 '+party.map(m=>typeof m==='string'?m:m?.pn||'').join('、')+' 一起赶海 · 点海滩走过去 · 电脑上点朋友或村民能戳、泼水、合影、石头剪刀布','Beachcombing with '+party.map(m=>typeof m==='string'?m:m?.pn||'').join(', ')+' · tap to walk · on desktop tap a friend or resident to poke, splash, photo, rock paper scissors','Strandsuchen mit '+party.map(m=>typeof m==='string'?m:m?.pn||'').join(', ')+' · tippen zum Laufen · am Computer Freund oder Bewohner antippen zum Stupsen, Spritzen, Foto, Schere Stein Papier'):L3('点海滩走过去捡东西','Tap the beach to walk and pick things up','Tippe auf den Strand zum Laufen')))}
     c.append(d.presence.bu?L3('不限时，想待多久待多久，点回家才结算','No time limit — stays until Go home is tapped','Ohne Zeitlimit — bleibt, bis „Nach Hause“ getippt wird'):T('一会儿就回家'));if(saved)c.append(el('br'),saved);return}
   const st=stHideM()?'':clean(stView(d.presence?.st,LANG),30).replace(/^🏠\s*/,'');
   c.append(el('b',null,!stHideM()&&d.presence?.zz?T('💤 {0} 在家睡觉',ME.p):st?'🏠 '+ME.p+' · '+st:T('🏠 {0} 在家',ME.p)),el('br'));
@@ -2883,7 +2947,7 @@ $('send').onclick=()=>sendAny();
 $('inp').onkeydown=e=>{if(e.isComposing||e.keyCode===229)return;if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();sendAny()}};
 
 setInterval(()=>{if(tab==='ch'&&chatSub==='nt')renderNotes()},60000);
-$('shells').onclick=()=>setTab('mk');
+$('shells').onclick=()=>setTab('mk');$('goSea').onclick=seaGo;
 /* 界面里的 🐚 换成像素贝壳；聊天、动态里人写的字不动 */
 {const swap=root=>{if(root.nodeType===3?!root.nodeValue.includes('🐚'):root.nodeType!==1||!root.textContent.includes('🐚'))return;const w=document.createTreeWalker(root,NodeFilter.SHOW_TEXT),l=root.nodeType===3?[root]:[];let n;while(n=w.nextNode())if(n.nodeValue.includes('🐚'))l.push(n);
   l.forEach(t=>{const q=t.parentElement;if(!q||q.closest('.chatpane,.dylist,textarea,option,svg,#toast,#meSay'))return;const f=document.createDocumentFragment();t.nodeValue.split('🐚').forEach((x,i)=>{if(i){const e=pixIc('shell');e.classList.add('in');f.append(e)}if(x)f.append(x)});t.replaceWith(f)})};

@@ -36,5 +36,5 @@ test('friend rps server-judged: pending req, prompt, 15s auto-pick',()=>{
   assert.match(srv,/rps: \{ a: pend\.choice, b: choice \}/);
   assert.match(srv,/act: 'rpsReq'/);
   assert.match(desk,/async function brRpsPrompt\(la\)/);
-  assert.match(mob,/mactor vill/);assert.match(mob,/mbeachWander/);
+  assert.match(mob,/'vill'\)/);assert.match(mob,/k\[0\]==='v'\)\{if\(a\.tx==null/); /* 手机上的村民也自己走、自己捡 */assert.match(mob,/act==='rpsReq'/);
 });

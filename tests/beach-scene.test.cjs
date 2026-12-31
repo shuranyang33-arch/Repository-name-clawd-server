@@ -30,10 +30,9 @@ test('beach shows on outing, friend joins, trove on return, job excluded', () =>
 });
 
 test('mobile shows beach scene while desktop crab is beachcombing', () => {
-  assert.match(mob, /el\('div','mbeach'/);
-  assert.match(mob, /d\.presence\.out!=='work'/); /* 旧版 plaza presence 也显示海滩，打工不显示 */
-  assert.match(mob, /is beachcombing, picking up shells/);
-  assert.match(mob, /sucht am Strand Muscheln/);
+  assert.match(mob, /function seaOpen\(/);
+  assert.match(mob, /t:'beachSyncMove'/); // 和电脑同一片海滩，不是一张不动的画
+  assert.match(mob, /'Beachcombing','Strandsuche'/);
 });
 
 const vm = require('node:vm');
@@ -48,7 +47,7 @@ test('beach adapts to big custom characters and non-crab shapes', () => {
   assert.match(desk, /beachPalLook\(m\)/); // 朋友用真实样子（含大自绘），不是固定螃蟹 emoji
   assert.doesNotMatch(desk, /class="bpal">🦀/);
   assert.match(desk, /不假设是螃蟹\/有钳子/); // 通用前倾动作
-  assert.match(mob, /crab\(cv,myLook\(\),false,0\)/); // 手机用真实样子整只装下
+  assert.match(mob, /bActor\('me',L3\('我','Me','Ich'\),myLook\(\),'me'\)/); // 手机用真实样子整只装下
 });
 
 test('special beach gifts: five kinds, ~5% total, free', () => {
@@ -123,7 +122,7 @@ test('邀请先提示跟去/在家，没去的挂在家牌、去的挂赶海中'
   assert.match(desk, /combno/);
   assert.match(desk, /🏠 在家/);
   assert.match(desk, /🌊 赶海中/);
-  assert.match(mob, /presence\.bp/);
+  assert.match(mob, /dk\?\.bp\|\|\[\]/); assert.match(mob, /fr:'combno'/); assert.match(mob, /fr:'combok'/);
 });
 test('原房间逻辑不动：出门照旧离房，轻量同步不建房', () => {
   assert.match(server, /if \(c\.presence\.vis === false \|\| c\.presence\.out\) matchLeave\(c, 'closed'\); \/\/ 原房间逻辑不动/);
@@ -243,7 +242,7 @@ test('海滩角色真实装扮：自己/朋友/居民/手机同行都不压成�
   assert.match(desk, /look:LOOK\},\.\.\.OUT\.party/); // combparty 同步带造型
   assert.match(desk, /bp:.*map\(m=>\(\{by:m\.by,pn:m\.pn,look:beachPalLook\(m\)\}\)\)/); // 手机同行带造型
   assert.match(server, /x\.look && typeof x\.look === 'object'/); // 服务器放行 bp 造型（限大小）
-  assert.match(mob, /cleanLook\(m\?\.look\|\|peer\?\.presence\?\.look/); // 手机优先用同步造型
+  assert.match(mob, /cleanLook\(q\?\.presence\?\.look\|\|f\?\.\[4\]/); // 手机优先用同步造型
 });
 
 test('海滩台词按造型分：螃蟹钳子梗、自绘小人中性，三语', () => {
@@ -252,7 +251,7 @@ test('海滩台词按造型分：螃蟹钳子梗、自绘小人中性，三语',
   assert.match(desk, /钳子痒痒，想捡贝壳 🦀','My claws are itching/);
   assert.match(desk, /海风好舒服，想捡贝壳 ✨','Lovely sea breeze/);
   assert.match(desk, /class="brsay"/); // 海滩气泡台词
-  assert.match(mob, /myLook\(\)\.cx\?\.b\?L3\('海风好舒服/); // 手机同判定
+  assert.match(mob, /const bLine=/); assert.doesNotMatch(mob.slice(mob.indexOf('/*BEACH-M*/'), mob.indexOf('/*\/BEACH-M*/')), /钳子|🦀/); // 手机台词对谁都中性
   // 中性分支不带螃蟹身体梗
   const fn = desk.slice(desk.indexOf('function beachLine'), desk.indexOf('function beachShow'));
   for (const seg of fn.matchAll(/nc\?L3\('([^']*)'/g)) assert.doesNotMatch(seg[1], /钳子|蟹壳|横着走|🦀/);
@@ -289,9 +288,7 @@ test('沙滩背景按时间自动换：白天A黄昏B夜里C，手机同步', ()
   assert.match(desk, /tod-night \.br-scene::before\{background:radial-gradient/);
   assert.match(desk, /BSRV\?\.peers/); assert.match(server, /同一个海滩：已有没满的趟就加入它/);
   assert.match(desk, /classList\.toggle\('tod-night',tod==='night'\)/);
-  assert.match(mob, /\.mbeach\.tod-dusk\{/); assert.match(mob, /\.mbeach\.tod-night\{/);
-  assert.match(mob, /_bh>=17&&_bh<20\?'dusk':_bh>=6&&_bh<17\?'day':'night'/); // 手机同一套时段
-  assert.match(mob, /_btod==='night'\?'🌙'/);
+  assert.match(mob, /C=SEA_C\[seaTod\(\)\],night=C===SEA_C\.night/); // 手机跟首页那片海同一套时段
 });
 
 test('沙滩带+网游走路：不进海、恒速走、壁纸分层', () => {
@@ -305,5 +302,5 @@ test('沙滩带+网游走路：不进海、恒速走、壁纸分层', () => {
   assert.match(desk, /--bsky1:/); assert.match(desk, /tod-dusk\{--bsky1:/); assert.match(desk, /tod-night\{--bsky1:/);
   assert.match(server, /BEACH_SAND = \{ y0: 6, y1: 38 \}/);
   assert.match(server, /y = 8 \+ Math\.random\(\) \* 28/); // 刷点只在沙滩带
-  assert.match(mob, /Math\.min\(36,\(r\.bottom-e\.clientY\)/); // 手机点海滩不进海
+  assert.match(mob, /bY=y=>Math\.max\(6,Math\.min\(38,y\)\)/); // 手机点海滩不进海
 });

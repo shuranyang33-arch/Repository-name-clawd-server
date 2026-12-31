@@ -20,7 +20,7 @@ test('old plaza trip save converts to beach, keeps met friend',()=>{
 });
 test('mobile shows beach for old plaza presence, work stays work',()=>{
   assert.match(mob,/d\.presence\.out==='work'\?T\('💼 \{0\} 出门打工啦',ME\.p\):T\('🏖️ \{0\} 出门赶海啦',ME\.p\)/);
-  assert.match(mob,/if\(d\.presence\.out!=='work'\)\{/);
+  assert.match(mob,/const deskSea=\(\)=>\{const o=deskPeer\(\)\?\.presence\?\.out;return!!o&&o!=='work'\}/); /* 旧版 plaza 状态也算在海滩，打工不算 */
   assert.doesNotMatch(mob,/出门玩啦/);
 });
 test('job and visit untouched',()=>{

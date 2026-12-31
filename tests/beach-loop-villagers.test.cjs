@@ -30,7 +30,7 @@ test('villagers beachcomb: 3 residents, wander+pick anim, greet, mobile presence
   assert.match(desk,/BR\.vtgt\[k\]/); // 自己走动找东西
   assert.match(desk,/brVillSay\(vi,'greet'\)/); // 性格台词打招呼（AI现编+模板兜底）
   assert.match(desk,/bv:beachTrip\(\)\?brVillagers\(\)/);
-  assert.match(mob,/d\.presence\.bv/);
+  assert.match(mob,/deskPeer\(\)\?\.presence\?\.bv/);
   assert.doesNotMatch(desk,/brVillagers\(\)[\s\S]{0,200}specialPicked/); // 不抢特别战利品
 });
 

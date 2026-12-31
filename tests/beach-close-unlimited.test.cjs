@@ -27,7 +27,7 @@ test('主动赶海不限时：不设定时回家，自动照旧，邀请同行�
   assert.match(desk, /No time limit/);
   assert.match(desk, /Ohne Zeitlimit/);
   assert.match(desk, /bu:OUT\?\.unlimited\?1:undefined/); // 手机同步
-  assert.match(mob, /赶海中 · 不限时/);
+  assert.match(mob, /t:'beachSyncBegin',allowed:o\.inv\|\|\[\],unlimited:1/); // 手机自己去也不限时
   assert.match(mob, /想待多久待多久，点回家才结算/);
 });
 
