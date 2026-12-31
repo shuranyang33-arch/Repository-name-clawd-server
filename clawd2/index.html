@@ -1227,6 +1227,12 @@ svg.px{width:1.2em;height:1.2em;display:inline-block;vertical-align:-.22em}
 #panel :is(.subtabs,.dsub.beach-sw) button.on{background:var(--paper);color:var(--ink);opacity:1;font-weight:600;box-shadow:0 1px 4px rgba(50,30,15,.12)}
 #panel .blk{box-shadow:0 1px 2px rgba(50,30,15,.05),0 4px 14px rgba(50,30,15,.05)}
 #panel.solo-on #soloBeachBar{display:none}
+/* 小钳陪你打字：趴在输入框上沿，钳子单独画，不贴在角色身上（跟手机版同一套，改一边要改另一边） */
+#form{position:relative}.kp{position:absolute;z-index:2;left:0;top:0;width:0;height:0;pointer-events:none;transition:transform .16s ease-out}
+.kp span{position:absolute;left:-29px;top:-52px;width:58px;height:53px;overflow:hidden}.kp span svg{position:absolute;left:6px;top:15px;width:46px;height:46px;shape-rendering:crispEdges;transform:translateY(46px);opacity:0;transition:transform .22s cubic-bezier(.3,1.5,.6,1),opacity .12s}.kp.on span svg{transform:none;opacity:1}.kp.on.hit span svg{transform:translateY(2px) scaleY(.96)}.kp.on.no span svg{animation:kpNo .22s}.kp.on.yay span svg{animation:kpYay .42s}
+.kp i{position:absolute;z-index:2;top:-7px;width:6px;height:8px;background:var(--kc);opacity:0;transition:height .07s ease-out,opacity .12s}.kp i::after{content:'';position:absolute;left:-3px;bottom:-4px;width:12px;height:8px;background:var(--kc);clip-path:polygon(0 0,100% 0,100% 100%,62% 100%,62% 45%,38% 45%,38% 100%,0 100%)}.kp i.l{left:-15px}.kp i.r{left:9px}.kp.on i.dn{opacity:1;height:24px}
+.kpp{position:absolute;z-index:2;pointer-events:none;width:12px;height:8px;background:var(--kc);clip-path:polygon(0 0,100% 0,100% 100%,62% 100%,62% 45%,38% 45%,38% 100%,0 100%);animation:kpP .7s ease-out forwards}@keyframes kpP{from{opacity:.4}to{opacity:0}}@keyframes kpNo{25%{transform:translateX(-3px)}75%{transform:translateX(3px)}}@keyframes kpYay{40%{transform:translateY(-10px)}}
+@media(prefers-reduced-motion:reduce){.kp,.kp *{transition:none!important;animation:none!important}.kpp{display:none}}
 /* 公告借用「找功能」那一行，不多占一行：搜索框缩在右边露出放大镜，点它就展开、公告缩成小喇叭，两边互换；点 ✕ 整行还给搜索 */
 #featbar:has(#ntbar:not([hidden])){display:flex;flex-wrap:wrap;align-items:flex-start;gap:7px}#featbar:has(#ntbar:not([hidden])) #featlist{flex-basis:100%}
 #ntbar:not([hidden])+#featq{flex:0 0 44px;width:44px;min-width:0;padding-left:11px;padding-right:0;text-overflow:clip;cursor:pointer;transition:flex-basis .22s ease}#ntbar:not([hidden])+#featq:focus,#ntbar:not([hidden])+#featq:not(:placeholder-shown){flex:1 1 0;padding-left:12px;padding-right:12px;cursor:text}
@@ -2612,6 +2618,21 @@ function chatHow(){const r=chatRecent();
 const sysText=()=>T('你的名字叫「')+PNAME+T('」，是')+(isNonCrab()?SYS_CUSTOM:SYS0)+(isNonCrab()?T('\n不要提钳子、蟹壳、横着走或吐泡泡等螃蟹特征。'):'')+T('\n你的性格是「')+PERS[PKEY].n+T('」：')+PERS[PKEY].d+T('。说话时始终保持这个性格（但不要真的伤人）。')+(LIFE.on?L3('\n主人提建议时，自己判断是否接受。','\nWhen your owner gives advice, decide for yourself whether to take it.','\nWenn dein Mensch dir einen Rat gibt, entscheide selbst, ob du ihn annimmst.'):'')
 q.addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey&&!e.isComposing&&e.keyCode!==229){e.preventDefault();$('form').requestSubmit()}});
 q.addEventListener('input',()=>{q.style.height='auto';q.style.height=Math.min(120,q.scrollHeight)+'px'});
+/*KEYPAL*/
+/* 小钳陪你打字：打一个字敲一下，跟着字往右挪；删字摇头，发送两只钳子一起拍。只看框里的字变长还是变短，不记内容；只管小钳自己的输入框，不碰别的软件 */
+const kpOn=()=>store.get('clawd-keypal',true)!==false;let kpOff=()=>{};
+{const bar=$('form'),k=document.createElement('div'),bx=document.createElement('span'),L=document.createElement('i'),R=document.createElement('i'),mc=document.createElement('canvas').getContext('2d');k.className='kp';L.className='l';R.className='r';k.append(bx,L,R);k.setAttribute('aria-hidden','true');bar.appendChild(k);
+  let len=0,side=0,hide=0;const col=()=>{try{return bodyC(LOOK,4)}catch(e){return LOOK.c}},live=()=>k.classList.contains('on');
+  const place=()=>{const cs=getComputedStyle(q),w=q.clientWidth-parseFloat(cs.paddingLeft)-parseFloat(cs.paddingRight),s=q.value.split('\n').pop();mc.font=cs.font;const tw=mc.measureText(s).width,x=w>40?(tw<=w?tw:tw%w):0;k.style.transform='translate('+Math.round(q.offsetLeft+Math.max(26,Math.min(q.clientWidth-20,x+40)))+'px,'+q.offsetTop+'px)'};
+  const flash=(c,ms)=>{k.classList.remove(c);void k.offsetWidth;k.classList.add(c);setTimeout(()=>k.classList.remove(c),ms)};
+  const print=a=>{if(q.offsetHeight>56)return;const b=bar.getBoundingClientRect(),r=a.getBoundingClientRect(),p=document.createElement('div');p.className='kpp';p.style.cssText='--kc:'+col()+';left:'+(r.left-b.left-3)+'px;top:'+(q.offsetTop+13)+'px';bar.appendChild(p);setTimeout(()=>p.remove(),720)};
+  const press=a=>{a.classList.add('dn');flash('hit',90);setTimeout(()=>{if(live())print(a);a.classList.remove('dn')},130)};
+  const show=()=>{clearTimeout(hide);if(!kpOn())return;len=q.value.length;k.style.setProperty('--kc',col());try{bx.innerHTML=miniSvg(LOOK)}catch(e){return}place();void k.offsetWidth;k.classList.add('on')};
+  kpOff=()=>k.classList.remove('on');
+  q.addEventListener('focus',show);q.addEventListener('blur',()=>{hide=setTimeout(kpOff,260)});
+  q.addEventListener('input',()=>{if(!kpOn())return;if(!live())show();const n=q.value.length,d=n-len;len=n;place();if(d<0)flash('no',230);else press((side^=1)?L:R)});
+  bar.addEventListener('submit',()=>{const had=!!q.value.trim();setTimeout(()=>{if(!had||q.value||!live())return;len=0;press(L);press(R);setTimeout(()=>{place();flash('yay',430)},170)},0)},true)}
+/*/KEYPAL*/
 let files=[],LIFE_ADVICE_MODE=false;
 function localReply(){const pool=[...(PERS[PKEY]?.tap||[]),...(PERS[PKEY]?.ask||[])];const line=pool.length?pool[Math.random()*pool.length|0]:'🦀';
   return L3('（AI 没连上，我先陪你聊）','(AI is offline, but I’m here)','(KI ist offline, aber ich bin da)')+' '+line}
@@ -3449,7 +3470,8 @@ function buildProf(d){d.appendChild(el('h4',null,L3('🪪 我的小名片','🪪
   const o=el('div','opts');const tg=(on,txt,fn)=>{const b=el('button',on?'on':'',(on?'✓ ':'')+txt);b.type='button';b.onclick=()=>{fn();refreshCardLife()};o.appendChild(b)};
   tg(!!PROF.pz,L3('沙滩优先遇到会说中文的','Prefer Chinese speakers at the beach','Am Strand lieber Chinesisch-Sprechende'),()=>{PROF.pz=!PROF.pz;saveProf()});
   tg(CHATSET.rd,L3('私聊显示已读','Read receipts in chats','Lesebestätigungen'),()=>{CHATSET.rd=!CHATSET.rd;store.set('clawd-chatset',CHATSET)});
-  tg(CHATSET.ty,L3('私聊显示“正在输入”','Show “typing…” in chats','„schreibt …“ anzeigen'),()=>{CHATSET.ty=!CHATSET.ty;store.set('clawd-chatset',CHATSET)});d.appendChild(o);
+  tg(CHATSET.ty,L3('私聊显示“正在输入”','Show “typing…” in chats','„schreibt …“ anzeigen'),()=>{CHATSET.ty=!CHATSET.ty;store.set('clawd-chatset',CHATSET)});
+  tg(kpOn(),L3('打字时小钳陪着敲','Typing buddy','Tippt mit'),()=>{store.set('clawd-keypal',!kpOn());kpOff()});d.appendChild(o);
   d.appendChild(el('div','note',L3('城市资料只会在双方同意成为好友后点对点交换。','City details are exchanged directly only after both people accept the friendship.','Stadtangaben werden erst nach beidseitiger Freundschaft direkt ausgetauscht.')))}
 let SCREEN=store.get('clawd-screen-sense',false)===true,screenBusy=false,screenLast='',screenLastAt=0;
 /*SCREEN_SENSE*/
