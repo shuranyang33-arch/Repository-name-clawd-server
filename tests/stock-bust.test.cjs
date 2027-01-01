@@ -31,8 +31,8 @@ test('bankruptcy: 2-day slide to near zero, 2 days delisted at 0, then pricier n
   assert.ok(sum/n>base*1.3,'new listing pricier: avg '+(sum/n).toFixed(1)+' vs base '+base);
 });
 test('bankruptcy is rare: a few per year across all stocks, not every week',()=>{
-  const c=setup();let ev=0;for(const[id]of c.LIFE_STOCKS)for(let e=0;e<18;e++)if(c.bkEvent(id,e)!=null)ev++;
-  assert.ok(ev>=8&&ev<=45,'events in ~1y: '+ev);
+  const c=setup();let ev=0;for(const[id]of c.LIFE_STOCKS)for(let e=1;e<19;e++)if(c.bkEvent(id,e)!=null)ev++;
+  assert.ok(ev>=1&&ev<=8,'events in ~1y: '+ev);
 });
 test('settlement: holdings wiped, long margin gone, short paid in full',()=>{
   const c=setup();const{id,t0}=findBust(c);const gen=c.lifeStockState(id,t0).gen;
@@ -88,4 +88,15 @@ test('holder gets one proactive warning when a stock starts sliding; not when as
   assert.equal(c.bkWarn(at),true);assert.match(c.message,/珊瑚地产要破产啦.*12 股/);
   assert.equal(c.bkWarn(at+120000),false); // 同一次只说一遍
   delete kv['clawd-bkwarn'];assert.equal(c.lifeStockPrice('coral',t0-1),0);assert.equal(c.bkWarn((t0-1)*120000),false);
+});
+test('小钳股票不破产：接着现价慢慢涨回来，三份代码同价',()=>{
+  const c=setup(),R=14990100;
+  const a=c.lifeStockPrice('xq',R-1),b=c.lifeStockPrice('xq',R);assert.ok(Math.abs(a-b)/a<.06,a+' -> '+b);
+  for(let s=R;s<R+720*200;s+=97){assert.equal(c.lifeStockState('xq',s).phase,'ok');assert.ok(c.lifeStockPrice('xq',s)>0)}
+  const avg=(x,y)=>{let t=0,n=0;for(let s=x;s<y;s+=7){t+=c.lifeStockPrice('xq',s);n++}return t/n};
+  assert.ok(avg(R+5040,R+5760)>avg(R,R+720)*2.5);
+  const i=server.indexOf('const ADM_STOCKS'),sc={};vm.createContext(sc);vm.runInContext(server.slice(server.indexOf('const BK_T0 ='),server.indexOf('function bkNews('))+server.slice(i,server.indexOf('function admStocks('))+';Object.assign(globalThis,{admStockPrice})',sc);
+  const pc={LIFE_STOCKS:c.LIFE_STOCKS,LIFE_NAMES:{}};vm.createContext(pc);vm.runInContext(phone.slice(phone.indexOf('const LIFE_SLOT=120000'),phone.indexOf('const MKI=LANG'))+';Object.assign(globalThis,{lifeStockPrice})',pc);
+  for(const[id]of c.LIFE_STOCKS)for(let s=R-900;s<R+20000;s+=311){const p=c.lifeStockPrice(id,s);assert.equal(sc.admStockPrice(id,s),p,id+s);assert.equal(pc.lifeStockPrice(id,s),p,id+s)}
+  for(const d of[-1,0,720,1440,2880,4320,5040])console.log('第',d/720,'天',c.lifeStockPrice('xq',R+d));
 });

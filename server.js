@@ -238,10 +238,11 @@ function mktNewsClean(v) {
 const BK_T0 = 14981040, BK_EP = 14400, BK_GONE = 1440;
 const bkLen = (id, t0) => id === 'kelp' && t0 < BK_T0 + BK_EP ? 773 : BK_GONE; // 海带动力提前上市，和页面同步
 const bkPH = (k, i) => { let h = 2166136261; for (let c = 0; c < k.length; c++) { h ^= k.charCodeAt(c); h = Math.imul(h, 16777619); } h ^= i | 0; h = Math.imul(h ^ h >>> 15, 2246822507); h = Math.imul(h ^ h >>> 13, 3266489909); h ^= h >>> 16; return (h >>> 0) / 4294967296; };
+const bkP = e => e ? .1 : .35; // 破产概率：第一轮照旧，之后调低，和页面同步
 function bkNews(now = Date.now()) { const out = [], s = Math.floor(now / 120000); if (s < BK_T0) return out;
   const eNow = Math.floor((s - BK_T0) / BK_EP);
   for (const id of MKT_STOCKS) for (let e = Math.max(0, eNow - 1); e <= eNow; e++) {
-    if (bkPH(id + 'bk', e) >= .35) continue;
+    if (id === 'xq' || bkPH(id + 'bk', e) >= bkP(e)) continue;
     const t0 = BK_T0 + e * BK_EP + 2400 + Math.floor(bkPH(id + 'bt', e) * 9600);
     if (s >= t0 && s < t0 + 5040) out.push({ t: t0 * 120000, name: '', kind: 'bust', stock: id, amt: 0, cum: 0, loss: 0 });
     if (s >= t0 + bkLen(id, t0) && s < t0 + bkLen(id, t0) + 5040) out.push({ t: (t0 + bkLen(id, t0)) * 120000, name: '', kind: 'ipo', stock: id, amt: 0, cum: 0, loss: 0 }); }
@@ -889,10 +890,11 @@ function admCycle(id, c) { const off = Math.floor(aPH(id + 'o', 0) * ADM_CY), st
 function admBubble(id, s) { const off = Math.floor(aPH(id + 'o', 0) * ADM_CY), c = Math.floor((s + off) / ADM_CY); let x = 0;
   for (let k = c - 1; k <= c; k++) { const y = admCycle(id, k), dt = s - y.tc; if (s < y.st) continue; x += dt < 0 ? y.A * Math.pow((s - y.st) / (y.tc - y.st), 1.8) : -.5 * y.A * Math.exp(-dt / 360); } return x; }
 const ADM_NAMES = { kelp: ['海藻科技', '海带动力', '藻类工坊', '深海绿能'], pearl: ['珍珠重工', '贝母制造', '珍珠港务', '明珠机械'], coral: ['珊瑚地产', '礁湖置业', '珊瑚湾开发', '红礁地产'], mail: ['深海邮局', '海流快递', '潮汐邮政', '贝壳速递'], xq: ['小钳股票', '小钳控股', '钳子集团', '小钳实业'] };
-function admStockState(id, s) { if (s < BK_T0) return { gen: 0, phase: 'ok', t0: 0 };
+const XQ_R0 = 14990100, XQ_UP = 5040, XQ_LOW = Math.pow(.02, (14990100 - 14989474) / 1440); // 小钳股票不破产，和页面同步
+function admStockState(id, s) { if (id === 'xq' && s >= XQ_R0) return { gen: 0, phase: 'ok', t0: 0 }; if (s < BK_T0) return { gen: 0, phase: 'ok', t0: 0 };
   const eNow = Math.floor((s - BK_T0) / BK_EP); let gen = 0;
-  for (let e = 0; e < eNow; e++) if (bkPH(id + 'bk', e) < .35) gen++;
-  if (bkPH(id + 'bk', eNow) < .35) { const t0 = BK_T0 + eNow * BK_EP + 2400 + Math.floor(bkPH(id + 'bt', eNow) * 9600);
+  for (let e = 0; e < eNow; e++) if (bkPH(id + 'bk', e) < bkP(e)) gen++;
+  if (bkPH(id + 'bk', eNow) < bkP(eNow)) { const t0 = BK_T0 + eNow * BK_EP + 2400 + Math.floor(bkPH(id + 'bt', eNow) * 9600);
     if (s >= t0 + bkLen(id, t0)) gen++;
     else if (s >= t0) return { gen, phase: 'gone', t0 };
     else if (s >= t0 - 1440) return { gen, phase: 'distress', t0 }; }
@@ -905,6 +907,7 @@ function admStockPrice(id, s) { const row = ADM_STOCKS.find(x => x[0] === id); i
   admEvents(kid, s).forEach(e => { if (s >= e.t0) x += e.size * Math.exp(-(s - e.t0) / 240); });
   let p = Math.max(Math.max(1, Math.ceil(base2 * .3)), Math.min(base2 * 4, Math.round(base2 * Math.exp(x))));
   if (st.phase === 'distress') { const f = (s - (st.t0 - 1440)) / 1440; p = Math.max(0, Math.round(p * Math.pow(.02, f))); }
+  if (id === 'xq' && s >= XQ_R0 && s < XQ_R0 + XQ_UP) p = Math.max(1, Math.round(p * Math.pow(XQ_LOW, 1 - (s - XQ_R0) / XQ_UP)));
   return p; }
 function admStocks(now = Date.now()) { const s = Math.floor(now / ADM_SLOT);
   return ADM_STOCKS.map(([id, name0, sym]) => { const price = admStockPrice(id, s), name = ADM_NAMES[id][admStockState(id, s).gen % 4];

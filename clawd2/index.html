@@ -4315,17 +4315,21 @@ xq:[['小钳股票','Xiaoqian Corp','Xiaoqian AG'],['小钳控股','Xiaoqian Hol
 /* 全服同价：价格是「时间」的固定函数（每 2 分钟一档），所有人算出来都一样，不需要服务器。
    组成：小抖动 + 几小时的顺风/逆风 + 半天的趋势 + 全市场的大盘风向 + 偶尔的突发行情（带模糊的小道消息）
    + 每只股票各自约 3 天一轮的「泡沫」：一路慢慢涨高，然后某个时刻突然大跌，再慢慢缓过来。
-   破产：每 20 天一轮、每只约 35% 概率有一家公司出事——先用 2 天一路滑向零（预警期，还能卖/做空），
+   破产：每 20 天一轮、每只约 10% 概率有一家公司出事——先用 2 天一路滑向零（预警期，还能卖/做空），
    然后退市 2 天股价为零，之后新公司上市补位（换名字、换一条行情曲线）。持仓在退市时清零，做空赚满。 */
 const LIFE_SLOT=120000,LIFE_CY=2160;
 const BK_T0=14981040,BK_EP=14400,BK_SLIDE=1440,BK_GONE=1440; /* BK_T0=2026-12-20 起算破产日程 */
 const bkLen=(id,t0)=>id==='kelp'&&t0<BK_T0+BK_EP?773:BK_GONE; /* 退市后空几档：海带动力这次提前到 2026-12-28 18:50 上市（舒然：直接上吧），其他照旧两天。服务器同步改 */
 const LPH=(k,i)=>{let h=2166136261;for(let c=0;c<k.length;c++){h^=k.charCodeAt(c);h=Math.imul(h,16777619)}h^=i|0;h=Math.imul(h^h>>>15,2246822507);h=Math.imul(h^h>>>13,3266489909);h^=h>>>16;return(h>>>0)/4294967296};
 const lpN=(k,x)=>{const i=Math.floor(x),f=x-i,u=f*f*(3-2*f);return(LPH(k,i)*(1-u)+LPH(k,i+1)*u)*2-1};
-function bkEvent(id,e){if(e<0||LPH(id+'bk',e)>=.35)return null;return BK_T0+e*BK_EP+2400+Math.floor(LPH(id+'bt',e)*9600)}
+/* 第一轮（到 2027-01-09）照旧 35%，之后 10%：舒然说破产太勤了。三份一起改 */
+const bkP=e=>e?.1:.35;
+function bkEvent(id,e){if(e<0||id==='xq'&&e>0||LPH(id+'bk',e)>=bkP(e))return null;return BK_T0+e*BK_EP+2400+Math.floor(LPH(id+'bt',e)*9600)}
 /* 某时刻这只股票的状态：gen=第几家公司，phase=ok/distress(滑向零)/gone(退市为零)，t0=退市时刻 */
 const bkCache={};
-function lifeStockState(id,s){if(s<BK_T0)return{gen:0,phase:'ok',t0:0};
+/* 小钳股票不会破产（舒然定的）：2027-01-01 15:00 停止下跌，7 天慢慢涨回原来的水平，以后也不进破产日程。桌面、手机、服务器三份一起改 */
+const XQ_R0=14990100,XQ_UP=5040,XQ_LOW=Math.pow(.02,(14990100-14989474)/1440);
+function lifeStockState(id,s){if(id==='xq'&&s>=XQ_R0)return{gen:0,phase:'ok',t0:0};if(s<BK_T0)return{gen:0,phase:'ok',t0:0};
   const eNow=Math.floor((s-BK_T0)/BK_EP),ck=id+'|'+eNow;
   let gen=bkCache[ck];
   if(gen==null){gen=0;for(let e=0;e<eNow;e++)if(bkEvent(id,e)!=null)gen++;bkCache[ck]=gen}
@@ -4349,11 +4353,12 @@ function lifeStockPrice(id,s){const row=LIFE_STOCKS.find(x=>x[0]===id);if(!row)r
   lifeEvents(kid,s).forEach(e=>{if(s>=e.t0)x+=e.size*Math.exp(-(s-e.t0)/240)});
   let p=Math.max(Math.max(1,Math.ceil(base2*.3)),Math.min(base2*4,Math.round(base2*Math.exp(x))));
   if(st.phase==='distress'){const f=(s-(st.t0-BK_SLIDE))/BK_SLIDE;p=Math.max(0,Math.round(p*Math.pow(.02,f)))} /* 2 天滑到接近零 */
+  if(id==='xq'&&s>=XQ_R0&&s<XQ_R0+XQ_UP)p=Math.max(1,Math.round(p*Math.pow(XQ_LOW,1-(s-XQ_R0)/XQ_UP)));
   return p}
 const LIFE_NEWS={up:[['听说{n}最近订单多了起来','Word is {n} has been getting more orders','Man hört, {n} bekomme mehr Aufträge'],['有人看见{n}的仓库灯亮到很晚','Someone saw the lights on late at {n}’s warehouse','Jemand sah bei {n} spät noch Licht im Lager'],['{n}门口好像排起了小队','A little queue seems to have formed outside {n}','Vor {n} bildet sich wohl eine kleine Schlange']],
   down:[['听说{n}的一位老师傅要退休了','Rumor: a veteran worker at {n} is retiring','Gerüchte: Ein erfahrener Mitarbeiter bei {n} geht in Rente'],['有人说{n}最近的账本有点乱','Someone says the books at {n} look messy lately','Jemand sagt, die Bücher bei {n} seien zuletzt unordentlich'],['{n}门口的招牌好像歪了','The sign outside {n} looks a bit crooked','Das Schild vor {n} hängt wohl schief']],
   top:[['有人看到{n}的几位大户在悄悄打包行李','Someone saw a few big holders of {n} quietly packing','Jemand sah einige Großanleger von {n} heimlich packen'],['{n}涨得这么快，连摊贩都开始议论了','{n} is rising so fast even the street vendors are talking','{n} steigt so schnell, dass sogar die Händler reden']]};
-function lifeNews(s){const out=[];LIFE_STOCKS.forEach(([id])=>{const n=lifeStockName(id,s),stt=lifeStockState(id,s);if(stt.phase==='distress')out.push({id,at:s,text:['⚠️ {n} 账本爆雷，股价一路跌向零，可能要破产退市！','⚠️ {n} is in trouble, sliding toward zero — bankruptcy risk!','⚠️ {n} in Not, Kurs fällt gegen null — Pleitegefahr!'],name:n});if(stt.phase==='gone')out.push({id,at:s,text:['💥 {n} 已破产退市，股价归零，新公司过两天上市。','💥 {n} delisted at zero; a new company lists in two days.','💥 {n} delistet bei null; in zwei Tagen kommt eine neue Firma.'],name:n});lifeEvents(id,s).forEach(e=>{if(s>=e.t0-e.lead&&s<=e.t0+60){const up=(e.size>0)===e.real,pool=LIFE_NEWS[up?'up':'down'];out.push({id,at:e.t0-e.lead,text:pool[Math.floor(LPH(id+'n',e.w)*pool.length)],name:n})}});
+function lifeNews(s){const out=[];if(s>=XQ_R0&&s<XQ_R0+1440)out.push({id:'xq',at:XQ_R0,text:['{n} 缓过来了，不会破产。','{n} bounced back. No bankruptcy.','{n} hat sich gefangen. Keine Pleite.'],name:lifeStockName('xq',s)});LIFE_STOCKS.forEach(([id])=>{const n=lifeStockName(id,s),stt=lifeStockState(id,s);if(stt.phase==='distress')out.push({id,at:s,text:['⚠️ {n} 账本爆雷，股价一路跌向零，可能要破产退市！','⚠️ {n} is in trouble, sliding toward zero — bankruptcy risk!','⚠️ {n} in Not, Kurs fällt gegen null — Pleitegefahr!'],name:n});if(stt.phase==='gone')out.push({id,at:s,text:['💥 {n} 已破产退市，股价归零，新公司过两天上市。','💥 {n} delisted at zero; a new company lists in two days.','💥 {n} delistet bei null; in zwei Tagen kommt eine neue Firma.'],name:n});lifeEvents(id,s).forEach(e=>{if(s>=e.t0-e.lead&&s<=e.t0+60){const up=(e.size>0)===e.real,pool=LIFE_NEWS[up?'up':'down'];out.push({id,at:e.t0-e.lead,text:pool[Math.floor(LPH(id+'n',e.w)*pool.length)],name:n})}});
     const off=Math.floor(LPH(id+'o',0)*LIFE_CY),c=Math.floor((s+off)/LIFE_CY);for(let k=c-1;k<=c;k++){const y=lifeCycle(id,k);if(y.warn&&s>=y.tc-y.lead&&s<=y.tc+30)out.push({id,at:y.tc-y.lead,text:LIFE_NEWS.top[Math.floor(LPH(id+'N',k)*LIFE_NEWS.top.length)],name:n})}});return out.sort((a,b)=>b.at-a.at)}
 /*/LIFE_PRICE*/
 function lifeMarketEnsure(){if(!LIFE.market||typeof LIFE.market!=='object')LIFE.market={p:{},h:{},pos:{},at:Date.now()};
