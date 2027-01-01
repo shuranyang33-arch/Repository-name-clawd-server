@@ -1058,8 +1058,8 @@ function errText(e){const m=typeof e==='string'?e:(typeof e?.message==='string'?
 let toastT;function toast(t,ms=2600){const e=$('toast');e.textContent=String(t??'').replaceAll('[object Object]','').replace(/（\s*）/g,'');e.classList.add('on');clearTimeout(toastT);toastT=setTimeout(()=>e.classList.remove('on'),ms)}
 /* 摸它的时候：一把像素爱心和小星星散开；连着摸会数数，5 下、10 下有大的 */
 let pfN=0,pfAt=0,pfSw=null,ptN=0,ptNext=7+(Math.random()*2|0);
-/* 平时摸只有动作，摸满七八下才开口说一句 */
-const petTalk=()=>{if(++ptN<ptNext)return false;ptN=0;ptNext=7+(Math.random()*2|0);return true};
+/* 摸满七八下来一次大的：蹦高、星星多。摸它不弹对话框 */
+const petNth=()=>{if(++ptN<ptNext)return false;ptN=0;ptNext=7+(Math.random()*2|0);return true};
 /* iPhone 网页没有震动接口，借系统开关拨动时的那一下；不支持就当没有 */
 function buzz(ms){if(navigator.vibrate){navigator.vibrate(ms);return}if(!isIOS)return;try{if(!pfSw){pfSw=el('label');pfSw.setAttribute('aria-hidden','true');pfSw.style.cssText='position:fixed;left:-99px;top:0;width:1px;height:1px;opacity:0;pointer-events:none';const i=el('input');i.type='checkbox';i.setAttribute('switch','');i.tabIndex=-1;pfSw.appendChild(i);document.body.appendChild(pfSw)}pfSw.click()}catch(e){}}
 function petBurst(x,y,big,note){const still=roStill(),w=el('div','pfx');w.style.left=x+'px';w.style.top=y+'px';document.body.appendChild(w);setTimeout(()=>w.remove(),1500);
@@ -1244,8 +1244,6 @@ document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>{if(b.dataset.t
 let chHome=0;$('chBack').onclick=()=>{if(chHome&&chatSub==='dm'){chHome=0;setChatSub('ls');setTab('home');return}chHome=0;setChatSub('ls')}; /* 从首页点进来的，退回首页 */
 
 /* 摸摸 */
-/* 被摸时的台词在 L3 定义后面填（PET / PET_NONCRAB / PET_LIVE） */
-let PET=[],PET_NONCRAB=[],PET_LIVE=[];
 let pf=0;const meCv=$('me');function kpTick(){try{kpAll.forEach(p=>p.draw())}catch(e){}}
 /*ROAM*/
 /* 首页：喂食一排、四个入口、小钳的一天。其余几栏收进底下弹出来的抽屉，抽屉开着时上面还看得见小钳，换衣服当场看效果 */
@@ -1322,16 +1320,15 @@ let lastLive=0;
 meCv.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();meCv.click()}};
 /* 手指玩法：拎起来拖着走，松手就掉下来；按住不动是摸头；摇手机它翻跟头 */
 let grT=0,grSkip=0;
-/* 手指放上去不拿开：眯起眼，身子往手指那边歪；来回撸会跟着晃，撸得勤星星和音符就冒得勤，停着不动只偶尔冒一下。话少说，隔一阵才哼一句 */
-const PURR=()=>[L3('呼噜呼噜','Purr','Schnurr'),L3('左边一点','Bit to the left','Etwas weiter links'),L3('对，就那儿','Yes, right there','Ja, genau da'),L3('手别停','Keep going','Nicht aufhören')];
+/* 手指放上去不拿开：眯起眼，身子往手指那边歪；来回撸会跟着晃，撸得勤星星和音符就冒得勤，停着不动只偶尔冒一下。不说话 */
 /* 自己画的没有现成的眼睛可以闭：画过睡觉图的换那张，没画过的就歪得更大 */
 const patWide=()=>{const l=myLook();return!!l.cx?.b&&!l.cxSleep?.b};
 const noteSvg=z=>{const N=['..oooooo','..offfdo','..ofoodo','..ofo.od','oofooood','offooffd','ofdoofdo','.oo..oo.'],P={o:'',f:'',d:''},C={o:'#4a3226',f:'#fffaf0',d:'#f6cf7c'};N.forEach((r,y)=>[...r].forEach((q,x)=>{if(P[q]!=null)P[q]+='M'+x+' '+y+'h1v1h-1z'}));return'<svg viewBox="0 0 8 8" width="'+8*z+'" height="'+8*z+'" shape-rendering="crispEdges" aria-hidden="true">'+Object.keys(P).map(q=>'<path fill="'+C[q]+'" d="'+P[q]+'"/>').join('')+'</svg>'};
 function patHeart(g){const r=meCv.getBoundingClientRect();g.hAt=Date.now();g.side=!g.side;const talk=!$('meSay').hidden;petBurst(talk?r.left+r.width*(g.side?.02:.98):Math.max(r.left,Math.min(r.right,g.x)),talk?r.top+r.height*.5:Math.max(r.top+r.height*.2,Math.min(r.bottom,g.y)-14),false,(g.nt=!g.nt));buzz(6)}
 function patLean(g){if(roStill())return;const u=Math.max(-1,Math.min(1,(g.x-g.cx)/60));meCv.style.transition='rotate .22s ease-out';meCv.style.rotate=(u*(patWide()?14:9)).toFixed(1)+'deg'}
-function patStart(g){const r=meCv.getBoundingClientRect();g.cx=r.left+r.width/2;g.at=Date.now();g.rub=0;g.say=0;g.pat=setInterval(()=>{const n=Date.now();if(n-g.hAt>1300)patHeart(g);if(n-g.at>1500+g.say*6000){const P=PURR();document.querySelectorAll('.pfx').forEach(q=>q.remove());petSay(P[g.say%P.length],2000);g.say++}},150);mvStop(meCv);mv(meCv,patWide()?'purr2':'purr');patLean(g);patHeart(g);drawMe()}
+function patStart(g){const r=meCv.getBoundingClientRect();g.cx=r.left+r.width/2;g.at=Date.now();g.rub=0;g.pat=setInterval(()=>{const n=Date.now();if(n-g.hAt>1300)patHeart(g);},150);mvStop(meCv);mv(meCv,patWide()?'purr2':'purr');patLean(g);patHeart(g);drawMe()}
 function patMove(g,e){g.rub+=Math.hypot(e.clientX-g.x,e.clientY-g.y);g.x=e.clientX;g.y=e.clientY;patLean(g);if(g.rub>70&&Date.now()-g.hAt>260){g.rub=0;patHeart(g)}}
-const grEnd=()=>{clearTimeout(grT);const g=RO.grab;if(!g)return;RO.grab=null;meCv.style.removeProperty('transition');if(g.pat){clearInterval(g.pat);grSkip=Date.now();g.pat=0;meCv.style.transition='rotate .3s ease-out';meCv.style.rotate='';setTimeout(()=>{if(!RO.grab)meCv.style.removeProperty('transition')},320);drawMe();mv(meCv,'poked');RO.until=Date.now()+2000;if(Date.now()-g.at>1200){tutNext('pet');petTell(1)}return}if(!g.mv)return;grSkip=Date.now();if(Math.hypot(g.vx||0,g.vy||0)>1.5&&performance.now()-g.vt<90&&!roStill()){flingM(g);return}const hd=document.querySelector('header').getBoundingClientRect(),gy=(g.y-hd.top-hd.height*.67)/(hd.height*.27),d=Math.max(0,Math.min(1,gy));RO.x=Math.max(-roMax(),Math.min(roMax(),g.x-innerWidth/2));RO.d=d;const el2=meCv,fall=Math.max(0,hd.bottom-50-g.y);for(const e of[el2,$('meSh'),$('meSay')])e.style.setProperty('--wt',Math.min(.5,.16+fall/900)+'s');roPos();$('meSh').style.opacity='';setTimeout(()=>{mv(el2,'jump');petSay([L3('哎呀，着陆','Whoops, landed','Hoppla, gelandet'),L3('再来一次','Again','Nochmal'),L3('好高','So high','So hoch')][Math.random()*3|0])},Math.min(500,160+fall/.9));RO.act='idle';RO.until=Date.now()+2200};
+const grEnd=()=>{clearTimeout(grT);const g=RO.grab;if(!g)return;RO.grab=null;meCv.style.removeProperty('transition');if(g.pat){clearInterval(g.pat);grSkip=Date.now();g.pat=0;meCv.style.transition='rotate .3s ease-out';meCv.style.rotate='';setTimeout(()=>{if(!RO.grab)meCv.style.removeProperty('transition')},320);drawMe();mv(meCv,'poked');RO.until=Date.now()+2000;if(Date.now()-g.at>1200){tutNext('pet');petTell(1)}return}if(!g.mv)return;grSkip=Date.now();if(Math.hypot(g.vx||0,g.vy||0)>1.5&&performance.now()-g.vt<90&&!roStill()){flingM(g);return}const hd=document.querySelector('header').getBoundingClientRect(),gy=(g.y-hd.top-hd.height*.67)/(hd.height*.27),d=Math.max(0,Math.min(1,gy));RO.x=Math.max(-roMax(),Math.min(roMax(),g.x-innerWidth/2));RO.d=d;const el2=meCv,fall=Math.max(0,hd.bottom-50-g.y);for(const e of[el2,$('meSh'),$('meSay')])e.style.setProperty('--wt',Math.min(.5,.16+fall/900)+'s');roPos();$('meSh').style.opacity='';setTimeout(()=>{mv(el2,'jump');},Math.min(500,160+fall/.9));RO.act='idle';RO.until=Date.now()+2200};
 meCv.addEventListener('pointerdown',e=>{if(tab!=='home'||BM||PG||JOB||e.button)return;RO.grab={x0:e.clientX,y0:e.clientY,x:e.clientX,y:e.clientY};try{meCv.setPointerCapture(e.pointerId)}catch(x){}if(RO.act==='walk'){const r=meCv.getBoundingClientRect();for(const q of[meCv,$('meSh'),$('meSay')])q.style.setProperty('--wt','0s');RO.x=r.left+r.width/2-innerWidth/2;RO.act='idle';roPos();mv(meCv,'breathe')}RO.until=Date.now()+1500;clearTimeout(grT);grT=setTimeout(()=>{const g=RO.grab;if(!g||g.mv)return;navigator.vibrate?.(12);RO.act='idle';RO.until=Date.now()+60000;patStart(g)},380)});
 meCv.addEventListener('pointermove',e=>{const g=RO.grab;if(!g)return;if(g.pat){patMove(g,e);return}{const n=performance.now(),dt=n-(g.vt||n);if(dt>8||!g.vt){if(g.vt){g.vx=(e.clientX-g.x)/dt;g.vy=(e.clientY-g.y)/dt}g.vt=n}}g.x=e.clientX;g.y=e.clientY;if(!g.mv){if(Math.hypot(g.x-g.x0,g.y-g.y0)<12)return;g.mv=1;clearTimeout(grT);RO.act='idle';RO.until=Date.now()+60000;mvStop(meCv);meCv.style.transition='none';$('meSh').style.opacity=0;mv(meCv,'hang')}const hd=document.querySelector('header').getBoundingClientRect();meCv.style.translate=(g.x-innerWidth/2)+'px '+(Math.min(hd.bottom-20,g.y)-hd.bottom+42+75)+'px'});
 for(const t of['pointerup','pointercancel','lostpointercapture'])meCv.addEventListener(t,grEnd);meCv.addEventListener('contextmenu',e=>e.preventDefault());
@@ -1341,12 +1338,12 @@ let gB=0,gArm=1,gX=0,gY=9.8,gV=0,gT=0,gUp=0,shN2=0;const gFree=()=>shOn&&!docume
 function gStep(){const on=gFree();if(!on){if(gT||gUp){gT=gUp=0;gV=0;roPos();mv(meCv,'breathe')}return}const now=Date.now();gB+=(gX-gB)*(Math.abs(gX)<1.5?.2:.022);if(gY>2)gArm=1;const tl=gX-gB;
   if(gUp&&now-gUp>5200){gArm=0;gY=Math.max(gY,2.1)}
   if(gArm&&gY<-6.5&&(gUp||now-shLast>1100)){if(!gUp){gUp=now;RO.act='idle';gT=0;navigator.vibrate?.(15);for(const e of[meCv,$('meSh'),$('meSay')])e.style.setProperty('--wt','.45s');const H=document.querySelector('header').clientHeight;meCv.style.translate=RO.x+'px '+-(H-230)+'px';$('meSh').style.opacity=0;mv(meCv,'upside');toast(L3('掉到天上了！快把手机转回来','It fell into the sky! Turn the phone back','Es ist in den Himmel gefallen! Dreh das Handy zurück'))}RO.until=now+900;return}
-  if(gUp){if(gY<2)return;gUp=0;$('meSh').style.opacity='';for(const e of[meCv,$('meSh'),$('meSay')])e.style.setProperty('--wt','.35s');roPos();setTimeout(()=>{mv(meCv,'jump');petSay(L3('终于落地了','Back on the ground','Endlich wieder unten'))},340);RO.until=now+2200;return}
-  if(Math.abs(tl)>1.3&&now-shLast>800){if(!gT){gT=now;if(RO.act==='walk'){const q=meCv.getBoundingClientRect();RO.x=q.left+q.width/2-innerWidth/2}RO.act='idle';gV=0;if(Math.random()<.5)petSay([L3('好滑','So slippery','So rutschig'),L3('地歪了','The ground is tilting','Der Boden kippt'),L3('抓不住','I cannot hold on','Ich kann mich nicht halten')][Math.random()*3|0],1600)}gV=Math.max(-26,Math.min(26,gV*.93+tl*.8));const m=roMax()+12;let x=RO.x+gV;if(Math.abs(x)>=m){x=Math.sign(x)*m;if(Math.abs(gV)>7){navigator.vibrate?.(14);gV*=-.45}else gV=0}RO.x=x;RO.until=now+350;for(const e of[meCv,$('meSh'),$('meSay')])e.style.setProperty('--wt','.06s');roPos();mv(meCv,Math.abs(x)>=m?'breathe':tl>0?'slideR':'slideL')}
+  if(gUp){if(gY<2)return;gUp=0;$('meSh').style.opacity='';for(const e of[meCv,$('meSh'),$('meSay')])e.style.setProperty('--wt','.35s');roPos();setTimeout(()=>{mv(meCv,'jump');},340);RO.until=now+2200;return}
+  if(Math.abs(tl)>1.3&&now-shLast>800){if(!gT){gT=now;if(RO.act==='walk'){const q=meCv.getBoundingClientRect();RO.x=q.left+q.width/2-innerWidth/2}RO.act='idle';gV=0;}gV=Math.max(-26,Math.min(26,gV*.93+tl*.8));const m=roMax()+12;let x=RO.x+gV;if(Math.abs(x)>=m){x=Math.sign(x)*m;if(Math.abs(gV)>7){navigator.vibrate?.(14);gV*=-.45}else gV=0}RO.x=x;RO.until=now+350;for(const e of[meCv,$('meSh'),$('meSay')])e.style.setProperty('--wt','.06s');roPos();mv(meCv,Math.abs(x)>=m?'breathe':tl>0?'slideR':'slideL')}
   else if(gT){gT=0;gV=0;mv(meCv,'breathe');RO.until=now+350}}
 function shakeOn(){if(shakeOn.on)return;shakeOn.on=1;setInterval(gStep,50);addEventListener('devicemotion',e=>{const a=e.accelerationIncludingGravity;if(!a||!shOn)return;const s=isIOS?1:-1;gX=gX*.72+s*(a.x||0)*.28;gY=gY*.8-s*(a.y||0)*.2;const d=Math.abs(a.x-shG[0])+Math.abs(a.y-shG[1])+Math.abs(a.z-shG[2]);shG=[a.x,a.y,a.z];if(d<9||Date.now()-shLast<(d>18?650:1000)||document.hidden||tab!=='home'||JOB||RO.grab||gUp)return;const now=Date.now();shN2=now-shLast<4000?shN2+1:1;shLast=now;navigator.vibrate?.([10,40,10]);
   if(BM){const m=BM.act.get('me');if(m)mv(m.cv,'shake');bSay('me',L3('地震啦','Earthquake','Erdbeben'));return}RO.act='idle';gT=0;
-  if(shN2>=6){shN2=0;RO.until=now+5200;mv(meCv,'sleep');petSay(L3('不行了，天旋地转','Everything is spinning','Alles dreht sich'),3600);return}
+  if(shN2>=6){shN2=0;RO.until=now+5200;mv(meCv,'sleep');return}
   RO.until=now+1300;mv(meCv,'shake');petSay(d>18?L3('别晃啦，我晕了','Stop shaking, I am dizzy','Nicht schütteln, mir ist schwindlig'):L3('谁在晃我','Who is shaking me?','Wer schüttelt mich?'))})}if(shOn)shakeOn();
 /* 苹果每次重新打开都要在「点一下」的当口重新要一次许可，不要就一点信号都不给。所以点它的时候顺手要；要到了却没信号也说出来 */
 let moN=0,moAsk=0;addEventListener('devicemotion',e=>{if(e.accelerationIncludingGravity?.x!=null)moN++});const moReq=()=>typeof DeviceMotionEvent!=='undefined'&&typeof DeviceMotionEvent.requestPermission==='function';
@@ -1361,13 +1358,13 @@ function tutNext(k){const n=tutStep();if(k==='pet'&&n===1){ls.set('tut',1);setTi
 setTimeout(()=>{if(ls.get('tut',null)===null){const f=BORN()&&(SV.data.mom||[]).length<=1;ls.set('tut',f?0:2)}tutShow()},700);
 /* 撸完也算摸过它：告诉电脑，电脑不在线就攒着，不另外说话 */
 function petTell(n){const d=deskPeer();if(!deskAway()&&emit('poke',{to:d.peer,fr:'mpet',n})){lastLive=Date.now();return}if(BORN()&&!d)return;const q=petQ();q.n=Math.min(99,q.n+n);if(!q.at)q.at=Date.now();ls.set('mpet',q);renderHome()}
-meCv.onclick=e=>{if(Date.now()-grSkip<350)return;moTap();tutNext('pet');if(RO.act==='nap')RO.act='idle';RO.until=Math.max(RO.until,Date.now()+2600);const r=meCv.getBoundingClientRect(),pt=petTalk(),pn=petFx(meCv,e.clientX||r.left+r.width/2,(e.clientY||r.top+r.height/2)-10,pt),say=(t,ms)=>{if(pt||tutStep())petSay(t,ms)};if(pt){const u=pn>=7&&Math.random()<.5?[L3('停停停，痒死了','Stop stop, that tickles','Stopp, stopp, das kitzelt'),L3('你很闲吗','Got nothing to do?','Hast du nichts zu tun?')][Math.random()*2|0]:'';if(u&&!tutStep())setTimeout(()=>petSay(u,2000),40)}
+meCv.onclick=e=>{if(Date.now()-grSkip<350)return;moTap();tutNext('pet');if(RO.act==='nap')RO.act='idle';RO.until=Math.max(RO.until,Date.now()+2600);const r=meCv.getBoundingClientRect(),pt=petNth();petFx(meCv,e.clientX||r.left+r.width/2,(e.clientY||r.top+r.height/2)-10,pt);
   const d=deskPeer();
   if(!deskAway()&&emit('poke',{to:d.peer,fr:'mpet',n:1})){
-    const now=Date.now(),lines=(d.presence?.look?.cx?.b||myLook().cx?.b)?PET_NONCRAB:PET;say(d.presence?.zz?T('（它在电脑那边被你摸醒了，揉了揉眼睛）'):now-lastLive>8000||Math.random()<.4?PET_LIVE[Math.random()*PET_LIVE.length|0]:lines[Math.random()*lines.length|0],1600);lastLive=now;return}
-  if(BORN()&&!d){const P=myLook().cx?.b?PET_NONCRAB:PET;say(P[Math.random()*P.length|0],1600);return}
+    lastLive=Date.now();return}
+  if(BORN()&&!d)return;
   const q=petQ();q.n=Math.min(99,q.n+1);if(!q.at)q.at=Date.now();ls.set('mpet',q);
-  say(d?.presence?.out?T('（它出门赶海啦，回来我告诉它你摸过它）'):q.n===1?T('（它在睡觉 💤 等电脑打开，我告诉它你摸过它）'):T('（攒了 {0} 下摸摸，电脑打开就补给它）',q.n),1800);renderHome()};
+  renderHome()};
 function flushPets(){const q=petQ();if(!q.n||deskAway())return;const d=deskPeer();
   if(emit('poke',{to:d.peer,fr:'mpet',n:q.n,away:1,at:q.at})){ls.set('mpet',null);renderHome()}}
 let flushT;const flushSoon=(ms=2500)=>{clearTimeout(flushT);flushT=setTimeout(flushPets,ms)};
@@ -1590,8 +1587,6 @@ const cssVar=(n,f)=>{try{return getComputedStyle(document.documentElement).getPr
    存档权威在服务器；本机留上次同步的 base + 本地工作副本，断网改动先存本机，
    连上后 CAS 写入，冲突三方合并（mergeSave 与桌面同一份代码），不盲覆盖、不丢存档。 */
 const L3=(zh,en,de)=>LANG==='en'?en:LANG==='de'?de:zh;
-/* 台词：短、像小动物顺口一说；别写「一直陪着你」「今天也要加油」那种话 */
-{const a=[L3('干嘛','What','Was denn'),L3('痒','That tickles','Das kitzelt'),L3('左边一点','Bit to the left','Etwas weiter links'),L3('手好凉','Cold hands','Kalte Hände'),L3('你洗手了没','Did you wash your hands','Hast du dir die Hände gewaschen'),L3('刚睡着','I had just dozed off','War gerade eingenickt'),L3('又是你啊','Oh, you again','Ach, du wieder'),L3('行吧，给你摸','Fine, go ahead','Na gut, mach'),L3('轻点轻点','Easy, easy','Sachte, sachte'),L3('等下，我在发呆','Hang on, I am zoning out','Moment, ich träume gerade'),L3('你是不是在摸鱼','Are you slacking off','Drückst du dich gerade vor was'),L3('（假装没感觉）','(pretends not to notice)','(tut so, als wäre nichts)')];PET=[...a,L3('再摸夹你哦','Keep going and I pinch','Noch mal und ich zwicke'),L3('咔嚓','Snip','Schnipp'),L3('壳都让你摸亮了','You are polishing my shell','Du polierst mir den Panzer')];PET_NONCRAB=[...a,L3('我这样好看吧','I look good, right','Seh ich gut aus, oder'),L3('别摸花了','Do not smudge me','Nicht verwischen'),L3('（往你手边挪了挪）','(scoots closer to your hand)','(rutscht näher an deine Hand)')];PET_LIVE=[L3('电脑上也痒了一下','Felt that on the computer too','Hab ich am PC auch gespürt'),L3('电脑那边的我抖了一下','The me on the computer twitched','Mein PC-Ich hat gezuckt'),L3('（电脑上那只回头看了看）','(the one on the computer looked around)','(die am PC hat sich umgedreht)'),L3('摸手机也算啊','Does the phone even count','Zählt das am Handy überhaupt')]}
 let SV=ls.get('sv',null); /* {baseRev,baseData,data,localAt,dirty} */
 let svReady=false,svBusy=false,svPersist=null,svMsg='',svReported=null,svPending=true;
 function svSkeleton(){return{v:1,profile:{name:ME.n||'',pname:ME.p||'小钳',pers:'friendly',look:ME.look||null,aff:0},

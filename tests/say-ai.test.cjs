@@ -8,8 +8,9 @@ test('common lines use local batch pool, never realtime per sentence',()=>{
   assert.match(src,/clawd-line-pool/);assert.match(src,/一次写 8 句/);assert.match(src,/st\.n>=6/);
   assert.match(src,/const pooled=linePoolPick\(cat\);if\(pooled\)t=pooled/);
   assert.doesNotMatch(src,/sayAiRewrite/);
-  assert.match(src,/function aiPet\(\)\{return false\}/);
-  assert.match(src,/say\(t,1800,\{cat:'poke'\}\)/);
+  // 摸它只有动作，不弹对话框
+  const love=src.slice(src.indexOf('function love(n=1,talk)'),src.indexOf('draw();',src.indexOf('function love(n=1,talk)')));
+  assert.doesNotMatch(love,/petSay|cat:'poke'/);
 });
 test('fallback: template first, special realtime 2s timeout',()=>{
   assert.match(src,/opt\?\.ai&&!opt\?\.raw&&sayAiOK\(t\)\)sayAiSpecial\(t,seq\)/);
