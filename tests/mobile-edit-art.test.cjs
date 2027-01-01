@@ -5,7 +5,7 @@ const cut = (a, b) => { const i = m.indexOf(a), j = m.indexOf(b, i); assert.ok(i
 function make(look) {
   const ctx = vm.createContext({ MOBILE_ARTS: [{ id: 'a', n: '帽', k: 'h', z: 'm', u: 'OLD' }, { id: 'z', n: '别的', k: 's', z: 'm', u: 'Z' }], MSHOP: [], crEdit: 'a', crSize: 'm', mbSt: { a: 1 }, out: [], put: null,
     CXK: ['f', 'g', 's', 'x', 'h', 'u', 'v', 'b'], myLook: () => look, $: () => ({ value: '新帽' }), clean: x => x, validSize: z => z, ls: { set: () => true }, uhOf: x => x.u, L3: a => a, T: a => a,
-    mbDirty() {}, crMarkNow() {}, crEdUi() {}, crRenderArts() {}, toast: t => ctx.out.push(t), crPutLook: l => { ctx.put = l; } });
+    mbDirty() {}, crNew() {}, crPane() {}, toast: t => ctx.out.push(t), crPutLook: l => { ctx.put = l; } });
   vm.runInContext(cut('function crSwapWorn(', 'function crPutLook(') + cut('function crSaveEdit(', 'function crRenderTypes('), ctx); return ctx;
 }
 test('改作品：还是原来那件，不多出一份，位置不变', () => {
