@@ -331,6 +331,7 @@ html.lite .head{app-region:no-drag;cursor:grab}html.lite .head:active{cursor:gra
 #pet.bob svg{animation:bob 2.6s steps(2,end) infinite}
 @keyframes bob{50%{transform:translateY(-2px)}}
 #pet.hop svg{animation:hop .58s linear}
+@media(prefers-reduced-motion:no-preference){#pet.art.hop svg,#pet.art.squish svg{animation:hopA .58s ease-out!important}}@keyframes hopA{35%{transform:translateY(-14px) rotate(-3deg)}65%{transform:none}82%{transform:translateY(-4px)}}
 @keyframes hop{0%{transform:none;animation-timing-function:ease-out}14%{transform:scale(1.14,.82);animation-timing-function:cubic-bezier(.2,.75,.35,1)}46%{transform:translateY(-15px) scale(.93,1.09);animation-timing-function:cubic-bezier(.55,0,.85,.4)}76%{transform:scale(1.16,.8);animation-timing-function:ease-out}89%{transform:scale(.96,1.05);animation-timing-function:ease-in-out}100%{transform:none}}@keyframes land{0%{transform:scale(1.15,.8)}60%{transform:scale(.97,1.04)}100%{transform:none}}.fr.land svg{animation:land .26s ease-out}
 #glow{position:absolute;left:calc(2px + var(--pl,0px));bottom:0;width:calc(var(--pw) + 16px);height:calc(var(--ph) + 16px);border-radius:50%;background:radial-gradient(closest-side,color-mix(in srgb,var(--c) 35%,transparent),transparent);display:none;pointer-events:none}
 .dragging #glow{display:block}
@@ -1708,9 +1709,12 @@ const LINE_CATS={
   remind:L3('到点了，你举着写了事项的纸条来叫主人（不要说事项内容、不要说时间）','it is time, you hold a note with the task and call your owner (never mention the task or the time)','es ist so weit, du hältst einen Zettel und rufst deinen Menschen (erwähne nie die Sache oder die Zeit)'),
   idle:L3('你在桌面上溜达，随口说一句','you are wandering on the desktop, say something casual','du wanderst auf dem Desktop, sag etwas Beiläufiges')};
 let lineRefillBusy={},lineRefillLast=0;
-function linePoolKey(cat){return 'v2|'+(typeof PKEY!=='undefined'?PKEY:'friendly')+'|'+LANG+'|'+cat}
+function linePoolKey(cat){return 'v3|'+(typeof PKEY!=='undefined'?PKEY:'friendly')+'|'+LANG+'|'+cat}
 function linePoolLoad(){const b=store.get('clawd-line-pool',{});return b&&typeof b==='object'&&!Array.isArray(b)?b:{}}
+/* 一股客服味、鸡汤味的句子不要 */
+const LINE_AI=/陪着?你|陪伴|加油|辛苦|温暖|永远|守护|全世界|能量|治愈|美好|照顾好?自己|最棒|一整天|主人|always (?:be )?here|by your side|you got this|take care|immer (?:für dich )?da|pass auf dich auf|du schaffst/i;
 function linePoolPick(cat){try{
+  if(cat==='poke'&&Math.random()<.6)return ''; /* 被摸多半用手写的那些 */
   const all=linePoolLoad(),e=all[linePoolKey(cat)];
   const lines=e&&Array.isArray(e.lines)?e.lines.filter(x=>typeof x==='string'&&x):[];
   if(lines.length<4)linePoolRefill(cat); /* 快用完了，后台补，不挡这次说话 */
@@ -1725,12 +1729,12 @@ function linePoolRefill(cat){try{
   const st=b&&b.d===day?{d:day,n:b.n|0}:{d:day,n:0};
   if(st.n>=6)return; /* 每天最多补 6 批（每批 8 句），够轮很久 */
   st.n++;store.set('clawd-line-ai',st);lineRefillLast=Date.now();lineRefillBusy[cat]=true;
-  const p=sysText()+'\n'+L3('场景：'+LINE_CATS[cat]+'。用你的性格一次写 8 句不一样的话，每句一行，15 字以内，不要编号、不要引号、不要解释，不要带数字、时间、名字，不要猜主人私事，用中文。要像随口说的，可以只是「你来啦」「痒」这种，不要金句。',
-    'Scene: '+LINE_CATS[cat]+'. Write 8 different lines in your personality, one per line, under 12 words each, no numbering, no quotes, no explanation, no numbers, times or names, guess nothing private, in English.',
-    'Szene: '+LINE_CATS[cat]+'. Schreib 8 verschiedene Sätze in deiner Art, je einer pro Zeile, höchstens 12 Wörter, keine Nummerierung, keine Anführungszeichen, keine Erklärung, keine Zahlen, Zeiten oder Namen, rate nichts Privates, auf Deutsch.');
+  const p=sysText()+'\n'+L3('场景：'+LINE_CATS[cat]+'。用你的性格一次写 8 句不一样的话，每句一行，15 字以内，不要编号、不要引号、不要解释，不要带数字、时间、名字，不要猜主人私事，用中文。要像小动物随口一哼，大多 2 到 8 个字，可以没头没尾、可以嫌弃、可以走神，像「干嘛」「左边一点」「你手好凉」「等下，我在发呆」。不要关心人、不要鼓励人、不要表白、不要比喻、不要金句、不要叹号连着用。',
+    'Scene: '+LINE_CATS[cat]+'. Write 8 different lines in your personality, one per line, under 12 words each, no numbering, no quotes, no explanation, no numbers, times or names, guess nothing private, in English. Sound like a small animal muttering: mostly 1 to 5 words, can be grumpy or distracted, like "Cold hands" or "Bit to the left". No caring, cheering, love declarations, metaphors or wise lines.',
+    'Szene: '+LINE_CATS[cat]+'. Schreib 8 verschiedene Sätze in deiner Art, je einer pro Zeile, höchstens 12 Wörter, keine Nummerierung, keine Anführungszeichen, keine Erklärung, keine Zahlen, Zeiten oder Namen, rate nichts Privates, auf Deutsch. Klingt wie ein kleines Tier, das vor sich hin murmelt: meist 1 bis 5 Wörter, darf mürrisch oder abwesend sein, wie „Kalte Hände“ oder „Etwas weiter links“. Nichts Fürsorgliches, kein Anfeuern, keine Liebeserklärungen, keine Vergleiche, keine Sprüche.');
   Promise.race([sample(p,{cache:false}),new Promise((_,j)=>setTimeout(j,10000))]).then(x=>{
     const lines=String(x?.text||'').split('\n').map(v=>v.replace(/^\s*(?:\d+[.、)]|[-*•])\s*/,'').replace(/^[\"“「『'‘]+|[\"”」』'’]+$/g,'').trim())
-      .filter(v=>v.length>=2&&v.length<=50&&!/\d/.test(v));
+      .filter(v=>v.length>=2&&v.length<=50&&!/\d/.test(v)&&!LINE_AI.test(v));
     if(!lines.length)return;
     const all=linePoolLoad(),k=linePoolKey(cat),e=all[k]&&Array.isArray(all[k].lines)?all[k]:{lines:[],i:0};
     e.lines=[...new Set([...e.lines,...lines])].slice(-24);all[k]=e;store.set('clawd-line-pool',all);
@@ -2036,8 +2040,10 @@ function heart(n=1){sfx('heart');tall(1500+n*110);for(let k=0;k<n;k++)setTimeout
 /* 摸一下马上有反应：先按扁再弹回来，多飞几颗大爱心。只动画里面那张图，不动能点的范围，双击不会点空 */
 /* 摸它、收到好东西时冒的小星星：带深色边，什么颜色的桌面上都看得清 */
 const starSvg=z=>{const P={o:'',f:'',w:''},C={o:'#a8661c',f:'#ffd766',w:'#fff6cf'};['...o...','..ofo..','.oofoo.','offwffo','.oofoo.','..ofo..','...o...'].forEach((r,y)=>[...r].forEach((q,x)=>{if(P[q]!=null)P[q]+='M'+x+' '+y+'h1v1h-1z'}));return'<svg viewBox="0 0 7 7" width="'+7*z+'" height="'+7*z+'" shape-rendering="crispEdges" aria-hidden="true">'+Object.keys(P).map(q=>'<path fill="'+C[q]+'" d="'+P[q]+'"/>').join('')+'</svg>'};
-function petSquash(){const s=pet.querySelector(':scope>svg');if(!s?.animate||matchMedia('(prefers-reduced-motion:reduce)').matches)return;s.animate([{transform:'none'},{transform:'scale(1.2,.74)',offset:.2},{transform:'scale(.92,1.1)',offset:.55},{transform:'scale(1.05,.95)',offset:.8},{transform:'none'}],{duration:420,easing:'ease-out'});tall(1900);for(let k=0;k<2;k++)setTimeout(()=>{const l=fx('heart','',pet.offsetLeft+pet.offsetWidth*(.08+k*.6),pet.offsetTop-8-(k%2)*14);if(l){l.style.zIndex=90;l.innerHTML=starSvg(k?1.5:2)}},k*60)}
-function hop(){pet.classList.remove('hop','bob');void pet.offsetWidth;pet.classList.add('hop');setTimeout(()=>{pet.classList.remove('hop');pet.classList.add('bob')},590)}
+/* 身体是自己画的就不压扁，一压就走样，只蹦一下晃两下 */
+const artPet=()=>{const a=!!LOOK.cx?.b;pet.classList.toggle('art',a);return a};
+function petSquash(){const s=pet.querySelector(':scope>svg');if(!s?.animate||matchMedia('(prefers-reduced-motion:reduce)').matches)return;if(artPet())s.animate([{transform:'none'},{transform:'translateY(-9px) rotate(-5deg)',offset:.3},{transform:'rotate(4deg)',offset:.6},{transform:'translateY(-3px) rotate(-2deg)',offset:.8},{transform:'none'}],{duration:480,easing:'ease-out'});else s.animate([{transform:'none'},{transform:'scale(1.2,.74)',offset:.2},{transform:'scale(.92,1.1)',offset:.55},{transform:'scale(1.05,.95)',offset:.8},{transform:'none'}],{duration:420,easing:'ease-out'});tall(1900);for(let k=0;k<2;k++)setTimeout(()=>{const l=fx('heart','',pet.offsetLeft+pet.offsetWidth*(.08+k*.6),pet.offsetTop-8-(k%2)*14);if(l){l.style.zIndex=90;l.innerHTML=starSvg(k?1.5:2)}},k*60)}
+function hop(){artPet();pet.classList.remove('hop','bob');void pet.offsetWidth;pet.classList.add('hop');setTimeout(()=>{pet.classList.remove('hop');pet.classList.add('bob')},590)}
 function wake(){idle=0;if(sleeping){sleeping=false;if(window.plazaNews?.length){const l=plazaNews.splice(0),t=l.slice(-2).map(x=>{x=String(x).split('\n')[0];return x.length>46?x.slice(0,45)+'…':x}).join('\n')+(l.length>2?'\n'+T('（还有 ')+(l.length-2)+T(' 件，点我的名字看「小钳的一天」）'):'');setTimeout(()=>say(T('趁你不在：')+'\n'+t,9000),50)}else say(T('唔…醒了'))}}
 setInterval(()=>{frame++;blink=!sleeping&&Math.random()<.08;idle+=300;if(mode==='pet'&&!busy&&idle>60000&&!sleeping)sleeping=true;if(sleeping&&frame%6===0)fx('z','z',pet.offsetLeft+pet.offsetWidth*.6,pet.offsetTop+pet.offsetHeight*.3);
   if(sleeping!==lastZz){lastZz=sleeping;pushMe()};try{brTick()}catch(e){}if(frame%3===0)try{remTick()}catch(e){}
@@ -2466,33 +2472,21 @@ var pickLine=(nc,crab,alt)=>nc&&alt?alt:crab;
 const SL=(crab,alt)=>pickLine(isNonCrab(),crab,alt);
 const LV=[[0,T('刚认识')],[10,T('有点熟')],[30,T('好朋友')],[70,T('死党')],[150,T('灵魂伴蟹')],[400,T('蟹生挚爱')],[1000,T('刻进 DNA 的羁绊')]];
 const LV_CUSTOM=[T('刚认识'),T('有点熟'),T('好朋友'),T('好伙伴'),T('默契满满'),T('形影不离'),T('永远的伙伴')],lvName=i=>isNonCrab()?LV_CUSTOM[i]:LV[i][1];
-const LINES=[[T('嗯？'),T('有点痒'),T('你、你好')],[T('嘿嘿'),T('再摸一下'),T('舒服～')],[T('最喜欢被你摸头了'),T('今天也来看我啦'),T('咔嚓咔嚓♪')],[T('你一摸我就开心'),T('我们是死党！'),T('有我在呢')],[T('世界上最好的人类'),T('永远站你这边'),T('蟹蟹你一直在')],[T('你是我的全世界'),T('钳子都给你牵'),T('离不开你啦')],[T('不用说话也懂'),T('一辈子的好朋友'),T('（蹭回去）')]];
 let AFF=store.get('clawd-aff',0);if(typeof AFF!=='number')AFF=0;
 const lvl=n=>{let i=0;LV.forEach(([t],k)=>{if(n>=t)i=k});return i};
 function showAff(){$('aff').textContent='♥ '+AFF+' · '+lvName(lvl(AFF))}
-const TAP2={friendly:[T("摸摸你，也摸摸我～"),T("你的手好暖"),T("今天也要好好照顾自己哦"),T("被你摸一下，我能开心一整天"),T("要不要喝口水？我帮你记着"),T("嘿嘿，我在这儿陪着你"),T("你笑起来一定很好看"),T("累了就歇一会儿，我不走")],tsun:[T("谁、谁让你摸的！"),T("哼，手法还行吧"),T("别以为摸两下我就会喜欢你"),T("……再、再来一下也不是不行"),T("我才没有在等你摸我呢！"),T("你很闲吗？…那就多摸会儿"),T("哼，今天就勉强原谅你"),T("脸、脸才没有红！")],sharp:[T("又来？你是没别的事干了吗"),T("摸我不如摸摸你的工作进度"),T("这一下打几分？我给 6 分"),T("你摸鱼的样子我都记下来了"),T("再摸要收费了，一次一块"),T("行，你赢了，我承认挺舒服"),T("你这手速，打字要有这么快就好了"),T("摸完记得洗手，我可是螃蟹")],genki:[T("哇！！再来再来！！"),T("好感度 +1！！我感觉到了！！"),T("我要转个圈庆祝一下！"),T("你是今天最棒的人类！"),T("摸摸能量满格！出发！"),T("嘿嘿嘿嘿嘿！停不下来！"),T("我们一起加油吧！！"),T("腿都开心得乱动了！")],cool:[T("……嗯，还行。"),T("别停。"),T("知道你在。"),T("……谢谢。"),T("今天，辛苦了。"),T("手，挺暖的。"),T("嗯。我也在。"),T("……可以再一下。")],dumb:[T("诶？是有人在摸我吗？"),T("我的壳是软的还是硬的来着"),T("摸一下，我就忘了刚才想说啥"),T("你知道螃蟹为什么横着走吗？我也不知道"),T("嘿嘿，好像有点晕"),T("我刚刚是不是睡着了"),T("你摸的是我的头还是我的肚子"),T("今天是星期几呀？算了不重要")],poet:[T("像月光落在壳上"),T("你的指尖，有春天的温度"),T("这一刻，时间走得很慢"),T("被温柔对待的螃蟹，会记很久"),T("风从屏幕外吹进来了"),T("今天的云，像你的手"),T("轻一点，我怕这一下太快结束"),T("你是我窗台上的那束光")]};
-const TAPX={combo:[T("别摸了别摸了，要秃了！"),T("你今天是不是特别想我"),T("摸这么多下，是不是心情不好？"),T("壳要被你摸亮了✨")],morning:[T("早上好！今天也一起加油"),T("早～吃早饭了吗？")],night:[T("这么晚还摸我，睡不着吗？"),T("晚安前再摸一下吧")],first:[T("今天第一次见你！"),T("你来啦～今天也请多关照")]};
-const NONCRAB_TAP=[T('嘿嘿，再摸一下嘛'),T('好喜欢你来陪我'),T('这一下让我开心了'),T('你今天也辛苦啦'),T('我会一直陪着你'),T('你的手好温暖'),T('今天也要加油哦'),T('再摸一下就充满能量啦')],NONCRAB_COMBO=[T('今天摸了好多次，你是不是很想我？'),T('你今天心情不错嘛'),T('再摸一下，我要笑出声啦')];
+const TAP2={friendly:[L3('换我摸你','My turn to pet you','Jetzt streichel ich dich'),L3('手好暖','Warm hands','Warme Hände'),L3('水喝了没','Had any water?','Schon was getrunken?'),L3('那边也要','That side too','Die Seite auch'),L3('（把头凑过来）','(leans its head in)','(hält dir den Kopf hin)'),L3('刚才去哪了','Where did you go','Wo warst du gerade'),L3('坐会儿呗','Sit for a bit','Setz dich kurz'),L3('你头发翘起来了','Your hair is sticking up','Deine Haare stehen ab')],tsun:[T("谁、谁让你摸的！"),T("哼，手法还行吧"),T("别以为摸两下我就会喜欢你"),T("……再、再来一下也不是不行"),T("我才没有在等你摸我呢！"),T("你很闲吗？…那就多摸会儿"),T("哼，今天就勉强原谅你"),T("脸、脸才没有红！")],sharp:[T("又来？你是没别的事干了吗"),T("摸我不如摸摸你的工作进度"),T("这一下打几分？我给 6 分"),T("你摸鱼的样子我都记下来了"),T("再摸要收费了，一次一块"),T("行，你赢了，我承认挺舒服"),T("你这手速，打字要有这么快就好了"),T("摸完记得洗手，我可是螃蟹")],genki:[T("哇！！再来再来！！"),T("好感度 +1！！我感觉到了！！"),T("我要转个圈庆祝一下！"),L3('再来十下！','Ten more!','Noch zehnmal!'),L3('我能跑三圈！','I could run three laps!','Ich könnte drei Runden rennen!'),T("嘿嘿嘿嘿嘿！停不下来！"),L3('挠我挠我！！','Scratch me, scratch me!!','Kraul mich, kraul mich!!'),T("腿都开心得乱动了！")],cool:[T("……嗯，还行。"),T("别停。"),T("知道你在。"),T("……谢谢。"),L3('……来了。','…You came.','…Da bist du.'),T("手，挺暖的。"),T("嗯。我也在。"),T("……可以再一下。")],dumb:[T("诶？是有人在摸我吗？"),T("我的壳是软的还是硬的来着"),T("摸一下，我就忘了刚才想说啥"),T("你知道螃蟹为什么横着走吗？我也不知道"),T("嘿嘿，好像有点晕"),T("我刚刚是不是睡着了"),T("你摸的是我的头还是我的肚子"),T("今天是星期几呀？算了不重要")],poet:[L3('潮水刚退','The tide just went out','Die Ebbe war gerade'),L3('壳里有海的声音，你听','Listen, the sea is in my shell','Hör mal, das Meer in meinem Panzer'),L3('影子被你摸歪了','You petted my shadow crooked','Jetzt ist mein Schatten schief'),L3('这会儿风停了','The wind just stopped','Gerade ist der Wind still'),L3('沙子还是热的','The sand is still warm','Der Sand ist noch warm'),L3('云走得比我慢','The clouds are slower than me','Die Wolken sind langsamer als ich'),L3('月亮出来过，你没看','The moon was out, you missed it','Der Mond war da, du hast ihn verpasst'),L3('嘘，有浪','Shh, a wave','Pst, eine Welle')]};
+const NONCRAB_TAP=[L3('干嘛','What','Was denn'),L3('痒','That tickles','Das kitzelt'),L3('左边一点','Bit to the left','Etwas weiter links'),L3('手好凉','Cold hands','Kalte Hände'),L3('你洗手了没','Did you wash your hands','Hast du dir die Hände gewaschen'),L3('刚睡着','I had just dozed off','War gerade eingenickt'),L3('又是你啊','Oh, you again','Ach, du wieder'),L3('行吧，给你摸','Fine, go ahead','Na gut, mach'),L3('轻点轻点','Easy, easy','Sachte, sachte'),L3('等下，我在发呆','Hang on, I am zoning out','Moment, ich träume gerade'),L3('你是不是在摸鱼','Are you slacking off','Drückst du dich gerade vor was'),L3('（假装没感觉）','(pretends not to notice)','(tut so, als wäre nichts)'),L3('我这样好看吧','I look good, right','Seh ich gut aus, oder'),L3('别摸花了','Do not smudge me','Nicht verwischen'),L3('（往你手边挪了挪）','(scoots closer to your hand)','(rutscht näher an deine Hand)')];
 /* 不重复：最近说过的 8 句先不说 */
 let lastSaid=[],petTimes=[],aiPetT=0;
 function pickFresh(L){const c=L.filter(x=>!lastSaid.includes(x)),pool=c.length?c:L,x=pool[Math.random()*pool.length|0];lastSaid.push(x);lastSaid=lastSaid.slice(-8);return x}
 function persLine(){return pickFresh(isNonCrab()?NONCRAB_TAP:[...PERS[PKEY].tap,...(TAP2[PKEY]||[])])}
 /* 偶尔让 AI 现编一句（最多两分半一次） */
-function aiPet(){return false} /* 被摸走批量池（cat:'poke'），不现场生成，戳一下不用等 */
-function petSay(lv){const now=Date.now(),h=new Date().getHours();petTimes=petTimes.filter(t=>now-t<10000);petTimes.push(now);
-  if((DAY.pet|0)===1)return pickFresh(TAPX.first);
-  if(petTimes.length>=7&&Math.random()<.5)return pickFresh(isNonCrab()?NONCRAB_COMBO:TAPX.combo);
-  if(aiPet())return null;
-  if(h>=5&&h<10&&Math.random()<.2)return pickFresh(TAPX.morning);
-  if((h>=23||h<4)&&Math.random()<.25)return pickFresh(TAPX.night);
-  const L=isNonCrab()?NONCRAB_TAP:LINES[lv];return Math.random()<.6?persLine():pickFresh(L)}
-/* 平时摸只有动作，摸满七八下才开口说一句 */
-let ptN=0,ptNext=7+(Math.random()*2|0);
+/* 摸它只有动作，不弹对话框 */
 function love(n=1,talk){if(OUT)return;
   if(talk)dayInc('pet');wake();happy=Date.now()+1500;heart(Math.min(n,4));
   const before=lvl(AFF);AFF+=n;store.set('clawd-aff',AFF);showAff();const after=lvl(AFF);
   if(after>before){heart(8);say(T('好感升级！我们是「')+lvName(after)+T('」了 ♥'),3000);moment(T('和主人的好感升到了「')+lvName(after)+T('」♥'))}
-  else if(talk&&++ptN>=ptNext){ptN=0;ptNext=7+(Math.random()*2|0);const t=petSay(after);if(t)say(t,1800,{cat:'poke'})}
   draw();
 }
 
@@ -2602,13 +2596,13 @@ async function clearChat(){if(!hist.length){say(T('本来就没聊过呀'),1800)
 let PNAME=cleanName(store.get('clawd-name',T('小钳')))||T('小钳');if(PNAME==='Clawd'){PNAME='小钳';store.set('clawd-name',PNAME)} /* 改名：旧默认名换成新名字 */
 function cleanName(v){return typeof v==='string'?v.replace(/[\u0000-\u001f\u007f-\u009f\u200b-\u200f\u202a-\u202e\u2060-\u206f]/g,'').trim().slice(0,12):''}
 const PERS={
-  friendly:{n:T('友善'),d:T('好说话，爱搭话，会顺着你说的往下聊'),tap:[T('抱抱～'),T('你今天辛苦啦'),T('有我在呢')],ask:[T('今天过得怎么样？'),T('累不累呀？要不要跟我说说'),T('嗨～在忙什么呢？')]},
+  friendly:{n:T('友善'),d:T('好说话，爱搭话，会顺着你说的往下聊'),tap:[L3('抱一下','Hug','Drück mich'),L3('嘿嘿，痒','Hehe, tickles','Hehe, kitzelt'),L3('再摸会儿','A bit longer','Noch ein bisschen')],ask:[T('今天过得怎么样？'),T('累不累呀？要不要跟我说说'),T('嗨～在忙什么呢？')]},
   tsun:{n:T('傲娇'),d:T('傲娇：嘴上嫌弃、心里在意，爱说"哼""才不是因为你呢"，被夸会害羞嘴硬'),tap:[T('哼，别碰我…再碰一下也行'),T('才、才没有很开心！'),T('笨蛋')],ask:[T('喂…你今天还好吧？才不是关心你！'),T('哼，好久没理我了，有什么想说的就说吧'),T('闲着也是闲着，勉强陪你聊两句')]},
   sharp:{n:T('毒舌'),d:T('毒舌：说话犀利、爱吐槽，但不恶意伤人，吐槽里藏着关心'),tap:[T('手这么闲？'),T('戳我能涨工资吗'),T('行吧，给你戳')],ask:[T('又在摸鱼？说说今天干了啥'),T('看你这么忙，我都替你累。聊两句？'),T('今天有什么值得吐槽的？我先占座')]},
   genki:{n:T('元气'),d:T('元气满满、超有活力，爱用感叹号，爱鼓励人'),tap:[T('耶！！'),T('充电完毕！'),T('冲冲冲！')],ask:[T('今天也超棒吧！！来聊聊！'),T('休息一下嘛！跟我说说今天的好事！'),T('嘿嘿嘿！你在干嘛！我好无聊！')]},
   cool:{n:T('高冷'),d:T('高冷：话少、冷静、不绕弯子，熟了会多说两句'),tap:[T('…嗯。'),T('别闹。'),T('知道了。')],ask:[T('…今天，还顺利吗。'),T('有空的话，说说。'),T('在忙？…那我等你。')]},
   dumb:{n:T('呆萌'),d:T('呆萌：有点迷糊、天然呆，经常说些傻傻可爱的话'),tap:[T('诶？'),T('我刚刚在想什么来着'),T('嘿嘿嘿')],ask:[SL(T('诶嘿，你在干嘛呀？我刚数腿数到一半忘了'),L3('诶嘿，你在干嘛呀？我刚数星星数到一半忘了','Hehe, what are you doing? I lost count of the stars halfway','Hehe, was machst du? Ich hab mich beim Sternenzählen verzählt')),T('你看我像不像一块饼干？…啊不重要，今天怎么样？'),T('我好像睡了好久…你今天过得好吗')]},
-  poet:{n:T('文艺'),d:T('文艺：爱看云看海，说话慢半拍，会注意到小东西'),tap:[T('风轻轻的'),T('你的手指像晨光'),T('嗯，这一下很温柔')],ask:[T('窗外的光变了，你今天过得好吗'),T('忙碌的日子也会有缝隙，要不要在缝隙里坐一会儿'),T('今天有哪个瞬间，让你想停下来看看？')]}};
+  poet:{n:T('文艺'),d:T('文艺：爱看云看海，说话慢半拍，会注意到小东西'),tap:[T('风轻轻的'),L3('像踩到软沙子','Like stepping on soft sand','Wie weicher Sand unter den Füßen'),L3('嗯，轻轻的','Mm, gentle','Mm, ganz sacht')],ask:[T('窗外的光变了，你今天过得好吗'),T('忙碌的日子也会有缝隙，要不要在缝隙里坐一会儿'),T('今天有哪个瞬间，让你想停下来看看？')]}};
 Object.assign(I18N.en,{"好说话，爱搭话，会顺着你说的往下聊": "easygoing, chatty, picks up on what you say"});Object.assign(I18N.de,{"好说话，爱搭话，会顺着你说的往下聊": "unkompliziert, gesprächig, greift auf, was du sagst"});
 Object.assign(I18N.en,{"高冷：话少、冷静、不绕弯子，熟了会多说两句": "Cool: few words, calm, straight to the point, says more once you’re close"});Object.assign(I18N.de,{"高冷：话少、冷静、不绕弯子，熟了会多说两句": "Cool: wenig Worte, ruhig, direkt, redet mehr, wenn man sich kennt"});
 Object.assign(I18N.en,{"文艺：爱看云看海，说话慢半拍，会注意到小东西": "Dreamy: watches clouds and the sea, talks slowly, notices small things"});Object.assign(I18N.de,{"文艺：爱看云看海，说话慢半拍，会注意到小东西": "Verträumt: schaut Wolken und Meer an, spricht langsam, bemerkt Kleinigkeiten"});
@@ -9285,11 +9279,10 @@ const knockT={};
 function knock(p){if(!room||!p?.by)return;if(Date.now()-(knockT[p.by]||0)<60000){say(T('刚敲过门啦，等一会儿'),1800);return}knockT[p.by]=Date.now();
   room.emit('poke',{to:p.peer,fr:'knock'}).then(()=>say(T('敲门啦，等 TA 回应 🚪'),2200)).catch(()=>say(T('发不出去，可能没有互动权限'),2400));if(tab==='rel'&&mode==='chat')buildRel()}
 /* 主人在手机上摸它：在线时马上有反应；电脑关着时攒下的，上线后一起补上（最多算 10 点好感） */
-const MPET=[T('（手机那边有人在摸我）'),T('隔着手机也摸得到！'),T('嘿嘿，是手机里的你吗'),T('你在外面也想我啦？')];
 let mpetT=0;
 function phonePet(d){if(OUT||!d)return;const n=Math.max(1,Math.min(99,d.n|0));
   if(d.away){wake();hop();love(Math.min(n,10));setTimeout(()=>say(T('你刚才在手机上摸我了吧')+(n>1?T('（')+n+T(' 下，我都记着呢）'):'')+' ♥',4500),400);if(!store.get('clawd-mpet1',0)){store.set('clawd-mpet1',1);moment(T('第一次被主人隔着手机摸了摸 📱'))}return}
-  love(1);if(Date.now()-mpetT>6000){mpetT=Date.now();say(MPET[Math.random()*MPET.length|0],2200)}}
+  love(1);petSquash()}
 async function mobileChat(text,peer){text=text.trim();if(!text)return;
   if(busy){room.emit('poke',{to:peer,fr:'mchatr',err:'busy'}).catch(()=>{});return}
   hist.push({role:'user',content:text,show:text});dayInc('chat');save();
