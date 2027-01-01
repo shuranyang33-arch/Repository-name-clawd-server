@@ -1924,6 +1924,39 @@ function matchUpdate(c, blocked, allowed, auto = false) {
   return { ok: true, ...matchState(c) };
 }
 
+/*MOVE*/
+/* 手机上领养的小钳搬到电脑（2027-01-01 舒然）：手机要 6 位数字，电脑填进来，手机再点一次同意，才把身份交给那台电脑。
+   数字 10 分钟失效、只能用一次；钥匙由手机当场给出，服务器核对后转交，不存 */
+const MOVE = new Map(), MOVE_ASK = new Map(), moveBad = new Map(), MOVE_MS = 600000;
+function moveLimited(k, now) { const r = moveBad.get(k); return !!r && now - r[1] < MOVE_MS && r[0] >= (k === '*' ? 200 : 6); }
+function moveMiss(k, now) { const r = moveBad.get(k); if (moveBad.size > 5000) moveBad.clear(); if (!r || now - r[1] >= MOVE_MS) moveBad.set(k, [1, now]); else r[0]++; }
+function moveNew(c, now = Date.now()) {
+  if (!c.mob || !c.by || !AUTH.get(c.by) || !saveRecord(c.by)) return { ok: false, err: 'bad' };
+  for (const [k, v] of MOVE) if (v.by === c.by || now - v.t >= MOVE_MS) MOVE.delete(k);
+  if (MOVE.size > 20000) return { ok: false, err: 'busy' };
+  let code = ''; do code = String(crypto.randomInt(0, 1000000)).padStart(6, '0'); while (MOVE.has(code));
+  MOVE.set(code, { c, by: c.by, t: now }); return { ok: true, code, ms: MOVE_MS };
+}
+function moveAsk(c, m, now = Date.now()) {
+  const no = err => send(c.ws, { t: 'res', id: m.id, ok: false, err }), keys = ['*', 'b:' + c.by, ...(c.ip ? ['i:' + c.ip] : [])];
+  if (c.mob || !c.by) return no('bad'); if (keys.some(k => moveLimited(k, now))) return no('limit');
+  const code = String(m.code || '').replace(/\D/g, ''), v = MOVE.get(code);
+  if (!v || now - v.t >= MOVE_MS || v.by === c.by) { keys.forEach(k => moveMiss(k, now)); return no('code'); }
+  MOVE.delete(code); if (v.c.ws.readyState !== 1) return no('away');
+  const rid = crypto.randomBytes(9).toString('hex'), q = { c, id: m.id, by: v.by, pc: v.c }; MOVE_ASK.set(rid, q);
+  q.tm = setTimeout(() => { if (MOVE_ASK.delete(rid)) no('late'); }, 60000); if (q.tm.unref) q.tm.unref();
+  send(v.c.ws, { t: 'msg', topic: 'moveAsk', data: { rid }, peer: '', by: '' });
+}
+function moveYes(c, m) {
+  const q = MOVE_ASK.get(String(m.rid || '')); if (!q || q.pc !== c || q.by !== c.by) return { ok: false, err: 'gone' };
+  MOVE_ASK.delete(String(m.rid)); clearTimeout(q.tm); const back = o => send(q.c.ws, { t: 'res', id: q.id, ...o });
+  if (m.yes !== 1) { back({ ok: false, err: 'no' }); return { ok: true }; }
+  const k = String(m.k || ''), h = crypto.createHash('sha256').update(c.by + ':' + k).digest('hex');
+  if (!/^[a-z0-9]{16,64}$/.test(k) || h !== AUTH.get(c.by)) { back({ ok: false, err: 'bad' }); return { ok: false, err: 'bad' }; }
+  if (q.c.ws.readyState !== 1) return { ok: false, err: 'away' };
+  back({ ok: true, u: c.by, k, n: String(c.presence?.nick || '').slice(0, 20), p: String(c.presence?.pn || '').slice(0, 20) }); return { ok: true };
+}
+/*/MOVE*/
 /*HANG*/
 /* 挂机（2027-01-01 舒然）：手机切到后台、锁屏后连接会断，小钳仍留在原地最多 8 小时，朋友看得见。
    这期间朋友戳它、送东西、来串门、发消息，替它发一条手机提醒；要紧的消息留着，回来时补给它 */
@@ -2033,6 +2066,12 @@ wss.on('connection', (ws, req) => {
       else delete c.presence.dn;
       if (c.presence.vis === false || c.presence.out) matchLeave(c, 'closed'); // 原房间逻辑不动：出门（含赶海）照旧离房，在家标签靠 presence 显示
       toRoom(room, { t: 'peers', updated: [info(c)] }, null, sameLook ? { t: 'peers', updated: [slimPeer(info(c))] } : null);
+    } else if (m.t === 'moveNew') {
+      send(ws, { t: 'res', id: m.id, ...moveNew(c) });
+    } else if (m.t === 'moveAsk') {
+      moveAsk(c, m);
+    } else if (m.t === 'moveYes') {
+      send(ws, { t: 'res', id: m.id, ...moveYes(c, m) });
     } else if (m.t === 'hang') {
       hangSet(c, m);
     } else if (m.t === 'emit') {
