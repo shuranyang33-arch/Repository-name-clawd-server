@@ -1674,6 +1674,23 @@ const wss = new WebSocketServer({ server, maxPayload: 4 * 1024 * 1024 });
 
 const rooms = new Map(); // room -> Set<client>
 // 离线信箱：收件人 ID -> [{from,text,mid,at}]，存 7 天
+// 好友聊天里的图片：只有双方能取；对方看过后再留 1 天（手机电脑都能看到），没看的最多 7 天。总量封顶，满了先丢最旧的
+const CIMG = new PMap('cimg'), cimgRate = new Map(), CIMG_LEN = 260000, CIMG_ALL = 10000000, CIMG_TTL = 7 * 864e5, CIMG_SEEN = 864e5;
+const cimgDead = (x, now) => !x || typeof x.d !== 'string' || now - x.t >= CIMG_TTL || (x.g && now - x.g >= CIMG_SEEN);
+function cimgSweep(now = Date.now()) { for (const [k, x] of [...CIMG]) if (cimgDead(x, now)) CIMG.delete(k);
+  let sum = 0; for (const x of CIMG.values()) sum += x.d.length; if (sum > CIMG_ALL) for (const [k, x] of [...CIMG].sort((a, b) => a[1].t - b[1].t)) { if (sum <= CIMG_ALL) break; sum -= x.d.length; CIMG.delete(k); } }
+function cimgPut(by, to, d, ip, now = Date.now()) {
+  if (!by || typeof to !== 'string' || to.length < 8 || to === by || typeof d !== 'string' || d.length < 200 || !/^\/9j\/[A-Za-z0-9+/]+={0,2}$/.test(d)) return { ok: false, err: 'bad' };
+  if (d.length > CIMG_LEN) return { ok: false, err: 'big' };
+  const fr = (saveRecord(to) || {}).data?.friends; if (!fr || typeof fr !== 'object' || !Object.hasOwn(fr, by)) return { ok: false, err: 'friend' }; // 对方也加了你才能发
+  for (const [k, max] of [[by, 40], ['ip:' + ip, 120]]) { const r0 = cimgRate.get(k), r = r0 && now - r0[1] < 3600e3 ? r0 : [0, now]; if (++r[0] > max) return { ok: false, err: 'limit' }; if (cimgRate.size > 5000) cimgRate.clear(); cimgRate.set(k, r); }
+  const id = crypto.randomBytes(12).toString('hex'); CIMG.set(id, { by, to, d, t: now }); cimgSweep(now); return { ok: true, img: id };
+}
+function cimgGet(by, id, now = Date.now()) {
+  const x = typeof id === 'string' ? CIMG.get(id) : null; if (!by || !x || (x.by !== by && x.to !== by) || cimgDead(x, now)) return { ok: false, err: 'gone' };
+  if (x.to === by && !x.g) CIMG.set(id, { ...x, g: now }); return { ok: true, d: x.d };
+}
+setInterval(() => cimgSweep(), 3600e3).unref();
 const MAIL = new PMap('mail'), mailRate = new Map(), mailIpRate = new Map(), MAIL_TTL = 7 * 864e5;
 function mailFor(to, now = Date.now()) { const l = (MAIL.get(to) || []).filter(x => now - x.at < MAIL_TTL); if (l.length) MAIL.set(to, l); else MAIL.delete(to); return l; }
 function expireMail(now) {
@@ -2120,7 +2137,7 @@ function hangTell(from, to, kind, text) {
   const o = readTok(PUSH_MINE.get(to)); if (!o || o.b !== to) return false;
   const r0 = pushRate.get(from.by), r = r0 && now - r0[1] < 3600e3 ? r0 : [0, now]; if (++r[0] > 60) return false; pushRate.set(from.by, r);
   const clip = (v, n) => String(v || '').replace(/[\u0000-\u001f]/g, ' ').trim().slice(0, n), n = clip(from.presence?.nick || gameName(from), 20) || '朋友', L = c.lang === 'en' ? 1 : c.lang === 'de' ? 2 : 0;
-  hangPush(o, { title: kind === 'note' ? n : ['小钳', 'Xiaoqian', 'Xiaoqian'][L], body: kind === 'note' ? clip(text, 200) : HANG_T[kind][L].replace('{n}', n), tag: 'hang-' + kind + '-' + from.by.slice(0, 8) });
+  hangPush(o, { title: kind === 'note' ? n : ['小钳', 'Xiaoqian', 'Xiaoqian'][L], body: kind === 'note' ? clip(text, 200).replace(/^\[图片:[a-f0-9]{24}\]$/, ['［图片］', '[photo]', '[Foto]'][L]) : HANG_T[kind][L].replace('{n}', n), tag: 'hang-' + kind + '-' + from.by.slice(0, 8) });
   return true;
 }
 let hangPush = (o, msg) => { webPush(o, msg).then(st => { if (st === 404 || st === 410) PUSH_MINE.delete(o.b); }).catch(() => {}); };
@@ -2771,7 +2788,7 @@ wss.on('connection', (ws, req) => {
       const ri0 = pushIpRate.get(c.ip); const ri = ri0 && now2 - ri0[1] < 3600e3 ? ri0 : [0, now2]; ri[0]++; pushIpRate.set(c.ip, ri);
       if (r[0] > 60 || (c.ip && ri[0] > 120)) return send(ws, { t: 'res', id: m.id, ok: false, err: 'limit' });
       const clip = (v, n) => String(v || '').replace(/[\u0000-\u0008\u000b-\u001f]/g, '').slice(0, n);
-      const msg = { title: clip(m.title, 60) || '小钳 🦀', body: clip(m.body, 300), tag: clip(m.tag, 40) || undefined };
+      const msg = { title: clip(m.title, 60) || '小钳 🦀', body: clip(m.body, 300).replace(/^\[图片:[a-f0-9]{24}\]$/, '［图片］'), tag: clip(m.tag, 40) || undefined };
       webPush(o, msg).then(st => {
         if (st === 404 || st === 410) { if (PUSH_MINE.get(to) === m.tok) PUSH_MINE.delete(to); return send(ws, { t: 'res', id: m.id, ok: false, err: 'gone' }); }
         send(ws, st >= 200 && st < 300 ? { t: 'res', id: m.id, ok: true } : { t: 'res', id: m.id, ok: false, err: 'push', st });
@@ -2790,6 +2807,10 @@ wss.on('connection', (ws, req) => {
       if (!l.some(x => x.mid === mid && x.from === by)) { l.push({ from: by, text, mid, at: now3, e }); while (l.length > 50) l.shift(); MAIL.set(to, l); }
       while (MAIL.size > 5000) MAIL.delete(MAIL.keys().next().value);
       send(ws, { t: 'res', id: m.id, ok: true });
+    } else if (m.t === 'imgPut') {
+      send(ws, { t: 'res', id: m.id, ...cimgPut(by, m.to, m.d, c.ip) });
+    } else if (m.t === 'imgGet') {
+      send(ws, { t: 'res', id: m.id, ...cimgGet(by, m.img) });
     } else if (m.t === 'homeCan') {
       // 手机自动串门（2027-01-01 舒然）：从这几个在线好友里挑一家愿意让人直接来的
       const l = (Array.isArray(m.list) ? m.list : []).slice(0, 12).filter(x => okBy(x) && x !== by), mine2 = (saveRecord(by) || {}).data?.friends || {};
