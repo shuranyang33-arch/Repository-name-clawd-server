@@ -4,7 +4,7 @@ const read = f => fs.readFileSync(path.join(__dirname, '..', f), 'utf8'), mob = 
 const play = mob.slice(mob.indexOf('/*PLAY-M*/'), mob.indexOf('/*/PLAY-M*/')), hang = srv.slice(srv.indexOf('/*HANG*/'), srv.indexOf('/*/HANG*/'));
 test('桌面玩法手机上都有，每天最多 30 个贝壳', () => {
   for (const k of ['bubble', 'hide', 'fish', 'snow', 'volley', 'tower', 'fight']) assert.match(play, new RegExp('\\n  ' + k + '\\(c\\)\\{'));
-  assert.match(play, /30-s\.got/); assert.match(play, /\['plane'|flyOpen/);
+  assert.match(play, /30-s\.got/); assert.doesNotMatch(mob, /flyGo|FLY_M|flyOpen|\['fly',/);
 });
 test('打雪仗和电脑版用同一套消息，电脑也能约手机上的好友', () => {
   assert.match(play, /fr:'snow',s,id/); assert.match(desk, /allPeers\.filter\(p=>p\.presence\?\.mob\)/);
