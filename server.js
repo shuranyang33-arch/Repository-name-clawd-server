@@ -1133,7 +1133,7 @@ const manifestFor = h => {
   h = cleanQ(h);
   return JSON.stringify({ id: '/m', name: '小钳 小螃蟹', short_name: '小钳', start_url: '/m' + (h ? '?' + h : ''), scope: '/', display: 'standalone', background_color: '#fbf3ec', theme_color: '#d97757', icons: [{ src: '/icon.png', sizes: '256x256', type: 'image/png', purpose: 'any' }] });
 };
-const SW = "self.addEventListener('install',e=>self.skipWaiting());self.addEventListener('activate',e=>e.waitUntil(self.clients.claim()));self.addEventListener('fetch',()=>{});" +
+const SW = "self.addEventListener('install',e=>{self.skipWaiting();e.waitUntil(caches.open('xq1').then(c=>c.addAll(['/m','/icon.png'])).catch(()=>{}))});self.addEventListener('activate',e=>e.waitUntil(self.clients.claim()));self.addEventListener('fetch',e=>{const u=new URL(e.request.url);if(e.request.method!=='GET'||u.origin!==location.origin||u.pathname!=='/m'&&u.pathname!=='/icon.png')return;const K=u.pathname;e.respondWith((async()=>{const c=await caches.open('xq1'),old=()=>c.match(K);try{const r=await Promise.race([fetch(e.request),new Promise((_,j)=>setTimeout(()=>old().then(o=>{if(o)j(0)}),5000))]);if(r&&r.ok){c.put(K,r.clone())}return r}catch(x){const o=await old();if(o)return o;throw x}})())});" +
   "self.addEventListener('push',e=>{let d={};try{d=e.data?e.data.json():{}}catch(x){d={body:e.data&&e.data.text()}}" +
   "e.waitUntil(self.registration.showNotification(d.title||'小钳 🦀',{body:d.body||'',icon:'/icon.png',badge:'/icon.png',tag:d.tag||undefined,data:{u:d.u||''}}))});" +
   "self.addEventListener('notificationclick',e=>{e.notification.close();e.waitUntil(self.clients.matchAll({type:'window',includeUncontrolled:true}).then(l=>{const u=e.notification.data&&e.notification.data.u;for(const c of l){try{const x=new URL(c.url);if(x.pathname==='/m'&&(!u||x.searchParams.get('u')===u))return c.focus()}catch{}}return self.clients.openWindow('/m'+(u?'?u='+encodeURIComponent(u):''))}))});";
@@ -1648,10 +1648,10 @@ function beachSyncBegin(c, m) {
   beachSyncStop(c);
   const now = Date.now();
   // 自己的另一台设备已经在海滩上：进同一趟，接着用同一只的位置和战利品
-  for (const r of BEACH_SYNC.values()) if (now <= r.ends && [...r.peers].some(x => x.by === c.by)) { r.peers.add(c); beachSyncTouch(r); beachSyncBroadcast(r); return { ok: true, ...beachSyncState(r) }; }
+  for (const r of BEACH_SYNC.values()) if (!r.home && now <= r.ends && [...r.peers].some(x => x.by === c.by)) { r.peers.add(c); beachSyncTouch(r); beachSyncBroadcast(r); return { ok: true, ...beachSyncState(r) }; }
   // 同一个海滩：已有没满的趟就加入它，独立赶海的朋友也能互相看见（不再各开一趟看不见人）
   for (const r of BEACH_SYNC.values()) {
-    if (now > r.ends || r.peers.size >= 8) continue;
+    if (r.home || now > r.ends || r.peers.size >= 8) continue;
     r.peers.add(c); beachSyncTouch(r);
     if (Array.isArray(m.allowed)) m.allowed.filter(x => typeof x === 'string').slice(0, 3).forEach(x => r.allowed.add(x));
     if (!r.pos.has(c.by)) r.pos.set(c.by, { x: 70 + r.peers.size * 28, y: 22, carry: '', at: now });
@@ -1745,6 +1745,14 @@ function beachSyncCarryAnswer(c, m) {
   if (m.yes === 1) { if (!beachSyncMount(r, req.from, req.to)) { beachSyncBroadcast(r); return { ok: false, err: 'far' }; } }
   else r.carryCool.set(req.from + '>' + req.to, Date.now()); // 拒绝后 30 秒不能再申请
   beachSyncBroadcast(r); return { ok: true, ...beachSyncState(r) };
+}
+/* 手机串门：进朋友家那一小片沙滩，和海滩共用走路、互动那套，没有东西可捡。只有互相加了好友、主人在线才进得去 */
+function homeVisit(c, by, home) {
+  const key = 'h:' + by, now = Date.now(); let r = BEACH_SYNC.get(key); beachSyncStop(c); r = BEACH_SYNC.get(key);
+  if (!r) { r = { tripBy: key, home: by, peers: new Set(), items: [], pos: new Map(), picked: new Map(), got: new Map(), unlimited: true, waveN: 0, ends: now + 12 * 3600000, actAt: new Map(), lastAct: null, carryReq: null, carryCool: new Map(), allowed: new Set() }; BEACH_SYNC.set(key, r); }
+  if (r.peers.size >= 8) return { ok: false, err: 'full' };
+  r.peers.add(c); beachSyncTouch(r); if (!r.pos.has(c.by)) r.pos.set(c.by, { x: 90 + r.peers.size * 24, y: 20, carry: '', at: now });
+  beachSyncBroadcast(r); return { ok: true, ...beachSyncState(r), home };
 }
 /* 海滩朋友互动：戳一戳/泼水/递贝壳/合影/靠近打招呼。服务器只判定距离、冷却和递贝壳转移，台词客户端按性格+造型生成 */
 function beachSyncAct(c, m) {
@@ -2382,7 +2390,7 @@ wss.on('connection', (ws, req) => {
     } else if (m.t === 'shopPrice') {
       // 作者给自己上架的装扮改价
       const v = SHOP.get(String(m.id2 || ''));
-      if (c.mob || !by || !v || v.by !== by || v.remixOf) return send(ws, { t: 'res', id: m.id, ok: false, err: 'bad' }); // 二创免费分享，不改价商用
+      if (!by || !v || v.by !== by || v.remixOf) return send(ws, { t: 'res', id: m.id, ok: false, err: 'bad' }); // 二创免费分享，不改价商用
       const p = shopP({ p: m.p }); SHOP.set(String(m.id2), { ...v, p }); send(ws, { t: 'res', id: m.id, ok: true, p });
     } else if (m.t === 'shopEdit') {
       const no = err => send(ws, { t: 'res', id: m.id, ok: false, err });
@@ -2405,7 +2413,7 @@ wss.on('connection', (ws, req) => {
       const no = err => send(ws, { t: 'res', id: m.id, ok: false, err });
       if (!by) return no('bad');
       if (c.mob && ['gameMail', 'gameMailAck'].includes(m.t)) return no('bad'); // 信箱只给电脑拉/确认，手机不能替电脑销账
-      const k = String(m.k || ''), u = String(m.u || '');
+      const byId = m.u == null && SHOP.get(String(m.id2 || '')), k = String((byId ? byId.k : m.k) || ''), u = String((byId ? byId.u : m.u) || ''); // 手机只报编号，不用把整张图再传一遍
       if (!itemOK(k, u) || !itemMetaOK(k, m)) return no('bad');
       const key = seaKey(k, u), id2 = String(m.id2 || ''), lk = (id2 && SHOP.has(id2)) ? id2 : SHOP.has(key) ? key : shopFind(SHOP, k, u), pk = (id2 && SUBQ.has(id2)) ? id2 : SUBQ.has(key) ? key : shopFind(SUBQ, k, u); // 改过作品的条目还挂在旧 key 下，先认 id，再按内容找
       const listed = lk && SHOP.get(lk), pending = pk && SUBQ.get(pk);
@@ -2458,7 +2466,7 @@ wss.on('connection', (ws, req) => {
       send(ws, { t: 'res', id: m.id, ok: true, id2: key });
     } else if (m.t === 'shopPropSubmit' || m.t === 'shopPropList' || m.t === 'shopPropDecide') {
       const no = err => send(ws, { t: 'res', id: m.id, ok: false, err });
-      if (!by || c.mob) return no('bad');
+      if (!by) return no('bad');
       const nick = String((c.presence && c.presence.nick) || '').replace(/[\u0000-\u001f]/g, '').trim().slice(0, 20);
       if (m.t === 'shopPropList') {
         return send(ws, { t: 'res', id: m.id, ok: true, l: (PROP.get(by) || []).map(x => ({ id: x.id, n: x.n, k: x.k, u: x.u, z: x.z, sleep: x.sleep || '', origN: x.origN, from: x.nick || '', t: x.t })) });
@@ -2547,6 +2555,16 @@ wss.on('connection', (ws, req) => {
       if (!l.some(x => x.mid === mid && x.from === by)) { l.push({ from: by, text, mid, at: now3, e }); while (l.length > 50) l.shift(); MAIL.set(to, l); }
       while (MAIL.size > 5000) MAIL.delete(MAIL.keys().next().value);
       send(ws, { t: 'res', id: m.id, ok: true });
+    } else if (m.t === 'homeVisit') {
+      const host = String(m.by || ''), d = (saveRecord(host) || {}).data || {}, mine2 = (saveRecord(by) || {}).data?.friends || {}, on = [...(rooms.get(room) || [])].filter(x => x.by === host && x !== c);
+      const no = err => send(ws, { t: 'res', id: m.id, ok: false, err });
+      if (!by || !okBy(host)) return no('bad');
+      if (host !== by && !(Object.hasOwn(mine2, host) && d.friends && Object.hasOwn(d.friends, by))) return no('friend');
+      if (host !== by && !on.length) return no('off');
+      const h = d.home || {}, was = BEACH_SYNC.get('h:' + host), fresh = !(was && [...was.peers].some(x => x.by === by));
+      const res = homeVisit(c, host, { by: host, slots: (Array.isArray(h.slots) ? h.slots : []).slice(0, 12).map(x => typeof x === 'string' ? x.slice(0, 24) : null), deco: (Array.isArray(h.deco) ? h.deco : []).filter(x => typeof x === 'string').slice(0, 12) });
+      if (res.ok && host !== by && fresh) for (const x of on) send(x.ws, { t: 'msg', topic: 'homeVisit', data: { by, pn: gameName(c) }, peer: c.peer, by });
+      send(ws, { t: 'res', id: m.id, ...res });
     } else if (m.t === 'focusGet') {
       // 一起专注：只告诉你「互相加了好友的人」现在是不是在专注、几点结束，别的都不给
       const mine = (saveRecord(by) || {}).data?.friends || {}, now4 = Date.now(), l = [];

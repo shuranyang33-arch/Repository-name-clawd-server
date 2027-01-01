@@ -20,7 +20,7 @@ test('上传存档途中又改的，不能当成已经存好', async () => {
   assert.deepEqual(got, [1, 2]); assert.equal(ctx.SV.baseData.v, 2); assert.equal(ctx.SV.dirty, false);
 });
 test('衣柜第一栏是角色，赶海默认在小框里', () => {
-  assert.match(mob, /let wdTab='b'/); assert.match(mob, /place\(true\);zm\.onclick/);
+  assert.match(mob, /let wdTab='b'/); assert.match(mob, /place\(!land\.matches\);land/);
 });
 test('商店小图：很小、只一帧，画出来还是原来的位置和大小', () => {
   const ctx = vm.createContext({}); const a = server.indexOf('const TH_CUS'); vm.runInContext(server.slice(a, server.indexOf('const thCache', a)) + ';this.f=artThumb', ctx);
