@@ -7,6 +7,19 @@
   const BACKUP_SERVER = 'https://ywlm6o2iang2-production-51d0o10j.europe-west1.suga.run'; // 备用直达服务器本体
   const AUTO_SERVERS = [DEFAULT_SERVER, BACKUP_SERVER, OLD_SERVER]; // workers.dev 国内常被拦排最后，备用直达排第二，少等一轮 8 秒超时
   const ls = { get: (k, d) => { try { const v = localStorage.getItem(k); return v == null ? d : v; } catch { return d; } }, set: (k, v) => { try { localStorage.setItem(k, v); } catch {} }, del: k => { try { localStorage.removeItem(k); } catch {} } };
+  // 把手机上的小钳接过来：换身份要赶在页面读存档之前做，这台电脑原来那只空的清掉，界面设置留着
+  try {
+    const mv = JSON.parse(localStorage.getItem('lite-move') || 'null');
+    if (mv) {
+      localStorage.removeItem('lite-move');
+      if (/^[a-z0-9]{8,40}$/.test(mv.u) && /^[a-z0-9]{24,64}$/.test(mv.k)) {
+        const keep = /^(lite-server-ok|clawd-(lang|theme|top|size|follow.*|auto.*|lastver|abk|abkat))$/, drop = [];
+        for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (/^(clawd-|lite-)/.test(k) && !keep.test(k)) drop.push(k); }
+        drop.forEach(k => localStorage.removeItem(k));
+        ls.set('lite-uid', mv.u); ls.set('lite-ukey', mv.k); ls.set('lite-nick', String(mv.n || '').slice(0, 20)); ls.set('clawd-tour', '1'); ls.set('clawd-comb', 'true'); ls.set('clawd-moved', '1');
+      }
+    }
+  } catch {}
   let uid = ls.get('lite-uid', '');
   if (!/^[a-z0-9]{16,}$/.test(uid)) { uid = Array.from(crypto.getRandomValues(new Uint8Array(10)), b => b.toString(36).padStart(2, '0')).join('').slice(0, 20); ls.set('lite-uid', uid); }
   // 身份钥匙：只有自己知道，连服务器时带上，别人光知道 uid 冒充不了

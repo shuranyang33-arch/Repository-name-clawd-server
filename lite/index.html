@@ -2931,6 +2931,7 @@ function settingsMenu(menu){return [
 function allMenu(){return settingsMenu()} /* 玩法设置+全部设置已合并 */
 function phoneMenu(){return [
       {label:T('在手机上打开（扫码）'),click:()=>openPhone()},
+      ...(moveCan()?[{label:L3('把手机上的小钳接过来…','Bring my phone crab here…','Krabbe vom Handy holen…'),click:()=>moveIn()}]:[]),
       {type:'separator'},
       {label:T('手机提醒')+(PUSH?' ✓':''),enabled:false},
       {label:PUSH?T('改提醒码…'):T('设置提醒码…'),click:()=>askPush()},
@@ -9959,7 +9960,22 @@ function tour(i){const S=tourSteps();tourAt=Math.max(0,Math.min(S.length-1,i|0))
   const last=tourAt===S.length-1,n=el('button','tn',last?L3('开始玩吧 ✨','Let’s play ✨','Los geht’s ✨'):T('下一步'));n.type='button';n.onclick=()=>last?tourEnd():tour(tourAt+1);r.appendChild(n);
   box.append(el('div','te',s.e),el('h3','cute',s.h),b,d,r);box.classList.add('on');box.setAttribute('aria-label',T('新手教程 📖')+' '+(tourAt+1)+'/'+S.length);box.onkeydown=e=>{if(e.key==='Escape')tourEnd()};hop();setTimeout(()=>n.focus(),60)}
 function tourEnd(){$('tour').classList.remove('on')}
-function tourSoon(){setTimeout(function t(){if($('ask').classList.contains('on')||OUT){setTimeout(t,3000);return}tour(0)},2500)}
+function tourSoon(){setTimeout(function t(){if(moveQ||$('ask').classList.contains('on')||OUT){setTimeout(t,3000);return}
+  tour(0)},2500)}
+/* 第一次打开，先问手机上是不是已经有一只，再问名字、开教程。返回 true 就是正在接过来 */
+let moveQ=false;
+async function moveFirst(){if(!moveCan()||store.get('clawd-tour',0)||!moveFresh())return false;moveQ=true;try{const v=await choose(L3('手机上已经养了一只小钳吗？','Already have a Xiaoqian on your phone?','Hast du schon ein Xiaoqian auf dem Handy?'),[{label:L3('没有，第一次玩','No, I am new','Nein, ich bin neu'),value:0},{label:L3('有，接过来','Yes, bring it here','Ja, hierher holen'),value:1,go:true}]);return v===1&&await moveIn()}finally{setTimeout(()=>{moveQ=false},1500)}}
+/* ---- 把手机上的小钳接到电脑：填手机上的 6 位数字，手机点同意。这台电脑上已经养了一只的先拦住，免得弄丢 ---- */
+const moveCan=()=>LITE&&!!window.claudeLite;
+function moveFresh(){return !Object.keys(FRIENDS||{}).length&&!ITEMS.length&&!(HM.slots||[]).some(Boolean)&&!Object.values(HM.inv||{}).some(n=>n>0)&&(HM.coins|0)<=800&&AFF<60}
+async function moveIn(){if(!moveCan())return false;if(!moveFresh()){await choose(L3('这台电脑上已经养了一只。两只合成一只还没做好，先不换，免得把它弄丢。','This computer already has one. Merging two is not ready yet, so nothing was changed.','Auf diesem Computer lebt schon eines. Zusammenführen geht noch nicht, daher bleibt alles, wie es ist.'),[{label:T('好了'),value:0,go:true}]);return false}
+  let tip='';for(;;){const t=await choose(tip+L3('打开手机上的小钳，点「更多 → 搬到电脑」，把 6 位数字填进来。','On your phone tap More → Move to computer, then type the 6 digits here.','Tippe am Handy auf Mehr → Auf den Computer und gib die 6 Ziffern hier ein.'),[{label:T('算了'),value:false},{label:L3('接过来','Bring it here','Holen'),value:true,go:true}],true);
+    if(typeof t!=='string')return false;const code=t.replace(/[^0-9]/g,'');if(code.length!==6){tip=L3('要 6 位数字哦。\n','It has 6 digits.\n','Es sind 6 Ziffern.\n');continue}
+    if(!room?._request){tip=L3('还没连上网，等一下再试。\n','Not connected yet, try again shortly.\n','Noch nicht verbunden, gleich nochmal.\n');continue}
+    say(L3('看看手机，点一下「同意」','Check your phone and tap Allow','Schau aufs Handy und tippe auf Erlauben'),60000);let r=null;try{r=await room._request({t:'moveAsk',code},65000)}catch(e){}
+    if(r?.ok&&r.u&&r.k){try{localStorage.setItem('lite-move',JSON.stringify({u:r.u,k:r.k,n:r.n||''}))}catch(e){say(T('恢复失败了：')+errText(e),3000);return false}say(L3((cleanName(r.p)||'小钳')+' 要过来啦','Here it comes','Gleich ist es da'),1500);setTimeout(()=>location.reload(),700);return true}
+    const k=r?.err;say('',1);tip=(k==='code'?L3('数字不对，或者过期了。在手机上重新拿一个。','Wrong or expired. Get a new code on your phone.','Falsch oder abgelaufen. Hol dir am Handy einen neuen.'):k==='no'?L3('手机上点了不同意。','Declined on the phone.','Am Handy abgelehnt.'):k==='away'?L3('手机那边没开着，打开小钳再拿一个数字。','Open Xiaoqian on your phone and get a new code.','Öffne Xiaoqian am Handy und hol einen neuen Code.'):k==='late'?L3('手机上没有点同意，再来一次。','No answer on the phone, try again.','Keine Antwort am Handy, nochmal.'):k==='limit'?L3('试太多次了，过 10 分钟再来。','Too many tries. Wait 10 minutes.','Zu viele Versuche. Warte 10 Minuten.'):L3('没连上，等会儿再试。','Not connected, try again later.','Keine Verbindung, später nochmal.'))+'\n'}}
+if(store.get('clawd-moved',0)){store.set('clawd-moved',0);setTimeout(()=>{wake();hop();heart(3);say(L3('我从手机搬过来啦！右键点我有好多玩法','I moved here from your phone! Right-click me for more','Ich bin vom Handy hergezogen! Rechtsklick für mehr'),6500)},6000)}
 draw();showAff();showName();render();applyPW();startRoom();
 if(LITE){const trip=store.get('clawd-update-trip',null);if(trip&&Number.isFinite(trip.t)&&Number.isFinite(trip.dur)&&trip.dur>0&&trip.dur<=120000){localStorage.removeItem('clawd-update-trip');OUT=trip;if(OUT.job==null){OUT.kind='beach';if(!OUT.meet&&OUT.p){OUT.meet=OUT.p;OUT.party=[{...OUT.meet}]}delete OUT.p}const sign=trip.job!=null?JOBS[trip.job]?.[0]+' '+L3('打工中','at work','bei der Arbeit'):trip.with?'🌊 '+T('和 ')+trip.with.pn+T(' 赶海中'):OUT.meet?'🌊 '+T('和 ')+OUT.meet.pn+T(' 赶海中'):'🌊 '+T('赶海中'); /* 旧版出门存档恢复成赶海，看得见 */outVisual('',sign);OUT.tm=setTimeout(()=>plazaBack(false),Math.max(0,trip.t+trip.dur-Date.now()))}}
 (async()=>{
@@ -9982,7 +9998,7 @@ if(LITE){const trip=store.get('clawd-update-trip',null);if(trip&&Number.isFinite
     if(!P||typeof P.x!=='number'){try{const b=await desktop.window.getBounds();const ph=Math.round(PW*.6875);P={x:b.x+10,y:b.y+b.height-8-ph}}catch(e){const a=WA();P={x:a.x+a.w-PW-40,y:a.y+a.h-120}}}
     if(desktop.window.virtual&&store.get('clawd-follow',null)===null&&!store.get('clawd-tour',0)){FOLLOW=true;store.set('clawd-follow',true);flwLook()} /* 新装的默认跟着鼠标；老用户没选过的保持原样 */
     lastSize='';fit();setInterval(watchdog,1500);setInterval(poll,250);setInterval(()=>{if(through===true)poll()},40);setInterval(()=>{if(walking||meeting||Date.now()<yardMoveUntil||frEls().some(e=>e._st&&(e._st.tx!=null||e._st.walk>Date.now())))poll()},70); /* 有螃蟹在动的时候，鼠标穿透要跟得上，不然走到鼠标底下的那一下点不到 */autoState().then(()=>setTimeout(autoDefault,8000));setTimeout(abkRun,30000);setInterval(abkRun,3*3600e3);
-    if(LITE&&window.claudeLite&&!window.claudeLite.getNick())setTimeout(()=>askNick(true),2500);
+    if(LITE&&window.claudeLite&&!window.claudeLite.getNick())setTimeout(()=>moveFirst().then(ok=>ok||askNick(true)),1200);
     /* 「总在最上层」由外壳主进程盯着（切走时 + 每 1.5 秒 moveTop，不抢焦点）。
        页面以前每 4 秒把置顶关掉再打开一遍，和外壳那套互相打架、还增加焦点切换，已去掉 */
     /* 旧安装包（外壳 1）的置顶只能靠上面这样隔几秒补救；新安装包由程序本身盯着。提醒一次去下新的 */
