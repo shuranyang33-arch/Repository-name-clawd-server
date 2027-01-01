@@ -2011,7 +2011,7 @@ if(navigator.getBattery)navigator.getBattery().then(b=>{const upd=()=>{const st=
   if(drift>350){if(++lagN>=3){SWEATUntil=now+30000;lagN=0;
     if(now-sweatSaidAt>600000&&!isDnd()){sweatSaidAt=now;say(L3('电脑有点卡，我都冒汗了 💦','The computer is lagging, I am sweating 💦','Der Computer ruckelt, ich schwitze 💦'),3000)}}}
   else lagN=0},1000)}
-function fx(cls,txt,x,y){const e=document.createElement('div');e.className='fx '+cls;e.textContent=txt;e.style.left=x+'px';e.style.top=y+'px';wrap.appendChild(e);setTimeout(()=>e.remove(),2500)}
+function fx(cls,txt,x,y){const e=document.createElement('div');e.className='fx '+cls;e.textContent=txt;e.style.left=x+'px';e.style.top=y+'px';wrap.appendChild(e);setTimeout(()=>e.remove(),2500);return e}
 /* ---------- 音效：用 WebAudio 现合成，轻、短，设置里可以关（clawd-sfx） ---------- */
 let SFX=store.get('clawd-sfx',true),actx=null;const sfxLast={};
 /* 音量：0 关 / 1 小声 / 2 正常 / 3 大声（clawd-sfxv）；clawd-sfx 关掉时当作 0 */
@@ -2034,6 +2034,8 @@ function setSfx(v){SFXL=v===true?2:v===false?0:Math.max(0,Math.min(3,+v||0));SFX
   if(SFXL){sfxLast.heart=0;sfx('heart')}say(SFXL?T('音效：')+T(SFXVN[SFXL])+' 🔔':T('音效关掉啦 🔕'),1800)}
 Object.assign(I18N.en,{"音效：":"Sound: ","关掉":"Off","小声":"Quiet","正常":"Normal","大声":"Loud"});
 function heart(n=1){sfx('heart');tall(1500+n*110);for(let k=0;k<n;k++)setTimeout(()=>fx('heart','♥',pet.offsetLeft+pet.offsetWidth*(.15+Math.random()*.6),pet.offsetTop-4+Math.random()*10),k*110)}
+/* 摸一下马上有反应：先按扁再弹回来，多飞几颗大爱心。只动画里面那张图，不动能点的范围，双击不会点空 */
+function petSquash(){const s=pet.querySelector(':scope>svg');if(!s?.animate||matchMedia('(prefers-reduced-motion:reduce)').matches)return;s.animate([{transform:'none'},{transform:'scale(1.2,.74)',offset:.2},{transform:'scale(.92,1.1)',offset:.55},{transform:'scale(1.05,.95)',offset:.8},{transform:'none'}],{duration:420,easing:'ease-out'});tall(1900);for(let k=0;k<4;k++)setTimeout(()=>{const l=fx('heart','♥',pet.offsetLeft+pet.offsetWidth*(.02+k*.27),pet.offsetTop-8-(k%2)*14);if(l){l.style.zIndex=90;l.style.fontSize=Math.round(24+Math.random()*12)+'px'}},k*60)}
 function hop(){pet.classList.remove('hop','bob');void pet.offsetWidth;pet.classList.add('hop');setTimeout(()=>{pet.classList.remove('hop');pet.classList.add('bob')},590)}
 function wake(){idle=0;if(sleeping){sleeping=false;if(window.plazaNews?.length){const l=plazaNews.splice(0),t=l.slice(-2).map(x=>{x=String(x).split('\n')[0];return x.length>46?x.slice(0,45)+'…':x}).join('\n')+(l.length>2?'\n'+T('（还有 ')+(l.length-2)+T(' 件，点我的名字看「小钳的一天」）'):'');setTimeout(()=>say(T('趁你不在：')+'\n'+t,9000),50)}else say(T('唔…醒了'))}}
 setInterval(()=>{frame++;blink=!sleeping&&Math.random()<.08;idle+=300;if(mode==='pet'&&!busy&&idle>60000&&!sleeping)sleeping=true;if(sleeping&&frame%6===0)fx('z','z',pet.offsetLeft+pet.offsetWidth*.6,pet.offsetTop+pet.offsetHeight*.3);
@@ -2575,7 +2577,7 @@ function endDrag(){if(!d)return;const m=d.moved,wp=d.wsPet;d=null;cancelAnimatio
 pet.addEventListener('pointercancel',endDrag);pet.addEventListener('lostpointercapture',endDrag);addEventListener('blur',endDrag);
 pet.addEventListener('pointerup',e=>{if(!d)return;const m=d.moved,bt=d.beachTap,wp=d.wsPet,p0=d.p,tr=d.tr;d=null;if(m){const v=!wp&&!bt&&p0&&petCanFly()?flickOf(tr,e.timeStamp):null;if(v)petFling(p0,v);else ghEnd(true);if(wp)store.set('clawd-wspetoff',wsPetOff);else savePos();lastSize='';fit();return}if(bt){if(OUT&&(beachTrip()||OUT.beachSeen||OUT.party||OUT.with)){taps=0;clearTimeout(tapT);if(beachOn())setChat(true);else beachSceneOpen()}return} /* 赶海中点它：先开海滩，再点一下换成大面板，来回切。不用双击计时（真机双击卡过） */if(OUT)return;
   taps++;clearTimeout(tapT);if(taps>=2){taps=0;if(mode==='chat'&&$('panel').classList.contains('ws-open')&&(wsPetOff.x||wsPetOff.y)){wsPetOff={x:0,y:0};store.set('clawd-wspetoff',wsPetOff);lastSize='';fit();return}setChat(mode!=='chat');return}
-  tapT=setTimeout(()=>{sfx('poke');love(1,true);tapT=setTimeout(()=>{taps=0;hop()},270)},250)}); /* 声音和爱心 0.25 秒就有，跳要等半秒：先跳起来的话，第二下就点空了。两下隔半秒以内都算双击 */
+  tapT=setTimeout(()=>{sfx('poke');love(1,true);petSquash();tapT=setTimeout(()=>{taps=0;hop()},270)},250)}); /* 声音和爱心 0.25 秒就有，跳要等半秒：先跳起来的话，第二下就点空了。两下隔半秒以内都算双击 */
 pet.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();setChat(mode!=='chat')}else if(e.key===' '){e.preventDefault();hop();love(1,true)}});
 addEventListener('keydown',e=>{if(e.isComposing||e.keyCode===229)return;if(e.key==='Escape'&&wsViewMode){e.preventDefault();wsSetView(0);return}if(e.key==='Escape'&&mode==='chat'&&!document.body.classList.contains('web'))setChat(false)});
 
