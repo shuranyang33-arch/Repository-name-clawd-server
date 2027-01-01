@@ -94,7 +94,7 @@ button.mupd{position:fixed;left:50%;top:calc(10px + env(safe-area-inset-top));tr
 #dlg .p{background:var(--bg);width:100%;border-radius:14px 14px 0 0;padding:16px 16px calc(16px + env(safe-area-inset-bottom))}
 #dlg textarea{width:100%;height:90px;border:1px solid var(--line);border-radius:14px;padding:8px 10px;font:inherit;margin:8px 0;background:var(--field);color:var(--ink)}
 #dlg .r{display:flex;gap:8px;justify-content:flex-end}
-.pfx{position:fixed;z-index:45;pointer-events:none}.pfx>span{position:absolute;left:0;top:0;line-height:0}.pfs{position:absolute;left:0;top:0;line-height:0}.pfn{position:fixed;z-index:45;pointer-events:none;line-height:0;animation:pfn .9s ease-out forwards}@keyframes pfn{0%{transform:translateY(4px);opacity:0}15%{transform:translateY(-3px);opacity:1}30%{transform:none}75%{opacity:1}100%{transform:translateY(-8px);opacity:0}}@media(prefers-reduced-motion:reduce){.pfn{animation:none}}.heart{position:fixed;pointer-events:none;font-size:24px;animation:up 1s ease-out forwards}
+.pfx{position:fixed;z-index:45;pointer-events:none}.pfx>span{position:absolute;left:0;top:0;line-height:0}.pfs{position:absolute;left:0;top:0;line-height:0}.pfn{position:fixed;z-index:45;pointer-events:none;line-height:0;animation:pfn .9s ease-out forwards}@keyframes pfn{0%{transform:translateY(4px);opacity:0}15%{transform:translateY(-3px);opacity:1}30%{transform:none}75%{opacity:1}100%{transform:translateY(-8px);opacity:0}}@media(prefers-reduced-motion:reduce){.pfn{animation:none}}
 @keyframes up{to{transform:translateY(-50px);opacity:0}}
 #pair{padding:24px 18px;text-align:center}
 #pair ol{text-align:left;line-height:1.9}
@@ -1051,24 +1051,21 @@ $('app').hidden=false;
 function errText(e){const m=typeof e==='string'?e:(typeof e?.message==='string'?e.message:typeof e?.err==='string'?e.err:'');return m&&m!=='[object Object]'?m.slice(0,60):''}
 let toastT;function toast(t,ms=2600){const e=$('toast');e.textContent=String(t??'').replaceAll('[object Object]','').replace(/（\s*）/g,'');e.classList.add('on');clearTimeout(toastT);toastT=setTimeout(()=>e.classList.remove('on'),ms)}
 /* 摸它的时候：一把像素爱心和小星星散开；连着摸会数数，5 下、10 下有大的 */
-/* 像素爱心：深玫红描边、左上高光、右下暗部；k=1 是浅粉那颗 */
-const PF_H=['..oo...oo..','.offo.offo.','ofwwfofffdo','ofwffffffdo','offfffffddo','.offfffddo.','..offfddo..','...offdo...','....odo....','.....o.....'],pfSvg=(k,z)=>{const C={o:'#7a2740',w:'#fff0f3',f:k?'#ffa9bd':'#ff6b8f',d:k?'#f283a0':'#dd4771'},P={o:'',w:'',f:'',d:''};PF_H.forEach((r,y)=>[...r].forEach((q,x)=>{if(P[q]!=null)P[q]+='M'+x+' '+y+'h1v1h-1z'}));return'<svg viewBox="0 0 11 10" width="'+11*z+'" height="'+10*z+'" shape-rendering="crispEdges" aria-hidden="true">'+Object.keys(P).map(q=>'<path fill="'+C[q]+'" d="'+P[q]+'"/>').join('')+'</svg>'};
 let pfN=0,pfAt=0,pfSw=null,ptN=0,ptNext=7+(Math.random()*2|0);
 /* 平时摸只有动作，摸满七八下才开口说一句 */
 const petTalk=()=>{if(++ptN<ptNext)return false;ptN=0;ptNext=7+(Math.random()*2|0);return true};
 /* iPhone 网页没有震动接口，借系统开关拨动时的那一下；不支持就当没有 */
 function buzz(ms){if(navigator.vibrate){navigator.vibrate(ms);return}if(!isIOS)return;try{if(!pfSw){pfSw=el('label');pfSw.setAttribute('aria-hidden','true');pfSw.style.cssText='position:fixed;left:-99px;top:0;width:1px;height:1px;opacity:0;pointer-events:none';const i=el('input');i.type='checkbox';i.setAttribute('switch','');i.tabIndex=-1;pfSw.appendChild(i);document.body.appendChild(pfSw)}pfSw.click()}catch(e){}}
-function petBurst(x,y,n,big){const still=roStill(),w=el('div','pfx');w.style.left=x+'px';w.style.top=y+'px';document.body.appendChild(w);setTimeout(()=>w.remove(),1500);
-  if(!still)for(let i=0,k=big?5:2;i<k;i++){const t=el('i','pfs'),z=big?4:3,a=Math.random()*Math.PI*2,d=(big?96:58)*(.7+Math.random()*.6);t.innerHTML='<svg viewBox="0 0 3 3" width="'+z*3+'" height="'+z*3+'" shape-rendering="crispEdges" aria-hidden="true"><path fill="#ffe08a" d="M1 0h1v1h1v1h-1v1h-1v-1h-1v-1h1z"/></svg>';w.appendChild(t);t.animate([{transform:'translate(-50%,-50%) scale(.4)',opacity:0},{opacity:1,offset:.25},{transform:'translate(calc(-50% + '+Math.cos(a)*d+'px),calc(-50% + '+Math.sin(a)*d*.8+'px)) scale(1)',opacity:1,offset:.6},{transform:'translate(calc(-50% + '+Math.cos(a)*d*1.1+'px),calc(-50% + '+Math.sin(a)*d*.9+'px)) scale(.3)',opacity:0}],{duration:620+Math.random()*260,easing:'ease-out',fill:'both'})}
-  /* 爱心直着往上飘、左右轻轻晃，不转圈；最后一下子收掉，不拖灰影。开口说话那下往两边去，别盖住字 */
-  for(let i=0;i<n;i++){const h=el('span');h.innerHTML=pfSvg(i%2,i%3===1?1.5:2);w.appendChild(h);const u=n>1?i/(n-1)*2-1:0,sd=i%2?1:-1,dx=big?sd*(82+(i>>1)*20):u*32+(Math.random()-.5)*8,dy=big?(i>>1?-34:6)-Math.random()*8:-46-Math.random()*16,sw=(i%2?-1:1)*5,at=(x,y,s)=>'translate(calc(-50% + '+x+'px),calc(-50% + '+y+'px)) scale('+s+')';
-    if(still){h.style.transform=at(dx*.6,dy*.7,1);continue}h.animate([{transform:at(0,0,.3),opacity:1},{transform:at(dx*.8,dy*.6,1.15),opacity:1,offset:.22},{transform:at(dx+sw,dy*.85,1),opacity:1,offset:.5},{transform:at(dx-sw,dy*1.1,1),opacity:1,offset:.82},{transform:at(dx,dy*1.2,.5),opacity:0}],{duration:1000+Math.random()*250,delay:i*35,easing:'ease-out',fill:'both'})}}
+function petBurst(x,y,big,note){const still=roStill(),w=el('div','pfx');w.style.left=x+'px';w.style.top=y+'px';document.body.appendChild(w);setTimeout(()=>w.remove(),1500);
+  if(!still)for(let i=0,k=big?7:note===false?2:3;i<k;i++){const t=el('i','pfs'),z=(big?4:3)+(i%2?0:2),a=-Math.PI/2+((i+.5)/k*2-1)*1.75+(Math.random()-.5)*.35,d=(big?100:74)*(.85+Math.random()*.35);t.innerHTML='<svg viewBox="0 0 3 3" width="'+z*3+'" height="'+z*3+'" shape-rendering="crispEdges" aria-hidden="true"><path fill="#ffe08a" d="M1 0h1v1h1v1h-1v1h-1v-1h-1v-1h1z"/></svg>';w.appendChild(t);t.animate([{transform:'translate(calc(-50% + '+Math.cos(a)*d*.62+'px),calc(-50% + '+Math.sin(a)*d*.5+'px)) scale(.4)',opacity:0},{opacity:1,offset:.25},{transform:'translate(calc(-50% + '+Math.cos(a)*d+'px),calc(-50% + '+Math.sin(a)*d*.8+'px)) scale(1)',opacity:1,offset:.6},{transform:'translate(calc(-50% + '+Math.cos(a)*d*1.1+'px),calc(-50% + '+Math.sin(a)*d*.9+'px)) scale(.3)',opacity:0}],{duration:620+Math.random()*260,easing:'ease-out',fill:'both'})}
+  /* 只有撸的时候会飘个小音符 */
+  if(note){const h=el('span');h.innerHTML=noteSvg(2);w.appendChild(h);const at=(x,y,s)=>'translate(calc(-50% + '+x+'px),calc(-50% + '+y+'px)) scale('+s+')';if(still)h.style.transform=at(0,-34,1);else h.animate([{transform:at(0,0,.3),opacity:1},{transform:at(4,-26,1.1),opacity:1,offset:.25},{transform:at(-4,-46,1),opacity:1,offset:.8},{transform:at(0,-54,.5),opacity:0}],{duration:1150,easing:'ease-out',fill:'both'})}}
 /* 返回这是连着的第几下 */
 /* 连摸计数：3×5 的小像素数字，奶油色配深棕描边，和对话框一套 */
 const PF_N=['111101101101111','010110010010111','111001111100111','111001111001111','101101111001001','111100111001111','111100111101111','111001001001001','111101111101111','111101111001111'],pfNum=(n,c)=>{const G=['000000101010101',...[...String(n)].map(d=>PF_N[+d])],on=new Set();G.forEach((g,i)=>[...g].forEach((q,k)=>{if(q==='1')on.add((1+i*4+k%3)+','+(1+(k/3|0)))}));const W=G.length*4+1,px=(x,y)=>'M'+x+' '+y+'h1v1h-1z';let o='',f='';for(let y=0;y<7;y++)for(let x=0;x<W;x++){if(on.has(x+','+y)){f+=px(x,y);continue}let near=0;for(let a=-1;a<2;a++)for(let b=-1;b<2;b++)if(on.has((x+a)+','+(y+b)))near=1;if(near)o+=px(x,y)}return'<svg viewBox="0 0 '+W+' 7" width="'+W*2+'" height="14" shape-rendering="crispEdges" aria-hidden="true"><path fill="#4a3226" d="'+o+'"/><path fill="'+c+'" d="'+f+'"/></svg>'};
-function petFx(e,x,y,big=false){const now=Date.now();pfN=now-pfAt<1300?pfN+1:1;pfAt=now;buzz(big?30:12);mv(e,big?'poked2':'poked');if(big)document.querySelectorAll('.pfx').forEach(q=>q.remove());petBurst(x,y,big?4:2,big);
+function petFx(e,x,y,big=false){const now=Date.now();pfN=now-pfAt<1300?pfN+1:1;pfAt=now;buzz(big?30:12);mv(e,big?'poked2':'poked');if(big)document.querySelectorAll('.pfx').forEach(q=>q.remove());petBurst(x,y,big);
   if(pfN>1){document.querySelector('.pfn')?.remove();const c=el('b','pfn');c.innerHTML=pfNum(pfN,big?'#ff9db0':'#fffaf0');const r=e.getBoundingClientRect();c.style.left=Math.min(innerWidth-40,r.right-10)+'px';c.style.top=Math.max(70,r.top+14)+'px';document.body.appendChild(c);setTimeout(()=>c.remove(),900)}return pfN}
-function heartAt(x,y){const h=el('div','heart');h.innerHTML=pfSvg(0,2);h.style.left=x+'px';h.style.top=y+'px';document.body.appendChild(h);setTimeout(()=>h.remove(),1000)}
+function heartAt(x,y){petBurst(x,y,true)}
 
 /*SAVEMERGE*/
 /* 云存档三方合并：base=上次同步版，local=本机版，server=服务器最新版。
@@ -1316,12 +1313,12 @@ let lastLive=0;
 meCv.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();meCv.click()}};
 /* 手指玩法：拎起来拖着走，松手就掉下来；按住不动是摸头；摇手机它翻跟头 */
 let grT=0,grSkip=0;
-/* 手指放上去不拿开：眯起眼，身子往手指那边歪；来回撸会跟着晃，撸得勤爱心就冒得勤，停着不动只偶尔冒一颗。话少说，隔一阵才哼一句 */
+/* 手指放上去不拿开：眯起眼，身子往手指那边歪；来回撸会跟着晃，撸得勤星星和音符就冒得勤，停着不动只偶尔冒一下。话少说，隔一阵才哼一句 */
 const PURR=()=>[L3('呼噜呼噜','Purr','Schnurr'),L3('就是这里','Right there','Genau da'),L3('别停嘛','Do not stop','Nicht aufhören'),L3('要化掉了','I am melting','Ich schmelze')];
-/* 自己画的没有现成的眼睛可以闭：画过睡觉图的换那张，没画过的就揉得更软、歪得更大，爱心里夹着哼歌的小音符 */
+/* 自己画的没有现成的眼睛可以闭：画过睡觉图的换那张，没画过的就揉得更软、歪得更大 */
 const patWide=()=>{const l=myLook();return!!l.cx?.b&&!l.cxSleep?.b};
 const noteSvg=z=>{const N=['..oooooo','..offfdo','..ofoodo','..ofo.od','oofooood','offooffd','ofdoofdo','.oo..oo.'],P={o:'',f:'',d:''},C={o:'#4a3226',f:'#fffaf0',d:'#f6cf7c'};N.forEach((r,y)=>[...r].forEach((q,x)=>{if(P[q]!=null)P[q]+='M'+x+' '+y+'h1v1h-1z'}));return'<svg viewBox="0 0 8 8" width="'+8*z+'" height="'+8*z+'" shape-rendering="crispEdges" aria-hidden="true">'+Object.keys(P).map(q=>'<path fill="'+C[q]+'" d="'+P[q]+'"/>').join('')+'</svg>'};
-function patHeart(g){const r=meCv.getBoundingClientRect();g.hAt=Date.now();g.side=!g.side;const talk=!$('meSay').hidden;petBurst(talk?r.left+r.width*(g.side?.02:.98):Math.max(r.left,Math.min(r.right,g.x)),talk?r.top+r.height*.5:Math.max(r.top+r.height*.2,Math.min(r.bottom,g.y)-14),1);if(patWide()&&(g.nt=!g.nt)===false){const h=document.querySelector('.pfx:last-of-type>span');if(h)h.innerHTML=noteSvg(2)}buzz(6)}
+function patHeart(g){const r=meCv.getBoundingClientRect();g.hAt=Date.now();g.side=!g.side;const talk=!$('meSay').hidden;petBurst(talk?r.left+r.width*(g.side?.02:.98):Math.max(r.left,Math.min(r.right,g.x)),talk?r.top+r.height*.5:Math.max(r.top+r.height*.2,Math.min(r.bottom,g.y)-14),false,(g.nt=!g.nt));buzz(6)}
 function patLean(g){if(roStill())return;const u=Math.max(-1,Math.min(1,(g.x-g.cx)/60));meCv.style.transition='rotate .22s ease-out';meCv.style.rotate=(u*(patWide()?14:9)).toFixed(1)+'deg'}
 function patStart(g){const r=meCv.getBoundingClientRect();g.cx=r.left+r.width/2;g.at=Date.now();g.rub=0;g.say=0;g.pat=setInterval(()=>{const n=Date.now();if(n-g.hAt>1300)patHeart(g);if(n-g.at>1500+g.say*6000){const P=PURR();document.querySelectorAll('.pfx').forEach(q=>q.remove());petSay(P[g.say%P.length],2000);g.say++}},150);mvStop(meCv);mv(meCv,patWide()?'purr2':'purr');patLean(g);patHeart(g);drawMe()}
 function patMove(g,e){g.rub+=Math.hypot(e.clientX-g.x,e.clientY-g.y);g.x=e.clientX;g.y=e.clientY;patLean(g);if(g.rub>70&&Date.now()-g.hAt>260){g.rub=0;patHeart(g)}}
