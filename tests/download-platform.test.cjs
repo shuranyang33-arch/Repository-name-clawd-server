@@ -21,7 +21,7 @@ function render(userAgent, language = 'en', maxTouchPoints = 0) {
       insertAdjacentHTML(_, text) { this.innerHTML = (this.innerHTML || '') + text; }
     };
   }
-  for (const id of ['other', 'portable', 'dl', 'dlmac', 'dllinux', 'dlrow', 'send', 'note', 'meta', 'mac-install', 'mac-instructions', 'mac-install-title', 'windows-install', 'windows-install-title', 'cn', 'cnline']) {
+  for (const id of ['other', 'portable', 'dl', 'dlmac', 'dllinux', 'dlrow', 'play', 'send', 'note', 'meta', 'mac-install', 'mac-instructions', 'mac-install-title', 'windows-install', 'windows-install-title', 'cn', 'cnline']) {
     elements[id] = element();
   }
   elements['mac-install'].hidden = true;
@@ -62,6 +62,8 @@ test('phone visitors can find instructions for both computers', () => {
   const el = render('Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X)', 'zh');
   assert.equal(el.dlrow.hidden, true);
   assert.equal(el.send.hidden, false);
+  assert.equal(el.play.hidden, false); // 手机能直接玩，不再劝人去找电脑
+  assert.match(html, /id="play" href="\/m"/);
   assert.equal(el['windows-install'].hidden, false);
   assert.equal(el['mac-install'].hidden, false);
   assert.equal(el['windows-install-title'].textContent, 'Windows 怎么装');

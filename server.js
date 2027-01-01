@@ -1852,6 +1852,15 @@ function matchAutoJoin(c, allowed) {
   candidates.sort((a, b) => b.members.size - a.members.size);
   return candidates.length ? matchEnter(c, candidates[0]) : null;
 }
+/* 手机来串门也守主人的规矩：拉黑、请出去过的进不来；自动来的还要主人开着自动聚会、没出门 */
+const homeRoom = host => [...MATCH_ROOMS.values()].find(r => r.host.by === host);
+function homeShut(host, by) { const r = homeRoom(host); return !!r && (r.host.matchBlocked.has(by) || matchSentOff(r.host, by)); }
+function homeOpen(room, host, by) {
+  const on = [...(rooms.get(room) || [])].filter(x => x.by === host), d = on.find(x => !x.mob);
+  if (homeShut(host, by)) return false;
+  if (d) { const r = homeRoom(host); return !!r && r.host.matchAuto && r.host.matchAllowed.has(by) && d.presence?.vis !== false && !d.presence?.out; }
+  return on.some(x => x.mob && !x.afk && x.presence?.av === 1 && !x.presence.hv && !x.presence.bch);
+}
 // 主人请出去的人：不再自动聚到一起，直到主人重新邀请（名单由主人的客户端带来）
 function matchSentOff(c, by) { return !!c.matchOut && c.matchOut.has(by); }
 function matchCanEnter(c, r) {
@@ -1993,12 +2002,12 @@ function hangSet(c, m) {
   toRoom(c.room, { t: 'peers', updated: [info(c)] }, c);
 }
 /* 断线时正在挂机：不从房间里拿掉。返回 true 就是留下了 */
-function hangKeep(c) { const set = rooms.get(c.room); if (!c.afk || !set || !set.has(c) || c.ghost) return false; for (const x of set) if (x !== c && x.by === c.by && x.mob) return false; c.ghost = Date.now(); c.ws = DEADWS; c.q = []; return true; }
+function hangKeep(c) { const set = rooms.get(c.room); if (!c.afk || !set || !set.has(c) || c.held) return false; for (const x of set) if (x !== c && x.by === c.by && x.mob) return false; c.held = Date.now(); c.ws = DEADWS; c.q = []; return true; }
 function hangDrop(c) { rooms.get(c.room)?.delete(c); beachSyncStop(c); toRoom(c.room, { t: 'peers', left: [c.peer] }); }
 /* 人回来了：旧的那只拿掉，攒下的消息交给新连接 */
-function hangBack(c) { const q = []; for (const x of [...(rooms.get(c.room) || [])]) if (x !== c && x.ghost && x.by === c.by && c.mob) { q.push(...x.q); hangDrop(x); } return q; }
+function hangBack(c) { const q = []; for (const x of [...(rooms.get(c.room) || [])]) if (x !== c && x.held && x.by === c.by && c.mob) { q.push(...x.q); hangDrop(x); } return q; }
 function hangHold(c, out) { const k = hangKind(out.topic, out.data); if (['note', 'req', 'gift', 'poke'].includes(k) || out.data?.fr === 'ok') { c.q.push(out); if (c.q.length > 40) c.q.shift(); } }
-function hangExpire(c, now) { if (now - c.ghost < HANG_MS) return false; for (const o of c.q) if (o.topic === 'note' && o.by && typeof o.data?.t === 'string') { const l = mailFor(c.by); l.push({ from: o.by, text: o.data.t.slice(0, 300), mid: String(o.data.mid || '').slice(0, 24), at: now }); while (l.length > 50) l.shift(); MAIL.set(c.by, l); } hangDrop(c); return true; }
+function hangExpire(c, now) { if (now - c.held < HANG_MS) return false; for (const o of c.q) if (o.topic === 'note' && o.by && typeof o.data?.t === 'string') { const l = mailFor(c.by); l.push({ from: o.by, text: o.data.t.slice(0, 300), mid: String(o.data.mid || '').slice(0, 24), at: now }); while (l.length > 50) l.shift(); MAIL.set(c.by, l); } hangDrop(c); return true; }
 /*/HANG*/
 wss.on('connection', (ws, req) => {
   const u = new URL(req.url, 'http://x');
@@ -2088,7 +2097,7 @@ wss.on('connection', (ws, req) => {
       let target = null; for (const x of set) if (x.peer === to) { target = x; break; }
       if (!target) return;
       const s = JSON.stringify(out);
-      for (const x of set) if (x.by === target.by) { if (x.ghost) hangHold(x, out); else if (x.ws.readyState === 1) x.ws.send(s); }
+      for (const x of set) if (x.by === target.by) { if (x.held) hangHold(x, out); else if (x.ws.readyState === 1) x.ws.send(s); }
       hangTell(c, target.by, hangKind(m.topic, m.data), m.data.t);
     } else if (['beachSyncBegin', 'beachSyncAttach', 'beachSyncAllow', 'beachSyncMove', 'beachSyncCarry', 'beachSyncAct', 'beachSyncCarryAnswer', 'beachSyncStop'].includes(m.t)) {
       if (!c.by) return send(ws, { t: 'res', id: m.id, ok: false, err: 'bad' }); // 手机也能进海滩（2026-12-31 舒然）
@@ -2643,16 +2652,22 @@ wss.on('connection', (ws, req) => {
       if (!l.some(x => x.mid === mid && x.from === by)) { l.push({ from: by, text, mid, at: now3, e }); while (l.length > 50) l.shift(); MAIL.set(to, l); }
       while (MAIL.size > 5000) MAIL.delete(MAIL.keys().next().value);
       send(ws, { t: 'res', id: m.id, ok: true });
+    } else if (m.t === 'homeCan') {
+      // 手机自动串门（2027-01-01 舒然）：从这几个在线好友里挑一家愿意让人直接来的
+      const l = (Array.isArray(m.list) ? m.list : []).slice(0, 12).filter(x => okBy(x) && x !== by), mine2 = (saveRecord(by) || {}).data?.friends || {};
+      const ok = l.find(x => Object.hasOwn(mine2, x) && Object.hasOwn((saveRecord(x) || {}).data?.friends || {}, by) && homeOpen(room, x, by));
+      send(ws, { t: 'res', id: m.id, ok: true, by: ok || '' });
     } else if (m.t === 'homeVisit') {
       const host = String(m.by || ''), d = (saveRecord(host) || {}).data || {}, mine2 = (saveRecord(by) || {}).data?.friends || {}, on = [...(rooms.get(room) || [])].filter(x => x.by === host && x !== c);
       const no = err => send(ws, { t: 'res', id: m.id, ok: false, err });
       if (!by || !okBy(host)) return no('bad');
       if (host !== by && !(Object.hasOwn(mine2, host) && d.friends && Object.hasOwn(d.friends, by))) return no('friend');
       if (host !== by && !on.length) return no('off');
+      if (host !== by && homeShut(host, by)) return no('off');
       const h = d.home || {}, was = BEACH_SYNC.get('h:' + host), fresh = !(was && [...was.peers].some(x => x.by === by));
       const res = homeVisit(c, host, { by: host, slots: (Array.isArray(h.slots) ? h.slots : []).slice(0, 12).map(x => typeof x === 'string' ? x.slice(0, 24) : null), deco: (Array.isArray(h.deco) ? h.deco : []).filter(x => typeof x === 'string').slice(0, 12) });
-      if (res.ok && host !== by && fresh) for (const x of on) send(x.ws, { t: 'msg', topic: 'homeVisit', data: { by, pn: gameName(c) }, peer: c.peer, by });
-      if (res.ok && host !== by && fresh) hangTell(c, host, 'visit');
+      if (res.ok && host !== by && fresh) for (const x of on) send(x.ws, { t: 'msg', topic: 'homeVisit', data: { by, pn: gameName(c), ...(m.auto === 1 ? { auto: 1 } : {}) }, peer: c.peer, by });
+      if (res.ok && host !== by && fresh && m.auto !== 1) hangTell(c, host, 'visit');
       send(ws, { t: 'res', id: m.id, ...res });
     } else if (m.t === 'focusGet') {
       // 一起专注：只告诉你「互相加了好友的人」现在是不是在专注、几点结束，别的都不给
@@ -2703,7 +2718,7 @@ function beatDead(c) {
 /*/BEAT*/
 setInterval(() => {
   for (const set of rooms.values()) for (const c of set) {
-    if (c.ghost) { hangExpire(c, Date.now()); continue; }
+    if (c.held) { hangExpire(c, Date.now()); continue; }
     if (beatDead(c)) { c.ws.terminate(); continue; }
     try { c.ws.ping(); } catch {}
   }

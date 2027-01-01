@@ -11,4 +11,4 @@ test('串门：互相是好友、主人在线才进得去，赶海的人不会�
   const s = a.beachSyncBegin(C, { unlimited: 1 }); assert.equal(s.peers.length, 1); assert.ok(s.items.length > 0); a.beachSyncStop(A); a.beachSyncStop(B); assert.equal(a.BEACH_SYNC.has('h:bob00002'), false);
 });
 test('村民的话和电脑同一份，并写明不是真人', () => { const g = (s, k) => { const i = s.indexOf(k) + k.length; return s.slice(i, i + 400); }; assert.equal(g(mob, 'const RB_M='), g(desk, 'const RB_CANNED=')); assert.match(mob, /沙滩居民写的，不是真人/); });
-test('串门不给贝壳，也不算赶海', () => { assert.match(mob, /if\(o\.home\)\{seaClose\(\)/); assert.match(mob, /const bch=BM&&!BM\.home\?1:0/); });
+test('串门不给贝壳，也不算赶海', () => { assert.match(mob, /if\(o\.home\)\{avPause=Date\.now\(\)\+600000;seaClose\(\)/); assert.match(mob, /const bch=BM&&!BM\.home\?1:0/); });
