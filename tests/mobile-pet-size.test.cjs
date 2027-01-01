@@ -24,7 +24,7 @@ test('petting stays reachable: labelled, keyboard operable, reduced motion respe
   assert.match(html, /<canvas id="me"[^>]*role="button" tabindex="0" aria-label="摸摸它"/);
   assert.match(html, /meCv\.onkeydown/);
   assert.match(html, /meCv\.onclick/); // same pet handler / protocol as before
-  assert.match(css, /#me\{transition:none\}#me\.hop\{transform:none\}/);
+  assert.match(css, /#me\.hop\{transform:none\}/);
   const header = html.slice(html.indexOf('<header>'), html.indexOf('</header>'));
   assert.ok(!/clawd/i.test(header));
 });

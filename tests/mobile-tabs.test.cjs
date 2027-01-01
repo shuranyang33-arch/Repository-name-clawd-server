@@ -15,7 +15,7 @@ test('top tabs are home/friends/market/create/chat/focus, in order', () => {
   assert.deepEqual([...TABS], ['home', 'fr', 'mk', 'cr', 'ch', 'pomo']);
   const nav = html.slice(html.indexOf('<nav>'), html.indexOf('</nav>'));
   assert.deepEqual([...nav.matchAll(/data-t="(\w+)"[^>]*><svg.*?<\/svg>([^<]+)</g)].map(m => m[1] + ':' + m[2]),
-    ['home:首页', 'fr:好友', 'mk:贝壳街', 'cr:创作', 'ch:聊天', 'pomo:专注']);
+    ['home:首页', 'ch:好友', 'mk:贝壳街', 'pomo:专注']);
   for (const id of ['s-home', 's-pomo', 's-fr', 's-mk', 's-cr', 's-ch']) assert.ok(html.includes(`id="${id}"`), id);
   assert.match(html, /let tab='home',chatSub='ls'/);
 });
@@ -36,7 +36,7 @@ test('chat tab is one list: my crab, lobby, every friend; tapping opens the conv
   assert.match(html, /dmBar'\)\.hidden=!\s*\(tab==='ch'&&chatSub==='dm'\)/);
   assert.match(html, /function setChatSub\(c\)/);
   for (const k of ['ls', 'dm', 'gc', 'nt']) assert.equal(topTab(k), 'ch');
-  assert.equal(topTab('cr'), 'cr'); assert.equal(topTab('junk'), 'home');
+  assert.equal(topTab('cr'), 'cr'); assert.equal(topTab('fr'), 'ch'); /* 2027-01-01 舒然：聊天和好友合成一页 */ assert.equal(topTab('junk'), 'home');
   assert.match(html, /if\(CHAT_SUBS\.includes\(t\)\)chatSub=t;tab=topTab\(t\)/);
   assert.match(html, /mark\('gc'\)/); assert.match(html, /mark\('nt'\)/);
   assert.match(html, /notes\.unshift\(\{to:p\.by,/); // 发出去的记着是发给谁，对话才拼得起来
@@ -58,4 +58,14 @@ test('create is its own tab with the canvas inline, no modal', () => {
 test('new tab labels are translated in English and German', () => {
   for (const key of ['首页', '创作', '聊天', '群聊'])
     assert.ok(html.split(`"${key}":`).length - 1 >= 2, key);
+});
+
+test('创作在首页那排按钮里，画的时候底下亮着首页', () => {
+  assert.match(html, /\['brush',L3\('创作','Create','Malen'\),\(\)=>setTab\('cr'\)\]/);
+  assert.match(html, /b\.dataset\.t===\(tab==='cr'\?'home':tab\)/);
+});
+
+test('好友页能直接看到好友的小钳，每个好友都有「互动」', () => {
+  assert.match(html, /function frStrip\(box,sx\)/);
+  assert.match(html, /el\('button','btn chp',L3\('互动'/);
 });
