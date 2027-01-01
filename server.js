@@ -1657,6 +1657,7 @@ const server = http.createServer((req, res) => {
     return out(p.endsWith('.json') ? 'application/json; charset=utf-8' : p.endsWith('.js') ? 'text/javascript; charset=utf-8' : 'text/html; charset=utf-8', body, 'no-cache');
   }
   if (p === '/icon.png') { const b = fileOr('icon.png'); if (b) return out('image/png', b, 'max-age=86400'); }
+  if (p === '/icon-home.png') { const b = fileOr('icon-home.png'); if (b) return out('image/png', b, 'max-age=86400'); } // 放到手机桌面用：四角铺满，不留透明边
   if (/^\/shots\/[a-z0-9-]+\.jpg$/.test(p)) { const b = fileOr(p.slice(1)); if (b) return out('image/jpeg', b, 'max-age=86400'); }
   if (p === '/download' || p === '/download/') { const b = fileOr('download.html'); if (b) { let lang = ''; try { lang = new URL(req.url, 'http://x').searchParams.get('lang') || ''; } catch {} return out('text/html; charset=utf-8', downloadLang(b, lang), 'max-age=300'); } }
   if (p === '/tip' || p === '/tip/') { const b = fileOr('tip.html'); if (b) return out('text/html; charset=utf-8', b, 'max-age=300'); }
