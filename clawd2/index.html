@@ -6513,6 +6513,20 @@ function mergeSave(base,local,server,preferLocal){
   out.v=1;
   return out}
 /*/SAVEMERGE*/
+/*SAVEPATCH*/
+/* 存档只传变了的部分：以前买一件东西也要把整份（带照片能到六十多万字）重传，国内传一趟要好几秒，后面的操作全在排队。
+   对象按栏比，列表按条比；变得太多就返回 null，照旧传整份。服务器对不上也会要整份，两头不会各存各的。 */
+function savePatch(base,next){const J=x=>JSON.stringify(x),ob=x=>x&&typeof x==='object'&&!Array.isArray(x);if(!ob(base)||!ob(next)||!ob(next.home))return null;
+  const full=J(next),n=JSON.parse(full),s={},d=[];for(const k of Object.keys(base))if(base[k]!==undefined&&!(k in n))d.push(k);
+  for(const k of Object.keys(n)){const a=base[k],b=n[k];if(J(a)===J(b))continue;
+    if(ob(a)&&ob(b)){const o={},x=Object.keys(a).filter(q=>a[q]!==undefined&&!(q in b));for(const q of Object.keys(b))if(J(a[q])!==J(b[q]))o[q]=b[q];s[k]={o,d:x};continue}
+    if(Array.isArray(a)&&Array.isArray(b)){const at=new Map(),A=a.map(J),l=[];A.forEach((t,i)=>{if(at.has(t))at.get(t).push(i);else at.set(t,[i])});let cur=0;
+      for(let i=0;i<b.length;){const t=J(b[i]),c=at.get(t),j=c?c.find(q=>q>=cur)??-1:-1;if(j<0){const z=l[l.length-1];if(z&&z.v)z.v.push(b[i]);else l.push({v:[b[i]]});i++;continue}
+        let m=1;while(i+m<b.length&&j+m<A.length&&J(b[i+m])===A[j+m])m++;l.push([j,m]);i+=m;cur=j+m}
+      s[k]={n:a.length,l,len:b.length};continue}
+    s[k]={v:b}}
+  const p={s,d,c:n.home.coins};return J(p).length<full.length*.7?p:null}
+/*/SAVEPATCH*/
 /* ---------- 服务器云存档同步（电脑/手机同一只螃蟹） ----------
    存档权威在服务器（saveGet/savePut，CAS rev）；本机留一份上次同步的 base 做三方合并。
    电脑关了手机照样玩；电脑回来拉最新版合并，手机期间的贝壳/持仓/私聊/零花钱都回来。 */
@@ -6575,10 +6589,12 @@ function srvSaveSoon(){if(!srvReady)return;store.set('clawd-srvlocalat',Date.now
   clearTimeout(srvT);srvT=setTimeout(()=>srvSaveFlush().catch(()=>{}),2500)}
 async function srvSaveFlush(){
   if(srvBusy||!room?._request)return;srvBusy=true;
-  try{for(let tries=0;tries<4;tries++){
+  let whole=false;try{for(let tries=0;tries<5;tries++){
     const local=srvData();
     if(srvBase&&svEq(local,srvBase.data)){srvDirty=false;return}
-    const r=await room._request({t:'savePut',baseRev:srvBase?srvBase.rev:0,data:local},15000);
+    const patch=whole||!srvBase?null:savePatch(srvBase.data,local);
+    const r=await room._request({t:'savePut',baseRev:srvBase?srvBase.rev:0,...(patch?{patch}:{data:local})},patch?15000:60000);
+    if(patch&&r&&!r.ok&&(r.err==='patch'||r.err==='bad')){whole=true;continue}
     if(r?.ok){srvSaveBase(r.rev,local);srvPersist=r.persist;srvDirty=false;return}
     if(r?.err==='conflict'&&r.data){
       const merged=mergeSave(srvBase?srvBase.data:null,local,r.data,
@@ -8139,7 +8155,8 @@ async function shopBuy(x){if(!shopCanUse(x)){needOrigSay(x);return}if(shopHave(x
   if(HM.coins<x.p){say(T('「')+x.n+T('」要 🐚')+x.p+T('，你只有 🐚')+HM.coins+T('，去赶海攒点吧'),3000);return}
   const v=await choose(T('花 🐚')+x.p+T(' 买下「')+x.n+T('」？买了永久是你的，贝壳给作者 ')+(x.a||T('大家的')),[{label:T('🐚 买下')+' · '+x.p,value:'y',go:true},{label:T('算了'),value:null}]);if(v!=='y')return;
   if(HM.coins<x.p){say(T('贝壳不够啦'),2000);return}
-  try{const r=await room._request({t:'shopBuy',id2:x.id},8000);
+  say(L3('正在买…','Buying…','Wird gekauft…'),1600);
+  try{const r=await room._request({t:'shopBuy',id2:x.id},15000);
     if(!r?.ok){if(r?.err==='mine'){x.m=true;if(x.k!=='e')wear(x);return}say(r?.err==='needorig'?L3('拥有原版才能使用这件二创','Own the original to use this remix','Nur mit dem Original nutzbar'):r?.err==='gone'?T('这件已经下架了'):r?.err==='limit'?T('今天买得太多啦，明天再买'):T('没买成，等会儿再试'),3000);if(r?.err==='gone')shopSync();return}
     const p=Math.max(0,Math.min(x.p,r.p|0));if(p){HM.coins-=p;saveHome();homeRefresh?.()}OWN.add(x.id);store.set('clawd-own',[...OWN]);
     sfx('pop');heart(2);moment(T('在商店买了「')+x.n+'」🛍️');if(x.k==='e'){say(T('买到啦 ✨ 表情包「')+x.n+T('」在聊天里点贴纸按钮就能发'),3200);buildDress()}else if(x.k==='d'||x.k==='q'){ensureCustomOwned(x);say(T('买到啦 ✨「')+x.n+T('」已经放进对应库存'),2600);homeRefresh()}else{const it=addItem(x.n,x.u,x.k,'',x.z,x.sleep);it.got=true;it.mine=false;it.shopId=x.id;if(x.remixOf){it.remixOf=x.remixOf;it.origN=x.origN;it.origA=x.origA||it.origA||''}store.set('clawd-items',ITEMS);wear(it)}}catch(e){say(T('连不上服务器…等会儿再试'),2400)}}

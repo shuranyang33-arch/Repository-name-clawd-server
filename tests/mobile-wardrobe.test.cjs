@@ -13,7 +13,7 @@ test('电脑作品抄给手机：只认自己身份、手机不能写', () => {
 });
 test('上传存档途中又改的，不能当成已经存好', async () => {
   const a = mob.indexOf('async function svFlush(){'), code = mob.slice(a, mob.indexOf('async function svPull(){', a));
-  const got = []; const ctx = vm.createContext({ svBusy: false, okConn: true, svPersist: 0, svReady: false, setTimeout, SV: { data: { v: 1 }, baseData: { v: 0 }, baseRev: 1, dirty: true },
+  const got = []; const ctx = vm.createContext({ savePatch: () => null, svBusy: false, okConn: true, svPersist: 0, svReady: false, setTimeout, SV: { data: { v: 1 }, baseData: { v: 0 }, baseRev: 1, dirty: true },
     svEq: (x, y) => JSON.stringify(x) === JSON.stringify(y), svClone: x => JSON.parse(JSON.stringify(x)), svPersistLocal() {}, render() {},
     req: async m => { got.push(m.data.v); if (got.length === 1) ctx.SV.data = { v: 2 }; return { ok: true, rev: got.length + 1 }; } });
   vm.runInContext(code + ';this.f=svFlush', ctx); await ctx.f();

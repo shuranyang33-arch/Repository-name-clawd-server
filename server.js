@@ -289,6 +289,19 @@ function saveCleanData(v) {
   d.v = 1;
   return d;
 }
+/* 客户端只传变了的部分：照着它拼出完整的新存档。条数、贝壳数任何一处对不上就返回 null，让它改传整份 */
+function savePatchApply(cur, p) {
+  const ob = x => x && typeof x === 'object' && !Array.isArray(x), ok = k => k !== '__proto__' && k !== 'constructor' && k !== 'prototype';
+  if (!ob(cur) || !ob(p) || !ob(p.s) || !Array.isArray(p.d)) return null;
+  const out = { ...cur }; for (const k of p.d) if (ok(k)) delete out[k];
+  for (const k of Object.keys(p.s)) { const e = p.s[k]; if (!ok(k) || !ob(e)) return null;
+    if (ob(e.o)) { if (!ob(cur[k]) || !Array.isArray(e.d)) return null; const o = { ...cur[k] }; for (const q of e.d) if (ok(q)) delete o[q]; for (const q of Object.keys(e.o)) if (ok(q)) o[q] = e.o[q]; out[k] = o; }
+    else if (Array.isArray(e.l)) { const a = cur[k]; if (!Array.isArray(a) || a.length !== e.n) return null; const r = [];
+      for (const x of e.l) { if (Array.isArray(x)) { const [f, m] = x; if (!Number.isInteger(f) || !Number.isInteger(m) || f < 0 || m < 1 || f + m > a.length || r.length + m > 20000) return null; for (let i = f; i < f + m; i++) r.push(a[i]); } else if (ob(x) && Array.isArray(x.v)) { for (const y of x.v) r.push(y); } else return null; }
+      if (r.length !== e.len) return null; out[k] = r; }
+    else if ('v' in e) out[k] = e.v; else return null; }
+  return ob(out.home) && out.home.coins === p.c ? out : null;
+}
 function saveRecord(by) { const r = SAVE.get(by); return r && typeof r === 'object' && Number.isSafeInteger(r.rev) && r.data ? r : null; }
 function saveSeeded(by) { const r = saveRecord(by); return !!(r && r.data && r.data.fromDesktop); }
 function savePublic(by) {
@@ -2311,7 +2324,9 @@ wss.on('connection', (ws, req) => {
       if (m.t === 'saveGet') return send(ws, { t: 'res', id: m.id, ok: true, ...savePublic(by) });
       const baseRev = Math.floor(Number(m.baseRev));
       if (!Number.isSafeInteger(baseRev) || baseRev < 0) return no('bad');
-      const r = saveCommit(by, m.data, c.mob ? 'mobile' : 'desktop', baseRev, ws);
+      let data = m.data;
+      if (m.patch) { const cur = saveRecord(by); if (cur && cur.rev === baseRev) { data = savePatchApply(cur.data, m.patch); if (!data) { console.warn('存档增量对不上，改要整份：', shortId(by)); return no('patch'); } } else if (!cur) return no('patch'); }
+      const r = saveCommit(by, data, c.mob ? 'mobile' : 'desktop', baseRev, ws);
       if (!r.ok) { if (r.err === 'bad') console.warn('云存档失败，没收下：', shortId(by), Math.round(raw.length / 1024) + 'KB'); return send(ws, { t: 'res', id: m.id, ...r }); }
       // 有数据库时等真正落盘再回 ok，手机/电脑才敢把本地标成已同步；落盘失败回错误，客户端保留 dirty 重试
       persistRecord('save', by).then(() => send(ws, { t: 'res', id: m.id, ...r }))

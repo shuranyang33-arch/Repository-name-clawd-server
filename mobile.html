@@ -945,6 +945,20 @@ function mergeSave(base,local,server,preferLocal){
   out.v=1;
   return out}
 /*/SAVEMERGE*/
+/*SAVEPATCH*/
+/* 存档只传变了的部分：以前买一件东西也要把整份（带照片能到六十多万字）重传，国内传一趟要好几秒，后面的操作全在排队。
+   对象按栏比，列表按条比；变得太多就返回 null，照旧传整份。服务器对不上也会要整份，两头不会各存各的。 */
+function savePatch(base,next){const J=x=>JSON.stringify(x),ob=x=>x&&typeof x==='object'&&!Array.isArray(x);if(!ob(base)||!ob(next)||!ob(next.home))return null;
+  const full=J(next),n=JSON.parse(full),s={},d=[];for(const k of Object.keys(base))if(base[k]!==undefined&&!(k in n))d.push(k);
+  for(const k of Object.keys(n)){const a=base[k],b=n[k];if(J(a)===J(b))continue;
+    if(ob(a)&&ob(b)){const o={},x=Object.keys(a).filter(q=>a[q]!==undefined&&!(q in b));for(const q of Object.keys(b))if(J(a[q])!==J(b[q]))o[q]=b[q];s[k]={o,d:x};continue}
+    if(Array.isArray(a)&&Array.isArray(b)){const at=new Map(),A=a.map(J),l=[];A.forEach((t,i)=>{if(at.has(t))at.get(t).push(i);else at.set(t,[i])});let cur=0;
+      for(let i=0;i<b.length;){const t=J(b[i]),c=at.get(t),j=c?c.find(q=>q>=cur)??-1:-1;if(j<0){const z=l[l.length-1];if(z&&z.v)z.v.push(b[i]);else l.push({v:[b[i]]});i++;continue}
+        let m=1;while(i+m<b.length&&j+m<A.length&&J(b[i+m])===A[j+m])m++;l.push([j,m]);i+=m;cur=j+m}
+      s[k]={n:a.length,l,len:b.length};continue}
+    s[k]={v:b}}
+  const p={s,d,c:n.home.coins};return J(p).length<full.length*.7?p:null}
+/*/SAVEPATCH*/
 
 /*MOBILE-BLK*/
 /* 好友页分块折叠：常用默认展开（一天/我的小钳/好友），提醒默认折叠（关键一行在标题旁，点开再操作）；状态记住 */
@@ -1405,11 +1419,12 @@ function svSideEffects(){const pr=SV.data.profile;
   ls.set('me',ME);try{presence()}catch(e){}try{drawMe()}catch(e){}}
 async function svFlush(){
   if(svBusy||!okConn)return false;svBusy=true;
-  try{for(let tries=0;tries<4;tries++){
+  let whole=false;try{for(let tries=0;tries<5;tries++){
     if(SV.baseData&&svEq(SV.data,SV.baseData)){SV.dirty=false;svPersistLocal();return true}
-    const sent=svClone(SV.data),r=await req({t:'savePut',baseRev:SV.baseRev||0,data:sent},20000);
+    const sent=svClone(SV.data),patch=whole||!SV.baseRev||!SV.baseData?null:savePatch(SV.baseData,sent),r=await req({t:'savePut',baseRev:SV.baseRev||0,...(patch?{patch}:{data:sent})},patch?20000:60000);
+    if(patch&&r&&!r.ok&&(r.err==='patch'||r.err==='bad')){whole=true;continue}
     /* 只有真传上去的那份算存好；上传途中又改了的，接着再传一趟，不能当成已经存了 */
-    if(r?.ok){SV.baseRev=r.rev;SV.baseData=sent;SV.dirty=!svEq(SV.data,sent);svPersist=r.persist;svReady=true;svPersistLocal();if(SV.dirty){if(tries===3)setTimeout(()=>svFlush().catch(()=>{}),600);continue}render();return true}
+    if(r?.ok){SV.baseRev=r.rev;SV.baseData=sent;SV.dirty=!svEq(SV.data,sent);svPersist=r.persist;svReady=true;svPersistLocal();if(SV.dirty){if(tries===4)setTimeout(()=>svFlush().catch(()=>{}),600);continue}render();return true}
     if(r?.err==='conflict'&&r.data){
       const merged=mergeSave(SV.baseData,SV.data,r.data,(SV.localAt||0)>=(r.updatedAt||0));
       SV.baseRev=r.rev;SV.baseData=svEnsure(r.data);SV.data=svEnsure(merged);SV.dirty=true;svPersistLocal();svSideEffects();continue}
