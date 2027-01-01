@@ -9818,6 +9818,7 @@ async function startRoom(){
     if(d?.kind==='lottoDraw'){const it=mktNewsClean(d);if(it)say(mktNewsText(it),5200); /* 开奖小气泡，不抢焦点不开面板 */
       try{gameStateFetch();gameMailFetch()}catch(e){}}}catch(e){}});
   room.on('matchRoom',m=>matchApply(m.data));
+  room.on('homeVisit',m=>{const p=allPeers.find(x=>x.by===m?.data?.by),n=p?nameOf(p):cleanName(m?.data?.pn)||T('朋友');if(BLOCK[m?.data?.by])return;wake();hop();say(L3(n+' 从手机来你家玩了 🏠 打开手机版能见到 TA',n+' is visiting from their phone 🏠 Open the phone version to meet them',n+' ist vom Handy zu Besuch 🏠 In der Handy-Version trefft ihr euch'),5000)});
   room.on('beachSync',m=>{try{beachSrvApply(m.data)}catch(e){}});
   room.on('matchReq',async m=>{const d=m?.data;if(!d?.by||!visOn||BLOCK[d.by])return;const p=allPeers.find(x=>x.by===d.by),nm=p?petName(p):L3('有人','Someone','Jemand');
     const v=await choose(L3(nm+' 想来你家（是你朋友的朋友）','Friend of a friend wants to visit: '+nm,nm+' (Freund eines Freundes) möchte zu Besuch kommen'),[{label:L3('拒绝','Decline','Ablehnen'),value:0},{label:L3('同意','Allow','Erlauben'),value:1,go:true}],false,55000);
