@@ -389,7 +389,7 @@ body.away:not(.sub):not(.dress) :is(#me,#meSh,#meSay){visibility:hidden}
 .bd{position:absolute;left:0;top:0;pointer-events:none;font-size:26px;line-height:1}.bd>*{transform:translate(-50%,-100%)}.bd{display:block;width:0;white-space:nowrap}.bd.cs svg{width:132px;height:100px}.mini .bd{font-size:19px}.mini .bd.cs svg{width:88px;height:66px}.bt1{width:100%;min-height:72px;font-size:17px;margin:2px 0 14px;touch-action:manipulation}.btr.rk{align-items:center}.btr.rk b{width:22px}.btr.rk span:nth-child(2){color:var(--ink)}.btr.rk .shl{flex:none}.btr.rk.me b,.btr.rk.me span{color:var(--acc);font-weight:600}
 body:not(.sub) #toast{bottom:calc(178px + env(safe-area-inset-bottom))}
 /* 沙滩画出来之前的底色，和画出来的同一套颜色 */
-:root[data-sea0=day] header{background:linear-gradient(#a9d8ec 0.0% 12.5%,#bfe2ee 12.5% 25.0%,#d5ebee 25.0% 37.5%,#e8f1ea 37.5% 50.0%,#5fb0cf 50.0% 55.3%,#74bfd6 55.3% 60.7%,#8dcedb 60.7% 66.0%,#e3c69c 66% 68%,#f3dcb4 68%)}:root[data-sea0=dusk] header{background:linear-gradient(#8f86b8 0.0% 12.5%,#c795ae 12.5% 25.0%,#eca797 25.0% 37.5%,#f8c794 37.5% 50.0%,#7a7fae 50.0% 55.3%,#9a8bb0 55.3% 60.7%,#c79aa9 60.7% 66.0%,#cf9f85 66% 68%,#ebc3a0 68%)}:root[data-sea0=night] header{background:linear-gradient(#171b38 0.0% 12.5%,#1f2647 12.5% 25.0%,#2a3358 25.0% 37.5%,#384368 37.5% 50.0%,#1d2a4d 50.0% 55.3%,#25355b 55.3% 60.7%,#304469 60.7% 66.0%,#4b4a63 66% 68%,#635e74 68%)}
+:root[data-sea0=day] header{background:linear-gradient(#a9d8ec 0.0% 9.6%,#bfe2ee 9.6% 19.2%,#d5ebee 19.2% 28.9%,#e8f1ea 28.9% 38.5%,#5fb0cf 38.5% 43.8%,#74bfd6 43.8% 49.2%,#8dcedb 49.2% 54.5%,#e3c69c 54.5% 56.5%,#f3dcb4 56.5%)}:root[data-sea0=dusk] header{background:linear-gradient(#8f86b8 0.0% 9.6%,#c795ae 9.6% 19.2%,#eca797 19.2% 28.9%,#f8c794 28.9% 38.5%,#7a7fae 38.5% 43.8%,#9a8bb0 43.8% 49.2%,#c79aa9 49.2% 54.5%,#cf9f85 54.5% 56.5%,#ebc3a0 56.5%)}:root[data-sea0=night] header{background:linear-gradient(#171b38 0.0% 9.6%,#1f2647 9.6% 19.2%,#2a3358 19.2% 28.9%,#384368 28.9% 38.5%,#1d2a4d 38.5% 43.8%,#25355b 43.8% 49.2%,#304469 49.2% 54.5%,#4b4a63 54.5% 56.5%,#635e74 56.5%)}
 #chB:empty{display:none!important}#chB{position:absolute;right:16px;top:calc(66px + env(safe-area-inset-top));z-index:2;width:46px;height:46px;border:0;border-radius:50%;padding:0;background:var(--tag);display:grid;place-items:center;touch-action:manipulation}#chB:active{scale:.92}#chB .pic svg{width:24px;height:auto;display:block}body.sub #chB,body.pg #chB{display:none}body.atsea #chB{top:calc(120px + env(safe-area-inset-top))}#me{cursor:grab}#me:active{cursor:grabbing}
 .shx{float:right;width:44px;height:44px;margin:-8px -12px 0 8px;border:0;background:none;color:var(--mute);font-size:26px;line-height:1;padding:0;touch-action:manipulation}.hcs{margin:4px 0 16px;padding-left:22px;line-height:1.6;font-size:15.5px}.hcs li{margin:0 0 6px}
 #dly{position:absolute;z-index:3;right:20px;bottom:34px;width:58px;height:58px;border:0;background:none;padding:4px;animation:dlyB 1.6s steps(2) infinite;touch-action:manipulation}#dly .pic svg{width:50px;height:auto;display:block}@keyframes dlyB{50%{transform:translateY(-5px)}}body.sub #dly,body.pg #dly,body.atsea #dly{display:none}
@@ -813,20 +813,22 @@ const SEA_C={day:{sky:['#a9d8ec','#bfe2ee','#d5ebee','#e8f1ea'],sun:'#fff6d8',gl
   dusk:{sky:['#8f86b8','#c795ae','#eca797','#f8c794'],sun:'#fff0c4',glow:'#fcd9a4',cl:'#f9d3c0',sea:['#7a7fae','#9a8bb0','#c79aa9'],gl:'#fbd7a6',foam:'#fdeadb',wet:'#cf9f85',sand:'#ebc3a0',dot:'#d6a684',sh:'#a06f5c',ink:'#33253f'},
   night:{sky:['#171b38','#1f2647','#2a3358','#384368'],sun:'#f6efd2',glow:'#414b70',cl:'#333d62',sea:['#1d2a4d','#25355b','#304469'],gl:'#8c9cc0',foam:'#a9b7d3',wet:'#4b4a63',sand:'#635e74',dot:'#565168',sh:'#3f3b54',ink:'#eef0fa'}};
 const seaRnd=(a,b=0)=>{const x=Math.sin(a*127.1+b*311.7)*43758.5453;return x-Math.floor(x)};
+/* wide：首页那块高，海岸线抬上去，沙滩和赶海时一样宽敞；别的页头矮，照旧 */
 /* fade：最底下几行从沙子一层层化成页面的底色，海滩和内容之间没有硬边；tall：切页时海面正在升降，用这个高度画 */
 let seaTall=0;const pageBg=()=>{const v=getComputedStyle(document.documentElement).getPropertyValue('--bg').trim();return/^#[0-9a-f]{6}$/i.test(v)?v:'#fdf5e9'};
 function seaside(cv,f,feet,fy,fade=0,tall=0){const w0=cv.parentNode?.clientWidth,h0=tall||cv.parentNode?.clientHeight;if(!w0||!h0)return;const Z=+cv.dataset.z||4,ad=!!cv.dataset.z,big=Z>4,W=Math.ceil(w0/Z),H=Math.ceil(h0/Z),C=SEA_C[seaTod()],night0=C===SEA_C.night,g=cv.getContext('2d');
   if(cv.width!==W||cv.height!==H){cv.width=W;cv.height=H;cv.style.width=W*Z+'px';cv.style.height=H*Z+'px'}if(matchMedia('(prefers-reduced-motion:reduce)').matches)f=0;
   document.documentElement.style.setProperty('--sky-ink',C.ink);document.documentElement.dataset.sky=night0?'night':'day';
-  const R=(x,y,w,h,c)=>{g.fillStyle=c;g.fillRect(Math.round(x),Math.round(y),w,h)},FY=fy?Math.round(fy/Z):H-(fade?fade+3:6),sh=fy?FY-13:Math.round(H*(fade?.66:.71)),hz=fy?Math.max(12,sh-Math.max(16,Math.round(H*.1))):Math.round(H*.5),night=C===SEA_C.night;
+  const R=(x,y,w,h,c)=>{g.fillStyle=c;g.fillRect(Math.round(x),Math.round(y),w,h)},wide=fade?Math.max(0,Math.min(1,(H-60)/70)):0,FY=fy?Math.round(fy/Z):H-(fade?fade+3:6),sh=fy?FY-13:Math.round(H*(fade?.66-.115*wide:.71)),hz=fy?Math.max(12,sh-Math.max(16,Math.round(H*.1))):Math.round(H*(.5-.115*wide)),night=C===SEA_C.night;
   /* 天：四条色带，交界处错开一格，像素画的过渡 */
   const n=C.sky.length;for(let y=0;y<hz;y++){const p=y/hz*n,i=Math.min(n-1,p|0);R(0,y,W,1,C.sky[i]);if(i<n-1&&(i+1)/n*hz-y<=2)for(let x=y%2;x<W;x+=2)R(x,y,1,1,C.sky[i+1])}
   if(night)for(let i=0;i<26;i++){const x=seaRnd(i,1)*W,y=seaRnd(i,2)*(hz-6);if((f+i*3)%14)R(x,y,1,1,i%4?'#8f9bc4':'#f3f1e2')}
   /* 太阳/月亮 */
-  const sx=Math.round(W*(big?.13:fy?.86:.78)),sr=night?5:6,sy=C===SEA_C.dusk?hz-3:Math.round(hz*(fy?.79:.52)),disc=(r,c)=>{for(let y=-r;y<=r;y++){if(sy+y>=hz)break;const k=Math.floor(Math.sqrt(r*r-y*y+r*.6));R(sx-k,sy+y,k*2+1,1,c)}};
+  const sx=Math.round(W*(big?.13:fy?.86:.78-.27*wide)),sr=night?5:6,sy=C===SEA_C.dusk?hz-3:Math.round(hz*(fy?.79:.52)),disc=(r,c)=>{for(let y=-r;y<=r;y++){if(sy+y>=hz)break;const k=Math.floor(Math.sqrt(r*r-y*y+r*.6));R(sx-k,sy+y,k*2+1,1,c)}};
   disc(sr+3,C.glow);disc(sr,C.sun);if(night){R(sx-2,sy-1,2,2,'#ddd5b4');R(sx+1,sy+2,1,1,'#ddd5b4')}
   /* 云：很慢地飘 */
   [[.1,.42,15],[.52,.2,11],[.9,.74,18]].forEach(([a,b,l],i)=>{const x=((a*W+f*(.04+i*.015))%(W+l*2))-l,y=b*hz;R(x,y,l,2,C.cl);R(x+3,y-1,l-7,1,C.cl);R(x+5,y-2,Math.max(3,l-12),1,C.cl)});
+  if(wide>.4)beachFar(R,W,hz,f,C);
   /* 海 */
   for(let y=hz;y<sh+3;y++)R(0,y,W,1,C.sea[Math.min(2,(y-hz)/(sh-hz)*3|0)]);
   for(let i=0;i<16;i++){const y=hz+1+(seaRnd(i,3)*(sh-hz-2)|0),l=2+(seaRnd(i,4)*5|0),x=(seaRnd(i,5)*W+((f>>1)+i)%6)%W;R(x,y,l,1,C.sea[Math.min(2,((y-hz)/(sh-hz)*3|0)+1)])}
@@ -834,12 +836,47 @@ function seaside(cv,f,feet,fy,fade=0,tall=0){const w0=cv.parentNode?.clientWidth
   /* 浪边和沙 */
   const t=Math.sin(f*.35)*1.4;for(let x=0;x<W;x++){const e=Math.round(sh+t+Math.sin(x*.16+f*.12)*1.3);R(x,e,1,H-e,C.sand);R(x,e+1,1,3,C.wet);R(x,e,1,1,C.foam);if((x+f)%7<3)R(x,e-1,1,1,C.foam)}
   for(let i=0;i<W*(H-sh)/(ad?130:45);i++){const y=sh+7+seaRnd(i,7)*(H-sh-7);R(seaRnd(i,6)*W,y,1,1,C.dot)}
+  if(wide>.4)beachNear(R,W,H,sh,f,C,FY);
   const S=(rows,x,y,m)=>rows.forEach((q,j)=>[...q].forEach((c,i)=>{if(m[c])R(x+i,y+j,1,1,m[c])}));
   const dim=night?{A:'#8d6a7d',B:'#a98896',P:'#9a93a8',Q:'#7f788f'}:{A:'#d9705a',B:'#ee9a7c',P:'#fff7ea',Q:'#e0b99a'};
   S(['..A..','ABABA','.ABA.','.A.A.'],Math.round(W*.13),FY-1,dim);S(['.PP.','PQPP','QPQP'],Math.round(W*.86),FY-5,dim);
   if(ad)adScene(R,S,W,hz,FY,f,big,w0>=1400,night);
   const mx=+cv.dataset.cx/Z||W/2;if(feet){R(mx-feet,FY,feet*2,1,C.sh);R(mx-feet+2,FY+1,feet*2-4,1,C.sh)}
   if(fade){const bg=pageBg(),L=6,y0=H-fade;for(let y=y0;y<H;y++){const q=(y-y0+1)/fade*L,i=Math.min(L,q|0);R(0,y,W,1,mixC(C.sand,bg,i/L));if(i<L&&q-i>.45)for(let x=y&1;x<W;x+=2)R(x,y,1,1,mixC(C.sand,bg,(i+1)/L))}}}
+/* 首页沙滩的布景。远处：小岛、灯塔，晚上灯会慢慢亮灭 */
+const bMode=C=>C===SEA_C.night?2:C===SEA_C.dusk?1:0,bTint=(c,m)=>m===2?mixC(c,'#39406e',.4):m===1?mixC(c,'#b0708a',.28):c;
+function beachFar(R,W,hz,f,C){const m=bMode(C),q=c=>bTint(c,m),x=Math.round(W*.84),far=mixC(C.sky[3],m===2?'#10182f':'#5b8f86',m===2?.7:.5),far2=mixC(far,C.sky[3],.35);
+  [[22,1],[18,1],[13,1],[7,1]].forEach(([w],i)=>R(x-w/2+1,hz-1-i,w,1,i>2?far2:far));
+  const on=m===2&&f%18<11;if(on){R(x-3,hz-15,7,5,mixC(C.sky[3],'#ffe9a8',.28));R(x-2,hz-16,5,7,mixC(C.sky[3],'#ffe9a8',.28))}
+  R(x-1,hz-11,3,8,q('#fbf4e6'));R(x-1,hz-9,3,2,q('#d9705a'));R(x-1,hz-5,3,2,q('#d9705a'));R(x+1,hz-11,1,8,mixC(q('#b9826a'),q('#fbf4e6'),.45));
+  R(x-1,hz-13,3,2,on?'#ffeeb0':q(m?'#ffe9a8':'#bfe0ea'));R(x-2,hz-11,5,1,q('#7a4a38'));R(x-1,hz-14,3,1,q('#c2573f'));R(x,hz-15,1,1,q('#c2573f'))}
+/* 近处：退潮水痕、沙纹、椰子树、草、贝壳和一串小脚印 */
+function beachNear(R,W,H,sh,f,C,FY){const m=bMode(C),q=c=>bTint(c,m),lo=mixC(C.sand,C.wet,m===2?.42:.38),hi=mixC(C.sand,m===2?'#9a94b0':'#fffaf0',m===2?.22:.5),D=H-sh;
+  /* 刚退下去的水：一层比沙子深、越往下越稀 */
+  const tide=Math.sin(f*.12)*1.2;for(let x=0;x<W;x++){const e=Math.round(sh+6+tide+Math.sin(x*.11+1)*2+Math.sin(x*.27)*.8);for(let y=sh+4;y<e;y++)R(x,y,1,1,mixC(C.wet,C.sand,.3));if((x+e)&1)R(x,e,1,1,mixC(C.wet,C.sand,.3));if(x%9<5)R(x,e+1,1,1,hi)}
+  /* 晚上：月光在沙子上洒一片，椰子树底下一盏小灯 */
+  const gx=18,gy=sh+21;if(m===2){const mx=W*.51;for(let y=sh+12;y<sh+12+D*.5;y++){const k=1-(y-sh-12)/(D*.5),w=6+(y-sh)*.34;for(let x=Math.round(mx-w);x<mx+w;x++)if(seaRnd(x,y)<k*.5*(1-Math.abs(x-mx)/w))R(x,y,1,1,mixC(C.sand,'#b9b6d6',.3))}
+    const fl=f%7<1?-1:0;[[17,.14],[12,.26],[7,.42]].forEach(([a,t])=>{a+=fl;for(let y=-a;y<=a;y++)for(let x=-a;x<=a;x++){const d=Math.hypot(x,y*1.9),px=gx+x,py=gy+y;if(py<sh+5||px<0||d>a||d>a-2&&(x+y)&1)continue;R(px,py,1,1,mixC(C.sand,'#ffb765',t))}})}
+  /* 风吹出来的沙纹：上亮下暗，近处的长一点 */
+  for(let i=0;i<13;i++){const p=(i+.5)/13,y=Math.round(sh+13+p*(D-26)),l=Math.round(8+p*9+seaRnd(i,21)*7),x=Math.round(seaRnd(i,22)*(W+8)-8);for(let j=0;j<l;j++){const dy=Math.round(Math.sin(j/l*Math.PI)*-1.6),ed=j<2||j>l-3;R(x+j,y+dy,1,1,lo);if(!ed)R(x+j,y+dy-1,1,1,hi)}}
+  /* 椰子树：从左边探进来 */
+  const bx=5,by=sh+15,ht=Math.min(50,Math.round(sh*.54)),t1=q('#a9744a'),t2=q('#7f5334'),g1=q('#7dbb58'),g2=q('#4f9149'),g3=q('#37703f'),sw=Math.sin(f*.09)*.9;
+  for(let i=0;i<20;i++){const w=i<3||i>16?1:2;R(bx+2+i,by+1+(i>>3),1,w,lo)}
+  const tx=i=>bx+Math.round(Math.pow(i/ht,1.7)*10);for(let i=0;i<ht;i++){const w=i<4?4:3;R(tx(i)-(i<4?1:0),by-i,w,1,i%4===3?t2:t1);R(tx(i)+2,by-i,1,1,t2)}
+  const cx=tx(ht)+1,cy=by-ht;[[1,-.55,19,.055],[1,-.1,18,.06],[.75,-1,15,.085],[-1,-.5,17,.055],[-1,-.05,15,.06],[-.6,-1,13,.085]].forEach(([dx,up,n,g],k)=>{for(let j=0;j<n;j++){const x=cx+dx*j,y=cy+up*j+g*j*j+(j>n*.5?sw*(j/n):0),l=j<2?1:j>n-4?2:4;R(x,y,1,1,g1);R(x,y+1,1,1,g2);for(let a=2;a<l+(j%2);a++)R(x,y+a,1,1,j%2?g3:g2)}});
+  R(cx-2,cy+1,3,3,q('#8a5a36'));R(cx+1,cy+2,3,3,q('#6f452a'));R(cx-1,cy+1,1,1,q('#b98558'));
+  /* 草丛 */
+  const tuft=(x,y,k)=>[[-3,3],[-2,5],[-1,4],[0,7],[1,5],[2,6],[3,3]].forEach(([a,h],j)=>{for(let u=0;u<h;u++)R(x+a+(u>h/2?Math.sign(a)*1+(j===3?Math.round(sw*.6):0):0),y-u,1,1,u>h-3?g1:j%2?g2:g3)});
+  tuft(2,by+2);tuft(W-5,sh+17);tuft(W-11,sh+18);
+  if(m===2){R(gx-1,gy-7,3,1,'#5a3b2c');R(gx-2,gy-6,1,2,'#5a3b2c');R(gx+2,gy-6,1,2,'#5a3b2c');R(gx-2,gy-4,5,4,'#ffc46b');R(gx-1,gy-3,3,2,'#fff1c0');R(gx-2,gy,5,1,'#5a3b2c')}
+  /* 浪边一块礁石 */
+  const rk=q('#9a8f8a'),rk2=q('#756a68'),rk3=q('#c0b6ae'),rx=Math.round(W*.8),ry=sh+19;
+  [[3,5],[2,8],[1,10],[0,12],[0,13]].forEach(([a,w],i)=>{R(rx+a,ry-5+i,w,1,i>2?rk2:rk)});R(rx+4,ry-5,3,1,rk3);R(rx+3,ry-4,2,1,rk3);R(rx-1,ry,15,1,lo);
+  /* 一串小脚印，往海边去 */
+  for(let i=0;i<8;i++){const p=i/7,x=Math.round(W*(.66-.2*p)+Math.sin(p*4)*3)+(i&1?3:0),y=Math.round(FY-9-p*(D-40));R(x,y,2,1,lo);if(i<5)R(x,y+1,1,1,lo)}
+  /* 零碎：扇贝、海玻璃、小石子 */
+  const sl=q('#f3b7a4'),sd=q('#d98a78');[[.3,.66],[.58,.84],[.9,.56]].forEach(([a,b],i)=>{const x=Math.round(W*a),y=Math.round(sh+D*b)-4;R(x,y,3,1,sl);R(x-1,y+1,5,1,sl);R(x,y+2,3,1,sd);R(x+1,y,1,2,sd)});
+  [[.2,.5,'#8fd0c4'],[.72,.74,'#9ec3e6'],[.45,.36,'#8fd0c4']].forEach(([a,b,c])=>{const x=Math.round(W*a),y=Math.round(sh+D*b);R(x,y,2,1,q(c));R(x,y+1,1,1,mixC(q(c),C.sand,.4))})}
 /* 领养页的海滩多几样东西：远处一条帆船，宽屏还有椰子树和遮阳伞 */
 function adScene(R,S,W,hz,FY,f,big,wide,night){const q=c=>night?mixC(c,'#2a3358',.5):c,bx=Math.round(W*(big?.475:.14)+Math.sin(f*.02)*W*.03),by=hz-6+(f%8<4?0:1);
   S(['...w...','..ww...','..www..','.wwww..','...m...','hhhhhhh','.hhhhh.'],bx,by,{w:q('#fffdf7'),m:q('#8f5f3d'),h:q('#d9705a')});if(!big)return;
@@ -1169,7 +1206,7 @@ const RO={x:0,d:.62,act:'idle',until:Date.now()+2500,step:0};
 setTimeout(function ask(){if(ls.get('mvOn',null)!==null||!roStill())return;if(tab!=='home'||document.querySelector('.sheetx')||document.hidden||$('pair')&&!$('pair').hidden){setTimeout(ask,3000);return}sheetM(L3('它现在站着不动','It is standing still','Es steht still'),L3('你的手机开了「减少动态效果」，所以它没敢动。要让它动起来吗？只影响小钳。','Your phone has Reduce Motion on, so it stays still. Let it move? Only affects Xiaoqian.','Dein Handy hat „Bewegung reduzieren“ an. Darf es sich bewegen? Gilt nur für Xiaoqian.'),(b,close)=>b.appendChild(pairM(L3('就这样','Keep still','So lassen'),L3('动起来','Let it move','Beweg dich'),()=>{ls.set('mvOn',false);close()},()=>{ls.set('mvOn',true);close();RO.until=0;mv(meCv,'jump')})))},2500);
 const roMax=()=>Math.max(0,innerWidth/2-70);
 /* 近大远小：我和客人共用一把尺子，站在同一排就一样大；来的人多，大家一起小一点 */
-const depZ=d=>(.78+d*.36)*([1,.9,.8][HG.size]||.7),depY=d=>-Math.max(34,(document.querySelector('header').clientHeight||312)*.17)*(1-d)+8;
+const depZ=d=>(.78+d*.36)*([1,.9,.8][HG.size]||.7),depY=d=>-Math.max(34,(document.querySelector('header').clientHeight||312)*.27)*(1-d)+8;
 /* 谁站得靠前谁挡在前面 */
 function depSort(){const q=[...HG.values()].map(a=>[a.d,a.e]);if(!q.length){meCv.style.zIndex='';return}q.push([RO.d,meCv]);q.sort((a,b)=>a[0]-b[0]).forEach((x,i)=>{x[1].style.zIndex=i+1})}
 function roPos(){const y=depY(RO.d),z=depZ(RO.d);depSort();for(const e of[meCv,$('meSh')]){e.style.translate=RO.x+'px '+y+'px';e.style.scale=z}$('meSay').style.translate=Math.max(-roMax()+44,Math.min(roMax()-44,RO.x))+'px '+(y-(z-1)*-130-(z>1?(z-1)*260:0))+'px'}
@@ -1202,13 +1239,13 @@ setTimeout(boot2Save,900);setInterval(boot2Save,5000);
 /* 记下它现在的样子，下次打开第一眼就有 */
 let bootK='';function bootSave(){if(document.body.classList.contains('sub')||RO.act==='nap')return;const k=JSON.stringify(myLook());if(k===bootK)return;bootK=k;try{const u=meCv.toDataURL();if(u.length<300000)localStorage.setItem('m-boot',u)}catch(e){}}
 setInterval(()=>{pf++;drawMe();kpTick();if(pf%20===0){try{if(pomoCleanM(SV.data.home.pomo).phase!=='idle')renderPomo();else pomoTickM()}catch(e){}}},500);
-$('sea').parentNode.addEventListener('click',e=>{if(tab!=='home'||e.target.closest('button,#me,.who'))return;if(RO.grab)return;RO.act='idle';const h=$('sea').parentNode.getBoundingClientRect();roGo(e.clientX-innerWidth/2,Math.max(0,Math.min(1,(e.clientY-h.top-h.height*.62)/(h.height*.3))),'brisk')});
+$('sea').parentNode.addEventListener('click',e=>{if(tab!=='home'||e.target.closest('button,#me,.who'))return;if(RO.grab)return;RO.act='idle';const h=$('sea').parentNode.getBoundingClientRect();roGo(e.clientX-innerWidth/2,Math.max(0,Math.min(1,(e.clientY-h.top-h.height*.67)/(h.height*.27))),'brisk')});
 /* 手机上摸它：电脑在线就让电脑上那只马上有反应；不在线（或出门了）就先攒着，等电脑上线一起补上 */
 const petQ=()=>{const q=ls.get('mpet',null);return q&&typeof q.n==='number'&&q.n>0?q:{n:0,at:0}};
 let lastLive=0;
 meCv.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();meCv.click()}};
 /* 手指玩法：拎起来拖着走，松手就掉下来；按住不动是摸头；摇手机它翻跟头 */
-let grT=0,grSkip=0;const grEnd=()=>{clearTimeout(grT);const g=RO.grab;if(!g)return;RO.grab=null;meCv.style.removeProperty('transition');if(g.pat){clearInterval(g.pat);grSkip=Date.now();mv(meCv,'breathe');petSay(L3('舒服','That was nice','Schön'));RO.until=Date.now()+2000;return}if(!g.mv)return;grSkip=Date.now();if(Math.hypot(g.vx||0,g.vy||0)>1.5&&performance.now()-g.vt<90&&!roStill()){flingM(g);return}const hd=document.querySelector('header').getBoundingClientRect(),gy=(g.y-hd.top-hd.height*.62)/(hd.height*.3),d=Math.max(0,Math.min(1,gy));RO.x=Math.max(-roMax(),Math.min(roMax(),g.x-innerWidth/2));RO.d=d;const el2=meCv,fall=Math.max(0,hd.bottom-50-g.y);for(const e of[el2,$('meSh'),$('meSay')])e.style.setProperty('--wt',Math.min(.5,.16+fall/900)+'s');roPos();$('meSh').style.opacity='';setTimeout(()=>{mv(el2,'jump');petSay([L3('哎呀，着陆','Whoops, landed','Hoppla, gelandet'),L3('再来一次','Again','Nochmal'),L3('好高','So high','So hoch')][Math.random()*3|0])},Math.min(500,160+fall/.9));RO.act='idle';RO.until=Date.now()+2200};
+let grT=0,grSkip=0;const grEnd=()=>{clearTimeout(grT);const g=RO.grab;if(!g)return;RO.grab=null;meCv.style.removeProperty('transition');if(g.pat){clearInterval(g.pat);grSkip=Date.now();mv(meCv,'breathe');petSay(L3('舒服','That was nice','Schön'));RO.until=Date.now()+2000;return}if(!g.mv)return;grSkip=Date.now();if(Math.hypot(g.vx||0,g.vy||0)>1.5&&performance.now()-g.vt<90&&!roStill()){flingM(g);return}const hd=document.querySelector('header').getBoundingClientRect(),gy=(g.y-hd.top-hd.height*.67)/(hd.height*.27),d=Math.max(0,Math.min(1,gy));RO.x=Math.max(-roMax(),Math.min(roMax(),g.x-innerWidth/2));RO.d=d;const el2=meCv,fall=Math.max(0,hd.bottom-50-g.y);for(const e of[el2,$('meSh'),$('meSay')])e.style.setProperty('--wt',Math.min(.5,.16+fall/900)+'s');roPos();$('meSh').style.opacity='';setTimeout(()=>{mv(el2,'jump');petSay([L3('哎呀，着陆','Whoops, landed','Hoppla, gelandet'),L3('再来一次','Again','Nochmal'),L3('好高','So high','So hoch')][Math.random()*3|0])},Math.min(500,160+fall/.9));RO.act='idle';RO.until=Date.now()+2200};
 meCv.addEventListener('pointerdown',e=>{if(tab!=='home'||BM||PG||JOB||e.button)return;RO.grab={x0:e.clientX,y0:e.clientY,x:e.clientX,y:e.clientY};try{meCv.setPointerCapture(e.pointerId)}catch(x){}if(RO.act==='walk'){const r=meCv.getBoundingClientRect();for(const q of[meCv,$('meSh'),$('meSay')])q.style.setProperty('--wt','0s');RO.x=r.left+r.width/2-innerWidth/2;RO.act='idle';roPos();mv(meCv,'breathe')}RO.until=Date.now()+1500;clearTimeout(grT);grT=setTimeout(()=>{const g=RO.grab;if(!g||g.mv)return;navigator.vibrate?.(12);RO.act='idle';RO.until=Date.now()+60000;mvStop(meCv);mv(meCv,'sleep');petSay(L3('呼噜呼噜','Purr','Schnurr'),60000);const beat=()=>{const r=meCv.getBoundingClientRect();heartAt(r.left+r.width*(.3+Math.random()*.4),r.top+r.height*.25);navigator.vibrate?.(6)};beat();g.pat=setInterval(beat,420)},480)});
 meCv.addEventListener('pointermove',e=>{const g=RO.grab;if(!g||g.pat)return;{const n=performance.now(),dt=n-(g.vt||n);if(dt>8||!g.vt){if(g.vt){g.vx=(e.clientX-g.x)/dt;g.vy=(e.clientY-g.y)/dt}g.vt=n}}g.x=e.clientX;g.y=e.clientY;if(!g.mv){if(Math.hypot(g.x-g.x0,g.y-g.y0)<12)return;g.mv=1;clearTimeout(grT);RO.act='idle';RO.until=Date.now()+60000;mvStop(meCv);meCv.style.transition='none';$('meSh').style.opacity=0;mv(meCv,'hang')}const hd=document.querySelector('header').getBoundingClientRect();meCv.style.translate=(g.x-innerWidth/2)+'px '+(Math.min(hd.bottom-20,g.y)-hd.bottom+42+75)+'px'});
 for(const t of['pointerup','pointercancel','lostpointercapture'])meCv.addEventListener(t,grEnd);meCv.addEventListener('contextmenu',e=>e.preventDefault());
