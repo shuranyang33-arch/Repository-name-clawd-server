@@ -22,3 +22,11 @@ test('上传存档途中又改的，不能当成已经存好', async () => {
 test('衣柜第一栏是角色，赶海默认在小框里', () => {
   assert.match(mob, /let wdTab='b'/); assert.match(mob, /place\(true\);zm\.onclick/);
 });
+test('商店小图：很小、只一帧，画出来还是原来的位置和大小', () => {
+  const ctx = vm.createContext({}); const a = server.indexOf('const TH_CUS'); vm.runInContext(server.slice(a, server.indexOf('const thCache', a)) + ';this.f=artThumb', ctx);
+  const CUS = i => i < 8 ? 'ACDEFHIJ'[i] : String.fromCharCode(0x4000 + i - 8); let u = '@96x80e:', px = '', pal = '';
+  for (let i = 0; i < 96 * 80; i++) { px += CUS(i % 300); } for (let i = 0; i < 300; i++) pal += (i * 50000 % 0xffffff).toString(16).padStart(6, '0');
+  u += Array(8).fill(px).join('^') + '~' + pal; const t = ctx.f(u);
+  assert.equal(t.w, 48); assert.equal(t.h, 40); assert.equal(t.f, 2); assert.equal(t.p.length, 48 * 40); assert.ok(t.c.length <= 62); assert.ok(JSON.stringify(t).length < 3000);
+  const o = ctx.f('.'.repeat(255) + 'K'); assert.equal(o.w + 'x' + o.h, '16x16'); assert.equal(o.p[255], 'a'); assert.deepEqual([...o.c], ['K']);
+});

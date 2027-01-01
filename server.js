@@ -179,6 +179,22 @@ const EPK = /^[^:|~\u0000-\u001f]{1,4}:[.WRrKGgPpBbNnSYLlACDEFHIJ\u4000-\u8378]{
 const artPixels = u => u.replace(/^@[1-9]\d?x[1-9]\d?[de]:/, '').split('~')[0];
 const isNewArtwork = u => typeof u === 'string' && (u.startsWith('@') || u.split('|').some(x => x.split('~')[0].split('^').length > 8));
 const needsCustomCanvas = x => isNewArtwork(x?.u) || isNewArtwork(x?.sleep);
+/* 手机衣柜的小图：只留第一帧、最多 48 格、最多 60 种颜色，一件约 2KB（原图带动画能到上百 KB）。点开才下原图 */
+const TH_CUS = ch => { const i = 'ACDEFHIJ'.indexOf(ch); return i >= 0 ? i : ch.charCodeAt(0) >= 0x4000 ? ch.charCodeAt(0) - 0x4000 + 8 : -1; };
+const TH_AB = 'abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789';
+function artThumb(u) {
+  const m = /^@([1-9]\d?)x([1-9]\d?)([de]):/.exec(u), body = (m ? u.slice(m[0].length) : u).split('~'), px = body[0].split('^')[0], pal = body[1] || '';
+  const W = m ? +m[1] : px.length === 1920 ? 48 : px.length === 480 ? 24 : 16, H = m ? +m[2] : px.length / W, f = Math.max(1, Math.ceil(Math.max(W, H) / 48)), w = Math.ceil(W / f), h = Math.ceil(H / f), cells = [];
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { let c = '.'; // 缩小时取这一小块里出现最多的颜色，细线不会整条丢掉
+    if (f === 1) c = px[y * W + x]; else { const n = {}; for (let j = 0; j < f; j++) for (let i = 0; i < f; i++) { const q = px[(y * f + j) * W + x * f + i]; if (q && q !== '.' && x * f + i < W) n[q] = (n[q] || 0) + 1; } const t = Object.entries(n).sort((a, b) => b[1] - a[1])[0]; if (t && Object.values(n).reduce((a, b) => a + b, 0) * 2 >= f) c = t[0]; }
+    const i = TH_CUS(c); cells.push(i < 0 ? c : (pal.slice(i * 6, i * 6 + 6) || '.')); }
+  let out = cells; for (const step of [1, 17, 34, 51, 85]) { out = step === 1 ? cells : cells.map(c => c.length < 6 ? c : [0, 2, 4].map(i => Math.min(255, Math.round(parseInt(c.slice(i, i + 2), 16) / step) * step).toString(16).padStart(2, '0')).join('')); if (new Set(out).size <= 60) break; }
+  const cs = [...new Set(out)].filter(c => c !== '.').slice(0, 62), ix = new Map(cs.map((c, i) => [c, TH_AB[i]]));
+  return { w, h, f, d: m ? [W, H, m[3]] : [W, H, ''], c: cs, p: out.map(c => ix.get(c) || '.').join('') };
+}
+const thCache = new Map(); // id -> { u, sleep, hv, uh, th }
+function shopThumb(id, v) { let t = thCache.get(id); if (!t || t.u !== v.u || t.sleep !== v.sleep) { t = { u: v.u, sleep: v.sleep, uh: strHash(v.u) }; try { t.th = artThumb(v.u); } catch { t.th = null; } thCache.set(id, t); if (thCache.size > 3000) thCache.delete(thCache.keys().next().value); } return t; }
+function strHash(t) { let h = 5381; for (let i = 0; i < t.length; i++) h = (h * 33 ^ t.charCodeAt(i)) >>> 0; return t.length + '-' + h.toString(36); }
 const itemOK = (k, u) => k === 'e' ? EPK.test(u) && u.split('|').every(p => /[^.]/.test(p.slice(p.indexOf(':') + 1).split('~')[0])) : SEA_K.has(k) && SEA_U.test(u) && /[^.^]/.test(artPixels(u));
 const sizeOK = z => z == null || ['s', 'm', 'l'].includes(z);
 const sleepOK = (k, u) => u == null || u === '' || (k === 'b' && typeof u === 'string' && SEA_U.test(u) && /[^.^]/.test(artPixels(u)));
@@ -983,11 +999,13 @@ function giftTakeLegacy(by, m) {
   if (all.length) { if (keep.length) GIFT.set(by, keep); else GIFT.delete(by); }
   return list;
 }
+/* 手机上领养、又没开着电脑的人，手机就是全部：礼物、卖画收入、瓶子回信都在手机上收。有电脑的人留给电脑收，免得两边各收一半 */
+const phoneSolo = c => !!c.mob && (saveRecord(c.by) || {}).data?.born === 'phone' && ![...(rooms.get(c.room) || [])].some(x => x.by === c.by && !x.mob);
 function giftClaimNext(by, m, peer, now = Date.now()) {
   for (const [id, claim] of GIFT_CLAIMS) if (claim.until <= now) GIFT_CLAIMS.delete(id);
   const all = GIFT.get(by) || [];
   const index = all.findIndex(x => {
-    if (!canReceiveGift(x, m)) return false;
+    if (!canReceiveGift(x, m) || (m.solo && x.mob)) return false; // 手机自己画的那些是等电脑领的，手机不领回来
     const claim = x.rid && GIFT_CLAIMS.get(x.rid);
     return !claim || claim.peer === peer;
   });
@@ -2139,7 +2157,6 @@ wss.on('connection', (ws, req) => {
       send(ws, { t: 'res', id: m.id, ok: true, receipt: 1 });
     } else if (m.t === 'btlPut' || m.t === 'btlGet' || m.t === 'btlAck' || m.t === 'btlRe' || m.t === 'btlMine' || m.t === 'btlRep') {
       const no = err => send(ws, { t: 'res', id: m.id, ok: false, err });
-      if (c.mob) return no('bad');
       const day = new Date().toDateString(); const r0 = btlRate.get(by); const rr = r0 && r0.d === day ? r0 : { d: day, put: 0, get: 0, re: 0 }; btlRate.set(by, rr);
       const nick = String((c.presence && c.presence.nick) || '').replace(/[\u0000-\u001f]/g, '').trim().slice(0, 20);
       if (m.t === 'btlPut') {
@@ -2196,7 +2213,7 @@ wss.on('connection', (ws, req) => {
         return send(ws, { t: 'res', id: m.id, ok: true });
       }
       if (m.t === 'btlMine') {
-        const l = BTL_R.get(by) || []; if (l.length) BTL_R.delete(by);
+        const l = BTL_R.get(by) || []; if (l.length && (!c.mob || phoneSolo(c))) BTL_R.delete(by); // 有电脑的人，手机只看不取走
         return send(ws, { t: 'res', id: m.id, ok: true, l, mine: btlMineList(by), n: [...BTL.values()].filter(v => v.by === by).length });
       }
       // btlRep：捞到的人举报；被 2 个不同的人举报，这个人就不能再扔瓶子
@@ -2212,7 +2229,7 @@ wss.on('connection', (ws, req) => {
       const q = by ? [...SUBQ.values()].filter(v => v.by === by).map(v => ({ k: v.k, u: v.u })) : []; // 我还在排队审核的投稿：客户端据此知道哪些「审核中」已经有结果了
       /* 客户端带上它已经有的（id → 图的指纹），没变的就不再发图，只发名字价格这些 */
       const have = m.have && typeof m.have === 'object' ? m.have : {}, hv = v => crypto.createHash('sha1').update(v.u + '|' + (v.sleep || '')).digest('hex').slice(0, 10);
-      const slimArt = x => { x.hv = hv(x); if (have[x.id] === x.hv) { delete x.u; delete x.sleep; x.same = 1; } return x; };
+      const slimArt = x => { if (m.thumb === 1) { const t = shopThumb(x.id, x); delete x.sleep; delete x.oldU; delete x.u; x.hv = x.uh = t.uh; if (have[x.id] === x.hv) x.same = 1; else x.th = t.th; return x; } x.hv = hv(x); if (have[x.id] === x.hv) { delete x.u; delete x.sleep; x.same = 1; } return x; };
       const list = [...SHOP].filter(([id, v]) => !shopHidden(id) && (typeof m.only !== 'string' || v.k === m.only) && /* 手机衣柜一次只要一栏，不拉整个商店 */ (m.canvas2 === 1 || !needsCustomCanvas(v))).map(([id, v]) => slimArt({ id, n: v.n, k: v.k, u: v.u, oldU: v.oldU || undefined, z: v.z || 'm', sleep: v.sleep, a: v.nick || '', p: v.remixOf ? 0 : shopP(v), m: !!by && v.by === by, remixOf: v.remixOf || undefined, origN: v.origN || undefined, origA: v.remixOf ? (SHOP.get(v.remixOf)?.nick || undefined) : undefined, canUse: !v.remixOf || (!!by && (v.by === by || SHOP.get(v.remixOf)?.by === by || (SHOP_O.get(by) || []).includes(v.remixOf))) }));
       /* 慢网：客户端说一次最多收多少（max），图就分小包给——自己的作品排最前，这包装不下的标 later，客户端接着来要。断了也是接着下，不用从头来 */
       let more = 0;
@@ -2221,20 +2238,26 @@ wss.on('connection', (ws, req) => {
         const first = x => x.m || o.includes(x.id) ? 1 : 0;
         for (const x of [...list].sort((a, b) => first(b) - first(a))) {
           if (x.same) continue;
-          const size = Buffer.byteLength(x.u || '') + Buffer.byteLength(x.sleep || '');
-          if (used && used + size > cap) { delete x.u; delete x.sleep; delete x.oldU; x.later = 1; more++; } else used += size;
+          const size = x.th ? x.th.p.length + x.th.c.length * 9 + 60 : Buffer.byteLength(x.u || '') + Buffer.byteLength(x.sleep || '');
+          if (used && used + size > cap) { delete x.th; delete x.u; delete x.sleep; delete x.oldU; x.later = 1; more++; } else used += size;
         }
       }
       send(ws, { t: 'res', id: m.id, ok: true, q, pn, l: list, more, n, o, e, king: shopKing() });
+    } else if (m.t === 'shopEarn') { // 只有手机的作者，在手机上领卖画的收入
+      const e = phoneSolo(c) ? SHOP_E.get(by) : null; if (e) SHOP_E.delete(by);
+      send(ws, { t: 'res', id: m.id, ok: true, e: e || null });
+    } else if (m.t === 'shopOne') { // 手机点开一件才下它的原图
+      const id = String(m.id2 || ''), v = SHOP.get(id);
+      send(ws, !v || shopHidden(id) ? { t: 'res', id: m.id, ok: false, err: 'gone' } : { t: 'res', id: m.id, ok: true, u: v.u, sleep: v.sleep || '', z: v.z || 'm' });
     } else if (m.t === 'refMy') {
-      if (!by || c.mob) return send(ws, { t: 'res', id: m.id, ok: false, err: 'bad' });
+      if (!by) return send(ws, { t: 'res', id: m.id, ok: false, err: 'bad' });
       let k = REFM.get(by);
       if (!k) { const CH = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'; for (let i = 0; i < 20 && (!k || REFK.has(k)); i++) { k = ''; for (const b of crypto.randomBytes(6)) k += CH[b % 32]; } REFM.set(by, k); REFK.set(k, by); }
       const u2 = REFU.get(by), n2 = REFN.get(by) || {};
       send(ws, { t: 'res', id: m.id, ok: true, code: k, used: !!u2, can: !u2 && Date.now() - (FIRST.get(by) || 0) < 7 * 864e5, n: n2.n | 0, c: REF_C });
     } else if (m.t === 'refUse') {
       const no = err => send(ws, { t: 'res', id: m.id, ok: false, err });
-      if (!by || c.mob) return no('bad');
+      if (!by) return no('bad');
       const now = Date.now(), r = gcRate.get(by) || { t: now, n: 0 }; if (now - r.t > 600000) { r.t = now; r.n = 0; } r.n++; gcRate.set(by, r); if (r.n > 20) return no('slow');
       const k = String(m.code || '').toUpperCase().replace(/[^A-Z0-9]/g, ''), from = REFK.get(k);
       if (!from) return no('none'); if (from === by) return no('mine');
@@ -2340,6 +2363,7 @@ wss.on('connection', (ws, req) => {
     } else if (m.t === 'giftCaps') {
       send(ws, { t: 'res', id: m.id, ok: true, receipt: 1 });
     } else if (m.t === 'giftGet') {
+      if (c.mob) { if (!phoneSolo(c) || m.receipt !== 1) return send(ws, { t: 'res', id: m.id, ok: true, receipt: 1, l: [] }); m.solo = 1; }
       // 老版本认不得 o（送的装扮 / 家具 / 表情包）：不给它，留着等它更新
       if (m.receipt === 1) {
         const gift = giftClaimNext(by, m, c.peer);

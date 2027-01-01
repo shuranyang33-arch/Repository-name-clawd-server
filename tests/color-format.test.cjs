@@ -86,6 +86,7 @@ test('custom-size accessories use the same fit on desktop and phone', () => {
     const context = vm.createContext({});
     vm.runInContext(`
       const SIZE_FACTOR={s:.8,m:1,l:1.25}, validSize=z=>Object.hasOwn(SIZE_FACTOR,z)?z:'m';
+      const CXDIM_O=new Map();
       const cxHeader=u=>/^@([1-9]\\d?)x([1-9]\\d?)([de]):/.exec(u);
       const cxPx=u=>u.replace(/^@[1-9]\\d?x[1-9]\\d?[de]:/,'').split('~')[0].split('^')[0];
       ${source.slice(fitStart, fitEnd)}
