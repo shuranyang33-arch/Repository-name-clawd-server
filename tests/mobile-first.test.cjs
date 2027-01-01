@@ -13,7 +13,7 @@ test('我和客人共用近大远小，站的时候挑空位', () => { assert.ma
 test('领养页：会走、能试装扮，带回家的就是穿好的那身', () => {
   const i = m.indexOf("if(!ME){$('pair').hidden=false"), b = m.slice(i, m.indexOf("$('app').hidden=false", i));
   assert.ok(m.indexOf('const MV_K={') < i && m.indexOf('const OUTFIT_M={') < i && m.indexOf('const roStill=') < i, '领养页提前退出，用到的都得写在它前面');
-  assert.match(b, /look=lookNow\(\);me\.look=look/); assert.match(b, /PART=\{h:HATS,x:GLASSES,s:SCARF,g:GLOVES,f:SHOES\}/); assert.match(b, /if\(roStill\(\)\)/);
+  assert.match(b, /look=lookNow\(\);me\.look=look/); assert.match(b, /PART=\{h:HATS,x:GLASSES,s:SCARF,g:GLOVES,f:SHOES\}/); assert.match(b, /if\(document\.hidden\|\|frozen\)return/); assert.match(b, /if\(mvSoft\)g='stroll'/); assert.doesNotMatch(b, /roStill\(\)\)\{me0\.x=x/);
 });
 test('领养页走路不卡：位置整段交给显卡，走着不重画，半秒一次只动海浪', () => {
   assert.match(m, /if\(!me0\.w\)crab\(cv,mine,false,f\)/); assert.match(m, /f\+\+;paint\(\)\},500\)/); assert.match(m, /e\._go=e\.animate\(k,\{duration:ms\}\)/); assert.doesNotMatch(m, /transition:left var\(--wt/);

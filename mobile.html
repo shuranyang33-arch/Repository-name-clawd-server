@@ -842,6 +842,8 @@ const MV_K={
   walk:[560,1e9,[['scale(1.07,.92) rotate(0deg)',0],['translateY(-13%) scale(.96,1.05) rotate(8deg)',.25],['scale(1.07,.92) rotate(0deg)',.5],['translateY(-13%) scale(.96,1.05) rotate(-8deg)',.75],['scale(1.07,.92) rotate(0deg)',1]]],
   /* 沙滩上小只的走法：慢一点、晃得轻一点 */
   amble:[860,1e9,[['scale(1.04,.96)',0],['translateY(-9%) scale(.98,1.03) rotate(4deg)',.25],['scale(1.04,.96)',.5],['translateY(-9%) scale(.98,1.03) rotate(-4deg)',.75],['scale(1.04,.96)',1]]],
+  /* 领养页平时的走法：贴着地，左右轻轻晃 */
+  stroll:[720,1e9,[['rotate(-2.5deg)',0],['translateY(-3.5%) rotate(0deg)',.25],['rotate(2.5deg)',.5],['translateY(-3.5%) rotate(0deg)',.75],['rotate(-2.5deg)',1]]],
   /* 首页换着走：大跳、打滚、小跑 */
   leap:[880,1e9,[['scale(1.2,.76)',0],['translateY(-46%) scale(.9,1.14) rotate(6deg)',.42],['translateY(-46%) scale(.94,1.06) rotate(-4deg)',.54],['scale(1.2,.76)',1]]],
   rollR:[1000,1e9,[['translateY(-42%) rotate(0deg) translateY(42%)',0],['translateY(-42%) rotate(180deg) translateY(42%)',.5],['translateY(-42%) rotate(360deg) translateY(42%)',1]],'linear'],
@@ -863,7 +865,9 @@ const MV_K={
   hang:[900,1e9,[['rotate(-9deg) scale(.95,1.08)',0],['rotate(9deg) scale(.95,1.08)',.5],['rotate(-9deg) scale(.95,1.08)',1]]],
   shake:[700,1,[['',0],['translateX(-9%) rotate(-9deg)',.15],['translateX(9%) rotate(9deg)',.32],['translateX(-8%) rotate(-7deg)',.5],['translateX(7%) rotate(6deg)',.68],['',1]]]};
 function mvStop(e){e._bl?.cancel();e._bl=null;e._mv?.cancel();e._mv=null;e._mn=''}
-function mv(e,n,then){if(!e.animate||roStill())return 0;if(e._mn===n&&MV_K[n][1]>1)return 0;const [ms,it,k,ez]=MV_K[n];let from='';if(e._mv&&e._mv.playState==='running')try{from=getComputedStyle(e).transform}catch(x){}e._bl?.cancel();e._bl=null;e._mv?.cancel();e._mn=n;
+/* mvSoft：手机开着「减弱动态效果」时，领养页只用这几个轻的动作，不蹦不转 */
+let mvSoft=false;const MV_SOFT=['stroll','look','breathe','bow'];
+function mv(e,n,then){if(!e.animate||roStill()&&!(mvSoft&&MV_SOFT.includes(n)))return 0;if(e._mn===n&&MV_K[n][1]>1)return 0;const [ms,it,k,ez]=MV_K[n];let from='';if(e._mv&&e._mv.playState==='running')try{from=getComputedStyle(e).transform}catch(x){}e._bl?.cancel();e._bl=null;e._mv?.cancel();e._mn=n;
   /* 换动作时从现在的姿势顺过去，跳到半空也不会被掰回原位 */
   const bl=from&&from!=='none'?170:0;if(bl)e._bl=e.animate([{transform:from},{transform:k[0][0]||'none'}],{duration:bl,easing:'ease-out'});
   const a=e._mv=e.animate(k.map(([t,o])=>({transform:t||'none',offset:o,easing:ez||'ease-in-out'})),{duration:ms,delay:bl,iterations:it>1?Infinity:1});
@@ -881,7 +885,7 @@ const OUTFIT_M={h:{santa:['圣诞帽','Santa hat','Weihnachtsmütze'],top:['礼�
     white:['白球鞋','White sneakers','Weiße Sneaker'],gold:['金鞋子','Gold shoes','Goldene Schuhe']}};
 if(!ME){$('pair').hidden=false;$('app').remove();
   /* 没有电脑也能玩：在手机上直接领养。身份和钥匙在本机随机生成，第一次连上服务器时登记 */
-  const X=(zh,en,de)=>LANG==='zh'?zh:LANG==='de'?de:en,A=$('adopt'),cv=el('canvas'),R=Math.random,any=a=>a[R()*a.length|0];let col='#d97757',f=0,base=0,tabK='c',sayT=0;const fit={h:'none',x:'none',s:'none',g:'none',f:'none'};let mine=cleanLook(null,col);
+  const X=(zh,en,de)=>LANG==='zh'?zh:LANG==='de'?de:en,A=$('adopt'),cv=el('canvas'),R=Math.random,any=a=>a[R()*a.length|0];let col='#d97757',f=0,base=0,tabK='c',sayT=0;const fit={h:'none',x:'none',s:'none',g:'none',f:'none'};let mine=cleanLook(null,col);mvSoft=roStill()&&ls.get('mvOn',null)===null;const frozen=roStill()&&!mvSoft;
   const PART={h:HATS,x:GLASSES,s:SCARF,g:GLOVES,f:SHOES},lookNow=()=>cleanLook({c:col,...fit},col),wideM=matchMedia('(min-width:820px) and (min-height:560px)');
   $('pairPc').querySelector('summary').textContent=X('电脑上已经有一只了？','Already have one on your computer?','Schon eine am Computer?');
   const field=(t,ph,id)=>{const w=el('div','f px'),l=el('label',null,t),i=el('input');l.htmlFor=i.id=id;i.placeholder=ph;i.maxLength=12;i.autocomplete='off';w.append(l,i);two.appendChild(w);return i};
@@ -899,11 +903,11 @@ if(!ME){$('pair').hidden=false;$('app').remove();
     if(n)for(let i=0;i<n;i++)k.push(at(i/n,i/n),at(i/n,(i+.13)/n,'cubic-bezier(.3,.1,.7,.9)'),at((i+1)/n,(i+.87)/n),...(i===n-1?[at(1,1)]:[]));else k.push(at(0,0,g==='roll'?'linear':'cubic-bezier(.32,.08,.62,.95)'),at(1,1));
     set(e,x,y,z);if(!e.animate||!ms)return;const q=e._go=e.animate(k,{duration:ms});q.onfinish=()=>{if(e._go===q)e._go=null}};
   const put=()=>poseOf(me0.x,me0.d).forEach(q=>{if(!q[0]._go)set(...q)});
-  const walk=(x,d,g)=>{if(roStill()){me0.x=x;me0.d=d;put();return}x=Math.max(-lim(),Math.min(lim(),x));halt(cv);const dx=x-(cv._p?.[0]??me0.x),len=Math.hypot(dx,(d-me0.d)*deep());g=g||any(['walk','walk','leap','run','roll']);let t=len/({walk:84,leap:105,run:170,roll:135}[g]);if(g==='leap')t=Math.max(1,Math.round(t/.88))*.88;if(g==='roll')t=Math.max(1,Math.round(t));t=Math.max(.35,t);
+  const walk=(x,d,g)=>{if(frozen)return;if(mvSoft)g='stroll';x=Math.max(-lim(),Math.min(lim(),x));halt(cv);const dx=x-(cv._p?.[0]??me0.x),len=Math.hypot(dx,(d-me0.d)*deep());g=g||'stroll';let t=len/({stroll:62,walk:84,leap:105,run:150,roll:135}[g]);if(g==='leap')t=Math.max(1,Math.round(t/.88))*.88;if(g==='roll')t=Math.max(1,Math.round(t));t=Math.max(.35,t);
     me0.x=x;me0.d=d;me0.w=1;me0.t=Date.now()+t*1000;poseOf(x,d).forEach(q=>glide(...q,t*1000,g));mv(cv,g==='roll'?(dx<0?'rollL':'rollR'):g==='run'?(dx<0?'runL':'run'):g)};
-  const act=(n,t)=>{if(me0.w){[cv,shd,bub].forEach(halt);me0.x=cv._p[0];me0.d=Math.max(0,Math.min(1,.5+cv._p[1]/deep()));me0.w=0;put()}if(t)talk(t);me0.t=Date.now()+mv(cv,n)+350};
-  const tick=()=>{if(document.hidden)return;const now=Date.now();if(now>=me0.t){if(me0.w){me0.w=0;mv(cv,'breathe');me0.t=now+300+R()*900}else if(document.activeElement===pn||document.activeElement===on)me0.t=now+1500;else if(R()<.24)act(any(['look','jump','dance','spin','stretch','peek','flip']));else{let x=0;for(let i=0;i<6;i++){x=(R()*2-1)*lim();if(Math.abs(x-me0.x)>lim()*.7)break}walk(x,R())}}
-    pals.forEach(a=>{if(a.e.hidden||now<a.t)return;if(a.w){a.w=0;mv(a.c,'breathe');a.t=now+700+R()*2600;return}if(R()<.35){a.t=now+mv(a.c,any(['jump','look','dance','spin','dig']))+600;return}const[x0,x1]=a.r,x=x0+R()*(x1-x0),t=Math.max(.5,Math.abs(x-a.x)/(wideM.matches?50:34));a.x=x;a.w=1;a.t=now+t*1000;glide(a.e,x,0,1,t*1000);mv(a.c,'amble')})};
+  const act=(n,t)=>{if(mvSoft&&!MV_SOFT.includes(n))n=n==='dance'||n==='stretch'||n==='peek'?'look':'bow';if(me0.w){[cv,shd,bub].forEach(halt);me0.x=cv._p[0];me0.d=Math.max(0,Math.min(1,.5+cv._p[1]/deep()));me0.w=0;put()}if(t)talk(t);me0.t=Date.now()+mv(cv,n)+350};
+  const tick=()=>{if(document.hidden||frozen)return;const now=Date.now();if(now>=me0.t){if(me0.w){me0.w=0;mv(cv,'breathe');me0.t=now+900+R()*1800}else if(document.activeElement===pn||document.activeElement===on)me0.t=now+1500;else if(R()<.4)act(any(['look','look','stretch','peek','look','dance']));else{let x=0;for(let i=0;i<6;i++){x=(R()*2-1)*lim();if(Math.abs(x-me0.x)>lim()*.7)break}walk(x,R())}}
+    pals.forEach(a=>{if(a.e.hidden||now<a.t)return;if(a.w){a.w=0;mv(a.c,'breathe');a.t=now+1500+R()*3500;return}if(R()<.3){a.t=now+mv(a.c,any(['look','look','stretch','dig']))+900;return}const[x0,x1]=a.r,x=x0+R()*(x1-x0),t=Math.max(.5,Math.abs(x-a.x)/(wideM.matches?50:34));a.x=x;a.w=1;a.t=now+t*1000;glide(a.e,x,0,1,t*1000);mv(a.c,'stroll')})};
   pn.oninput=()=>{const n=clean(pn.value,12);talk(n?X('我叫'+n+'！','I am '+n+'!','Ich bin '+n+'!'):X('你好呀，我还没有名字','Hi! I have no name yet','Hallo! Ich habe noch keinen Namen'))};pn.onchange=()=>{if(clean(pn.value,12))act('jump')};
   on.oninput=()=>{const n=clean(on.value,12);talk(n?X(n+'，记住啦',n+', got it',n+', gemerkt'):X('那我叫你什么呢？','What should I call you?','Wie soll ich dich nennen?'))};
   /* 旁边玩的几只，各穿各的；点一下就照它的样子打扮 */
@@ -918,9 +922,9 @@ if(!ME){$('pair').hidden=false;$('app').remove();
   const draw=()=>{tabs.textContent='';TAB.forEach(([k,n])=>{const b=el('button',null,n);b.type='button';b.setAttribute('aria-pressed',k===tabK);b.onclick=()=>{tabK=k;cols.scrollLeft=cols.scrollTop=0;draw()};tabs.appendChild(b)});
     const x0=cols.scrollLeft,y0=cols.scrollTop;cols.textContent='';cols.className='cols'+(tabK==='c'?' all':'');const add=(look,n,sel,g)=>{const b=el('button'),k=el('canvas');b.type='button';b.title=n;b.setAttribute('aria-label',n);b.setAttribute('aria-pressed',sel);b.appendChild(k);b.onclick=g;cols.appendChild(b);crab(k,cleanLook(look,look.c),false)};
     if(tabK==='c')CRAB_COLS.forEach(([c,...n])=>add({c,...fit},X(...n),c===col,()=>{col=c;draw();act('jump',X('这个是'+n[0],n[1]+'!',n[2]+'!'))}));
-    else['none',...Object.keys(PART[tabK]).filter(x=>x!=='none')].forEach(id=>add({c:col,[tabK]:id},nm(tabK,id),fit[tabK]===id,()=>{fit[tabK]=id;draw();put();act(id==='none'?'shake':any(['spin','jump','bow']),id==='none'?X('那先不戴','Without it, then','Dann ohne'):any([X(nm(tabK,id)+'，好看吗？',nm(tabK,id)+'. Do I look good?',nm(tabK,id)+'. Steht mir das?'),X('就要这个','This one!','Das da!'),X('转一圈给你看','Watch me spin','Schau, ich drehe mich')]))}));
+    else['none',...Object.keys(PART[tabK]).filter(x=>x!=='none')].forEach(id=>add({c:col,[tabK]:id},nm(tabK,id),fit[tabK]===id,()=>{fit[tabK]=id;draw();put();act(id==='none'?'shake':any(['spin','bow','look']),id==='none'?X('那先不戴','Without it, then','Dann ohne'):any([X(nm(tabK,id)+'，好看吗？',nm(tabK,id)+'. Do I look good?',nm(tabK,id)+'. Steht mir das?'),X('就要这个','This one!','Das da!'),X('转一圈给你看','Watch me spin','Schau, ich drehe mich')]))}));
     cols.scrollLeft=x0;cols.scrollTop=y0;mine=lookNow();crab(cv,mine,false,f);tabs.querySelector('[aria-pressed=true]')?.scrollIntoView?.({block:'nearest',inline:'nearest'})};
-  const dice=el('button','dice',X('随便穿一套','Surprise me','Überrasch mich'));dice.type='button';dice.onclick=()=>{col=any(CRAB_COLS)[0];for(const k of Object.keys(fit))fit[k]=R()<.45?'none':any(Object.keys(PART[k]).filter(x=>x!=='none'));if(Object.values(fit).every(v=>v==='none'))fit.h=any(Object.keys(HATS).filter(x=>x!=='none'));draw();act('flip',any([X('这身怎么样？','How about this?','Wie ist das?'),X('换好啦','All dressed','Fertig angezogen')]))};
+  const dice=el('button','dice',X('随便穿一套','Surprise me','Überrasch mich'));dice.type='button';dice.onclick=()=>{col=any(CRAB_COLS)[0];for(const k of Object.keys(fit))fit[k]=R()<.45?'none':any(Object.keys(PART[k]).filter(x=>x!=='none'));if(Object.values(fit).every(v=>v==='none'))fit.h=any(Object.keys(HATS).filter(x=>x!=='none'));draw();act('spin',any([X('这身怎么样？','How about this?','Wie ist das?'),X('换好啦','All dressed','Fertig angezogen')]))};
   cv.onclick=()=>act(any(['jump','spin','dance','flip','bow']),any([X('嘿嘿','Hehe','Hihi'),X('痒！','That tickles!','Das kitzelt!'),X('带我回家吗？','Take me home?','Nimmst du mich mit?')]));
   /* 点沙滩，它就走过去 */
   $('pair').addEventListener('click',e=>{if(e.target.closest('.pan,button,a,input,.cr'))return;const h=hold.getBoundingClientRect(),y=e.clientY-(h.top+h.height*.9);if(y<-70)return;walk(e.clientX-h.left-h.width/2,Math.max(0,Math.min(1,.5+y/deep())),'run')});
