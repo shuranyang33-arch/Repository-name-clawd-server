@@ -1924,6 +1924,49 @@ function matchUpdate(c, blocked, allowed, auto = false) {
   return { ok: true, ...matchState(c) };
 }
 
+/*HANG*/
+/* 挂机（2027-01-01 舒然）：手机切到后台、锁屏后连接会断，小钳仍留在原地最多 8 小时，朋友看得见。
+   这期间朋友戳它、送东西、来串门、发消息，替它发一条手机提醒；要紧的消息留着，回来时补给它 */
+const HANG_MS = 8 * 3600000, DEADWS = { readyState: 3, bufferedAmount: 0, send() {}, ping() {}, terminate() {}, close() {} }, hangAt = new Map();
+const HANG_T = {
+  poke: ['{n} 戳了戳你的小钳', '{n} poked your crab', '{n} hat deine Krabbe angestupst'], gift: ['{n} 送了你一样东西', '{n} sent you a gift', '{n} hat dir etwas geschenkt'],
+  snow: ['{n} 喊你打雪仗', '{n} wants a snowball fight', '{n} will eine Schneeballschlacht'], comb: ['{n} 喊你一起赶海', '{n} invites you to the beach', '{n} lädt dich an den Strand ein'],
+  finv: ['{n} 喊你一起专注', '{n} invites you to focus', '{n} will mit dir fokussieren'], knock: ['{n} 想来你家玩', '{n} wants to visit', '{n} möchte dich besuchen'],
+  req: ['{n} 想加你好友', '{n} wants to be friends', '{n} möchte befreundet sein'], visit: ['{n} 来你家了', '{n} came to your place', '{n} ist bei dir zu Besuch'],
+  act: ['{n} 在和你的小钳玩', '{n} is playing with your crab', '{n} spielt mit deiner Krabbe'] };
+function hangKind(topic, d) {
+  if (topic === 'note') return 'note'; if (topic !== 'poke' || !d) return '';
+  if (d.gf) return 'gift'; if (d.fr === 'snow') return d.s === 'ask' ? 'snow' : ''; if (d.fr) return ['comb', 'finv', 'knock', 'req'].includes(d.fr) ? d.fr : '';
+  return 'poke';
+}
+/* 人在跟前（手机开着，或者电脑上的小钳醒着）就不发 */
+function hangAway(room, to) { let c = null; for (const x of rooms.get(room) || []) if (x.by === to) { if (x.mob ? !x.afk : !(x.presence && x.presence.zz)) return null; if (x.mob) c = x; } return c; }
+function hangTell(from, to, kind, text) {
+  if (!kind || !to || to === from.by) return false; const c = hangAway(from.room, to); if (!c) return false;
+  const fr = (saveRecord(to) || {}).data?.friends || {}, f = Object.hasOwn(fr, from.by) ? fr[from.by] : null; if (!f && kind !== 'req') return false;
+  const now = Date.now(), k = from.by + '>' + to + ':' + kind, gap = kind === 'note' ? 3000 : kind === 'act' || kind === 'poke' ? 300000 : 60000;
+  if (now - (hangAt.get(k) || 0) < gap) return false; if (hangAt.size > 5000) hangAt.clear(); hangAt.set(k, now);
+  const o = readTok(PUSH_MINE.get(to)); if (!o || o.b !== to) return false;
+  const r0 = pushRate.get(from.by), r = r0 && now - r0[1] < 3600e3 ? r0 : [0, now]; if (++r[0] > 60) return false; pushRate.set(from.by, r);
+  const clip = (v, n) => String(v || '').replace(/[\u0000-\u001f]/g, ' ').trim().slice(0, n), n = clip(from.presence?.nick || gameName(from), 20) || '朋友', L = c.lang === 'en' ? 1 : c.lang === 'de' ? 2 : 0;
+  hangPush(o, { title: kind === 'note' ? n : ['小钳', 'Xiaoqian', 'Xiaoqian'][L], body: kind === 'note' ? clip(text, 200) : HANG_T[kind][L].replace('{n}', n), tag: 'hang-' + kind + '-' + from.by.slice(0, 8) });
+  return true;
+}
+let hangPush = (o, msg) => { webPush(o, msg).then(st => { if (st === 404 || st === 410) PUSH_MINE.delete(o.b); }).catch(() => {}); };
+function hangSet(c, m) {
+  if (!c.mob || !c.by) return; c.lang = ['zh', 'en', 'de'].includes(m.lang) ? m.lang : 'zh';
+  if (m.on === 1) { c.afk = Date.now(); c.presence = { ...c.presence, afk: 1, zz: true, st: String(m.st || '').slice(0, 20) }; }
+  else { c.afk = 0; const p = { ...c.presence }; delete p.afk; delete p.zz; c.presence = p; }
+  toRoom(c.room, { t: 'peers', updated: [info(c)] }, c);
+}
+/* 断线时正在挂机：不从房间里拿掉。返回 true 就是留下了 */
+function hangKeep(c) { const set = rooms.get(c.room); if (!c.afk || !set || !set.has(c) || c.ghost) return false; for (const x of set) if (x !== c && x.by === c.by && x.mob) return false; c.ghost = Date.now(); c.ws = DEADWS; c.q = []; return true; }
+function hangDrop(c) { rooms.get(c.room)?.delete(c); beachSyncStop(c); toRoom(c.room, { t: 'peers', left: [c.peer] }); }
+/* 人回来了：旧的那只拿掉，攒下的消息交给新连接 */
+function hangBack(c) { const q = []; for (const x of [...(rooms.get(c.room) || [])]) if (x !== c && x.ghost && x.by === c.by && c.mob) { q.push(...x.q); hangDrop(x); } return q; }
+function hangHold(c, out) { const k = hangKind(out.topic, out.data); if (['note', 'req', 'gift', 'poke'].includes(k) || out.data?.fr === 'ok') { c.q.push(out); if (c.q.length > 40) c.q.shift(); } }
+function hangExpire(c, now) { if (now - c.ghost < HANG_MS) return false; for (const o of c.q) if (o.topic === 'note' && o.by && typeof o.data?.t === 'string') { const l = mailFor(c.by); l.push({ from: o.by, text: o.data.t.slice(0, 300), mid: String(o.data.mid || '').slice(0, 24), at: now }); while (l.length > 50) l.shift(); MAIL.set(c.by, l); } hangDrop(c); return true; }
+/*/HANG*/
 wss.on('connection', (ws, req) => {
   const u = new URL(req.url, 'http://x');
   const room = (u.searchParams.get('room') || 'clawd').replace(/[^\w-]/g, '').slice(0, 32) || 'clawd';
@@ -1947,10 +1990,12 @@ wss.on('connection', (ws, req) => {
   // 手机网页连进来：一开始就标好「在手机上」，朋友家的螃蟹不会把它当成来串门的
   if (c.mob) c.presence = { mob: 1, vis: false };
   if (!rooms.has(room)) rooms.set(room, new Set());
+  const held = hangBack(c);
   rooms.get(room).add(c);
   send(ws, { t: 'welcome', ls: 1, persist: PERSIST, ai: !!AI_KEY, peer: c.peer, peers: [...rooms.get(room)].map(info) });
   send(ws, { t: 'msg', topic: 'ctrl', data: ctrlState(), peer: '', by: '' });
   toRoom(room, { t: 'peers', joined: [info(c)] }, c);
+  if (held.length) setTimeout(() => held.forEach(o => send(ws, { ...o, data: { ...o.data, to: c.peer } })), 1500).unref();
   if (by && !c.mob) setTimeout(() => { if (ws.readyState === 1) notifyOwners('hello', c); }, 12000).unref();
 
   ws.on('error', err => console.warn('连接出错：', err.message));
@@ -1976,7 +2021,7 @@ wss.on('connection', (ws, req) => {
         m.data.look = c.presence.look; delete m.data.ls; sameLook = true;
       } else if (m.data.look) { const h = lookHash(JSON.stringify(m.data.look)); if (c.presence.look && h === c.lookH) { m.data.look = c.presence.look; sameLook = true; } c.lookH = h; }
       if (typeof m.data.nick === 'string' && m.data.nick.replace(/[^\p{L}\p{N}]/gu, '') === '开发者') m.data.nick = ''; // 「开发者」只留给后台送礼用
-      c.presence = c.mob ? { ...m.data, mob: 1, vis: false } : m.data;
+      c.presence = c.mob ? { ...m.data, mob: 1, vis: false, ...(c.afk ? { afk: 1, zz: true, st: c.presence.st } : {}) } : m.data;
       if (by && now - (c.ls || 0) > 1800000) { c.ls = now; daySeen(LASTSEEN.get(by), now); LASTSEEN.set(by, now); }
       // 动态列表封顶：最近 10 条、每条 80 字，免得有人塞一大包广播给全房间
       if (Array.isArray(c.presence.dys)) c.presence.dys = c.presence.dys.filter(x => x && typeof x.t === 'string' && x.t).slice(0, 10).map(x => ({ t: x.t.slice(0, 80), at: Number.isFinite(x.at) ? x.at : 0, ...(x.n > 1 ? { n: Math.min(99999, x.n | 0) } : {}) }));
@@ -1988,6 +2033,8 @@ wss.on('connection', (ws, req) => {
       else delete c.presence.dn;
       if (c.presence.vis === false || c.presence.out) matchLeave(c, 'closed'); // 原房间逻辑不动：出门（含赶海）照旧离房，在家标签靠 presence 显示
       toRoom(room, { t: 'peers', updated: [info(c)] }, null, sameLook ? { t: 'peers', updated: [slimPeer(info(c))] } : null);
+    } else if (m.t === 'hang') {
+      hangSet(c, m);
     } else if (m.t === 'emit') {
       if (!TOPICS.has(m.topic) || JSON.stringify(m.data || null).length > 1500000) return;
       const out = { t: 'msg', topic: m.topic, data: m.data, peer: c.peer, by: c.by };
@@ -2002,12 +2049,14 @@ wss.on('connection', (ws, req) => {
       let target = null; for (const x of set) if (x.peer === to) { target = x; break; }
       if (!target) return;
       const s = JSON.stringify(out);
-      for (const x of set) if (x.by === target.by && x.ws.readyState === 1) x.ws.send(s);
+      for (const x of set) if (x.by === target.by) { if (x.ghost) hangHold(x, out); else if (x.ws.readyState === 1) x.ws.send(s); }
+      hangTell(c, target.by, hangKind(m.topic, m.data), m.data.t);
     } else if (['beachSyncBegin', 'beachSyncAttach', 'beachSyncAllow', 'beachSyncMove', 'beachSyncCarry', 'beachSyncAct', 'beachSyncCarryAnswer', 'beachSyncStop'].includes(m.t)) {
       if (!c.by) return send(ws, { t: 'res', id: m.id, ok: false, err: 'bad' }); // 手机也能进海滩（2026-12-31 舒然）
       if (m.t === 'beachSyncStop') { beachSyncStop(c); return send(ws, { t: 'res', id: m.id, ok: true }); }
       const fn = { beachSyncBegin, beachSyncAttach, beachSyncAllow, beachSyncMove, beachSyncCarry, beachSyncAct, beachSyncCarryAnswer }[m.t];
-      return send(ws, { t: 'res', id: m.id, ...fn(c, m) });
+      const br = fn(c, m); if (br?.ok && m.t === 'beachSyncAct' && typeof m.to === 'string') hangTell(c, m.to, 'act');
+      return send(ws, { t: 'res', id: m.id, ...br });
     } else if (m.t === 'matchOpen' || m.t === 'matchJoin' || m.t === 'matchVisit' || m.t === 'matchUpdate' || m.t === 'matchLeave' || m.t === 'matchStop' || m.t === 'matchKick' || m.t === 'matchAnswer' || m.t === 'matchStatus') {
       if (c.mob) return send(ws, { t: 'res', id: m.id, ok: false, err: 'bad' });
       if (m.t === 'matchLeave') { matchLeave(c, 'left', m.home === 1); return send(ws, { t: 'res', id: m.id, ok: true, ...matchState(c) }); }
@@ -2564,6 +2613,7 @@ wss.on('connection', (ws, req) => {
       const h = d.home || {}, was = BEACH_SYNC.get('h:' + host), fresh = !(was && [...was.peers].some(x => x.by === by));
       const res = homeVisit(c, host, { by: host, slots: (Array.isArray(h.slots) ? h.slots : []).slice(0, 12).map(x => typeof x === 'string' ? x.slice(0, 24) : null), deco: (Array.isArray(h.deco) ? h.deco : []).filter(x => typeof x === 'string').slice(0, 12) });
       if (res.ok && host !== by && fresh) for (const x of on) send(x.ws, { t: 'msg', topic: 'homeVisit', data: { by, pn: gameName(c) }, peer: c.peer, by });
+      if (res.ok && host !== by && fresh) hangTell(c, host, 'visit');
       send(ws, { t: 'res', id: m.id, ...res });
     } else if (m.t === 'focusGet') {
       // 一起专注：只告诉你「互相加了好友的人」现在是不是在专注、几点结束，别的都不给
@@ -2595,6 +2645,7 @@ wss.on('connection', (ws, req) => {
     }
   });
   ws.on('close', () => {
+    if (hangKeep(c)) return;
     beachSyncStop(c); // 断线只清这一趟的临时同步，不碰原房间
     matchDetach(c);
     rooms.get(room)?.delete(c);
@@ -2613,6 +2664,7 @@ function beatDead(c) {
 /*/BEAT*/
 setInterval(() => {
   for (const set of rooms.values()) for (const c of set) {
+    if (c.ghost) { hangExpire(c, Date.now()); continue; }
     if (beatDead(c)) { c.ws.terminate(); continue; }
     try { c.ws.ping(); } catch {}
   }
