@@ -1244,8 +1244,8 @@ document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>{if(b.dataset.t
 let chHome=0;$('chBack').onclick=()=>{if(chHome&&chatSub==='dm'){chHome=0;setChatSub('ls');setTab('home');return}chHome=0;setChatSub('ls')}; /* 从首页点进来的，退回首页 */
 
 /* 摸摸 */
-const PET=['嘿嘿～','痒！','你在外面也想我啦？','我在家乖乖的','咔嚓咔嚓 🦀','再摸一下嘛','今天过得怎么样？','手机里也是我！','要早点回来哦','（开心地横着走）'].map(x=>T(x)),PET_NONCRAB=['嘿嘿～','痒！','你在外面也想我啦？','我在家乖乖的','你来陪我啦','再摸一下嘛','今天过得怎么样？','手机里也是我！','要早点回来哦','（开心地跳了一下）'].map(x=>T(x));
-const PET_LIVE=[T('电脑上的{0}蹭了蹭屏幕 ❤️',ME.p),T('它在电脑那边跳了一下！'),T('嘿嘿，电脑上的我感觉到了'),T('隔着手机也摸得到～')];
+/* 被摸时的台词在 L3 定义后面填（PET / PET_NONCRAB / PET_LIVE） */
+let PET=[],PET_NONCRAB=[],PET_LIVE=[];
 let pf=0;const meCv=$('me');function kpTick(){try{kpAll.forEach(p=>p.draw())}catch(e){}}
 /*ROAM*/
 /* 首页：喂食一排、四个入口、小钳的一天。其余几栏收进底下弹出来的抽屉，抽屉开着时上面还看得见小钳，换衣服当场看效果 */
@@ -1323,7 +1323,7 @@ meCv.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();meCv.clic
 /* 手指玩法：拎起来拖着走，松手就掉下来；按住不动是摸头；摇手机它翻跟头 */
 let grT=0,grSkip=0;
 /* 手指放上去不拿开：眯起眼，身子往手指那边歪；来回撸会跟着晃，撸得勤星星和音符就冒得勤，停着不动只偶尔冒一下。话少说，隔一阵才哼一句 */
-const PURR=()=>[L3('呼噜呼噜','Purr','Schnurr'),L3('就是这里','Right there','Genau da'),L3('别停嘛','Do not stop','Nicht aufhören'),L3('要化掉了','I am melting','Ich schmelze')];
+const PURR=()=>[L3('呼噜呼噜','Purr','Schnurr'),L3('左边一点','Bit to the left','Etwas weiter links'),L3('对，就那儿','Yes, right there','Ja, genau da'),L3('手别停','Keep going','Nicht aufhören')];
 /* 自己画的没有现成的眼睛可以闭：画过睡觉图的换那张，没画过的就歪得更大 */
 const patWide=()=>{const l=myLook();return!!l.cx?.b&&!l.cxSleep?.b};
 const noteSvg=z=>{const N=['..oooooo','..offfdo','..ofoodo','..ofo.od','oofooood','offooffd','ofdoofdo','.oo..oo.'],P={o:'',f:'',d:''},C={o:'#4a3226',f:'#fffaf0',d:'#f6cf7c'};N.forEach((r,y)=>[...r].forEach((q,x)=>{if(P[q]!=null)P[q]+='M'+x+' '+y+'h1v1h-1z'}));return'<svg viewBox="0 0 8 8" width="'+8*z+'" height="'+8*z+'" shape-rendering="crispEdges" aria-hidden="true">'+Object.keys(P).map(q=>'<path fill="'+C[q]+'" d="'+P[q]+'"/>').join('')+'</svg>'};
@@ -1361,11 +1361,11 @@ function tutNext(k){const n=tutStep();if(k==='pet'&&n===1){ls.set('tut',1);setTi
 setTimeout(()=>{if(ls.get('tut',null)===null){const f=BORN()&&(SV.data.mom||[]).length<=1;ls.set('tut',f?0:2)}tutShow()},700);
 /* 撸完也算摸过它：告诉电脑，电脑不在线就攒着，不另外说话 */
 function petTell(n){const d=deskPeer();if(!deskAway()&&emit('poke',{to:d.peer,fr:'mpet',n})){lastLive=Date.now();return}if(BORN()&&!d)return;const q=petQ();q.n=Math.min(99,q.n+n);if(!q.at)q.at=Date.now();ls.set('mpet',q);renderHome()}
-meCv.onclick=e=>{if(Date.now()-grSkip<350)return;moTap();tutNext('pet');if(RO.act==='nap')RO.act='idle';RO.until=Math.max(RO.until,Date.now()+2600);const r=meCv.getBoundingClientRect(),pt=petTalk(),pn=petFx(meCv,e.clientX||r.left+r.width/2,(e.clientY||r.top+r.height/2)-10,pt),say=(t,ms)=>{if(pt||tutStep())petSay(t,ms)};if(pt){const u=pn>=7&&Math.random()<.5?[L3('哈哈哈停停停，痒死了','Hahaha stop, that tickles','Hahaha, hör auf, das kitzelt'),L3('好舒服，再来','That is nice, more','Schön, mehr davon')][Math.random()*2|0]:'';if(u&&!tutStep())setTimeout(()=>petSay(u,2000),40)}
+meCv.onclick=e=>{if(Date.now()-grSkip<350)return;moTap();tutNext('pet');if(RO.act==='nap')RO.act='idle';RO.until=Math.max(RO.until,Date.now()+2600);const r=meCv.getBoundingClientRect(),pt=petTalk(),pn=petFx(meCv,e.clientX||r.left+r.width/2,(e.clientY||r.top+r.height/2)-10,pt),say=(t,ms)=>{if(pt||tutStep())petSay(t,ms)};if(pt){const u=pn>=7&&Math.random()<.5?[L3('停停停，痒死了','Stop stop, that tickles','Stopp, stopp, das kitzelt'),L3('你很闲吗','Got nothing to do?','Hast du nichts zu tun?')][Math.random()*2|0]:'';if(u&&!tutStep())setTimeout(()=>petSay(u,2000),40)}
   const d=deskPeer();
   if(!deskAway()&&emit('poke',{to:d.peer,fr:'mpet',n:1})){
     const now=Date.now(),lines=(d.presence?.look?.cx?.b||myLook().cx?.b)?PET_NONCRAB:PET;say(d.presence?.zz?T('（它在电脑那边被你摸醒了，揉了揉眼睛）'):now-lastLive>8000||Math.random()<.4?PET_LIVE[Math.random()*PET_LIVE.length|0]:lines[Math.random()*lines.length|0],1600);lastLive=now;return}
-  if(BORN()&&!d){say(PET[Math.random()*PET.length|0],1600);return}
+  if(BORN()&&!d){const P=myLook().cx?.b?PET_NONCRAB:PET;say(P[Math.random()*P.length|0],1600);return}
   const q=petQ();q.n=Math.min(99,q.n+1);if(!q.at)q.at=Date.now();ls.set('mpet',q);
   say(d?.presence?.out?T('（它出门赶海啦，回来我告诉它你摸过它）'):q.n===1?T('（它在睡觉 💤 等电脑打开，我告诉它你摸过它）'):T('（攒了 {0} 下摸摸，电脑打开就补给它）',q.n),1800);renderHome()};
 function flushPets(){const q=petQ();if(!q.n||deskAway())return;const d=deskPeer();
@@ -1590,6 +1590,8 @@ const cssVar=(n,f)=>{try{return getComputedStyle(document.documentElement).getPr
    存档权威在服务器；本机留上次同步的 base + 本地工作副本，断网改动先存本机，
    连上后 CAS 写入，冲突三方合并（mergeSave 与桌面同一份代码），不盲覆盖、不丢存档。 */
 const L3=(zh,en,de)=>LANG==='en'?en:LANG==='de'?de:zh;
+/* 台词：短、像小动物顺口一说；别写「一直陪着你」「今天也要加油」那种话 */
+{const a=[L3('干嘛','What','Was denn'),L3('痒','That tickles','Das kitzelt'),L3('左边一点','Bit to the left','Etwas weiter links'),L3('手好凉','Cold hands','Kalte Hände'),L3('你洗手了没','Did you wash your hands','Hast du dir die Hände gewaschen'),L3('刚睡着','I had just dozed off','War gerade eingenickt'),L3('又是你啊','Oh, you again','Ach, du wieder'),L3('行吧，给你摸','Fine, go ahead','Na gut, mach'),L3('轻点轻点','Easy, easy','Sachte, sachte'),L3('等下，我在发呆','Hang on, I am zoning out','Moment, ich träume gerade'),L3('你是不是在摸鱼','Are you slacking off','Drückst du dich gerade vor was'),L3('（假装没感觉）','(pretends not to notice)','(tut so, als wäre nichts)')];PET=[...a,L3('再摸夹你哦','Keep going and I pinch','Noch mal und ich zwicke'),L3('咔嚓','Snip','Schnipp'),L3('壳都让你摸亮了','You are polishing my shell','Du polierst mir den Panzer')];PET_NONCRAB=[...a,L3('我这样好看吧','I look good, right','Seh ich gut aus, oder'),L3('别摸花了','Do not smudge me','Nicht verwischen'),L3('（往你手边挪了挪）','(scoots closer to your hand)','(rutscht näher an deine Hand)')];PET_LIVE=[L3('电脑上也痒了一下','Felt that on the computer too','Hab ich am PC auch gespürt'),L3('电脑那边的我抖了一下','The me on the computer twitched','Mein PC-Ich hat gezuckt'),L3('（电脑上那只回头看了看）','(the one on the computer looked around)','(die am PC hat sich umgedreht)'),L3('摸手机也算啊','Does the phone even count','Zählt das am Handy überhaupt')]}
 let SV=ls.get('sv',null); /* {baseRev,baseData,data,localAt,dirty} */
 let svReady=false,svBusy=false,svPersist=null,svMsg='',svReported=null,svPending=true;
 function svSkeleton(){return{v:1,profile:{name:ME.n||'',pname:ME.p||'小钳',pers:'friendly',look:ME.look||null,aff:0},
