@@ -8,3 +8,5 @@ test('领养后只加载一次，脚本读完前就有海滩和它', () => {
 });
 test('第一次喂完弹一次主屏幕卡片，已经在主屏幕的不弹', () => { assert.match(m, /!BORN\(\)\|\|atHome\(\)\|\|ls\.get\('homeCard',0\)/); assert.match(m, /r\.top\+20\);homeCard\(\)/); assert.match(m, /保存找回链接/); });
 test('弹窗都有 ×；买不起时写明含手续费', () => { assert.match(m, /el\('button','shx','×'\)/); assert.match(m, /连手续费要/); });
+test('换动作顺着接，走停之间不闪；晃手机能选不再提示', () => { assert.match(m, /e\._bl=e\.animate\(\[\{transform:from\}/); assert.match(m, /wall-\(a\.ml\|\|0\)<420/); assert.match(m, /L3\('不再提示'/); assert.match(m, /p==='denied'&&v!==2/); for (const g of ['leap', 'rollR', 'rollL', 'run', 'runL', 'amble', 'peek']) assert.match(m, new RegExp('\\n  ' + g + ':\\[')); });
+test('我和客人共用近大远小，站的时候挑空位', () => { assert.match(m, /style\.scale=depZ\(a\.d\)/); assert.match(m, /z=depZ\(RO\.d\)/); assert.match(m, /const hgW=d=>132\*depZ\(d\),meW=hgW/); assert.match(m, /spotFind\('me',meW/); });

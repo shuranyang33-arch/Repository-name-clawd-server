@@ -17,3 +17,4 @@ test('像素格边缘取整，细格子不漏缝',()=>{
   vm.runInContext(core+';this.d=drawPix',c);const s=.25,p=[];for(let x=0;x<96;x++)p.push([-5+x*s,0,'#000',s,s]);c.d({clientWidth:136,width:0,height:0,getContext:()=>g},p);
   for(let i=1;i<rects.length;i++)assert.equal(rects[i][0],rects[i-1][0]+rects[i-1][2]);
 });
+test('自己不会出现在自己的好友和一起专注里', () => { const m = require('node:fs').readFileSync(require('node:path').join(__dirname, '..', 'mobile.html'), 'utf8'), v = require('node:fs').readFileSync(require('node:path').join(__dirname, '..', 'server.js'), 'utf8'); assert.match(m, /x\[0\]!==ME\?\.u/); assert.match(m, /delete d\.friends\[ME\.u\]/); assert.match(v, /id === by \|\| !Object\.hasOwn\(mine, id\)/); });
