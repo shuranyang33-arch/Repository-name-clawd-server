@@ -369,7 +369,7 @@ body.away:not(.sub) :is(#me,#meSh,#meSay){visibility:hidden}
 .bi{position:absolute;left:0;top:0;pointer-events:none}.bi .pic{position:absolute;left:-13px;top:-20px;animation:biIn .5s cubic-bezier(.3,1.5,.5,1) backwards;animation-delay:inherit}.bi .pic svg{width:26px;height:22px}.bi.sp .pic svg{width:34px;height:30px;filter:drop-shadow(0 0 6px #fff6)}@keyframes biIn{from{opacity:0;transform:translateY(-22px)}}.bi.gone .pic{transition:.24s;opacity:0;transform:translateY(-26px) scale(1.2)}
 .bfx{position:absolute;z-index:180;font-size:24px;margin-left:-12px;pointer-events:none;animation:up .9s ease-out forwards}.bfx .pic svg{width:26px;height:22px}.bm{position:absolute;left:0;top:0;z-index:1}.bm::before{content:'';position:absolute;left:-12px;top:-6px;width:24px;height:12px;border:3px solid #ffffffb0;border-radius:50%}
 /* 小框里的海滩：就是首页顶上那一块 */
-#bch.mini{position:absolute;z-index:1;background:none;animation:none}body.atsea:not(.sub) :is(#me,#meSh,#meSay){visibility:hidden}body.sub #bch.mini{display:none}body.atsea .who,body.atsea #shells{z-index:3}.who{pointer-events:none}
+#bch.mini{position:absolute;z-index:1;background:none;animation:none}body.atsea:not(.sub) :is(#me,#meSh,#meSay){visibility:hidden}:root.bt :is(header,nav,main){opacity:0}body.softin #bch.mini{animation:bcSoft .6s ease-out}@keyframes bcSoft{from{opacity:0}}body.atsea.softin:not(.sub) :is(#me,#meSh){visibility:visible;opacity:0;transition:opacity .3s}body.away.softin:not(.sub):not(.atsea) :is(#me,#meSh){visibility:visible!important;opacity:1!important}body.softin #chB{transition:top .5s}body.sub #bch.mini{display:none}body.atsea .who,body.atsea #shells{z-index:3}.who{pointer-events:none}
 .mini .bt{left:auto;right:14px;top:calc(64px + env(safe-area-inset-top));gap:6px}.mini .bt .btn{min-height:34px;padding:0 13px;font-size:13px}.mini .bt .shl{order:-1;padding:6px 12px;font-size:13px}.bt .zm{padding:0 12px}.bt .zm .pic svg{width:15px;height:13px;display:block}.bt .btn[hidden]{display:none!important}.mini .bt .shl .pic svg{width:15px;height:12px}
 .mini .bb{padding:0 10px 3px;gap:6px}.mini .bb .btn{min-height:36px;padding:0 13px;font-size:13.5px}
 .mini .ba canvas{left:-32px;bottom:-6px;width:64px;height:64px}.mini .ba.vill canvas{left:-27px;width:54px;height:54px}.mini .ba i{left:-20px;top:-3px;width:40px;height:5px;background:#0000002b}.mini .ba b{top:5px;font-size:10.5px;padding:0 7px}.mini .bs{bottom:62px;font-size:12.5px;padding:4px 10px}.mini .bi .pic{left:-9px;top:-14px}.mini .bi .pic svg{width:18px;height:15px}.mini .bi.sp .pic svg{width:24px;height:21px}
@@ -532,7 +532,10 @@ body.conv header,body.conv nav{display:none}body.conv .bar{padding-bottom:calc(8
   <button id="chB" type="button"></button>
 </header>
 <script>/* 大段脚本还没读完，先把上次的它和名字摆出来，不留空白 */
-try{var bm=JSON.parse(localStorage.getItem('m-me')||'null'),bp=localStorage.getItem('m-boot');if(bm){document.getElementById('app').hidden=false;if(bp&&bp.length<300000&&/^data:image\/png/.test(bp)){var bi=new Image;bi.onload=function(){var c=document.getElementById('me');if(c.dataset.on)return;c.width=bi.width;c.height=bi.height;c.getContext('2d').drawImage(bi,0,0)};bi.src=bp}}}catch(e){}</script>
+try{var bm=JSON.parse(localStorage.getItem('m-me')||'null'),bp=localStorage.getItem('m-boot');if(bm){document.getElementById('app').hidden=false;if(bp&&bp.length<300000&&/^data:image\/png/.test(bp)){var bi=new Image;bi.onload=function(){var c=document.getElementById('me');if(c.dataset.on)return;c.width=bi.width;c.height=bi.height;c.getContext('2d').drawImage(bi,0,0)};bi.src=bp}
+/* 背景、名字、贝壳也先摆上次的；屏幕大小、时段、语言对不上就不用 */
+var b2=JSON.parse(localStorage.getItem('m-boot2')||'null');if(b2&&b2.w===screen.width+'x'+screen.height+(innerWidth>innerHeight)&&b2.l===(localStorage.getItem('m-lang')||'')){window.BOOT2=b2;/* 几样东西到齐了再一起亮出来，最多等 0.4 秒 */var de=document.documentElement,bn=1,bt=window.btOk=function(x){if(x===1||--bn<1)de.classList.remove('bt')};de.classList.add('bt');setTimeout(bt,400,1);document.getElementById('myName').textContent=b2.n;var bs=document.getElementById('shells');bs.innerHTML=b2.s;bs.hidden=false;document.getElementById('chB').innerHTML=b2.c;
+if(b2.t===mTheme.sea()){bn++;var si=new Image;si.onerror=function(){bt()};si.onload=function(){bt();var c=document.getElementById('sea');if(c.dataset.on)return;c.width=si.width;c.height=si.height;c.style.width=si.width*4+'px';c.style.height=si.height*4+'px';c.getContext('2d').drawImage(si,0,0)};si.src=b2.sea}}}}catch(e){}</script>
 <nav>
   <button data-t="home" class="on"><svg viewBox="0 0 12 12" aria-hidden="true"><path d="M5 0h2v1h-2zM4 1h4v1h-4zM3 2h2v1h-2zM7 2h2v1h-2zM2 3h2v1h-2zM8 3h2v1h-2zM1 4h2v1h-2zM9 4h2v1h-2zM0 5h12v1h-12zM1 6h1v1h-1zM10 6h1v1h-1zM1 7h1v1h-1zM4 7h4v1h-4zM10 7h1v1h-1zM1 8h1v1h-1zM4 8h1v1h-1zM7 8h1v1h-1zM10 8h1v1h-1zM1 9h1v1h-1zM4 9h1v1h-1zM7 9h1v1h-1zM10 9h1v1h-1zM1 10h4v1h-4zM7 10h4v1h-4z"/></svg>首页</button>
   <button data-t="ch"><svg viewBox="0 0 12 12" aria-hidden="true"><path d="M1 1h2v1h-2zM9 1h2v1h-2zM2 2h1v1h-1zM9 2h1v1h-1zM2 3h8v1h-8zM1 4h10v1h-10zM1 5h2v1h-2zM4 5h4v1h-4zM9 5h2v1h-2zM0 6h12v1h-12zM0 7h1v1h-1zM2 7h8v1h-8zM11 7h1v1h-1zM2 8h8v1h-8zM2 9h1v1h-1zM4 9h1v1h-1zM7 9h1v1h-1zM9 9h1v1h-1zM2 10h1v1h-1zM4 10h1v1h-1zM7 10h1v1h-1zM9 10h1v1h-1z"/></svg>好友</button>
@@ -542,7 +545,7 @@ try{var bm=JSON.parse(localStorage.getItem('m-me')||'null'),bp=localStorage.getI
 <div id="notice" role="status" hidden></div>
 <main>
   <section id="s-home" class="on">
-    <div id="dock"></div>
+    <div id="dock"></div><script>try{if(window.BOOT2)document.getElementById('dock').innerHTML=BOOT2.d}catch(e){}window.btOk&&btOk()</script>
     <div class="card blk" data-blk="feed"><button class="blk-head" type="button" aria-expanded="true"><span class="blk-title">🍤 喂它</span><span class="blk-sum" id="feedSum"></span><span class="blk-chev" aria-hidden="true">▾</span></button><div class="blk-body home" id="feedCard"></div></div>
     <div class="card blk" data-blk="day"><button class="blk-head" type="button" aria-expanded="true"><span class="blk-title">🦀 小钳的一天</span><span class="blk-sum" id="daySum"></span><span class="blk-chev" aria-hidden="true">▾</span></button><div class="blk-body" id="dayCard"></div></div>
     <div class="card blk" data-blk="mine"><button class="blk-head" type="button" aria-expanded="true"><span class="blk-title">我的小钳</span><span class="blk-sum" id="homeSum"></span><span class="blk-chev" aria-hidden="true">▾</span></button><div class="blk-body home" id="homeCard"></div></div>
@@ -661,7 +664,7 @@ if(LANG!=='zh'){const w=document.createTreeWalker(document.body,NodeFilter.SHOW_
    iOS 的主屏幕 App 和 Safari 存储是分开的，所以配对信息要一直留在网址里：
    服务器会把它写进 manifest 的 start_url，「添加到主屏幕」后从图标打开也带着它。 */
 {const ad=new URLSearchParams(location.search).get('add');const hb=new URLSearchParams(location.search).get('hb');if(/^[A-Za-z0-9]{8,24}$/.test(hb||''))ls.set('hbwant',hb);if(/^\d{8}$/.test(ad||''))ls.set('frwant',{...(ls.get('frwant',null)||{}),[ad]:Date.now()})}
-{const h=new URLSearchParams(location.search.slice(1)||location.hash.slice(1));let u=(h.get('u')||'').replace(/[^a-z0-9]/gi,'');if(u&&ls.get('alias',null)?.[u]===ls.get('me',null)?.u)u='';
+{const h=new URLSearchParams(location.search.slice(1)||location.hash.slice(1));let u=(h.get('u')||'').replace(/[^a-z0-9]/gi,'');if(u&&ls.get('me',null)&&ls.get('alias',null)?.[u]===ls.get('me',null).u)u='';
   /* 已经存过同一个人：以存着的为准（电脑会把最新的名字、颜色、装扮同步过来）。
      主屏幕图标的网址里还是扫码那一刻的旧名字，点通知打开时网址里只有 u，都不能拿来盖掉 */
   const old=ls.get('me',null);
@@ -674,9 +677,11 @@ if(LANG!=='zh'){const w=document.createTreeWalker(document.body,NodeFilter.SHOW_
   else if(old&&old.u===u&&k&&old.k!==k)ls.set('me',{...old,k}) /* 重新扫码：换上新钥匙 */}
 const ME=ls.get('me',null);if(ME){ME.g='';ME.gn='大厅'} // 现在只有一个大厅，所有人一起聊
 function meHash(m){return new URLSearchParams({u:m.u,...(m.k?{k:m.k}:{}),n:m.n,p:m.p,c:m.c,g:m.g||'',gn:m.gn||''}).toString()}
-if(ME){const hs=meHash(ME);
-  if(location.search.slice(1)!==hs){history.replaceState(null,'','/m?'+hs);location.replace('/m?'+hs)}
-  const lk=document.querySelector('link[rel=manifest]');if(lk&&!/\?h=/.test(lk.getAttribute('href')))lk.href='/manifest.webmanifest?h='+encodeURIComponent(hs)}
+const START=location.search;if(ME){const hs=meHash(ME);
+  /* 重载是为了让「添加到主屏幕」拿到对的 manifest；已经从主屏幕图标打开的用不着。图标里的网址永远是当初的旧名字，以前每次打开都白白重载一遍，画面闪两下 */
+  const inst=navigator.standalone||matchMedia('(display-mode: standalone)').matches;
+  if(location.search.slice(1)!==hs){history.replaceState(null,'','/m?'+hs);if(!inst)location.replace('/m?'+hs)}
+  const lk=document.querySelector('link[rel=manifest]');if(lk&&lk.getAttribute('href')!=='/manifest.webmanifest?h='+encodeURIComponent(hs))lk.href='/manifest.webmanifest?h='+encodeURIComponent(hs)}
 
 /* ---------- 像素小螃蟹：和电脑上同一套画法（index.html 的 pixels()），装扮、呆毛都一样 ---------- */
 const BODY=["..XXXXXXXXXX..","..XXXXXXXXXX..","..XXEXXXXEXX..","XXXXEXXXXEXXXX","XXXXXXXXXXXXXX","..XXXXXXXXXX..","..XXXXXXXXXX.."];
@@ -1146,7 +1151,7 @@ function dockOpen(title,ks){dockUp?.(1);dockFin?.();const o=el('div','sheetx cle
   ks.forEach(k=>{const bk=document.querySelector('.blk[data-blk="'+k+'"]'),body=bk.querySelector('.blk-body');if(k==='install'&&bk.hidden)return;if(ks.length>1)d.appendChild(el('h4',null,bk.querySelector('.blk-title').textContent));home.push([bk,body,blkOpen[k]]);blkOpen[k]=true;body.hidden=false;d.appendChild(body)});
   /* 东西等抽屉收完再放回去，不然收的时候里面先空了 */
   const fin=()=>{if(dockFin!==fin)return;dockFin=null;home.forEach(([bk,body,was],i)=>{blkOpen[ks[i]]=was;bk.appendChild(body)});o.remove();blkApply()},end=now=>{if(dockUp!==end)return;dockUp=null;if(now===1)fin();else sheetOut(o,d,fin)};dockUp=end;dockFin=fin;x.onclick=()=>end();sheetDrag(d,h,()=>end());o.onclick=e=>{if(e.target===o)end()};o.appendChild(d);document.body.appendChild(o);wdSig='';render()}
-function dockDraw(){const g=$('dock');if(g.childNodes.length)return;{const c=$('chB');c.setAttribute('aria-label',L3('和 '+ME.p+' 聊天','Chat with '+ME.p,'Mit '+ME.p+' reden'));c.replaceChildren(pixIc('chat'));c.onclick=()=>{chHome=1;chatSub='dm';setTab('ch')}}DOCK().forEach(([ic,n,ks])=>{const b=el('button');b.type='button';b.append(pixIc(ic),el('span',null,n));if(typeof ks==='function'){if(ic==='ball')b.id='goSea';if(ic==='fish')b.id='goFeed';b.onclick=ks}else{if(ic==='fish')b.id='goFeed';b.onclick=()=>{tutNext('feed');dockOpen(n,ks)}}g.appendChild(b)})}
+function dockDraw(){const g=$('dock');if(g.dataset.on)return;g.dataset.on='1';g.textContent='';{const c=$('chB');c.setAttribute('aria-label',L3('和 '+ME.p+' 聊天','Chat with '+ME.p,'Mit '+ME.p+' reden'));c.replaceChildren(pixIc('chat'));c.onclick=()=>{chHome=1;chatSub='dm';setTab('ch')}}DOCK().forEach(([ic,n,ks])=>{const b=el('button');b.type='button';b.append(pixIc(ic),el('span',null,n));if(typeof ks==='function'){if(ic==='ball')b.id='goSea';if(ic==='fish')b.id='goFeed';b.onclick=ks}else{if(ic==='fish')b.id='goFeed';b.onclick=()=>{tutNext('feed');dockOpen(n,ks)}}g.appendChild(b)})}
 /* 小钳自己在沙滩上走：走走停停、打个盹、偶尔说句话；点沙滩它就走过去。只在首页动，手机设了「减少动态效果」就不动 */
 const RO={x:0,d:.62,act:'idle',until:Date.now()+2500,step:0};
 setTimeout(function ask(){if(ls.get('mvOn',null)!==null||!roStill())return;if(tab!=='home'||document.querySelector('.sheetx')||document.hidden||$('pair')&&!$('pair').hidden){setTimeout(ask,3000);return}sheetM(L3('它现在站着不动','It is standing still','Es steht still'),L3('你的手机开了「减少动态效果」，所以它没敢动。要让它动起来吗？只影响小钳。','Your phone has Reduce Motion on, so it stays still. Let it move? Only affects Xiaoqian.','Dein Handy hat „Bewegung reduzieren“ an. Darf es sich bewegen? Gilt nur für Xiaoqian.'),(b,close)=>b.appendChild(pairM(L3('就这样','Keep still','So lassen'),L3('动起来','Let it move','Beweg dich'),()=>{ls.set('mvOn',false);close()},()=>{ls.set('mvOn',true);close();RO.until=0;mv(meCv,'jump')})))},2500);
@@ -1178,7 +1183,11 @@ setInterval(()=>{if(document.hidden||tab!=='home')return;roTick();if(RO.act!=='w
 /*/ROAM*/
 const deskAway=()=>{const d=deskPeer();return !okConn||!d||!!d.presence?.out};
 const seaDraw=()=>BM?.mini&&tab==='home'&&!seaTall?0:seaside($('sea'),pf,0,0,tab==='home'?10:7,seaTall);
-function drawMe(){if(document.hidden)return;const d=deskPeer();meCv.dataset.on='1';if(!inConv())seaDraw();if(BM?.mini&&tab==='home')return;crab(meCv,myLook(),document.body.classList.contains('sub')?!!d?.presence?.zz:RO.act==='nap',pf);bootSave()}
+function drawMe(){if(document.hidden)return;const d=deskPeer();meCv.dataset.on='1';if(!inConv()){$('sea').dataset.on='1';seaDraw()}if(window.btOk){btOk(1);window.btOk=null}if(BM?.mini&&tab==='home')return;crab(meCv,myLook(),document.body.classList.contains('sub')?!!d?.presence?.zz:RO.act==='nap',pf);bootSave()}
+/* 首页整个画面也记一份（背景、名字、贝壳、下面那排按钮），下次打开直接就是它，不会先空着再一样样蹦出来 */
+let boot2K='';function boot2Save(){if(tab!=='home'||BM||PG||JOB||seaTall||document.hidden||document.body.classList.contains('sub'))return;const c=$('sea'),b=$('shells'),t=mTheme.sea(),K=[innerWidth,innerHeight,c.width,c.height,t,$('myName').textContent,b.dataset.v].join('|');if(K===boot2K||b.hidden||!$('dock').dataset.on)return;
+  try{const k=$('dock').cloneNode(true);k.querySelectorAll('[id]').forEach(e=>e.removeAttribute('id'));const o=JSON.stringify({w:screen.width+'x'+screen.height+(innerWidth>innerHeight),l:localStorage.getItem('m-lang')||'',t,n:$('myName').textContent,s:b.innerHTML,c:$('chB').innerHTML,d:k.innerHTML,sea:c.toDataURL()});if(o.length<200000){localStorage.setItem('m-boot2',o);boot2K=K}}catch(e){}}
+setTimeout(boot2Save,900);setInterval(boot2Save,5000);
 /* 记下它现在的样子，下次打开第一眼就有 */
 let bootK='';function bootSave(){if(document.body.classList.contains('sub')||RO.act==='nap')return;const k=JSON.stringify(myLook());if(k===bootK)return;bootK=k;try{const u=meCv.toDataURL();if(u.length<300000)localStorage.setItem('m-boot',u)}catch(e){}}
 setInterval(()=>{pf++;drawMe();kpTick();if(pf%20===0){try{if(pomoCleanM(SV.data.home.pomo).phase!=='idle')renderPomo();else pomoTickM()}catch(e){}}},500);
@@ -1260,14 +1269,16 @@ function presence(){let look=myLook();const bch=BM&&!BM.home?1:0;try{if(deskPeer
 const hangOn=()=>ls.get('hang',true)!==false,hangTell=on=>{if(okConn&&ME)send({t:'hang',on:on?1:0,lang:LANG,st:BM?.home&&BM.home!==ME.u?L3('在朋友家挂机','Hanging out','Chillt bei dir'):L3('挂机中','Idling','Chillt')})};
 document.addEventListener('visibilitychange',()=>{if(document.hidden){if(hangOn())hangTell(1)}else if(ws?.readyState===1){hangTell(0);presence()}});
 function hangAsk(){if(ls.get('hangTip',0)||!hangOn())return;ls.set('hangTip',1);const need=!ls.get('ptok','');sheetM(L3('可以一起挂机了','You can idle together','Zusammen chillen'),L3('切到后台或者锁屏，小钳会留在这儿陪 TA，最多 8 小时。','Switch apps or lock your phone: Xiaoqian stays here for up to 8 hours.','Wechsle die App oder sperre das Handy: Xiaoqian bleibt bis zu 8 Stunden hier.')+(need?L3('打开提醒，朋友找你时手机会响。','Turn on alerts to hear from friends.','Mit Mitteilungen erfährst du, wenn Freunde etwas tun.'):''),(b,close)=>{if(!need){const x=el('button','btn pri',L3('好','OK','Okay'));x.type='button';x.style.cssText='width:100%;min-height:48px';x.onclick=close;b.appendChild(x);return}b.appendChild(pairM(L3('先不用','Later','Später'),L3('打开提醒','Turn on alerts','Mitteilungen an'),close,()=>{close();if(canPush)enablePush(true);else setTimeout(()=>dockOpen(L3('提醒','Alerts','Mitteilungen'),['push']),260)}))})}
-document.addEventListener('visibilitychange',()=>{if(!document.hidden)drawMe();if(!document.hidden&&(!ws||ws.readyState>1)){clearTimeout(retryT);retryT=null;connect()}if(!document.hidden){mCheck();if(okConn){if(SV.dirty)svFlush().catch(()=>{});else svPull().catch(()=>{})}}});
-/* 自动更新：回到前台时、之后每 10 分钟问一次服务器有没有新版。手头没在编辑就直接刷新；在画画或打字就先在顶上提示，点一下再刷新（不会把没保存的东西弄丢） */
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)drawMe();if(!document.hidden&&(!ws||ws.readyState>1)){clearTimeout(retryT);retryT=null;connect()}if(!document.hidden){mCheck(1);if(okConn){if(SV.dirty)svFlush().catch(()=>{});else svPull().catch(()=>{})}}});
+/* 自动更新：打开后、回到前台时、之后每 10 分钟问一次服务器有没有新版。先把新页面下好放进缓存；刚回到前台、手头没在编辑就直接刷新，正看着的时候只在顶上提示，不打断 */
 const MVER=document.querySelector('meta[name="m-ver"]')?.content||'';let mUpdBar=null;
 const mBusy=()=>{if(tab==='cr')return true;if($('inp')&&$('inp').value.trim())return true;const a=document.activeElement;return !!(a&&/^(INPUT|TEXTAREA)$/.test(a.tagName)&&a.type!=='range'&&String(a.value||'').trim())};
-async function mCheck(){if(!MVER)return;try{const r=await fetch('/m/ver',{cache:'no-store'});if(!r.ok)return;const v=(await r.text()).trim();if(!/^[0-9a-f]{12}$/.test(v)||v===MVER)return;
-  if(!mBusy()&&!document.hidden){location.reload();return}
+async function mCheck(back){if(!MVER)return;try{const r=await fetch('/m/ver',{cache:'no-store'});if(!r.ok)return;const v=(await r.text()).trim();if(!/^[0-9a-f]{12}$/.test(v)||v===MVER)return;
+  const n=await fetch('/m'+START,{cache:'no-cache'});if(!n.ok||!(await n.text()).includes('content="'+v+'"'))return;
+  let did='';try{did=sessionStorage.getItem('m-upd')}catch(e){}
+  if(back===1&&did!==v&&!mBusy()&&!document.hidden){try{sessionStorage.setItem('m-upd',v)}catch(e){}location.reload();return}
   if(!mUpdBar){mUpdBar=el('button','mupd',T('🔄 有新版本，点这里刷新'));mUpdBar.type='button';mUpdBar.onclick=()=>location.reload();document.body.appendChild(mUpdBar)}}catch(e){}}
-setInterval(mCheck,10*60000);setTimeout(mCheck,20000);
+setInterval(mCheck,10*60000);setTimeout(mCheck,6000);
 
 function onMsg(m){
   if(m.t==='res'){const f=pending[m.id];if(f){delete pending[m.id];f(m)}return}
@@ -2556,7 +2567,7 @@ async function seaHome(){const o=BM;if(!o)return;if(o.home){avPause=Date.now()+6
   const picked=o.sum+o.pk,pals=[...o.act.keys()].filter(k=>k!=='me'&&k[0]!=='v').length,stay=Date.now()-o.t0,q=Math.random();let c=q<.05?15+(Math.random()*16|0):q<.3?5+(Math.random()*5|0):1+(Math.random()*4|0);c=Math.floor(c*(1+.25*Math.min(3,pals))*Math.min(1,stay/20000))+Math.min(5,picked);const sp=o.got?8+(Math.random()*13|0):0;seaClose();if(!c&&!sp){petSay(L3('才刚到就回来啦','Back already','Schon zurück'));return}
   await svMutate(d=>{d.home.coins+=c+sp;d.mom.unshift({t:('🌊 '+L3('赶海回来，带回 🐚'+(c+sp),'Back from the beach with 🐚'+(c+sp),'Zurück vom Strand mit 🐚'+(c+sp))).slice(0,80),at:Date.now()})}).catch(()=>{});petSay(sp?L3('带回 '+(c+sp)+' 个贝壳，那件特别的换了 '+sp+' 个',(c+sp)+' shells; the special find was worth '+sp,(c+sp)+' Muscheln; der besondere Fund brachte '+sp):L3('带回 '+c+' 个贝壳',c+' shells',c+' Muscheln'),4200)}
 /* 首页的入口。电脑那只在赶海时，家里就不再站着一只 */
-let seaHold=0;function seaBtn(){const b=$('goSea');if(!b)return;const s=deskSea(),w=deskPeer()?.presence?.out==='work';if(s&&!BM&&okConn&&Date.now()>seaHold){seaHold=Date.now()+4000;setTimeout(()=>{if(!BM&&deskSea()&&tab==='home')seaOpen()},50)} /* 电脑那只出门赶海：小框里直接就是海滩 */document.body.classList.toggle('away',s||!!w||!!JOB);const t=BM?BM.home===ME.u?L3('回屋','Inside','Rein'):L3('叫回家','Go home','Heim'):L3('去玩','Play','Spielen');if(b.dataset.t!==t){b.dataset.t=t;b.replaceChildren(pixIc(BM?'house':'ball'),el('span',null,t))}}
+let seaHold=0;function seaBtn(){const b=$('goSea');if(!b)return;const s=deskSea(),w=deskPeer()?.presence?.out==='work';if(s&&!BM&&okConn&&Date.now()>seaHold){seaHold=Date.now()+4000;document.body.classList.add('softin');setTimeout(()=>document.body.classList.remove('softin'),700);setTimeout(()=>{if(!BM&&deskSea()&&tab==='home')seaOpen()},50)} /* 电脑那只出门赶海：小框里直接就是海滩 */document.body.classList.toggle('away',s||!!w||!!JOB);const t=BM?BM.home===ME.u?L3('回屋','Inside','Rein'):L3('叫回家','Go home','Heim'):L3('去玩','Play','Spielen');if(b.dataset.t!==t){b.dataset.t=t;b.replaceChildren(pixIc(BM?'house':'ball'),el('span',null,t))}}
 function seaGo(){if(deskPeer()&&!deskSea()){const d=deskPeer();emit('poke',{to:d.peer,fr:'mbeach'});toast(L3('喊电脑上那只出门了…','Sending your computer crab out…','Die Computer-Krabbe geht los…'));let n=0;const t=setInterval(()=>{if(deskSea()){clearInterval(t);seaOpen()}else if(++n>12){clearInterval(t);toast(L3('电脑上那只没动，更新一下电脑版再试','Your computer crab did not react. Update the desktop app','Keine Reaktion. Bitte die Computer-Version aktualisieren'),3600)}},500);return}seaOpen()}
 let seaInvAt={};function seaInvited(d,m,from){if(BM||!isFriend(m.by)||deskPeer()||Date.now()-(seaInvAt[m.by]||0)<20000)return;seaInvAt[m.by]=Date.now();document.querySelector('.sheetx:not(.clear)')?.remove();sheetM(L3(nm(from)+' 喊你去赶海',nm(from)+' invites you to the beach',nm(from)+' lädt dich an den Strand ein'),L3('在同一片海滩上，能看见彼此。','You will be on the same beach.','Ihr seid am selben Strand.'),(b,close)=>b.appendChild(pairM(L3('在家等','Stay home','Zu Hause bleiben'),L3('一起去','Go','Mitkommen'),()=>{close();emit('poke',{to:m.peer,fr:'combno'})},()=>{close();emit('poke',{to:m.peer,fr:'combok'});seaOpen({host:typeof d.hb==='string'?d.hb:m.by})})))}
 /*/BEACH-M*/
