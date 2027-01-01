@@ -444,16 +444,19 @@ body.conv header,body.conv nav{display:none}body.conv .bar{padding-bottom:calc(8
   --bub:#fffdf7;--si:#3b2a1f;--fld:#fffaf0;--in:#f6ead6;--go:#c25a37;color:var(--si)}
 :root[data-sky=night] #pair{--si:#f0eef8;--fld:#2b2c4a;--in:#3a3b60;--go:#c65f3d}
 #adopt{width:min(350px,100%);flex:1;display:flex;flex-direction:column;text-align:center}#adopt>*{position:relative}
-#adopt .pan{background:var(--fld);padding:12px 14px 2px;margin-bottom:10px}#adopt .pan #pairPc{width:100%}#adFr canvas{position:absolute;width:96px;height:96px;margin-left:-48px;cursor:pointer;transition:transform .16s}#adFr canvas.up{transform:translateY(-14px)}
+#adopt .pan{background:var(--fld);padding:12px 14px 2px;margin-bottom:10px}#adopt .pan #pairPc{width:100%}#adFr button{position:absolute;padding:0;border:0;background:none;transform:translateX(-50%);transition:left var(--wt,0s) linear;cursor:pointer;touch-action:manipulation}#adFr canvas{display:block;transform-origin:50% 92%}
+#adopt .spot{position:relative;width:176px;height:176px;margin:0 auto 6px}#adopt .bub{position:relative;z-index:2;pointer-events:none;transition:translate var(--wt,0s) linear,opacity .25s}#adopt .bub.off{opacity:0}#adopt .shd{position:absolute;left:50%;bottom:7%;width:73%;height:8px;margin-left:-36.5%;background:linear-gradient(#0003,#0003) 0 0/100% 4px no-repeat,linear-gradient(#0003,#0003) 50% 4px/88% 4px no-repeat;transition:translate var(--wt,0s) linear,scale var(--wt,0s) linear}
+#adopt .tabs{display:flex;gap:2px;overflow-x:auto;scrollbar-width:none;margin:0 -4px 4px}#adopt .tabs::-webkit-scrollbar{display:none}#adopt .tabs button{flex:1 0 auto;min-height:38px;padding:0 9px;border:0;background:none;color:var(--si);font:inherit;font-size:14.5px;opacity:.66;cursor:pointer}#adopt .tabs [aria-pressed=true]{opacity:1;font-weight:700;background:linear-gradient(var(--go),var(--go)) 50% 100%/18px 4px no-repeat}
+#adopt .dice{display:block;margin:0 auto 8px;min-height:36px;padding:0 14px;border:0;background:none;color:var(--go);font:inherit;font-size:14px;font-weight:600;cursor:pointer}:root[data-sky=night] #adopt .dice{color:#f0a184}
 #adopt .shore{position:absolute}
 #adopt .top{flex:1;min-height:150px;display:flex;flex-direction:column;justify-content:center;padding:52px 0 24px;color:var(--sky-ink)}
 /* 像素小缺角：气泡、输入框、按钮都用同一个角，和螃蟹、海是一套 */
 #adopt .px{clip-path:polygon(0 8px,4px 8px,4px 4px,8px 4px,8px 0,calc(100% - 8px) 0,calc(100% - 8px) 4px,calc(100% - 4px) 4px,calc(100% - 4px) 8px,100% 8px,100% calc(100% - 8px),calc(100% - 4px) calc(100% - 8px),calc(100% - 4px) calc(100% - 4px),calc(100% - 8px) calc(100% - 4px),calc(100% - 8px) 100%,8px 100%,8px calc(100% - 4px),4px calc(100% - 4px),4px calc(100% - 8px),0 calc(100% - 8px))}
 #adopt .say{display:inline-block;max-width:100%;box-sizing:border-box;background:var(--bub);color:#3b2a1f;font-size:15px;line-height:1.5;padding:9px 18px}
 #adopt .tail{width:12px;height:8px;margin:0 auto -30px;background:linear-gradient(var(--bub),var(--bub)) 0 0/12px 4px no-repeat,linear-gradient(var(--bub),var(--bub)) 4px 4px/4px 4px no-repeat}
-#adopt .cr{display:block;width:176px;height:176px;margin:0 auto 6px;image-rendering:pixelated;transition:transform .15s}#adopt .cr.hop{transform:translateY(-12px)}
-#adopt .cols{display:flex;justify-content:space-between;margin:0 -6px 10px}
-#adopt .cols button{flex:1;min-width:0;height:48px;border:0;background:none;padding:0;cursor:pointer}#adopt .cols canvas{display:block;width:100%;max-width:42px;height:auto;margin:0 auto;transition:transform .15s}
+#adopt .cr{position:relative;display:block;width:100%;height:100%;image-rendering:pixelated;transform-origin:50% 92%;transition:translate var(--wt,0s) linear,scale var(--wt,0s) linear;cursor:pointer;touch-action:manipulation}
+#adopt .cols{display:flex;overflow-x:auto;scrollbar-width:none;margin:0 -6px 2px;padding-top:6px}#adopt .cols::-webkit-scrollbar{display:none}#adopt .cols.all button{flex:1 1 0}
+#adopt .cols button{flex:1 0 46px;height:52px;touch-action:manipulation;border:0;background:none;padding:0;cursor:pointer}#adopt .cols canvas{display:block;width:100%;max-width:42px;height:auto;margin:0 auto;transition:transform .15s}
 #adopt .cols [aria-pressed=true]{background:linear-gradient(var(--si),var(--si)) 50% 100%/16px 4px no-repeat}#adopt .cols [aria-pressed=true] canvas{transform:translateY(-5px)}
 #adopt .two{display:flex;gap:10px}#adopt .f{flex:1;min-width:0;background:var(--in);padding:9px 14px 8px;text-align:left}#adopt .f:focus-within{background:color-mix(in srgb,var(--in) 55%,var(--fld))}
 #adopt label{display:block;font-size:12.5px;opacity:.75}#adopt input{box-sizing:border-box;width:100%;border:0;background:none;color:var(--si);font-family:var(--serif);font-size:20px;padding:2px 0;outline:0}#adopt input::placeholder{color:var(--si);opacity:.45}
@@ -470,10 +473,11 @@ body.conv header,body.conv nav{display:none}body.conv .bar{padding-bottom:calc(8
 /* 电脑上打开：左边海滩和小钳，右边一张卡片，字和图都大一号 */
 @media(min-width:820px) and (min-height:560px){#pair:not([hidden]){padding:0 40px}#adopt{width:min(1040px,100%);display:grid;grid-template-columns:1fr 400px;grid-template-rows:minmax(0,1fr) auto minmax(60px,.34fr);column-gap:56px}
 #adopt .top{grid-area:1/1;min-height:0;padding:40px 0 24px;justify-content:center}#adopt,#adopt .stg,#adopt .top{pointer-events:none}#adopt .pan{pointer-events:auto}#adopt h2{font-size:clamp(40px,4.4vw,56px)}#adopt p{font-size:18px}
-#adopt .stg{grid-area:2/1}#adopt .say{display:inline-block;font-size:18px;padding:11px 24px}#adopt .cr{width:264px;height:264px}#adopt .tail{margin-bottom:-44px}
-#adopt .pan{grid-area:1/2/4/3;align-self:center;padding:26px 26px 8px;margin:0}#adopt .cols{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:0 0 20px}#adopt .cols button{height:80px}#adopt .cols canvas{max-width:66px}
+#adopt .stg{grid-area:2/1}#adopt .say{display:inline-block;font-size:18px;padding:11px 24px}#adopt .spot{width:264px;height:264px}#adopt .cr{pointer-events:auto}#adopt .tail{margin-bottom:-44px}
+#adopt .pan{grid-area:1/2/4/3;align-self:center;padding:26px 26px 8px;margin:0}#adopt .tabs{margin:0 -6px 8px}#adopt .tabs button{font-size:16px;min-height:42px;padding:0 8px}#adopt .cols{display:grid;grid-template-columns:repeat(4,1fr);grid-auto-rows:82px;gap:6px;height:182px;overflow:hidden auto;scrollbar-width:thin;margin:0 0 4px}#adopt .cols button{height:80px}#adopt .dice{font-size:15.5px;margin-bottom:12px;min-height:42px}#adopt .cols canvas{max-width:66px}
 #adopt label{font-size:14px}#adopt input{font-size:23px}#adopt .f{padding:12px 18px 11px}#adopt .go{height:64px;font-size:20px;margin-top:14px}#pairPc,#pairPc summary{font-size:15px}}
-#adopt .cols button:last-child canvas{filter:drop-shadow(0 0 1px #8a6a4acc)}
+#adopt .cols canvas{filter:drop-shadow(0 0 .7px #8a6a4a99)}
+@media(max-width:819px) and (max-height:700px){#adopt .top{min-height:112px;padding:44px 0 10px}#adopt .spot{width:136px;height:136px;margin-bottom:0}#adopt .dice{margin-bottom:4px}#adopt .go{height:52px;margin-top:8px}#pairPc summary{padding:10px}#adopt h2{font-size:27px}#adopt .top p{display:none}}
 /* 默认浅色：小字比原来深一点，看得清 */
 :root:not([data-dark]){--mute:#7d695d}
 </style>
@@ -830,34 +834,99 @@ function adScene(R,S,W,hz,FY,f,big,wide,night){const q=c=>night?mixC(c,'#2a3358'
 /*/SEASIDE*/
 /* 官方颜色：和电脑版 COLORS 同一份 */
 const CRAB_COLS=[['#d97757','原味橘','Classic orange','Klassisch Orange'],['#e8a3b5','草莓粉','Strawberry pink','Erdbeerrosa'],['#7fb8e6','天空蓝','Sky blue','Himmelblau'],['#8fcf8f','薄荷绿','Mint green','Minzgrün'],['#b49be0','香芋紫','Taro purple','Taro-Lila'],['#f2c14e','柠檬黄','Lemon yellow','Zitronengelb'],['#5c5c66','煤球黑','Coal black','Kohlschwarz'],['#efe6d8','奶白','Milk white','Milchweiß']];
+const roStill=()=>{const v=ls.get('mvOn',null);return v===null?matchMedia('(prefers-reduced-motion:reduce)').matches:!v};
+/* 身段：整只一起动（大家都能自己画角色，不往身上加手脚）。数字按身高的百分比，大小角色都一样有劲 */
+const MV_K={
+  breathe:[1900,1e9,[['',0],['scale(1.06,.93)',.5],['',1]]],
+  sleep:[3000,1e9,[['scale(1.08,.86)',0],['scale(1.14,.78)',.5],['scale(1.08,.86)',1]]],
+  walk:[560,1e9,[['scale(1.07,.92) rotate(0deg)',0],['translateY(-13%) scale(.96,1.05) rotate(8deg)',.25],['scale(1.07,.92) rotate(0deg)',.5],['translateY(-13%) scale(.96,1.05) rotate(-8deg)',.75],['scale(1.07,.92) rotate(0deg)',1]]],
+  /* 沙滩上小只的走法：慢一点、晃得轻一点 */
+  amble:[860,1e9,[['scale(1.04,.96)',0],['translateY(-9%) scale(.98,1.03) rotate(4deg)',.25],['scale(1.04,.96)',.5],['translateY(-9%) scale(.98,1.03) rotate(-4deg)',.75],['scale(1.04,.96)',1]]],
+  /* 首页换着走：大跳、打滚、小跑 */
+  leap:[880,1e9,[['scale(1.2,.76)',0],['translateY(-46%) scale(.9,1.14) rotate(6deg)',.42],['translateY(-46%) scale(.94,1.06) rotate(-4deg)',.54],['scale(1.2,.76)',1]]],
+  rollR:[1000,1e9,[['translateY(-42%) rotate(0deg) translateY(42%)',0],['translateY(-42%) rotate(180deg) translateY(42%)',.5],['translateY(-42%) rotate(360deg) translateY(42%)',1]],'linear'],
+  rollL:[1000,1e9,[['translateY(-42%) rotate(0deg) translateY(42%)',0],['translateY(-42%) rotate(-180deg) translateY(42%)',.5],['translateY(-42%) rotate(-360deg) translateY(42%)',1]],'linear'],
+  run:[400,1e9,[['translateX(3%) rotate(7deg) scale(1.08,.9)',0],['translateY(-17%) rotate(11deg) scale(.95,1.07)',.5],['translateX(3%) rotate(7deg) scale(1.08,.9)',1]]],
+  runL:[400,1e9,[['translateX(-3%) rotate(-7deg) scale(1.08,.9)',0],['translateY(-17%) rotate(-11deg) scale(.95,1.07)',.5],['translateX(-3%) rotate(-7deg) scale(1.08,.9)',1]]],
+  peek:[1500,1,[['',0],['scale(1.16,.78)',.14],['translateY(-16%) scale(.9,1.16)',.3],['translateY(-16%) scale(.9,1.16) rotate(7deg)',.5],['translateY(-16%) scale(.9,1.16) rotate(-7deg)',.72],['scale(1.14,.82)',.88],['',1]]],
+  jump:[900,1,[['',0],['scale(1.2,.72)',.2],['translateY(-48%) scale(.88,1.16)',.46],['translateY(-50%) scale(.94,1.06) rotate(5deg)',.54],['scale(1.24,.7)',.76],['translateY(-7%) scale(.97,1.05)',.88],['',1]]],
+  dance:[2600,1,[['',0],['translate(-16%,-12%) rotate(-15deg)',.1],['translate(-18%,0) scale(1.1,.88) rotate(-8deg)',.2],['translate(16%,-12%) rotate(15deg)',.32],['translate(18%,0) scale(1.1,.88) rotate(8deg)',.42],['translate(-16%,-12%) rotate(-15deg)',.54],['translate(-18%,0) scale(1.1,.88) rotate(-8deg)',.64],['translateY(-34%) rotate(0deg) scale(.92,1.1)',.8],['scale(1.2,.76)',.92],['',1]]],
+  dig:[2000,1,[['',0],['translate(5%,4%) rotate(20deg) scale(1.04,.92)',.12],['translate(9%,-4%) rotate(10deg)',.22],['translate(5%,5%) rotate(22deg) scale(1.06,.9)',.32],['translate(9%,-4%) rotate(10deg)',.42],['translate(5%,5%) rotate(22deg) scale(1.06,.9)',.52],['translate(9%,-4%) rotate(10deg)',.62],['scale(1.16,.76)',.72],['translateY(-26%) scale(.92,1.1)',.85],['',1]]],
+  stretch:[1900,1,[['',0],['scale(1.2,.74)',.22],['scale(.84,1.28)',.44],['scale(.82,1.32) rotate(4deg)',.58],['scale(.84,1.28) rotate(-4deg)',.72],['scale(1.1,.9)',.88],['',1]]],
+  look:[2400,1,[['',0],['translateX(-10%) rotate(-16deg)',.16],['translateX(-10%) rotate(-16deg)',.4],['translateX(10%) rotate(16deg)',.56],['translateX(10%) rotate(16deg)',.82],['',1]]],
+  flip:[1100,1,[['',0],['scale(1.22,.7)',.18],['translateY(-62%) rotate(0deg)',.36],['translateY(-66%) rotate(180deg)',.52],['translateY(-34%) rotate(360deg)',.72],['scale(1.24,.7) rotate(360deg)',.84],['rotate(360deg)',1]]],
+  spin:[1000,1,[['',0],['scale(1.16,.8)',.12],['scaleX(-1)',.3],['scaleX(1)',.48],['scaleX(-1)',.66],['scaleX(1)',.84],['',1]]],
+  bow:[1500,1,[['',0],['rotate(0deg) scale(1,1.06)',.15],['translate(4%,6%) rotate(26deg) scale(1,.9)',.4],['translate(4%,6%) rotate(26deg) scale(1,.9)',.65],['',1]]],
+  slideR:[420,1e9,[['rotate(13deg) scale(1.04,.95)',0],['translateY(-4%) rotate(19deg)',.5],['rotate(13deg) scale(1.04,.95)',1]]],
+  slideL:[420,1e9,[['rotate(-13deg) scale(1.04,.95)',0],['translateY(-4%) rotate(-19deg)',.5],['rotate(-13deg) scale(1.04,.95)',1]]],
+  upside:[1300,1e9,[['rotate(174deg)',0],['rotate(186deg) scale(1.04,.96)',.5],['rotate(174deg)',1]]],
+  hang:[900,1e9,[['rotate(-9deg) scale(.95,1.08)',0],['rotate(9deg) scale(.95,1.08)',.5],['rotate(-9deg) scale(.95,1.08)',1]]],
+  shake:[700,1,[['',0],['translateX(-9%) rotate(-9deg)',.15],['translateX(9%) rotate(9deg)',.32],['translateX(-8%) rotate(-7deg)',.5],['translateX(7%) rotate(6deg)',.68],['',1]]]};
+function mvStop(e){e._bl?.cancel();e._bl=null;e._mv?.cancel();e._mv=null;e._mn=''}
+function mv(e,n,then){if(!e.animate||roStill())return 0;if(e._mn===n&&MV_K[n][1]>1)return 0;const [ms,it,k,ez]=MV_K[n];let from='';if(e._mv&&e._mv.playState==='running')try{from=getComputedStyle(e).transform}catch(x){}e._bl?.cancel();e._bl=null;e._mv?.cancel();e._mn=n;
+  /* 换动作时从现在的姿势顺过去，跳到半空也不会被掰回原位 */
+  const bl=from&&from!=='none'?170:0;if(bl)e._bl=e.animate([{transform:from},{transform:k[0][0]||'none'}],{duration:bl,easing:'ease-out'});
+  const a=e._mv=e.animate(k.map(([t,o])=>({transform:t||'none',offset:o,easing:ez||'ease-in-out'})),{duration:ms,delay:bl,iterations:it>1?Infinity:1});
+  if(it===1)a.onfinish=()=>{if(e._mv===a){e._mv=null;e._mn='';mv(e,then||'breathe')}};return ms}
+const OUTFIT_M={h:{santa:['圣诞帽','Santa hat','Weihnachtsmütze'],top:['礼帽','Top hat','Zylinder'],
+    crown:['皇冠','Crown','Krone'],bow:['蝴蝶结','Bow','Schleife'],beanie:['毛线帽','Beanie','Strickmütze'],
+    frog:['青蛙帽','Frog hat','Froschmütze']},
+  x:{sun:['墨镜','Sunglasses','Sonnenbrille'],round:['圆眼镜','Round glasses','Runde Brille'],
+    star:['星星眼镜','Star glasses','Sternenbrille']},
+  s:{red:['红围巾','Red scarf','Roter Schal'],stripe:['条纹围巾','Striped scarf','Gestreifter Schal'],
+    green:['绿围巾','Green scarf','Grüner Schal']},
+  g:{white:['白手套','White gloves','Weiße Handschuhe'],box:['拳击手套','Boxing gloves','Boxhandschuhe'],
+    mitten:['毛线手套','Mittens','Strickhandschuhe']},
+  f:{red:['小红鞋','Red shoes','Rote Schuhe'],boot:['小靴子','Boots','Stiefel'],
+    white:['白球鞋','White sneakers','Weiße Sneaker'],gold:['金鞋子','Gold shoes','Goldene Schuhe']}};
 if(!ME){$('pair').hidden=false;$('app').remove();
   /* 没有电脑也能玩：在手机上直接领养。身份和钥匙在本机随机生成，第一次连上服务器时登记 */
-  const X=(zh,en,de)=>LANG==='zh'?zh:LANG==='de'?de:en,A=$('adopt'),cv=el('canvas');let col='#d97757',f=0;
+  const X=(zh,en,de)=>LANG==='zh'?zh:LANG==='de'?de:en,A=$('adopt'),cv=el('canvas'),R=Math.random,any=a=>a[R()*a.length|0];let col='#d97757',f=0,base=0,tabK='c',sayT=0;const fit={h:'none',x:'none',s:'none',g:'none',f:'none'};
+  const PART={h:HATS,x:GLASSES,s:SCARF,g:GLOVES,f:SHOES},lookNow=()=>cleanLook({c:col,...fit},col),wideM=matchMedia('(min-width:820px) and (min-height:560px)');
   $('pairPc').querySelector('summary').textContent=X('电脑上已经有一只了？','Already have one on your computer?','Schon eine am Computer?');
   const field=(t,ph,id)=>{const w=el('div','f px'),l=el('label',null,t),i=el('input');l.htmlFor=i.id=id;i.placeholder=ph;i.maxLength=12;i.autocomplete='off';w.append(l,i);two.appendChild(w);return i};
-  const two=el('div','two'),sea=el('canvas','shore'),top=el('div','top'),say=el('div','say px',X('你好呀，我还没有名字','Hi! I have no name yet','Hallo! Ich habe noch keinen Namen')),tail=el('div','tail'),cols=el('div','cols');
+  const two=el('div','two'),sea=el('canvas','shore'),top=el('div','top'),bub=el('div','bub'),say=el('div','say px',X('你好呀，我还没有名字','Hi! I have no name yet','Hallo! Ich habe noch keinen Namen')),tail=el('div','tail'),hold=el('div','spot'),shd=el('div','shd'),tabs=el('div','tabs'),cols=el('div','cols');
   const stg=el('div','stg'),pan=el('div','pan px'),fr=el('div');fr.id='adFr';$('pair').prepend(sea,fr);sea.style.cssText='position:absolute;inset:0;width:100%;height:100%;image-rendering:pixelated';cv.className='cr';
   top.append(el('h2',null,X('领养一只小钳','Adopt a Xiaoqian','Adoptiere Xiaoqian')),el('p',null,X('它有自己的生活，也会回来讲给你听。','It has a life of its own, and tells you all about it.','Sie hat ihr eigenes Leben und erzählt dir davon.')));
   const pn=field(X('它的名字','Its name','Ihr Name'),X('小钳','Xiaoqian','Xiaoqian'),'adP'),on=field(X('它叫你','It calls you','Sie nennt dich'),X('主人','Friend','Mensch'),'adN');
-  const hop=t=>{if(t)say.textContent=t;cv.classList.add('hop');setTimeout(()=>cv.classList.remove('hop'),160)};
-  pn.oninput=()=>{const n=clean(pn.value,12);say.textContent=n?X('我叫'+n+'！','I am '+n+'!','Ich bin '+n+'!'):X('你好呀，我还没有名字','Hi! I have no name yet','Hallo! Ich habe noch keinen Namen')};
-  on.oninput=()=>{const n=clean(on.value,12);say.textContent=n?X(n+'，记住啦',n+', got it',n+', gemerkt'):X('那我叫你什么呢？','What should I call you?','Wie soll ich dich nennen?')};
-  /* 八只小的排在沙滩上，点哪只，中间那只就变成什么颜色 */
-  /* 宽屏时还有两三只在旁边玩，点它们也能选 */
-  const wideM=matchMedia('(min-width:820px) and (min-height:560px)'),pals=[0,1,2].map(()=>{const k=el('canvas');k.onclick=()=>pick(k.c);fr.appendChild(k);return k}),pick=c=>[...cols.children].find(b=>b.c===c)?.click();
-  const show=()=>{const big=wideM.matches,a=sea.getBoundingClientRect(),q=cv.getBoundingClientRect(),cx=q.left-a.left+q.width/2;sea.dataset.z=big?6:4;sea.dataset.cx=cx;crab(cv,cleanLook(null,col),false,f);seaside(sea,f,16,cv.classList.contains('hop')?lastFy:lastFy=q.top-a.top+q.height*15.6/17);
-    const W=$('pair').clientWidth,n=CRAB_COLS.findIndex(x=>x[0]===col),at=[cx-196,cx+204,W-112];pals.forEach((k,i)=>{k.hidden=!big||i===0&&at[0]<150||i===2&&W<1400;if(k.hidden)return;k.c=CRAB_COLS[(n+[2,5,3][i])%8][0];k.style.left=at[i]+'px';k.style.top=lastFy-[126,118,26][i]+'px';k.classList.toggle('up',(f+i*3)%9===0);crab(k,cleanLook(null,k.c),false,f+i)})};let lastFy=0;
-  CRAB_COLS.map(([c,...n])=>[c,X(...n)]).forEach(([c,n])=>{const b=el('button'),k=el('canvas');b.type='button';b.setAttribute('aria-label',n);b.setAttribute('aria-pressed',c===col);b.c=c;crab(k,cleanLook(null,c),false);b.appendChild(k);b.onclick=()=>{col=c;[...cols.children].forEach(x=>x.setAttribute('aria-pressed',x===b));show();hop(X('这个是'+n,n+'!',n+'!'))};cols.appendChild(b)});
+  const talk=t=>{say.textContent=t;bub.classList.remove('off');clearTimeout(sayT);sayT=setTimeout(()=>bub.classList.add('off'),4200)};
+  /* 我：x 离中间多远，d 站得多靠前（0 靠海，1 靠近你）。走路用 translate，身段用 mv，互不打架 */
+  const me0={x:0,d:.5,w:0,t:Date.now()+1800},lim=()=>wideM.matches?190:Math.max(0,Math.min(120,innerWidth/2-84)),deep=()=>wideM.matches?84:26,sz=d=>.84+d*.28;
+  const put=()=>{const y=(me0.d-.5)*deep(),z=sz(me0.d);for(const e of[cv,shd]){e.style.translate=me0.x+'px '+y+'px';e.style.scale=z}bub.style.translate=Math.max(-lim()*.8,Math.min(lim()*.8,me0.x))+'px '+(y-(z-1)*cv.clientHeight*.86-(fit.h==='none'?0:cv.clientHeight*.2))+'px'};
+  const wt=t=>{for(const e of[cv,shd,bub])e.style.setProperty('--wt',t+'s')};
+  const walk=(x,d,g)=>{if(roStill()){me0.x=x;me0.d=d;put();return}x=Math.max(-lim(),Math.min(lim(),x));const dx=x-me0.x,len=Math.hypot(dx,(d-me0.d)*deep());g=g||any(['walk','walk','leap','run','roll']);let t=len/({walk:70,leap:92,run:150,roll:130}[g]);if(g==='leap')t=Math.max(1,Math.round(t/.88))*.88;if(g==='roll')t=Math.max(1,Math.round(t));
+    me0.x=x;me0.d=d;me0.w=1;me0.t=Date.now()+t*1000;wt(t);put();mv(cv,g==='roll'?(dx<0?'rollL':'rollR'):g==='run'?(dx<0?'runL':'run'):g)};
+  const act=(n,t)=>{if(me0.w){const q=cv.getBoundingClientRect(),h=hold.getBoundingClientRect();me0.x=Math.max(-lim(),Math.min(lim(),q.left+q.width/2-h.left-h.width/2));me0.w=0;wt(0);put()}if(t)talk(t);me0.t=Date.now()+mv(cv,n)+900};
+  const tick=()=>{if(document.hidden)return;const now=Date.now();if(now>=me0.t){if(me0.w){me0.w=0;mv(cv,'breathe');me0.t=now+300+R()*900}else if(document.activeElement===pn||document.activeElement===on)me0.t=now+1500;else if(R()<.3)act(any(['look','jump','dance','spin','stretch','peek','flip']));else walk((R()*2-1)*lim(),R())}
+    pals.forEach(a=>{if(a.e.hidden||now<a.t)return;if(a.w){a.w=0;mv(a.c,'breathe');a.t=now+700+R()*2600;return}if(R()<.35){a.t=now+mv(a.c,any(['jump','look','dance','spin','dig']))+600;return}const[x0,x1]=a.r,x=x0+R()*(x1-x0),t=Math.abs(x-a.x)/(wideM.matches?46:30);a.x=x;a.w=1;a.t=now+t*1000;a.e.style.setProperty('--wt',t+'s');a.e.style.left=x+'px';mv(a.c,'amble')})};
+  pn.oninput=()=>{const n=clean(pn.value,12);talk(n?X('我叫'+n+'！','I am '+n+'!','Ich bin '+n+'!'):X('你好呀，我还没有名字','Hi! I have no name yet','Hallo! Ich habe noch keinen Namen'))};pn.onchange=()=>{if(clean(pn.value,12))act('jump')};
+  on.oninput=()=>{const n=clean(on.value,12);talk(n?X(n+'，记住啦',n+', got it',n+', gemerkt'):X('那我叫你什么呢？','What should I call you?','Wie soll ich dich nennen?'))};
+  /* 旁边玩的几只，各穿各的；点一下就照它的样子打扮 */
+  const pals=[['#7fb8e6',{h:1,s:1}],['#f2c14e',{x:1}],['#8fcf8f',{h:1,f:1}]].map(([c,w],i)=>{const e=el('button'),k=el('canvas'),l={c};e.type='button';for(const q in w)l[q]=any(Object.keys(PART[q]).filter(z=>z!=='none'));e.setAttribute('aria-label',X('照它的样子打扮','Dress like this one','So anziehen'));e.appendChild(k);fr.appendChild(e);const a={e,c:k,l,x:0,w:0,t:Date.now()+900+i*1300,r:[0,0]};e.onclick=()=>{mv(k,'jump');a.t=Date.now()+1500;col=l.c;for(const q in fit)fit[q]=l[q]||'none';draw();act('spin',X('我也要穿这一身','I want that too','Das will ich auch'))};return a});
+  const show=()=>{const big=wideM.matches,a=sea.getBoundingClientRect(),h=hold.getBoundingClientRect(),cx=h.left-a.left+h.width/2,W=$('pair').clientWidth;sea.dataset.z=big?6:4;base=h.top-a.top+h.height*15.6/17;seaside(sea,f,0,base);
+    const s=big?104:58,ps=pan.getBoundingClientRect().left-a.left;pals.forEach((q,i)=>{q.e.hidden=big?i===2&&W<1400:i>0;q.r=big?[[60,cx-40],[cx+30,ps-50],[W-150,W-70]][i]:[34,W-34];if(!q.x||q.big!==big||q.W!==W){q.big=big;q.W=W;q.x=big?[Math.max(60,cx-230),Math.min(ps-60,cx+220),W-112][i]:W*.82;q.w=0;q.e.style.setProperty('--wt','0s');q.e.style.left=q.x+'px'}
+      q.e.style.width=q.e.style.height=s+'px';q.c.style.width=q.c.style.height=s+'px';q.e.style.top=base-s*.92-(big?[46,40,-52][i]:34)+'px';crab(q.c,cleanLook(q.l,q.l.c),false,f+i)});put();crab(cv,lookNow(),false,f)};
+  /* 上面一排选哪一类，下面就是那一类，每个都画在它身上给你看 */
+  const TAB=[['c',X('颜色','Colour','Farbe')],['h',X('帽子','Hats','Hüte')],['x',X('眼镜','Glasses','Brille')],['s',X('围巾','Scarf','Schal')],['g',X('手套','Gloves','Handschuhe')],['f',X('鞋子','Shoes','Schuhe')]],nm=(k,id)=>X(...(id==='supersanta'?['超级圣诞帽','Super Santa hat','Super-Nikolausmütze']:OUTFIT_M[k]?.[id]||['不戴了','Nothing','Nichts']));
+  const draw=()=>{tabs.textContent='';TAB.forEach(([k,n])=>{const b=el('button',null,n);b.type='button';b.setAttribute('aria-pressed',k===tabK);b.onclick=()=>{tabK=k;cols.scrollLeft=cols.scrollTop=0;draw()};tabs.appendChild(b)});
+    const x0=cols.scrollLeft,y0=cols.scrollTop;cols.textContent='';cols.className='cols'+(tabK==='c'?' all':'');const add=(look,n,sel,g)=>{const b=el('button'),k=el('canvas');b.type='button';b.title=n;b.setAttribute('aria-label',n);b.setAttribute('aria-pressed',sel);b.appendChild(k);b.onclick=g;cols.appendChild(b);crab(k,cleanLook(look,look.c),false)};
+    if(tabK==='c')CRAB_COLS.forEach(([c,...n])=>add({c,...fit},X(...n),c===col,()=>{col=c;draw();act('jump',X('这个是'+n[0],n[1]+'!',n[2]+'!'))}));
+    else['none',...Object.keys(PART[tabK]).filter(x=>x!=='none')].forEach(id=>add({c:col,[tabK]:id},nm(tabK,id),fit[tabK]===id,()=>{fit[tabK]=id;draw();put();act(id==='none'?'shake':any(['spin','jump','bow']),id==='none'?X('那先不戴','Without it, then','Dann ohne'):any([X(nm(tabK,id)+'，好看吗？',nm(tabK,id)+'. Do I look good?',nm(tabK,id)+'. Steht mir das?'),X('就要这个','This one!','Das da!'),X('转一圈给你看','Watch me spin','Schau, ich drehe mich')]))}));
+    cols.scrollLeft=x0;cols.scrollTop=y0;crab(cv,lookNow(),false,f);tabs.querySelector('[aria-pressed=true]')?.scrollIntoView?.({block:'nearest',inline:'nearest'})};
+  const dice=el('button','dice',X('随便穿一套','Surprise me','Überrasch mich'));dice.type='button';dice.onclick=()=>{col=any(CRAB_COLS)[0];for(const k of Object.keys(fit))fit[k]=R()<.45?'none':any(Object.keys(PART[k]).filter(x=>x!=='none'));if(Object.values(fit).every(v=>v==='none'))fit.h=any(Object.keys(HATS).filter(x=>x!=='none'));draw();act('flip',any([X('这身怎么样？','How about this?','Wie ist das?'),X('换好啦','All dressed','Fertig angezogen')]))};
+  cv.onclick=()=>act(any(['jump','spin','dance','flip','bow']),any([X('嘿嘿','Hehe','Hihi'),X('痒！','That tickles!','Das kitzelt!'),X('带我回家吗？','Take me home?','Nimmst du mich mit?')]));
+  /* 点沙滩，它就走过去 */
+  $('pair').addEventListener('click',e=>{if(e.target.closest('.pan,button,a,input,.cr'))return;const h=hold.getBoundingClientRect(),y=e.clientY-(h.top+h.height*.9);if(y<-70)return;walk(e.clientX-h.left-h.width/2,Math.max(0,Math.min(1,.5+y/deep())),'run')});
   const go=el('button','go px',X('带它回家','Take it home','Mit nach Hause nehmen'));go.type='button';
   go.onclick=()=>{go.disabled=true;const rnd=n=>[...crypto.getRandomValues(new Uint8Array(n))].map(b=>b.toString(16).padStart(2,'0')).join(''),now=Date.now();
-    const me={u:rnd(10),k:rnd(24),n:clean(on.value,12)||on.placeholder,p:clean(pn.value,12)||pn.placeholder,c:col,g:'',gn:'大厅'},look=cleanLook(null,col);me.look=look;
+    const me={u:rnd(10),k:rnd(24),n:clean(on.value,12)||on.placeholder,p:clean(pn.value,12)||pn.placeholder,c:col,g:'',gn:'大厅'},look=lookNow();me.look=look;
     /* fromDesktop：服务器靠它认「这是真存档，不是空骨架」；born：这只是手机上领养的 */
     const data={v:1,born:'phone',fromDesktop:1,profile:{name:me.n,pname:me.p,pers:'friendly',look,aff:0},home:{coins:666,giftXmas2026:1},
       mom:[{t:X('🧧 搬进手机里啦，新人红包 🐚666','🧧 Moved in! Welcome gift: 🐚666','🧧 Eingezogen! Willkommensgeschenk: 🐚666'),at:now}]};
     if(!ls.set('sv',{baseRev:0,baseData:null,data,localAt:now,dirty:true})||!ls.set('me',me)){go.disabled=false;alert(X('这个浏览器不让保存，换 Safari 或 Chrome 打开试试。','This browser blocks saving. Try Safari or Chrome.','Dieser Browser kann nichts speichern. Versuch es mit Safari oder Chrome.'));return}
     try{localStorage.setItem('m-boot',cv.toDataURL())}catch(e){}
     location.replace('/m?'+meHash(me))};
-  stg.append(say,tail,cv);pan.append(cols,two,go,$('pairPc'));A.append(top,stg,pan);show();document.fonts?.ready.then(show);$('pairPc').ontoggle=show;addEventListener('resize',show);setInterval(()=>{if(document.hidden)return;f++;show()},500);return}
+  bub.append(say,tail);hold.append(shd,cv);stg.append(bub,hold);pan.append(tabs,cols,dice,two,go,$('pairPc'));A.append(top,stg,pan);draw();show();mv(cv,'breathe');talk(say.textContent);document.fonts?.ready.then(show);$('pairPc').ontoggle=show;addEventListener('resize',show);setInterval(()=>{if(document.hidden)return;f++;show()},500);setInterval(tick,150);return}
 $('app').hidden=false;
 
 /* ---------- 基本界面 ---------- */
@@ -1040,39 +1109,6 @@ const PET=['嘿嘿～','痒！','你在外面也想我啦？','我在家乖乖�
 const PET_LIVE=[T('电脑上的{0}蹭了蹭屏幕 ❤️',ME.p),T('它在电脑那边跳了一下！'),T('嘿嘿，电脑上的我感觉到了'),T('隔着手机也摸得到～')];
 let pf=0;const meCv=$('me');function kpTick(){try{kpAll.forEach(p=>p.draw())}catch(e){}}
 /*ROAM*/
-/* 身段：整只一起动（大家都能自己画角色，不往身上加手脚）。数字按身高的百分比，大小角色都一样有劲 */
-const MV_K={
-  breathe:[1900,1e9,[['',0],['scale(1.06,.93)',.5],['',1]]],
-  sleep:[3000,1e9,[['scale(1.08,.86)',0],['scale(1.14,.78)',.5],['scale(1.08,.86)',1]]],
-  walk:[560,1e9,[['scale(1.07,.92) rotate(0deg)',0],['translateY(-13%) scale(.96,1.05) rotate(8deg)',.25],['scale(1.07,.92) rotate(0deg)',.5],['translateY(-13%) scale(.96,1.05) rotate(-8deg)',.75],['scale(1.07,.92) rotate(0deg)',1]]],
-  /* 沙滩上小只的走法：慢一点、晃得轻一点 */
-  amble:[860,1e9,[['scale(1.04,.96)',0],['translateY(-9%) scale(.98,1.03) rotate(4deg)',.25],['scale(1.04,.96)',.5],['translateY(-9%) scale(.98,1.03) rotate(-4deg)',.75],['scale(1.04,.96)',1]]],
-  /* 首页换着走：大跳、打滚、小跑 */
-  leap:[880,1e9,[['scale(1.2,.76)',0],['translateY(-46%) scale(.9,1.14) rotate(6deg)',.42],['translateY(-46%) scale(.94,1.06) rotate(-4deg)',.54],['scale(1.2,.76)',1]]],
-  rollR:[1000,1e9,[['translateY(-42%) rotate(0deg) translateY(42%)',0],['translateY(-42%) rotate(180deg) translateY(42%)',.5],['translateY(-42%) rotate(360deg) translateY(42%)',1]],'linear'],
-  rollL:[1000,1e9,[['translateY(-42%) rotate(0deg) translateY(42%)',0],['translateY(-42%) rotate(-180deg) translateY(42%)',.5],['translateY(-42%) rotate(-360deg) translateY(42%)',1]],'linear'],
-  run:[400,1e9,[['translateX(3%) rotate(7deg) scale(1.08,.9)',0],['translateY(-17%) rotate(11deg) scale(.95,1.07)',.5],['translateX(3%) rotate(7deg) scale(1.08,.9)',1]]],
-  runL:[400,1e9,[['translateX(-3%) rotate(-7deg) scale(1.08,.9)',0],['translateY(-17%) rotate(-11deg) scale(.95,1.07)',.5],['translateX(-3%) rotate(-7deg) scale(1.08,.9)',1]]],
-  peek:[1500,1,[['',0],['scale(1.16,.78)',.14],['translateY(-16%) scale(.9,1.16)',.3],['translateY(-16%) scale(.9,1.16) rotate(7deg)',.5],['translateY(-16%) scale(.9,1.16) rotate(-7deg)',.72],['scale(1.14,.82)',.88],['',1]]],
-  jump:[900,1,[['',0],['scale(1.2,.72)',.2],['translateY(-48%) scale(.88,1.16)',.46],['translateY(-50%) scale(.94,1.06) rotate(5deg)',.54],['scale(1.24,.7)',.76],['translateY(-7%) scale(.97,1.05)',.88],['',1]]],
-  dance:[2600,1,[['',0],['translate(-16%,-12%) rotate(-15deg)',.1],['translate(-18%,0) scale(1.1,.88) rotate(-8deg)',.2],['translate(16%,-12%) rotate(15deg)',.32],['translate(18%,0) scale(1.1,.88) rotate(8deg)',.42],['translate(-16%,-12%) rotate(-15deg)',.54],['translate(-18%,0) scale(1.1,.88) rotate(-8deg)',.64],['translateY(-34%) rotate(0deg) scale(.92,1.1)',.8],['scale(1.2,.76)',.92],['',1]]],
-  dig:[2000,1,[['',0],['translate(5%,4%) rotate(20deg) scale(1.04,.92)',.12],['translate(9%,-4%) rotate(10deg)',.22],['translate(5%,5%) rotate(22deg) scale(1.06,.9)',.32],['translate(9%,-4%) rotate(10deg)',.42],['translate(5%,5%) rotate(22deg) scale(1.06,.9)',.52],['translate(9%,-4%) rotate(10deg)',.62],['scale(1.16,.76)',.72],['translateY(-26%) scale(.92,1.1)',.85],['',1]]],
-  stretch:[1900,1,[['',0],['scale(1.2,.74)',.22],['scale(.84,1.28)',.44],['scale(.82,1.32) rotate(4deg)',.58],['scale(.84,1.28) rotate(-4deg)',.72],['scale(1.1,.9)',.88],['',1]]],
-  look:[2400,1,[['',0],['translateX(-10%) rotate(-16deg)',.16],['translateX(-10%) rotate(-16deg)',.4],['translateX(10%) rotate(16deg)',.56],['translateX(10%) rotate(16deg)',.82],['',1]]],
-  flip:[1100,1,[['',0],['scale(1.22,.7)',.18],['translateY(-62%) rotate(0deg)',.36],['translateY(-66%) rotate(180deg)',.52],['translateY(-34%) rotate(360deg)',.72],['scale(1.24,.7) rotate(360deg)',.84],['rotate(360deg)',1]]],
-  spin:[1000,1,[['',0],['scale(1.16,.8)',.12],['scaleX(-1)',.3],['scaleX(1)',.48],['scaleX(-1)',.66],['scaleX(1)',.84],['',1]]],
-  bow:[1500,1,[['',0],['rotate(0deg) scale(1,1.06)',.15],['translate(4%,6%) rotate(26deg) scale(1,.9)',.4],['translate(4%,6%) rotate(26deg) scale(1,.9)',.65],['',1]]],
-  slideR:[420,1e9,[['rotate(13deg) scale(1.04,.95)',0],['translateY(-4%) rotate(19deg)',.5],['rotate(13deg) scale(1.04,.95)',1]]],
-  slideL:[420,1e9,[['rotate(-13deg) scale(1.04,.95)',0],['translateY(-4%) rotate(-19deg)',.5],['rotate(-13deg) scale(1.04,.95)',1]]],
-  upside:[1300,1e9,[['rotate(174deg)',0],['rotate(186deg) scale(1.04,.96)',.5],['rotate(174deg)',1]]],
-  hang:[900,1e9,[['rotate(-9deg) scale(.95,1.08)',0],['rotate(9deg) scale(.95,1.08)',.5],['rotate(-9deg) scale(.95,1.08)',1]]],
-  shake:[700,1,[['',0],['translateX(-9%) rotate(-9deg)',.15],['translateX(9%) rotate(9deg)',.32],['translateX(-8%) rotate(-7deg)',.5],['translateX(7%) rotate(6deg)',.68],['',1]]]};
-function mvStop(e){e._bl?.cancel();e._bl=null;e._mv?.cancel();e._mv=null;e._mn=''}
-function mv(e,n,then){if(!e.animate||roStill())return 0;if(e._mn===n&&MV_K[n][1]>1)return 0;const [ms,it,k,ez]=MV_K[n];let from='';if(e._mv&&e._mv.playState==='running')try{from=getComputedStyle(e).transform}catch(x){}e._bl?.cancel();e._bl=null;e._mv?.cancel();e._mn=n;
-  /* 换动作时从现在的姿势顺过去，跳到半空也不会被掰回原位 */
-  const bl=from&&from!=='none'?170:0;if(bl)e._bl=e.animate([{transform:from},{transform:k[0][0]||'none'}],{duration:bl,easing:'ease-out'});
-  const a=e._mv=e.animate(k.map(([t,o])=>({transform:t||'none',offset:o,easing:ez||'ease-in-out'})),{duration:ms,delay:bl,iterations:it>1?Infinity:1});
-  if(it===1)a.onfinish=()=>{if(e._mv===a){e._mv=null;e._mn='';mv(e,then||'breathe')}};return ms}
 /* 首页：喂食一排、四个入口、小钳的一天。其余几栏收进底下弹出来的抽屉，抽屉开着时上面还看得见小钳，换衣服当场看效果 */
 const DOCK=()=>[['fish',L3('喂它','Feed','Füttern'),['feed']],['hat',L3('换装','Outfits','Umziehen'),['ward']],['brush',L3('创作','Create','Malen'),()=>setTab('cr')],['ball',L3('去玩','Play','Spielen'),()=>outOpen()],['more',L3('更多','More','Mehr'),()=>moreOpen()]];
 const OUTS=()=>[['star',L3('赶海','Beach','Strand'),L3('捡贝壳，能叫上朋友','Collect shells, bring friends','Muscheln sammeln, auch zu zweit'),()=>BM?seaHome():seaGo(),JOB],['tray',L3('打工','Work','Arbeit'),L3('一分钟，挣几个贝壳','A minute for a few shells','Eine Minute für ein paar Muscheln'),()=>jobGo(),JOB||BM],['btl',L3('漂流瓶','Bottles','Flaschenpost'),L3('写句话扔进海里','Write a line, throw it in','Schreib etwas und wirf es ins Meer'),()=>btlOpen()],['note',L3('跳舞','Dance','Tanzen'),L3('跟着你的歌跳','To your own music','Zu deiner Musik'),()=>danceOpen()],...(hbOn()?[['hong',L3('发红包','Red packet','Umschlag'),'',()=>hbOpen()]]:[])];
@@ -1090,7 +1126,7 @@ function dockOpen(title,ks){dockUp?.(1);dockFin?.();const o=el('div','sheetx cle
   const fin=()=>{if(dockFin!==fin)return;dockFin=null;home.forEach(([bk,body,was],i)=>{blkOpen[ks[i]]=was;bk.appendChild(body)});o.remove();blkApply()},end=now=>{if(dockUp!==end)return;dockUp=null;if(now===1)fin();else sheetOut(o,d,fin)};dockUp=end;dockFin=fin;x.onclick=()=>end();sheetDrag(d,h,()=>end());o.onclick=e=>{if(e.target===o)end()};o.appendChild(d);document.body.appendChild(o);wdSig='';render()}
 function dockDraw(){const g=$('dock');if(g.childNodes.length)return;{const c=$('chB');c.setAttribute('aria-label',L3('和 '+ME.p+' 聊天','Chat with '+ME.p,'Mit '+ME.p+' reden'));c.replaceChildren(pixIc('chat'));c.onclick=()=>{chHome=1;chatSub='dm';setTab('ch')}}DOCK().forEach(([ic,n,ks])=>{const b=el('button');b.type='button';b.append(pixIc(ic),el('span',null,n));if(typeof ks==='function'){if(ic==='ball')b.id='goSea';if(ic==='fish')b.id='goFeed';b.onclick=ks}else{if(ic==='fish')b.id='goFeed';b.onclick=()=>{tutNext('feed');dockOpen(n,ks)}}g.appendChild(b)})}
 /* 小钳自己在沙滩上走：走走停停、打个盹、偶尔说句话；点沙滩它就走过去。只在首页动，手机设了「减少动态效果」就不动 */
-const RO={x:0,d:.62,act:'idle',until:Date.now()+2500,step:0},roStill=()=>{const v=ls.get('mvOn',null);return v===null?matchMedia('(prefers-reduced-motion:reduce)').matches:!v};
+const RO={x:0,d:.62,act:'idle',until:Date.now()+2500,step:0};
 setTimeout(function ask(){if(ls.get('mvOn',null)!==null||!roStill())return;if(tab!=='home'||document.querySelector('.sheetx')||document.hidden||$('pair')&&!$('pair').hidden){setTimeout(ask,3000);return}sheetM(L3('它现在站着不动','It is standing still','Es steht still'),L3('你的手机开了「减少动态效果」，所以它没敢动。要让它动起来吗？只影响小钳。','Your phone has Reduce Motion on, so it stays still. Let it move? Only affects Xiaoqian.','Dein Handy hat „Bewegung reduzieren“ an. Darf es sich bewegen? Gilt nur für Xiaoqian.'),(b,close)=>b.appendChild(pairM(L3('就这样','Keep still','So lassen'),L3('动起来','Let it move','Beweg dich'),()=>{ls.set('mvOn',false);close()},()=>{ls.set('mvOn',true);close();RO.until=0;mv(meCv,'jump')})))},2500);
 const roMax=()=>Math.max(0,innerWidth/2-70);
 /* 近大远小：我和客人共用一把尺子，站在同一排就一样大；来的人多，大家一起小一点 */
@@ -3341,17 +3377,6 @@ function peerMoments(pr){const clean=m=>({t:String(m.t).slice(0,80),at:Number.is
   if(Array.isArray(pr?.dys))return pr.dys.filter(m=>m&&typeof m.t==='string'&&m.t&&m.k!=='trade').slice(0,10).map(clean);
   if(typeof pr?.dy==='string'&&pr.dy)return[{t:pr.dy.slice(0,80),at:0}];return[]}
 function dyAgo(at){const m=(Date.now()-at)/60000|0;return m<1?T('刚刚'):m<60?T('{0} 分钟前',m):m<1440?T('{0} 小时前',m/60|0):T('{0} 天前',m/1440|0)}
-const OUTFIT_M={h:{santa:['圣诞帽','Santa hat','Weihnachtsmütze'],top:['礼帽','Top hat','Zylinder'],
-    crown:['皇冠','Crown','Krone'],bow:['蝴蝶结','Bow','Schleife'],beanie:['毛线帽','Beanie','Strickmütze'],
-    frog:['青蛙帽','Frog hat','Froschmütze']},
-  x:{sun:['墨镜','Sunglasses','Sonnenbrille'],round:['圆眼镜','Round glasses','Runde Brille'],
-    star:['星星眼镜','Star glasses','Sternenbrille']},
-  s:{red:['红围巾','Red scarf','Roter Schal'],stripe:['条纹围巾','Striped scarf','Gestreifter Schal'],
-    green:['绿围巾','Green scarf','Grüner Schal']},
-  g:{white:['白手套','White gloves','Weiße Handschuhe'],box:['拳击手套','Boxing gloves','Boxhandschuhe'],
-    mitten:['毛线手套','Mittens','Strickhandschuhe']},
-  f:{red:['小红鞋','Red shoes','Rote Schuhe'],boot:['小靴子','Boots','Stiefel'],
-    white:['白球鞋','White sneakers','Weiße Sneaker'],gold:['金鞋子','Gold shoes','Goldene Schuhe']}};
 /* 好友列表：一人一行，右边只留「发消息」；别的都收进点开的卡片里。
    感情线只留好友的，收在好友卡片里；小宝宝整个去掉了（2026-12-31 舒然） */
 function renderFr(){const box=$('frList');if(box.contains(document.activeElement)&&document.activeElement.id==='frNum')return;box.innerHTML='';frTop(box);const fl=FL(),fsum=$('frSum');
