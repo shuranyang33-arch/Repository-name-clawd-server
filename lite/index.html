@@ -9200,6 +9200,7 @@ async function onFriendMsg(m,p){const k=m.data.fr;if(!p.by)return;if(m.data?.pro
   if(k==='ptok'){if(p.by===myBy())setMyPt(m.data?.tok);return}
   if(k==='mcomb'){if(p.by===myBy()){const f=allFriends.find(x=>x.by===m.data?.by&&!x.isMe);inviteBeach(f||null)}return} /* 手机好友卡邀请赶海：只认自己手机，电脑走同一邀请流程 */
   if(k==='mbeach'){if(p.by===myBy()){if(m.data?.home){if(beachTrip()){const un=!!OUT.unlimited;beachSceneClose(true);plazaBack(!un)}}else if(!OUT)plazaGo(true,true)}return} /* 自己的手机喊它去赶海 / 回家 */
+  if(k==='mjob'){if(p.by===myBy()&&!OUT){if(lifeJobOK())lifeJobGo();else say(L3('今天干了好几份活了，明天再去','Enough work for today','Genug gearbeitet für heute'),2400)}return} /* 自己的手机派它去打工 */
   if(k==='mpet'){if(p.by===myBy())phonePet(m.data);return}
   if(k==='mktask'){if(p.by===myBy())marketToPhone(m.peer);return}
   if(k==='mtrade'||k==='mlev'||k==='mlevclose'||k==='mtip'||k==='mpin'||k==='mallow'||k==='mchat'){if(p.by!==myBy())return;
