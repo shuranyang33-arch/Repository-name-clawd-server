@@ -1073,7 +1073,7 @@ function movedGet(by, list) { const l = []; for (const f of (Array.isArray(list)
 const MART = new PMap('mart'); const mbRate = new Map();
 const MB_MAX_CHARS = 900000, MB_MAX_ARTS = 100;
 // 电脑衣柜里自己画的 / 别人送的作品，抄一份给自己的手机穿（2027-01-01 舒然：手机衣柜要和电脑一样）。by -> { t, h, arts }
-const DART = new PMap('dart'); const DART_MAX = 500000;
+const DART = new PMap('dart'); const DART_MAX = 500000, DART_PARTS = 8;
 // 手机作品同步到电脑：每件新作品作为一份「礼物」排队（电脑上线领取，沿用有回执的礼物通道）；MSYNC 记每件的状态 0 = 已排队 1 = 电脑已收到
 const MSYNC = new PMap('msync');
 function mobMarkDelivered(by, aid) {
@@ -2585,8 +2585,12 @@ wss.on('connection', (ws, req) => {
       // 电脑存（先报指纹，没变就不传图）；手机取。都只碰自己身份的那一份
       const no = err => send(ws, { t: 'res', id: m.id, ok: false, err });
       if (!by) return no('bad');
-      const v = DART.get(by), h = typeof m.h === 'string' ? m.h.slice(0, 40) : '';
-      if (c.mob) return send(ws, { t: 'res', id: m.id, ok: true, h: v ? v.h : '', ...(v && v.h !== h ? { arts: v.arts } : { same: 1 }) });
+      // 画得细的图很大，一份装不下就分几批：第 0 批还用原来的位置（老版本照旧能用），后面的放「编号#批次」
+      const p = Number.isInteger(m.p) && m.p > 0 && m.p < DART_PARTS ? m.p : 0, dk = p ? by + '#' + p : by;
+      const v = DART.get(dk), h = typeof m.h === 'string' ? m.h.slice(0, 40) : '';
+      const parts = () => { let n = DART.has(by) ? 1 : 0; while (n && n < DART_PARTS && DART.has(by + '#' + n)) n++; return n; };
+      if (!c.mob && Number.isInteger(m.ps)) for (let i = Math.max(1, m.ps); i < DART_PARTS; i++) if (DART.has(by + '#' + i)) DART.delete(by + '#' + i);
+      if (c.mob) return send(ws, { t: 'res', id: m.id, ok: true, ps: parts(), h: v ? v.h : '', ...(v && v.h !== h ? { arts: v.arts } : { same: 1 }) });
       if (!h) return no('bad');
       if (!m.arts) return send(ws, { t: 'res', id: m.id, ok: true, need: v && v.h === h ? 0 : 1 });
       if (!Array.isArray(m.arts) || m.arts.length > 200) return no('bad');
@@ -2595,7 +2599,7 @@ wss.on('connection', (ws, req) => {
       const arts = m.arts.filter(x => x && typeof x === 'object' && ['b', 'h', 'x', 's', 'g', 'f', 'u', 'v'].includes(x.k) && itemOK(x.k, String(x.u || '')) && itemMetaOK(x.k, x))
         .map(x => ({ id: String(x.id || '').replace(/[^\w-]/g, '').slice(0, 24), n: String(x.n || '').replace(/[\u0000-\u001f]/g, '').trim().slice(0, 12), k: x.k, u: x.u, z: x.z || 'm', ...(x.sleep ? { sleep: x.sleep } : {}), ...(x.m ? { m: 1 } : {}) }));
       if (JSON.stringify(arts).length > DART_MAX) return no('big');
-      DART.set(by, { t: nowD, h, arts }); while (DART.size > 20000) DART.delete(DART.keys().next().value);
+      DART.set(dk, { t: nowD, h, arts }); while (DART.size > 20000) DART.delete(DART.keys().next().value);
       send(ws, { t: 'res', id: m.id, ok: true });
       for (const x of rooms.get(room) || []) if (x.by === by && x.mob) send(x.ws, { t: 'msg', topic: 'deskArts', data: { h }, peer: '', by });
     } else if (m.t === 'mobBackup' || m.t === 'mobGet') {

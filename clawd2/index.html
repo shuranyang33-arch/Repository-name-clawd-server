@@ -2035,7 +2035,7 @@ function setSfx(v){SFXL=v===true?2:v===false?0:Math.max(0,Math.min(3,+v||0));SFX
 Object.assign(I18N.en,{"音效：":"Sound: ","关掉":"Off","小声":"Quiet","正常":"Normal","大声":"Loud"});
 function heart(n=1){sfx('heart');tall(1500+n*110);for(let k=0;k<n;k++)setTimeout(()=>fx('heart','♥',pet.offsetLeft+pet.offsetWidth*(.15+Math.random()*.6),pet.offsetTop-4+Math.random()*10),k*110)}
 /* 摸一下马上有反应：先按扁再弹回来，多飞几颗大爱心。只动画里面那张图，不动能点的范围，双击不会点空 */
-function petSquash(){const s=pet.querySelector(':scope>svg');if(!s?.animate||matchMedia('(prefers-reduced-motion:reduce)').matches)return;s.animate([{transform:'none'},{transform:'scale(1.2,.74)',offset:.2},{transform:'scale(.92,1.1)',offset:.55},{transform:'scale(1.05,.95)',offset:.8},{transform:'none'}],{duration:420,easing:'ease-out'});tall(1900);for(let k=0;k<4;k++)setTimeout(()=>{const l=fx('heart','♥',pet.offsetLeft+pet.offsetWidth*(.02+k*.27),pet.offsetTop-8-(k%2)*14);if(l){l.style.zIndex=90;l.style.fontSize=Math.round(24+Math.random()*12)+'px'}},k*60)}
+function petSquash(){const s=pet.querySelector(':scope>svg');if(!s?.animate||matchMedia('(prefers-reduced-motion:reduce)').matches)return;s.animate([{transform:'none'},{transform:'scale(1.2,.74)',offset:.2},{transform:'scale(.92,1.1)',offset:.55},{transform:'scale(1.05,.95)',offset:.8},{transform:'none'}],{duration:420,easing:'ease-out'});tall(1900);for(let k=0;k<2;k++)setTimeout(()=>{const l=fx('heart','♥',pet.offsetLeft+pet.offsetWidth*(.08+k*.6),pet.offsetTop-8-(k%2)*14);if(l){l.style.zIndex=90;l.style.fontSize=Math.round(24+Math.random()*12)+'px'}},k*60)}
 function hop(){pet.classList.remove('hop','bob');void pet.offsetWidth;pet.classList.add('hop');setTimeout(()=>{pet.classList.remove('hop');pet.classList.add('bob')},590)}
 function wake(){idle=0;if(sleeping){sleeping=false;if(window.plazaNews?.length){const l=plazaNews.splice(0),t=l.slice(-2).map(x=>{x=String(x).split('\n')[0];return x.length>46?x.slice(0,45)+'…':x}).join('\n')+(l.length>2?'\n'+T('（还有 ')+(l.length-2)+T(' 件，点我的名字看「小钳的一天」）'):'');setTimeout(()=>say(T('趁你不在：')+'\n'+t,9000),50)}else say(T('唔…醒了'))}}
 setInterval(()=>{frame++;blink=!sleeping&&Math.random()<.08;idle+=300;if(mode==='pet'&&!busy&&idle>60000&&!sleeping)sleeping=true;if(sleeping&&frame%6===0)fx('z','z',pet.offsetLeft+pet.offsetWidth*.6,pet.offsetTop+pet.offsetHeight*.3);
@@ -2485,11 +2485,13 @@ function petSay(lv){const now=Date.now(),h=new Date().getHours();petTimes=petTim
   if(h>=5&&h<10&&Math.random()<.2)return pickFresh(TAPX.morning);
   if((h>=23||h<4)&&Math.random()<.25)return pickFresh(TAPX.night);
   const L=isNonCrab()?NONCRAB_TAP:LINES[lv];return Math.random()<.6?persLine():pickFresh(L)}
+/* 平时摸只有动作，摸满七八下才开口说一句 */
+let ptN=0,ptNext=7+(Math.random()*2|0);
 function love(n=1,talk){if(OUT)return;
   if(talk)dayInc('pet');wake();happy=Date.now()+1500;heart(Math.min(n,4));
   const before=lvl(AFF);AFF+=n;store.set('clawd-aff',AFF);showAff();const after=lvl(AFF);
   if(after>before){heart(8);say(T('好感升级！我们是「')+lvName(after)+T('」了 ♥'),3000);moment(T('和主人的好感升到了「')+lvName(after)+T('」♥'))}
-  else if(talk&&Math.random()<.6){const t=petSay(after);if(t)say(t,1800,{cat:'poke'})}
+  else if(talk&&++ptN>=ptNext){ptN=0;ptNext=7+(Math.random()*2|0);const t=petSay(after);if(t)say(t,1800,{cat:'poke'})}
   draw();
 }
 
@@ -8476,13 +8478,13 @@ function buildVillCard(){const c=el('div','plaza-entry'),copy=el('div','plaza-co
 setTimeout(villAnnounce,5000);setInterval(villAnnounce,5*60000);setInterval(villTick,60000);setTimeout(villTick,20000);
 // ===/村民===
 /* 刚上线时服务器可能还在醒，连上了再去看回信、把画的装扮放回海里 */
-/* 反过来：电脑衣柜里自己画的、朋友送的、海里捡的，抄一份给自己的手机穿。手机上画的（mobAid）和商店买的手机自己有，不重复传；太多就先传新的 */
+/* 反过来：电脑衣柜里自己画的、朋友送的、海里捡的，抄一份给自己的手机穿。手机上画的（mobAid）和商店买的手机自己有，不重复传。一批最多 48 万字，装不下就放下一批（画得细的图很占地方，以前会被悄悄跳过） */
 let deskArtBusy=false,deskArtH='';
 async function deskArtsPush(){if(deskArtBusy||!btlOK())return;deskArtBusy=true;
-  try{const l=[];let n=0;for(const it of ITEMS){if(!['b','h','x','s','g','f','u','v'].includes(it.k)||it.mobAid||it.shopId&&!it.mine&&OWN.has(it.shopId)||it.remixOf&&!shopCanUse({remixOf:it.remixOf,origN:it.origN}))continue;
-      const o={id:String(it.id||''),n:it.n,k:it.k,u:it.u,z:validSize(it.z),...(it.sleep?{sleep:it.sleep}:{}),...(it.mine?{m:1}:{})},c=JSON.stringify(o).length+1;if(l.length>=200||n+c>480000)continue;n+=c;l.push(o)}
-    const t=JSON.stringify(l);let h=5381;for(let i=0;i<t.length;i++)h=(h*33^t.charCodeAt(i))>>>0;h=l.length+'-'+h.toString(36);if(h===deskArtH)return;
-    const q=await room._request({t:'deskArts',h},10000);if(!q?.ok)return;if(q.need){const r=await room._request({t:'deskArts',h,arts:l},30000);if(!r?.ok)return}deskArtH=h}catch(e){}finally{deskArtBusy=false}}
+  try{const P=[{n:0,l:[]}];let cnt=0;for(const it of ITEMS){if(!['b','h','x','s','g','f','u','v'].includes(it.k)||it.mobAid||it.shopId&&!it.mine&&OWN.has(it.shopId)||it.remixOf&&!shopCanUse({remixOf:it.remixOf,origN:it.origN}))continue;
+      const o={id:String(it.id||''),n:it.n,k:it.k,u:it.u,z:validSize(it.z),...(it.sleep?{sleep:it.sleep}:{}),...(it.mine?{m:1}:{})},c=JSON.stringify(o).length+1;if(cnt>=300||c>480000)continue;let b=P.find(x=>x.l.length<200&&x.n+c<=480000);if(!b){if(P.length>=8)continue;b={n:0,l:[]};P.push(b)}cnt++;b.n+=c;b.l.push(o)}
+    const hs=P.map(({l})=>{const t=JSON.stringify(l);let h=5381;for(let i=0;i<t.length;i++)h=(h*33^t.charCodeAt(i))>>>0;return l.length+'-'+h.toString(36)}),all=hs.join();if(all===deskArtH)return;
+    for(let p=0;p<P.length;p++){const q=await room._request({t:'deskArts',h:hs[p],p,ps:P.length},10000);if(!q?.ok)return;if(q.need){const r=await room._request({t:'deskArts',h:hs[p],p,ps:P.length,arts:P[p].l},60000);if(!r?.ok)return;if(p+1<P.length)await new Promise(y=>setTimeout(y,2500))}}deskArtH=all}catch(e){}finally{deskArtBusy=false}}
 (function btlBoot(n){setTimeout(()=>{if(btlOK()){btlCheck();btlResume();seaSync();shopSync();giftGet();mobSyncArts(true);deskArtsPush();gameMailFetch();refLoad()}else if(n<40)btlBoot(n+1)},n?10000:20000)})(0);setInterval(btlCheck,5*60000);
 function buildBtl(box){const sec=el('div','btl');
   const r=el('div','hrow');const a=el('button','hb go',T('✍️ 扔一个'));a.type='button';a.onclick=btlThrow;const b=el('button','hb go',T('🎣 捞一个')+' · 🐚'+BTL_COST);b.title=T('捞一次花 ')+BTL_COST+T(' 个贝壳，没捞到不花');b.type='button';b.onclick=()=>btlFish(false);

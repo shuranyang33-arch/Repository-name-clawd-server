@@ -8,7 +8,7 @@ test('手机看商店不能领走作者的收入和提醒，留给电脑', () =>
 });
 test('电脑作品抄给手机：只认自己身份、手机不能写', () => {
   const f = server.slice(server.indexOf("m.t === 'deskArts'"), server.indexOf("m.t === 'mobBackup' || m.t === 'mobGet'"));
-  assert.ok(f.indexOf('if (c.mob) return send') < f.indexOf('DART.set(by')); assert.match(f, /itemOK\(x\.k/); assert.match(f, /DART_MAX/);
+  assert.ok(f.indexOf('if (c.mob) return send') < f.indexOf('DART.set(dk')); assert.match(f, /itemOK\(x\.k/); assert.match(f, /DART_MAX/);
   assert.match(desk, /srvSaveTick\(\);deskArtsPush\(\)/);
 });
 test('上传存档途中又改的，不能当成已经存好', async () => {
