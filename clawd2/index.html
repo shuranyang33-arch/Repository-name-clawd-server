@@ -1710,9 +1710,12 @@ const LINE_CATS={
   remind:L3('到点了，你举着写了事项的纸条来叫主人（不要说事项内容、不要说时间）','it is time, you hold a note with the task and call your owner (never mention the task or the time)','es ist so weit, du hältst einen Zettel und rufst deinen Menschen (erwähne nie die Sache oder die Zeit)'),
   idle:L3('你在桌面上溜达，随口说一句','you are wandering on the desktop, say something casual','du wanderst auf dem Desktop, sag etwas Beiläufiges')};
 let lineRefillBusy={},lineRefillLast=0;
-function linePoolKey(cat){return 'v2|'+(typeof PKEY!=='undefined'?PKEY:'friendly')+'|'+LANG+'|'+cat}
+function linePoolKey(cat){return 'v3|'+(typeof PKEY!=='undefined'?PKEY:'friendly')+'|'+LANG+'|'+cat}
 function linePoolLoad(){const b=store.get('clawd-line-pool',{});return b&&typeof b==='object'&&!Array.isArray(b)?b:{}}
+/* 一股客服味、鸡汤味的句子不要 */
+const LINE_AI=/陪着?你|陪伴|加油|辛苦|温暖|永远|守护|全世界|能量|治愈|美好|照顾好?自己|最棒|一整天|主人|always (?:be )?here|by your side|you got this|take care|immer (?:für dich )?da|pass auf dich auf|du schaffst/i;
 function linePoolPick(cat){try{
+  if(cat==='poke'&&Math.random()<.6)return ''; /* 被摸多半用手写的那些 */
   const all=linePoolLoad(),e=all[linePoolKey(cat)];
   const lines=e&&Array.isArray(e.lines)?e.lines.filter(x=>typeof x==='string'&&x):[];
   if(lines.length<4)linePoolRefill(cat); /* 快用完了，后台补，不挡这次说话 */
@@ -1727,12 +1730,12 @@ function linePoolRefill(cat){try{
   const st=b&&b.d===day?{d:day,n:b.n|0}:{d:day,n:0};
   if(st.n>=6)return; /* 每天最多补 6 批（每批 8 句），够轮很久 */
   st.n++;store.set('clawd-line-ai',st);lineRefillLast=Date.now();lineRefillBusy[cat]=true;
-  const p=sysText()+'\n'+L3('场景：'+LINE_CATS[cat]+'。用你的性格一次写 8 句不一样的话，每句一行，15 字以内，不要编号、不要引号、不要解释，不要带数字、时间、名字，不要猜主人私事，用中文。要像随口说的，可以只是「你来啦」「痒」这种，不要金句。',
-    'Scene: '+LINE_CATS[cat]+'. Write 8 different lines in your personality, one per line, under 12 words each, no numbering, no quotes, no explanation, no numbers, times or names, guess nothing private, in English.',
-    'Szene: '+LINE_CATS[cat]+'. Schreib 8 verschiedene Sätze in deiner Art, je einer pro Zeile, höchstens 12 Wörter, keine Nummerierung, keine Anführungszeichen, keine Erklärung, keine Zahlen, Zeiten oder Namen, rate nichts Privates, auf Deutsch.');
+  const p=sysText()+'\n'+L3('场景：'+LINE_CATS[cat]+'。用你的性格一次写 8 句不一样的话，每句一行，15 字以内，不要编号、不要引号、不要解释，不要带数字、时间、名字，不要猜主人私事，用中文。要像小动物随口一哼，大多 2 到 8 个字，可以没头没尾、可以嫌弃、可以走神，像「干嘛」「左边一点」「你手好凉」「等下，我在发呆」。不要关心人、不要鼓励人、不要表白、不要比喻、不要金句、不要叹号连着用。',
+    'Scene: '+LINE_CATS[cat]+'. Write 8 different lines in your personality, one per line, under 12 words each, no numbering, no quotes, no explanation, no numbers, times or names, guess nothing private, in English. Sound like a small animal muttering: mostly 1 to 5 words, can be grumpy or distracted, like "Cold hands" or "Bit to the left". No caring, cheering, love declarations, metaphors or wise lines.',
+    'Szene: '+LINE_CATS[cat]+'. Schreib 8 verschiedene Sätze in deiner Art, je einer pro Zeile, höchstens 12 Wörter, keine Nummerierung, keine Anführungszeichen, keine Erklärung, keine Zahlen, Zeiten oder Namen, rate nichts Privates, auf Deutsch. Klingt wie ein kleines Tier, das vor sich hin murmelt: meist 1 bis 5 Wörter, darf mürrisch oder abwesend sein, wie „Kalte Hände“ oder „Etwas weiter links“. Nichts Fürsorgliches, kein Anfeuern, keine Liebeserklärungen, keine Vergleiche, keine Sprüche.');
   Promise.race([sample(p,{cache:false}),new Promise((_,j)=>setTimeout(j,10000))]).then(x=>{
     const lines=String(x?.text||'').split('\n').map(v=>v.replace(/^\s*(?:\d+[.、)]|[-*•])\s*/,'').replace(/^[\"“「『'‘]+|[\"”」』'’]+$/g,'').trim())
-      .filter(v=>v.length>=2&&v.length<=50&&!/\d/.test(v));
+      .filter(v=>v.length>=2&&v.length<=50&&!/\d/.test(v)&&!LINE_AI.test(v));
     if(!lines.length)return;
     const all=linePoolLoad(),k=linePoolKey(cat),e=all[k]&&Array.isArray(all[k].lines)?all[k]:{lines:[],i:0};
     e.lines=[...new Set([...e.lines,...lines])].slice(-24);all[k]=e;store.set('clawd-line-pool',all);
