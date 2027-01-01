@@ -940,6 +940,114 @@ const gcKey = s => String(s || '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice
 const REF_C = 50, REF_WEEK = 10;
 const FIRST = new PMap('first'), REFK = new PMap('refk'), REFM = new PMap('refm'), REFU = new PMap('refu'), REFN = new PMap('refn');
 const GIFT = new PMap('gift');
+/*HB*/
+/* 春节红包（2027-01-01 舒然）：贝壳从发的人存档里先扣好，拆成几份放着；朋友点链接一人领一份，三天没领完自动退回 */
+const HB = new PMap('hongbao'), HB_MS = 3 * 86400000, HB_MAX = 100000, HB_N = 50, HB_OPEN = 5;
+/* 2 月 5 日除夕。从小年前到元宵都能发 */
+const hbSeason = (now = Date.now()) => process.env.HB_ALWAYS === '1' || (now >= Date.UTC(2027, 0, 28, 16) && now < Date.UTC(2027, 1, 21, 16));
+/* 手气：每份至少 1 个，按「剩下均值的两倍」随机，和大家习惯的拼手气一样 */
+function hbSplit(c, n) { const out = []; let left = c; for (let i = n; i > 1; i--) { const top = Math.max(1, Math.min(left - (i - 1), Math.floor(left / i * 2))), v = crypto.randomInt(1, top + 1); out.push(v); left -= v; } out.push(left); for (let i = out.length - 1; i > 0; i--) { const j = crypto.randomInt(0, i + 1); [out[i], out[j]] = [out[j], out[i]]; } return out; }
+function hbView(id, v, by) { const got = Object.values(v.got || {}); return { hb: id, nick: v.nick, c: v.c, n: v.n, left: v.parts.length, at: v.t, mine: v.by === by ? 1 : 0, me: v.got && Object.hasOwn(v.got, by) ? v.got[by].c : 0, done: v.done ? 1 : 0, list: got.sort((a, b) => b.t - a.t).slice(0, 50).map(x => ({ n: x.n, c: x.c })) }; }
+function hbBack(id, v, now = Date.now()) { if (v.done || (v.parts.length && now - v.t < HB_MS)) return false; const c = v.parts.reduce((a, b) => a + b, 0); HB.set(id, { ...v, parts: [], done: 1, back: c }); if (c && !saveAdjustCoins(v.by, c, 'hongbao')) giftPush(v.by, { f: '红包退回', c }); return true; }
+function hbSweep(now = Date.now()) { for (const [id, v] of [...HB]) { if (!v.done) hbBack(id, v, now); else if (now - v.t > 30 * 86400000) HB.delete(id); } }
+async function hbReq(c, m, now = Date.now()) {
+  const by = c.by, no = err => ({ ok: false, err }), nick = String((c.presence && c.presence.nick) || '').replace(/[\u0000-\u001f]/g, '').trim().slice(0, 12) || '朋友'; if (!okBy(by)) return no('bad');
+  if (m.t === 'hbNew') {
+    const cc = Number(m.c), n = Number(m.n); if (!hbSeason(now)) return no('season'); if (!Number.isSafeInteger(cc) || !Number.isSafeInteger(n) || n < 1 || n > HB_N || cc < n || cc > HB_MAX) return no('bad');
+    if ([...HB.values()].filter(v => v.by === by && !v.done).length >= HB_OPEN) return no('many'); const have = saveCoinsOf(by); if (have == null || have < cc) return no('broke');
+    if (!saveAdjustCoins(by, -cc, 'hongbao')) return no('broke');
+    let id = ''; do id = crypto.randomBytes(9).toString('base64url').replace(/[-_]/g, 'x'); while (HB.has(id));
+    HB.set(id, { by, nick, c: cc, n, parts: hbSplit(cc, n), got: {}, t: now });
+    try { await persistRecord('hongbao', id); } catch (e) { HB.delete(id); saveAdjustCoins(by, cc, 'hongbao'); return no('storage'); }
+    return { ok: true, hb: id };
+  }
+  const id = String(m.hb || ''), v = HB.get(id);
+  if (m.t === 'hbList') return { ok: true, season: hbSeason(now) ? 1 : 0, l: [...HB].filter(([, x]) => x.by === by).sort((a, b) => b[1].t - a[1].t).slice(0, 20).map(([k, x]) => hbView(k, x, by)) };
+  if (!v) return no('gone');
+  if (m.t === 'hbSee') return { ok: true, ...hbView(id, v, by) };
+  if (m.t === 'hbGet') {
+    if (Object.hasOwn(v.got, by)) return { ok: true, again: 1, ...hbView(id, v, by) }; if (v.by === by) return { ok: true, ...hbView(id, v, by) };
+    if (!v.parts.length && !v.back) return { ok: true, empty: 1, ...hbView(id, v, by) }; if (v.done || now - v.t >= HB_MS) return no('old'); if (!v.parts.length) return { ok: true, empty: 1, ...hbView(id, v, by) };
+    const parts = v.parts.slice(), cc = parts.pop(), next = { ...v, parts, got: { ...v.got, [by]: { n: nick, c: cc, t: now } }, ...(parts.length ? {} : { done: 1 }) }; HB.set(id, next);
+    if (!saveAdjustCoins(by, cc, 'hongbao')) { try { await giftPushSafe(by, { f: v.nick + ' 的红包', c: cc }, c); } catch (e) { HB.set(id, v); return no('storage'); } }
+    persistRecord('hongbao', id).catch(() => {});
+    for (const set of rooms.values()) for (const x of set) if (x.by === v.by) send(x.ws, { t: 'msg', topic: 'hb', data: { n: nick, c: cc, left: parts.length }, peer: '', by: '' });
+    return { ok: true, fresh: 1, ...hbView(id, next, by) };
+  }
+  return no('bad');
+}
+/*/HB*/
+/*MERGE2*/
+/* 手机那只和电脑那只合成一只（2027-01-01 舒然）：留电脑的编号，东西全并过来，手机改用电脑的编号。
+   MOVED：旧编号 -> { to, t, a: 合并前手机的存档, b: 合并前电脑的存档, works }，7 天内能退回去 */
+const MOVED = new PMap('moved'), UNDO_MS = 7 * 86400000;
+const movedTo = by => { const v = MOVED.get(by); return v && !v.undone ? v : null; };
+function mergeTwo(a, b, keep) { // a 手机，b 电脑；两份互不相识的存档相加
+  const o = v => v && typeof v === 'object' && !Array.isArray(v) ? v : {}, num = v => Number.isFinite(v) ? v : 0, out = saveClone(b), A = saveClone(a); out.home = o(out.home); out.life = o(out.life); out.profile = o(out.profile); out.friends = o(out.friends); out.fond = o(out.fond);
+  const sum = (x, y) => { const r = { ...o(y) }; for (const [k, v] of Object.entries(o(x))) r[k] = num(r[k]) + num(v); return r; }, uni = (x, y, key, cap) => { const seen = new Set(), r = []; for (const z of [...(Array.isArray(y) ? y : []), ...(Array.isArray(x) ? x : [])]) { const k = key(z); if (k == null || seen.has(k)) continue; seen.add(k); r.push(z); } r.sort((p, q) => (q.at || 0) - (p.at || 0)); return r.slice(0, cap); };
+  const ah = o(A.home), bh = out.home, al = o(A.life), bl = out.life;
+  /* 开局送的 666 只算一份 */
+  bh.coins = num(bh.coins) + Math.max(0, num(ah.coins) - (ah.giftXmas2026 && bh.giftXmas2026 ? 666 : 0)); bh.pocket = num(bh.pocket) + num(ah.pocket); bh.giftXmas2026 = ah.giftXmas2026 || bh.giftXmas2026 ? 1 : undefined;
+  bh.inv = sum(ah.inv, bh.inv); if (ah.drk || bh.drk) bh.drk = sum(ah.drk, bh.drk); for (const s of Array.isArray(ah.slots) ? ah.slots : []) if (typeof s === 'string' && s) bh.inv[s] = num(bh.inv[s]) + 1;
+  bh.unl = Math.max(num(bh.unl), num(ah.unl)); for (const k of ['deco', 'fx']) if (Array.isArray(ah[k])) bh[k] = [...new Set([...(Array.isArray(bh[k]) ? bh[k] : []), ...ah[k]])];
+  for (const k of ['gameReceipts', 'giftReceipts']) if (Array.isArray(ah[k])) bh[k] = [...new Set([...(Array.isArray(bh[k]) ? bh[k] : []), ...ah[k]])].slice(-200);
+  bh.pocketLog = uni(ah.pocketLog, bh.pocketLog, x => x && x.k + '|' + x.a + '|' + x.at, 30);
+  const am = o(al.market), bm = bl.market = o(bl.market), pos = bm.pos = o(bm.pos); for (const [id, p] of Object.entries(o(am.pos))) { if (!p || !(p.n > 0)) continue; const q = pos[id] && pos[id].n > 0 ? pos[id] : { ...pos[id], n: 0, c: 0 }; pos[id] = { ...p, ...q, n: q.n + p.n, c: Math.round((num(q.c) + num(p.c)) * 100) / 100, ...(p.g != null || q.g != null ? { g: Math.max(num(p.g), num(q.g)) } : {}) }; }
+  bm.lev = [...(Array.isArray(bm.lev) ? bm.lev : []), ...(Array.isArray(am.lev) ? am.lev : [])];
+  out.mom = uni(A.mom, out.mom, x => x && x.t + '|' + (x.at || ''), 5000); out.plaza = uni(A.plaza, out.plaza, x => x && x.t + '|' + (x.at || ''), 300); out.hist = uni(A.hist, out.hist, x => x && (x.rid || x.role + '|' + String(x.content || '').slice(0, 120) + '|' + (x.at || '')), 100).reverse();
+  bl.mem = uni(al.mem, bl.mem, x => x && (x.id || x.t), 30);
+  for (const [k, v] of Object.entries(o(A.friends))) if (!out.friends[k]) out.friends[k] = v;
+  for (const [k, v] of Object.entries(o(A.fond))) { const w = out.fond[k]; if (!w || num(v && v.n) > num(w.n)) out.fond[k] = { ...o(w), ...v }; }
+  const ap = o(A.profile), bp = out.profile, one = p => ({ n: String(p.pname || '小钳').slice(0, 12), look: p.look }), spare = keep === 'phone' ? one(bp) : one(ap); bp.aff = Math.max(num(bp.aff), num(ap.aff));
+  if (keep === 'phone') { if (ap.look) bp.look = ap.look; if (ap.pname) bp.pname = ap.pname; if (ap.pers) bp.pers = ap.pers; }
+  /* 没选的那只变成小人偶，样子不会丢 */
+  if (spare.look) { const d = { ...o(bp.dolls) }; if (Object.keys(d).length < 20 && JSON.stringify(spare.look).length < 150000) { d['mg' + crypto.randomBytes(4).toString('hex')] = { i: Object.keys(d).length, ...spare }; bp.dolls = d; } }
+  delete out.born; out.fromDesktop = 1; return out;
+}
+function mergeBlock(P, D) { // 还有没了结的事就先不合
+  if (movedTo(P) || movedTo(D)) return 'moved'; if (floanOf(P).length) return 'loan';
+  for (const s of GAME_SESS.values()) if (s && s.by === P && !s.done) return 'game';
+  const a = saveRecord(P), b = saveRecord(D); if (!a || !b) return 'save'; if ((((a.data.life || {}).market || {}).lev || []).length + (((b.data.life || {}).market || {}).lev || []).length > 50) return 'lev'; return '';
+}
+function mergeIds(from, to, only) { // 挂在编号下面的东西跟着换
+  const done = { shop: [], code: '' };
+  for (const [n, M] of [['shop', SHOP], ['subq', SUBQ], ['sea', SEA]]) for (const [k, v] of [...M]) if (v && v.by === from && (!only || only.shop.includes(n + ':' + k))) { M.set(k, { ...v, by: to }); done.shop.push(n + ':' + k); }
+  if (only) { if (only.code) REFK.set(only.code, to); return done; }
+  const cat = (M, cap) => { const a = M.get(from); if (Array.isArray(a) && a.length) { M.set(to, [...(M.get(to) || []), ...a].slice(-cap)); M.delete(from); } }; cat(GIFT, 500); cat(GAME_MAIL, 200); cat(PROP, 100); cat(SHOP_N, 20); cat(MAIL, 50);
+  { const a = SHOP_O.get(from); if (Array.isArray(a) && a.length) SHOP_O.set(to, [...new Set([...a, ...(SHOP_O.get(to) || [])])].slice(-500)); }
+  { const a = SHOP_E.get(from); if (a && a.c) { const b = SHOP_E.get(to) || { c: 0, l: [] }; SHOP_E.set(to, { ...b, c: b.c + a.c, l: [...a.l, ...b.l].slice(-20) }); SHOP_E.delete(from); } }
+  for (const [k, v] of [...BTL]) if (v && (v.by === from || v.to === from)) BTL.set(k, { ...v, by: v.by === from ? to : v.by, to: v.to === from ? to : v.to });
+  for (const [k, v] of [...BTL_P]) if (v && (v.by === from || v.f === from)) BTL_P.set(k, { ...v, by: v.by === from ? to : v.by, f: v.f === from ? to : v.f });
+  for (const [k, v] of [...HB]) if (v && v.by === from && !v.done) HB.set(k, { ...v, by: to });
+  { const st = LOTTO.get('state'); if (st && Array.isArray(st.tickets) && st.tickets.some(x => x.by === from)) LOTTO.set('state', { ...st, tickets: st.tickets.map(x => x.by === from ? { ...x, by: to } : x) }); }
+  { const k = REFM.get(from); if (k) { REFK.set(k, to); done.code = k; } } PUSH_MINE.delete(from); return done;
+}
+function mergePut(by, data, why) { const cur = saveRecord(by), rec = { ...(cur || {}), rev: (cur ? cur.rev : 0) + 1, updatedAt: Date.now(), savedAt: Date.now(), device: 'server:' + why, data: saveCleanData(data) }; if (!rec.data) return false; rec.data.fromDesktop = 1; SAVE.set(by, rec); saveBroadcast(by, rec.rev, null); return true; }
+/* 朋友名单里的旧编号换成新的（在线的客户端收到 movedGet 的结果后也各自换一遍） */
+function mergeFriends(from, to, list) { for (const f of list) { const r = saveRecord(f), d = r && r.data; if (!d || !d.friends || !Object.hasOwn(d.friends, from)) continue; const x = saveClone(d); x.friends[to] = x.friends[to] || x.friends[from]; delete x.friends[from]; const a = 'u:' + from, b = 'u:' + to; if (x.fond && x.fond[a]) { if (!x.fond[b] || (x.fond[a].n | 0) > (x.fond[b].n | 0)) x.fond[b] = x.fond[a]; delete x.fond[a]; } mergePut(f, x, 'moved'); for (const set of rooms.values()) for (const y of set) if (y.by === f) send(y.ws, { t: 'msg', topic: 'moved', data: { l: [[from, to]] }, peer: '', by: '' }); } }
+async function mergeDo(P, D, keep, now = Date.now()) {
+  const err = mergeBlock(P, D); if (err) return { ok: false, err }; const a = saveRecord(P), b = saveRecord(D), data = mergeTwo(a.data, b.data, keep); if (!saveCleanData(data)) return { ok: false, err: 'big' };
+  const note = { to: D, t: now, a: saveClone(a.data), b: saveClone(b.data) }; MOVED.set(P, note);
+  try { await persistRecord('moved', P); } catch (e) { MOVED.delete(P); return { ok: false, err: 'storage' }; } // 底子没存稳就不动
+  if (saveRecord(P) !== a || saveRecord(D) !== b) { const a2 = saveRecord(P), b2 = saveRecord(D), d2 = mergeTwo(a2.data, b2.data, keep); MOVED.set(P, { ...note, a: saveClone(a2.data), b: saveClone(b2.data) }); mergePut(D, d2, 'merge'); } else mergePut(D, data, 'merge');
+  const works = mergeIds(P, D); MOVED.set(P, { ...MOVED.get(P), works }); mergeFriends(P, D, Object.keys(a.data.friends || {}).filter(f => f !== D));
+  await Promise.all([persistRecord('save', D), persistRecord('moved', P)]).catch(e => console.warn('合并后落盘：', e.message)); return { ok: true };
+}
+/* 退回：两边回到合并前；合并后花掉的、卖掉的要从里面扣，赚到的留给电脑那只，不能靠来回合并变出贝壳 */
+async function mergeUndo(D, P, now = Date.now()) {
+  const v = MOVED.get(P); if (!v || v.undone || v.to !== D) return { ok: false, err: 'gone' }; if (now - v.t > UNDO_MS) return { ok: false, err: 'old' }; const cur = saveRecord(D); if (!cur) return { ok: false, err: 'save' };
+  const a = saveClone(v.a), b = saveClone(v.b), n = x => Number.isFinite(x) ? x : 0; const free = a.home.giftXmas2026 && b.home.giftXmas2026 ? Math.min(666, n(a.home.coins)) : 0;
+  let diff = n(cur.data.home.coins) - (n(a.home.coins) - free + n(b.home.coins)); if (diff >= 0) b.home.coins = n(b.home.coins) + diff; else { let need = -diff; const t = Math.min(need, n(b.home.coins)); b.home.coins -= t; need -= t; a.home.coins = Math.max(0, n(a.home.coins) - need); }
+  const pa = ((a.life || {}).market || {}).pos || {}, pb = ((b.life || {}).market || {}).pos || {}, pc = ((cur.data.life || {}).market || {}).pos || {};
+  for (const id of new Set([...Object.keys(pa), ...Object.keys(pb)])) { let miss = n((pa[id] || {}).n) + n((pb[id] || {}).n) - n((pc[id] || {}).n); for (const p of [pb[id], pa[id]]) if (p && p.n > 0 && miss > 0) { const t = Math.min(miss, p.n); p.c = Math.round(n(p.c) * (p.n - t) / p.n * 100) / 100; p.n -= t; miss -= t; } }
+  const key = x => x && (x.id2 || x.id + '|' + x.side + '|' + x.at + '|' + x.entry + '|' + x.n), live = new Set((((cur.data.life || {}).market || {}).lev || []).map(key)); for (const d of [a, b]) if (d.life && d.life.market && Array.isArray(d.life.market.lev)) d.life.market.lev = d.life.market.lev.filter(x => live.has(key(x)));
+  const ci = { ...(cur.data.home.inv || {}) }; for (const d of [b, a]) for (const k of Object.keys(d.home.inv || {})) { const t = Math.min(n(d.home.inv[k]), Math.max(0, n(ci[k]))); d.home.inv[k] = t; ci[k] = n(ci[k]) - t; }
+  MOVED.set(P, { to: D, t: v.t, undone: now, f: Object.keys(a.friends || {}) }); mergePut(P, a, 'unmerge'); mergePut(D, b, 'unmerge'); if (v.works) mergeIds(D, P, v.works);
+  mergeFriends(D, P, Object.keys(a.friends || {}).filter(f => !(b.friends && Object.hasOwn(b.friends, f)))); for (const f of Object.keys(a.friends || {})) if (b.friends && Object.hasOwn(b.friends, f)) { const r = saveRecord(f); if (r && r.data.friends && !Object.hasOwn(r.data.friends, P)) { const x = saveClone(r.data); x.friends[P] = { name: String((a.profile || {}).name || '朋友').slice(0, 12), pn: String((a.profile || {}).pname || '小钳').slice(0, 12) }; mergePut(f, x, 'moved'); } }
+  await Promise.all([persistRecord('save', P), persistRecord('save', D), persistRecord('moved', P)]).catch(() => {}); return { ok: true };
+}
+function movedGet(by, list) { const l = []; for (const f of (Array.isArray(list) ? list : []).slice(0, 800)) { const v = typeof f === 'string' && movedTo(f); if (v && v.to !== by) l.push([f, v.to]); } return { ok: true, l }; }
+/*/MERGE2*/
 // 手机作品备份：by（和电脑同一个身份，扫电脑上的二维码就是同一个 by 和钥匙）-> { t, arts, look }
 const MART = new PMap('mart'); const mbRate = new Map();
 const MB_MAX_CHARS = 900000, MB_MAX_ARTS = 100;
@@ -1952,9 +2060,11 @@ function moveAsk(c, m, now = Date.now()) {
   const code = String(m.code || '').replace(/\D/g, ''), v = MOVE.get(code);
   if (!v || now - v.t >= MOVE_MS || v.by === c.by) { keys.forEach(k => moveMiss(k, now)); return no('code'); }
   MOVE.delete(code); if (v.c.ws.readyState !== 1) return no('away');
-  const rid = crypto.randomBytes(9).toString('hex'), q = { c, id: m.id, by: v.by, pc: v.c }; MOVE_ASK.set(rid, q);
+  const rid = crypto.randomBytes(9).toString('hex'), q = { c, id: m.id, by: v.by, pc: v.c };
+  if (m.merge === 'pc' || m.merge === 'phone') { const e = mergeBlock(v.by, c.by), k = String(m.k || ''); if (e) return no(e); if (!/^[a-z0-9]{16,64}$/i.test(k) || crypto.createHash('sha256').update(c.by + ':' + k).digest('hex') !== AUTH.get(c.by)) return no('bad'); q.merge = m.merge; q.k = k; }
+  MOVE_ASK.set(rid, q);
   q.tm = setTimeout(() => { if (MOVE_ASK.delete(rid)) no('late'); }, 60000); if (q.tm.unref) q.tm.unref();
-  send(v.c.ws, { t: 'msg', topic: 'moveAsk', data: { rid }, peer: '', by: '' });
+  send(v.c.ws, { t: 'msg', topic: 'moveAsk', data: { rid, ...(q.merge ? { merge: q.merge, pn: String(c.presence?.pn || '').slice(0, 12) } : {}) }, peer: '', by: '' });
 }
 function moveYes(c, m) {
   const q = MOVE_ASK.get(String(m.rid || '')); if (!q || q.pc !== c || q.by !== c.by) return { ok: false, err: 'gone' };
@@ -1963,6 +2073,7 @@ function moveYes(c, m) {
   const k = String(m.k || ''), h = crypto.createHash('sha256').update(c.by + ':' + k).digest('hex');
   if (!/^[a-z0-9]{16,64}$/.test(k) || h !== AUTH.get(c.by)) { back({ ok: false, err: 'bad' }); return { ok: false, err: 'bad' }; }
   if (q.c.ws.readyState !== 1) return { ok: false, err: 'away' };
+  if (q.merge) return mergeDo(c.by, q.c.by, q.merge).then(r => { if (!r.ok) { back(r); return r; } back({ ok: true, merged: 1 }); return { ok: true, u: q.c.by, k: q.k, n: String(q.c.presence?.nick || '').slice(0, 20), p: String(q.c.presence?.pn || '').slice(0, 20) }; });
   back({ ok: true, u: c.by, k, n: String(c.presence?.nick || '').slice(0, 20), p: String(c.presence?.pn || '').slice(0, 20) }); return { ok: true };
 }
 /*/MOVE*/
@@ -2022,6 +2133,7 @@ wss.on('connection', (ws, req) => {
     if (ah) { if (!kh || !crypto.timingSafeEqual(Buffer.from(ah), Buffer.from(kh))) { ws.close(4001, 'bad key'); return; } }
     else if (kh) AUTH.set(by, kh);
   }
+  if (movedTo(by)) { ws.close(4003, 'moved'); return; } // 已经合到另一只里了
   if (!FIRST.has(by)) FIRST.set(by, Date.now());
   if (by && (Date.now() - (LASTSEEN.get(by) || 0) > 1800000 || dayKey(LASTSEEN.get(by) || 0) !== dayKey())) { daySeen(LASTSEEN.get(by)); LASTSEEN.set(by, Date.now()); }
   // 窗口 id：同一个窗口断线重连会带同一个 iid，旧的「幽灵连接」马上踢掉，不然朋友（和你自己）要等心跳清理才看到它消失，会多出一只「另一个窗口」。真正的第二个窗口 iid 不同，不受影响；老版本不带 iid，行为照旧
@@ -2080,7 +2192,13 @@ wss.on('connection', (ws, req) => {
     } else if (m.t === 'moveAsk') {
       moveAsk(c, m);
     } else if (m.t === 'moveYes') {
-      send(ws, { t: 'res', id: m.id, ...moveYes(c, m) });
+      Promise.resolve(moveYes(c, m)).then(r => send(ws, { t: 'res', id: m.id, ...r })).catch(e => { console.warn('合并出错：', e.message); send(ws, { t: 'res', id: m.id, ok: false, err: 'storage' }); });
+    } else if (m.t === 'mergeUndo') {
+      mergeUndo(by, String(m.from || '')).then(r => send(ws, { t: 'res', id: m.id, ...r })).catch(e => { console.warn('退回合并出错：', e.message); send(ws, { t: 'res', id: m.id, ok: false, err: 'storage' }); });
+    } else if (m.t === 'movedGet') {
+      send(ws, { t: 'res', id: m.id, ...movedGet(by, m.list) });
+    } else if (['hbNew', 'hbList', 'hbSee', 'hbGet'].includes(m.t)) {
+      hbReq(c, m).then(r => send(ws, { t: 'res', id: m.id, ...r })).catch(e => { console.warn('红包出错：', e.message); send(ws, { t: 'res', id: m.id, ok: false, err: 'storage' }); });
     } else if (m.t === 'hang') {
       hangSet(c, m);
     } else if (m.t === 'emit') {
@@ -2724,7 +2842,7 @@ setInterval(() => {
   }
 }, 15000);
 
-setInterval(() => { try { gameRetire(); lottoEnsure(); } catch (e) {} }, 60000).unref(); // 下架退款 + 彩票到点开奖（离线中奖进信箱）
+setInterval(() => { try { gameRetire(); lottoEnsure(); } catch (e) {} try { hbSweep(); for (const [k, v] of MOVED) if (v.a && Date.now() - v.t > UNDO_MS) { const { a, b, works, ...rest } = v; MOVED.set(k, rest); } } catch (e) { console.warn('红包清扫：', e.message); } }, 60000).unref(); // 下架退款 + 彩票到点开奖（离线中奖进信箱）
 
 // 每小时清一次按来源地址（IP）的限额记录：过期的删掉，隐私政策里写了 IP 最多留一天
 setInterval(() => {

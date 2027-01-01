@@ -21,7 +21,7 @@ function render(userAgent, language = 'en', maxTouchPoints = 0) {
       insertAdjacentHTML(_, text) { this.innerHTML = (this.innerHTML || '') + text; }
     };
   }
-  for (const id of ['other', 'portable', 'dl', 'dlmac', 'dllinux', 'dlrow', 'play', 'send', 'note', 'meta', 'mac-install', 'mac-instructions', 'mac-install-title', 'windows-install', 'windows-install-title', 'cn', 'cnline']) {
+  for (const id of ['other', 'portable', 'dl', 'dlmac', 'dllinux', 'dlrow', 'play', 'mplay', 'send', 'note', 'meta', 'mac-install', 'mac-instructions', 'mac-install-title', 'windows-install', 'windows-install-title', 'cn', 'cnline']) {
     elements[id] = element();
   }
   elements['mac-install'].hidden = true;
