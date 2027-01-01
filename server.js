@@ -127,7 +127,8 @@ const MAX_CODES = 20000;
 // 默认用智谱的免费模型 glm-4-flash；换别家（OpenAI 兼容接口）就改 AI_URL 和 AI_MODEL
 const AI_KEY = process.env.AI_KEY || '';
 const AI_URL = process.env.AI_URL || 'https://open.bigmodel.cn/api/paas/v4/chat/completions';
-const AI_MODEL = process.env.AI_MODEL || 'glm-4-flash';
+const AI_MODEL = process.env.AI_MODEL || (process.env.AI_URL ? 'glm-4-flash' : 'glm-4.7-flash'); // 没指定就用智谱现在的免费模型；它忙不过来时退回 AI_BACK
+const AI_BACK = process.env.AI_MODEL || process.env.AI_URL ? '' : 'glm-4-flash';
 const AI_DAILY = +process.env.AI_DAILY || 150; // 每个人每天最多问几句
 const AI_IP_DAILY = +process.env.AI_IP_DAILY || 600; // 同一来源地址每日总量，防止客户端轮换 UID 绕过限额
 const aiUse = new Map(), aiIpUse = new Map(); let aiDay = new Date().toDateString();
@@ -157,10 +158,14 @@ function aiReport(by, txt, ctx) {
   console.log('AI 回复被举报：', String(by).slice(0, 6), String(txt || '').slice(0, 60));
 }
 async function askAI(msgs) {
-  const ctl = new AbortController(); const tm = setTimeout(() => ctl.abort(), 45000);
+  if (!AI_BACK) return askModel(msgs, AI_MODEL, 45000);
+  try { return await askModel(msgs, AI_MODEL, 18000); } catch (e) { console.log('AI 换备用模型：', String(e.message).slice(0, 80)); return askModel(msgs, AI_BACK, 30000); }
+}
+async function askModel(msgs, model, ms) {
+  const ctl = new AbortController(); const tm = setTimeout(() => ctl.abort(), ms);
   try {
     const r = await fetch(AI_URL, { method: 'POST', signal: ctl.signal, headers: { 'content-type': 'application/json', authorization: 'Bearer ' + AI_KEY },
-      body: JSON.stringify({ model: AI_MODEL, messages: msgs, max_tokens: 600, temperature: 0.9 }) });
+      body: JSON.stringify({ model, messages: msgs, max_tokens: 600, temperature: 0.8, ...(/^glm-4\.[5-9]/.test(model) ? { thinking: { type: 'disabled' } } : {}) }) }); // 聊天不用它先想半天
     const j = await r.json().catch(() => ({}));
     if (!r.ok) throw new Error((j.error && (j.error.message || j.error.code)) || ('HTTP ' + r.status));
     const t = j.choices && j.choices[0] && j.choices[0].message && j.choices[0].message.content;

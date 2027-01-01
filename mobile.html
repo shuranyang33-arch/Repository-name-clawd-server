@@ -3188,18 +3188,38 @@ function localReplyM(){const pers=SV.data.profile.pers||'friendly';
     dumb:['诶嘿，你来啦，我好开心。','我刚才在发呆呢。','你说什么我都喜欢听。'],
     poet:['你的话像海风一样吹过来了。','星星都听见啦。','慢慢讲，我在听。']}[pers]||['🦀'];
   return pool[Math.random()*pool.length|0]}
+/* 聊天前先告诉它真的发生过什么：几点、零花钱还剩多少、花哪儿了、今天干了嘛。不说的话它只能瞎编。放在最后一句前面，小模型才记得住 */
+function dmFactsM(pers){const H=SV.data.home,now=new Date(),hr=now.getHours(),log=(H.pocketLog||[]).filter(x=>x&&Number.isFinite(x.at)).slice(0,5),mom=(SV.data.mom||[]).filter(x=>x&&typeof x.t==='string'&&x.k!=='trade'&&Date.now()-x.at<864e5).slice(0,5),it=x=>dyAgo(x.at)+' '+String(x.t||pocketTextM(x)).replace(/\s+/g,' ').slice(0,60),sp=log.filter(x=>x.k!=='in'&&x.k!=='gift'),
+  part=L3(hr<5?'半夜':hr<8?'清晨':hr<12?'上午':hr<14?'中午':hr<18?'下午':hr<23?'晚上':'深夜',hr<5||hr>22?'late night':hr<12?'morning':hr<18?'afternoon':'evening',hr<5||hr>22?'spät nachts':hr<12?'morgens':hr<18?'nachmittags':'abends'),tm=String(hr).padStart(2,'0')+':'+String(now.getMinutes()).padStart(2,'0'),doing=BM?L3('正在海边赶海','at the beach','am Strand'):JOB?L3('正在打工','at work','bei der Arbeit'):L3('在家的沙滩上待着','at home on your sand','zu Hause im Sand');
+  return L3(
+`【你是谁】你叫「${ME.p}」，是养在手机和电脑里的小螃蟹，对面是养你的人，叫「${ME.n}」。性格：${pers[0][0]}，${pers[1]}。
+【现在】${now.getMonth()+1}月${now.getDate()}日 ${tm}，${part}。你${doing}。天气你不知道。
+【零花钱】是 TA 给你的，花的人是你。现在还剩 ${svPocket()} 个贝壳。${log.length?'账本（新的在前）：'+log.map(it).join('；'):'还没有账。'}
+【最近真的发生过】${mom.length?mom.map(it).join('；'):'没什么特别的。'}
+【怎么说话】
+1. 先正面回答 TA 刚说的那句，再说别的。问钱花哪了，就照账本说${sp.length?'':'；账本里没有花钱的记录，就老实说没花'}。
+2. 一两句话，像发消息，最多 40 个字。
+3. 上面没写的事不要编；不知道就说不知道。
+4. 钱是你花的就认，别反过来教育 TA，不说“记得”“要小心”“好好规划”这种话。TA 在逗你，你就接梗或者耍赖。
+5. 自称“我”，不叫自己名字。不用“哎呀”开头，不重复前面说过的话，表情最多一个。`,
+`You are "${ME.p}", a little crab living on a phone and computer; you are talking to the human who keeps you, "${ME.n}". Personality: ${pers[0][1]}.
+Now: ${tm}, ${part}. You are ${doing}. You do not know the weather.
+Allowance: given to you by them, spent by you. ${svPocket()} shells left. ${log.length?'Ledger, newest first: '+log.map(it).join('; '):'No entries yet.'}
+What really happened lately: ${mom.length?mom.map(it).join('; '):'nothing special'}.
+How to talk: answer what they just said first. One or two short sentences, like texting. Never invent events; if you do not know, say so. If you spent the money, own up, do not lecture them. Play along when they tease. Say "I". One emoji at most.`,
+`Du bist „${ME.p}“, eine kleine Krabbe auf Handy und Computer; du schreibst mit dem Menschen, der dich hält: „${ME.n}“. Persönlichkeit: ${pers[0][2]}.
+Jetzt: ${tm}, ${part}. Du bist ${doing}. Das Wetter kennst du nicht.
+Taschengeld: bekommst du von ihm, ausgegeben hast du es. Noch ${svPocket()} Muscheln. ${log.length?'Kassenbuch, Neuestes zuerst: '+log.map(it).join('; '):'Noch keine Einträge.'}
+Was wirklich passiert ist: ${mom.length?mom.map(it).join('; '):'nichts Besonderes'}.
+So sprichst du: Antworte zuerst auf den letzten Satz. Ein, zwei kurze Sätze wie in einer Nachricht. Erfinde nichts; was du nicht weißt, gibst du zu. Hast du das Geld ausgegeben, steh dazu und belehre nicht. Mach bei Neckereien mit. Sag „ich“. Höchstens ein Emoji.`)}
 async function sendDM(){const inp=$('dmInp'),text=inp.value.trim().slice(0,500);
   if(!text||dmBusy)return;inp.value='';kpSent('dmInp');dmBusy=true;
   await svMutate(d=>{d.hist.push({role:'user',content:text,show:text,at:Date.now()});d.hist=d.hist.slice(-100)});
   dmTyping=true;renderDM();
   let answer='';
   try{const pr=SV.data.profile,pers=PERS_M[pr.pers]||PERS_M.friendly;
-    const sys=L3('你的名字叫「'+ME.p+'」，是住在主人桌面和手机里的小螃蟹。你的性格是「'+pers[0][0]+'」：'+pers[1]+'。说话简短温暖，保持性格，不要真的伤人。',
-      'Your name is "'+ME.p+'", a little crab living on your human’s desktop and phone. Personality: '+pers[0][1]+'. Keep replies short and warm.',
-      'Du heißt „'+ME.p+'“, eine kleine Krabbe. Persönlichkeit: '+pers[0][2]+'. Antworte kurz und warm.');
-    const msgs=SV.data.hist.slice(-16).map(h=>({role:h.role,content:String(h.content||'')}));
-    if(msgs.length&&msgs[0].role!=='user')msgs.unshift({role:'user',content:'（你主动来找我聊天了）'});
-    if(msgs.length)msgs[0]={role:'user',content:sys+'\n\n'+msgs[0].content};
+    const h=SV.data.hist.slice(-10),msgs=h.map((x,k)=>({role:x.role,content:k===h.length-1?dmFactsM(pers)+'\n\n'+L3('主人刚说：','Your human just said: ','Dein Mensch sagt gerade: ')+String(x.content||''):String(x.content||'').slice(0,400)}));
+    if(msgs.length&&msgs[0].role!=='user')msgs.unshift({role:'user',content:L3('（你主动来找我聊天了）','(You came to chat with me)','(Du bist zu mir gekommen)')});
     const r=await req({t:'ai',msgs},60000);
     answer=r?.ok&&r.text?String(r.text).slice(0,600):localReplyM();
   }catch(e){answer=localReplyM()}
