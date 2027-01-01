@@ -15,3 +15,6 @@ test('领养页：会走、能试装扮，带回家的就是穿好的那身', ()
   assert.ok(m.indexOf('const MV_K={') < i && m.indexOf('const OUTFIT_M={') < i && m.indexOf('const roStill=') < i, '领养页提前退出，用到的都得写在它前面');
   assert.match(b, /look=lookNow\(\);me\.look=look/); assert.match(b, /PART=\{h:HATS,x:GLASSES,s:SCARF,g:GLOVES,f:SHOES\}/); assert.match(b, /if\(roStill\(\)\)/);
 });
+test('领养页走路不卡：位置整段交给显卡，走着不重画，半秒一次只动海浪', () => {
+  assert.match(m, /if\(!me0\.w\)crab\(cv,mine,false,f\)/); assert.match(m, /f\+\+;paint\(\)\},500\)/); assert.match(m, /e\._go=e\.animate\(k,\{duration:ms\}\)/); assert.doesNotMatch(m, /transition:left var\(--wt/);
+});
