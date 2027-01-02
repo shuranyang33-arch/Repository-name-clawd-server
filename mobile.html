@@ -736,7 +736,7 @@ function pixels(look,sleep,fr,sitting){const cb=look.cx?.b,customSleep=sleep&&lo
   const official=k=>{
     if(k==='g'&&nb&&!nbG&&NBGLOVE[look.g]){nbClaws(dy,true).forEach(([x,y,n,h,w])=>{const a=adapt('g',x,y,h,w);out.push([a[0],a[1],PAL[NBGLOVE[look.g][n-1]],a[2],a[3]])});return}
     if(k==='f'){const sh=SHOES[look.f];if(sh){if(nb&&!nbF)nbFeet(sleep,legs===LB,sit).forEach(([x,y,h])=>{const a=adapt('f',x-.08,y+h-.4,.42,.86);out.push([a[0],a[1],PAL[sh],a[2],a[3]])})}if(sh&&(!nb||nbF))[...legs[1]].forEach((ch,i)=>{if(ch==='X'){const a=adapt('f',i-.25,8.55,.55,1.5);out.push([a[0],a[1],PAL[sh],a[2],a[3]])}});return}
-    const T={x:GLASSES,s:SCARF,g:GLOVES,h:HATS}[k];if(!T)return;const f=T[look[k]];if(f)f().forEach(([x,y,c])=>{const a=adapt(k,x,y+(cb&&(k==='h'||k==='x')?dy:0));out.push([a[0],a[1],c,nb&&k==='s'&&y>6?.6:a[2],a[3]])})};
+    const T={x:GLASSES,s:SCARF,g:GLOVES,h:HATS}[k];if(!T)return;const f=T[look[k]];if(f)f().forEach(([x,y,c])=>{const a=adapt(k,x,y+((cb||nb)&&(k==='h'||k==='x')?dy:0));out.push([a[0],a[1],c,nb&&k==='s'&&y>6?.6:a[2],a[3]])})};
   for(const k of ['u','f','g','s','x','h','v']){
     if(k==='h'&&!cb&&look.h==='none'&&!(look.cx&&Object.entries(look.cx).some(([q,u])=>!FLYKS.includes(q)&&/[^.]/.test(cxPx(u).slice(0,cxDim(u).w*Math.ceil(-cxDim(u).y0/cxDim(u).s)))))){const s=fr%2?.25:0,y=v=>v+dy;if(nb)nbHair(fr%2).forEach(([x,y])=>out.push([x,y+dy,col,.67,.67]));else out.push([0,0,col,0,0,'M7 '+y(.3)+' C7 '+y(-1.4)+' '+(7.4+s)+' '+y(-2.6)+' '+(8.5+s)+' '+y(-2.5)+' S'+(9.6+s)+' '+y(-1.5)+' '+(8.9+s)+' '+y(-1.2)])}
     if(!(k==='h'&&look.cx?.h))official(k);
