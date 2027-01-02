@@ -84,7 +84,7 @@ function layerContext(src, mobileMode) {
     cxTop: () => '.',
     cxPx: () => '.',
     fitPoint: (l, k, x, y, w = 1, h = 1) => [x, y, w, h],
-    animIx: () => 0, frame: 0, LOOK: {}
+    animIx: () => 0, frame: 0, LOOK: {}, nbOn: () => false
   };
   vm.createContext(ctx); vm.runInContext(code, ctx);
   return ctx;
