@@ -1459,7 +1459,7 @@ function cxBig48(a){if(!a)return null;a=[...a];if(a.length===1920)return a;const
 function scalePixelArt(u,ratio){if(!UOK.test(String(u||''))||!Number.isFinite(ratio)||ratio<=0)return u;const pal=String(u).split('~')[1]||'',frames=cxFr(u),out=frames.map(p=>{const src=cxBig48([...p]);if(!src)return Array(1920).fill('.').join('');let x0=48,y0=40,x1=-1,y1=-1;for(let y=0;y<40;y++)for(let x=0;x<48;x++)if(src[y*48+x]!=='.'){x0=Math.min(x0,x);x1=Math.max(x1,x);y0=Math.min(y0,y);y1=Math.max(y1,y)}if(x1<0)return Array(1920).fill('.').join('');const bw=x1-x0+1,bh=y1-y0+1,nw=Math.max(1,Math.min(48,Math.round(bw*ratio))),nh=Math.max(1,Math.min(40,Math.round(bh*ratio))),ox=Math.floor((48-nw)/2),oy=Math.floor((40-nh)/2),dst=Array(1920).fill('.');for(let dy=0;dy<nh;dy++)for(let dx=0;dx<nw;dx++){const sx=x0+Math.floor(dx*bw/nw),sy=y0+Math.floor(dy*bh/nh),c=src[sy*48+sx];if(c!=='.')dst[(oy+dy)*48+ox+dx]=c}return dst.join('')});return out.join('^')+(pal?'~'+pal:'')}
 function cxSmall(a){const u=a.join('');if(u.length!==480)return u;for(let i=0;i<480;i++)if(u[i]!=='.'){const x=i%24-5,y=(i/24|0)-10;if(x<-1||x>14||y<-6)return u} // 只画在老范围里：存成老格式，老版本也认得
   const o=Array(256).fill('.');for(let i=0;i<480;i++)if(u[i]!=='.'){const x=i%24-5,y=(i/24|0)-10;o[(y+6)*16+x+1]=u[i]}return o.join('')}
-function cleanLook(l){const o={c:'#d97757',h:'none',x:'none',s:'none',g:'none',f:'none'};if(l&&typeof l==='object'){if(typeof l.c==='string'&&/^#[0-9a-f]{6}$/i.test(l.c))o.c=l.c;if(typeof l.e==='string'&&/^#[0-9a-f]{6}$/i.test(l.e)&&l.e.toLowerCase()!==E)o.e=l.e;if(typeof l.e2==='string'&&/^#[0-9a-f]{6}$/i.test(l.e2)&&l.e2.toLowerCase()!==(o.e||E).toLowerCase())o.e2=l.e2;if(typeof l.c2==='string'&&/^#[0-9a-f]{6}$/i.test(l.c2)&&l.c2.toLowerCase()!==o.c.toLowerCase())o.c2=l.c2;const cx={};if(l.cx&&typeof l.cx==='object')CXK.forEach(k=>{const v=l.cx[k];if(typeof v==='string'&&UOK.test(v)&&/[^.]/.test(cxFr(v).join('')))cx[k]=v});if(typeof l.u==='string'&&UOK.test(l.u)&&/[^.]/.test(cxFr(l.u).join(''))&&!cx.u)cx.u=l.u;if(Object.keys(cx).length)o.cx=cx;const cxZ={};if(l.cxZ&&typeof l.cxZ==='object')CXK.forEach(k=>{if(cx[k]&&['s','m','l'].includes(l.cxZ[k]))cxZ[k]=l.cxZ[k]});if(Object.keys(cxZ).length)o.cxZ=cxZ;const cxSleep={};if(l.cxSleep&&typeof l.cxSleep==='object'&&typeof l.cxSleep.b==='string'&&UOK.test(l.cxSleep.b)&&/[^.]/.test(cxFr(l.cxSleep.b).join('')))cxSleep.b=l.cxSleep.b;if(Object.keys(cxSleep).length)o.cxSleep=cxSleep;const cxFit={};if(l.cxFit&&typeof l.cxFit==='object')FIT_K.forEach(k=>{if(cx[k]){const v=cleanItemFit(l.cxFit[k]);if(v)cxFit[k]=v}});if(Object.keys(cxFit).length)o.cxFit=cxFit;const cxFps={};if(l.cxFps&&typeof l.cxFps==='object')CXK.forEach(k=>{const v=l.cxFps[k];if(cx[k]&&Number.isFinite(v)&&v>=80&&v<=1000)cxFps[k]=Math.round(v)});if(Object.keys(cxFps).length)o.cxFps=cxFps;SLOTS.forEach(([k,,T])=>{if(typeof l[k]==='string'&&Object.hasOwn(T,l[k]))o[k]=l[k]})}return o}
+function cleanLook(l){const o={c:'#d97757',h:'none',x:'none',s:'none',g:'none',f:'none'};if(l&&typeof l==='object'){if(typeof l.c==='string'&&/^#[0-9a-f]{6}$/i.test(l.c))o.c=l.c;if(typeof l.e==='string'&&/^#[0-9a-f]{6}$/i.test(l.e)&&l.e.toLowerCase()!==E)o.e=l.e;if(typeof l.e2==='string'&&/^#[0-9a-f]{6}$/i.test(l.e2)&&l.e2.toLowerCase()!==(o.e||E).toLowerCase())o.e2=l.e2;if(typeof l.c2==='string'&&/^#[0-9a-f]{6}$/i.test(l.c2)&&l.c2.toLowerCase()!==o.c.toLowerCase())o.c2=l.c2;if(l.bl===1)o.bl=1;const cx={};if(l.cx&&typeof l.cx==='object')CXK.forEach(k=>{const v=l.cx[k];if(typeof v==='string'&&UOK.test(v)&&/[^.]/.test(cxFr(v).join('')))cx[k]=v});if(typeof l.u==='string'&&UOK.test(l.u)&&/[^.]/.test(cxFr(l.u).join(''))&&!cx.u)cx.u=l.u;if(Object.keys(cx).length)o.cx=cx;const cxZ={};if(l.cxZ&&typeof l.cxZ==='object')CXK.forEach(k=>{if(cx[k]&&['s','m','l'].includes(l.cxZ[k]))cxZ[k]=l.cxZ[k]});if(Object.keys(cxZ).length)o.cxZ=cxZ;const cxSleep={};if(l.cxSleep&&typeof l.cxSleep==='object'&&typeof l.cxSleep.b==='string'&&UOK.test(l.cxSleep.b)&&/[^.]/.test(cxFr(l.cxSleep.b).join('')))cxSleep.b=l.cxSleep.b;if(Object.keys(cxSleep).length)o.cxSleep=cxSleep;const cxFit={};if(l.cxFit&&typeof l.cxFit==='object')FIT_K.forEach(k=>{if(cx[k]){const v=cleanItemFit(l.cxFit[k]);if(v)cxFit[k]=v}});if(Object.keys(cxFit).length)o.cxFit=cxFit;const cxFps={};if(l.cxFps&&typeof l.cxFps==='object')CXK.forEach(k=>{const v=l.cxFps[k];if(cx[k]&&Number.isFinite(v)&&v>=80&&v<=1000)cxFps[k]=Math.round(v)});if(Object.keys(cxFps).length)o.cxFps=cxFps;SLOTS.forEach(([k,,T])=>{if(typeof l[k]==='string'&&Object.hasOwn(T,l[k]))o[k]=l[k]})}return o}
 let LOOK=cleanLook(store.get('clawd-look',null));
 /* 圣诞活动：12月20-26日沙堡挂彩灯（设置里可关，默认开）；超级圣诞帽送进衣柜（官方帽子，免费），自己选戴、不自动戴 */
 let XMAS=store.get('clawd-xmas',true)!==false;
@@ -1467,13 +1467,15 @@ function xmasOn(d){d=d||new Date();return XMAS&&d.getMonth()===11&&d.getDate()>=
 /* 渐变：身体从上（c）到下（c2）慢慢变色；异色瞳：右眼用 e2 */
 const mixC=(a,b,t)=>'#'+[1,3,5].map(i=>Math.round(parseInt(a.slice(i,i+2),16)*(1-t)+parseInt(b.slice(i,i+2),16)*t).toString(16).padStart(2,'0')).join('');
 const bodyC=(look,y)=>look.c2?mixC(look.c,look.c2,Math.max(0,Math.min(1,y/8))):look.c;
+/* 腮红：新领养的小钳才有（look.bl）。颜色跟着身体调：浅色、粉色身体用深一点的粉，其他用浅粉，换什么颜色都看得见 */
+const blushC=c=>{const[r,g,b]=[1,3,5].map(i=>parseInt(c.slice(i,i+2),16));return .3*r+.59*g+.11*b>185||(r>200&&b>120)?mixC(c,'#ee5f80',.6):mixC(c,'#ffb0bd',r>200?.6:.85)};
 function pixels(sleep,mo,look=LOOK,fr=frame,an=false){
   const cb=look.cx?.b,customSleep=sleep&&look.cxSleep?.b,bodyArt=customSleep||cb,cbF=bodyArt?cxFr(bodyArt):null,col=look.c,dy=customSleep?0:cb?(sleep?.6:cbF.length>1||(typeof flwMoving==='function'&&flwMoving())?0:(fr%8<4?0:-.25)):(sleep?1:0),out=[];
   if(bodyArt){const D=cxDim(bodyArt),C=cxCol(bodyArt);[...cbF[an?animIx(cbF.length,look.cxFps?.b):0]].forEach((ch,i)=>{const c=C(ch);if(c)out.push([(i%D.w)*D.s+D.x0,(i/D.w|0)*D.s+D.y0+(customSleep?0:dy),c,D.s,D.s])})}
   else{
     const hp=happy>Date.now()&&!sleep&&look===LOOK;
     BODY.forEach((r,j)=>[...r].forEach((ch,i)=>{if(ch==='.')return;const eye=ch==='E'&&!sleep&&!(blink&&look===LOOK)&&!(hp&&j===3);out.push([i,j+dy,eye?((i>=7&&look.e2)||look.e||E):bodyC(look,j)])}));
-    if(hp)out.push([3,4,'#f29aa8'],[10,4,'#f29aa8']);
+    if(hp)out.push([3,4,'#f29aa8'],[10,4,'#f29aa8']);else if(look.bl)for(const x of[3,10])out.push([x,4+dy,blushC(bodyC(look,4))]);
     if(sleep)out.push([4,4.5,look.e||E,.4],[9,4.5,look.e2||look.e||E,.4]);
     if(mo)out.push([6,5,E],[7,5,E]);
   }
@@ -6609,11 +6611,13 @@ async function srvSaveFlush(){
     srvDirty=true;return}
   }catch(e){srvDirty=true}
   finally{srvBusy=false;if(srvDirty){clearTimeout(srvT);srvT=setTimeout(()=>srvSaveFlush().catch(()=>{}),15000)}}}
+/* 服务器也没有存档、这台电脑上也没养过，才是新用户：给它画上腮红。老用户的样子一律不动 */
+function blushNew(){if(store.get('clawd-look',null)!==null||!moveFresh())return;LOOK=cleanLook({...LOOK,bl:1});store.set('clawd-look',LOOK);draw();pushMe()}
 async function srvSavePull(){
   if(!room?._request)return;
   try{const r=await room._request({t:'saveGet'},15000);if(!r?.ok)return;
     srvPersist=r.persist;
-    if(!r.exists){srvReady=true;await srvSaveFlush();return}
+    if(!r.exists){blushNew();srvReady=true;await srvSaveFlush();return}
     const local0=srvData();
     /* 服务器回滚/丢档后 rev 比本机 base 还小，或云端还是手机先写的空骨架而本机有真贝壳：
        不能当已同步，必须按首次同步取大值重新上传，不然手机永远显示 0 */
