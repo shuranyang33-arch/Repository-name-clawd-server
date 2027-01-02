@@ -714,34 +714,35 @@ function cleanLook(l,c0){const o={c:okCol(c0),h:'none',x:'none',s:'none',g:'none
 const mixC=(a,b,t)=>'#'+[1,3,5].map(i=>Math.round(parseInt(a.slice(i,i+2),16)*(1-t)+parseInt(b.slice(i,i+2),16)*t).toString(16).padStart(2,'0')).join('');
 const bodyC=(look,y)=>look.c2?mixC(look.c,look.c2,Math.max(0,Math.min(1,y/8))):look.c;
 /* 新样子（look.nb===1，只有新领养的才有）：八只小短脚、上下两片的小钳子、方格呆毛、腮红。
-   坐标和老样子共用，帽子眼镜围巾不用另外对；脚短了，整只往下放 nbDrop 格，才踩得到地。待着不动一会儿就坐下（脚只露一点点），一碰就站起来 */
+   坐标和老样子共用，帽子眼镜围巾不用另外对；脚短了，整只往下放 nbDrop 格，才踩得到地。待着不动一会儿就坐下（脚只露一点点），一碰就站起来。
+   穿着自己画的手套就用方手，穿着自己画的鞋就用四只长脚：那些是照着老身子画的，这样才对得上 */
 const nbFeet=(z,b,s)=>Array.from({length:8},(_,i)=>[2+i*9.3/7,z?8:7,z?.2:s||b&&i%2?.3:.65]);
 const nbClaws=(y,g)=>[...(g?[]:[[1.1,y+3.2,0,1.5,.92],[12,y+3.2,0,1.5,.92]]),...[-.4,12.9].flatMap(x=>[[x,y+2.6,1,1,1.52],[x,y+4.3,2,1,1.52]])];
 const nbHair=b=>[[0,0],[0,1],[0,2],[1,3],[2,3],b?[3,3]:[3,2]].map(([x,y])=>[6.6+x*.65,-(y+1)*.65]);
 const NBGLOVE={white:['W','W'],box:['R','r'],mitten:['B','b']};
-const nbOn=look=>look.nb===1&&!look.cx?.b,nbDrop=(z,s)=>z?.8:s?1.7:1.35;
+const nbOn=look=>look.nb===1&&!look.cx?.b,nbDrop=(z,s,f)=>f?0:z?.8:s?1.7:1.35;
 /* 贴纸的表情、像素工坊的底稿按老位置画，先放回去 */
-const nbUp=(p,look,z)=>nbOn(look)?p.map(e=>[e[0],e[1]-nbDrop(z),...e.slice(2)]):p;
+const nbUp=(p,look,z)=>nbOn(look)?p.map(e=>[e[0],e[1]-nbDrop(z,0,look.cx?.f),...e.slice(2)]):p;
 /* 腮红：颜色跟着身体调：浅色、粉色身体用深一点的粉，其他用浅粉，换什么颜色都看得见 */
 const blushC=c=>{const[r,g,b]=[1,3,5].map(i=>parseInt(c.slice(i,i+2),16));return .3*r+.59*g+.11*b>185||(r>200&&b>120)?mixC(c,'#ee5f80',.6):mixC(c,'#ffb0bd',r>200?.6:.85)};
-function pixels(look,sleep,fr,sitting){const cb=look.cx?.b,customSleep=sleep&&look.cxSleep?.b,nb=nbOn(look)&&!customSleep,sit=nb&&!sleep&&!!sitting,bodyArt=customSleep||cb,out=[],col=look.c,dy=customSleep?0:sleep?1:0;
+function pixels(look,sleep,fr,sitting){const cb=look.cx?.b,customSleep=sleep&&look.cxSleep?.b,nb=nbOn(look)&&!customSleep,nbG=nb&&!!look.cx?.g,nbF=nb&&!!look.cx?.f,sit=nb&&!sleep&&!!sitting,bodyArt=customSleep||cb,out=[],col=look.c,dy=customSleep?0:sleep?1:0;
   if(bodyArt){const D=cxDim(bodyArt),C=cxCol(bodyArt),F=cxFr(bodyArt),b=customSleep?0:sleep?.6:F.length>1?0:(fr%8<4?0:-.25);[...F[fr%F.length]].forEach((ch,i)=>{const c=C(ch);if(c)out.push([(i%D.w)*D.s+D.x0,(i/D.w|0)*D.s+D.y0+b,c,D.s,D.s])})}
-  else{if(nb)nbClaws(dy).forEach(([x,y,,h,w])=>out.push([x,y,bodyC(look,y-dy),h,w]));BODY.forEach((r,j)=>[...r].forEach((ch,i)=>{if(ch==='.'||(nb&&(i<2||i>11)))return;out.push([i,j+dy,ch==='E'&&!sleep?((i>=7&&look.e2)||look.e||EYE):bodyC(look,j)])}));
+  else{if(nb&&!nbG)nbClaws(dy).forEach(([x,y,,h,w])=>out.push([x,y,bodyC(look,y-dy),h,w]));BODY.forEach((r,j)=>[...r].forEach((ch,i)=>{if(ch==='.'||(nb&&!nbG&&(i<2||i>11)))return;out.push([i,j+dy,ch==='E'&&!sleep?((i>=7&&look.e2)||look.e||EYE):bodyC(look,j)])}));
     if(nb)for(const x of[3,10])out.push([x,4+dy,blushC(bodyC(look,4))]);
     if(sleep)out.push([4,4.5,look.e||EYE,.4],[9,4.5,look.e2||look.e||EYE,.4]);
-    const legs=sleep||!(fr%2)?LA:LB;if(nb)nbFeet(sleep,legs===LB,sit).forEach(([x,y,h])=>out.push([x,y,bodyC(look,y),h,.72]));else legs.forEach((r,j)=>[...r].forEach((ch,i)=>{if(ch==='X')out.push([i,j+7,bodyC(look,j+7)])}))}
+    const legs=sleep||!(fr%2)?LA:LB;if(nb&&!nbF)nbFeet(sleep,legs===LB,sit).forEach(([x,y,h])=>out.push([x,y,bodyC(look,y),h,.72]));else legs.forEach((r,j)=>[...r].forEach((ch,i)=>{if(ch==='X')out.push([i,j+7,bodyC(look,j+7)])}))}
   const legs=sleep||!(fr%2)?LA:LB,adapt=(k,x,y,w=1,h=1)=>fitPoint(look,k,x,y,w,h);
   /* 统一图层顺序（与桌面一致，从下到上）：妆/其他 u → 鞋 f → 手套 g → 围巾 s → 眼镜 x → 呆毛 → 帽子 h → 特效 v */
   const official=k=>{
-    if(k==='g'&&nb&&NBGLOVE[look.g]){nbClaws(dy,true).forEach(([x,y,n,h,w])=>{const a=adapt('g',x,y,h,w);out.push([a[0],a[1],PAL[NBGLOVE[look.g][n-1]],a[2],a[3]])});return}
-    if(k==='f'){const sh=SHOES[look.f];if(sh){if(nb)nbFeet(sleep,legs===LB,sit).forEach(([x,y,h])=>{const a=adapt('f',x-.08,y+h-.4,.42,.86);out.push([a[0],a[1],PAL[sh],a[2],a[3]])})}if(sh&&!nb)[...legs[1]].forEach((ch,i)=>{if(ch==='X'){const a=adapt('f',i-.25,8.55,.55,1.5);out.push([a[0],a[1],PAL[sh],a[2],a[3]])}});return}
+    if(k==='g'&&nb&&!nbG&&NBGLOVE[look.g]){nbClaws(dy,true).forEach(([x,y,n,h,w])=>{const a=adapt('g',x,y,h,w);out.push([a[0],a[1],PAL[NBGLOVE[look.g][n-1]],a[2],a[3]])});return}
+    if(k==='f'){const sh=SHOES[look.f];if(sh){if(nb&&!nbF)nbFeet(sleep,legs===LB,sit).forEach(([x,y,h])=>{const a=adapt('f',x-.08,y+h-.4,.42,.86);out.push([a[0],a[1],PAL[sh],a[2],a[3]])})}if(sh&&(!nb||nbF))[...legs[1]].forEach((ch,i)=>{if(ch==='X'){const a=adapt('f',i-.25,8.55,.55,1.5);out.push([a[0],a[1],PAL[sh],a[2],a[3]])}});return}
     const T={x:GLASSES,s:SCARF,g:GLOVES,h:HATS}[k];if(!T)return;const f=T[look[k]];if(f)f().forEach(([x,y,c])=>{const a=adapt(k,x,y+(cb&&(k==='h'||k==='x')?dy:0));out.push([a[0],a[1],c,nb&&k==='s'&&y>6?.6:a[2],a[3]])})};
   for(const k of ['u','f','g','s','x','h','v']){
     if(k==='h'&&!cb&&look.h==='none'&&!(look.cx&&Object.entries(look.cx).some(([q,u])=>!FLYKS.includes(q)&&/[^.]/.test(cxPx(u).slice(0,cxDim(u).w*Math.ceil(-cxDim(u).y0/cxDim(u).s)))))){const s=fr%2?.25:0,y=v=>v+dy;if(nb)nbHair(fr%2).forEach(([x,y])=>out.push([x,y+dy,col,.67,.67]));else out.push([0,0,col,0,0,'M7 '+y(.3)+' C7 '+y(-1.4)+' '+(7.4+s)+' '+y(-2.6)+' '+(8.5+s)+' '+y(-2.5)+' S'+(9.6+s)+' '+y(-1.5)+' '+(8.9+s)+' '+y(-1.2)])}
     if(!(k==='h'&&look.cx?.h))official(k);
     const u=look.cx?.[k];if(u){const D=cxDim(u),C=cxCol(u),F=cxFr(u);[...F[sleep?0:fr%F.length]].forEach((ch,i)=>{const c=C(ch);if(c){const a=adapt(k,(i%D.w)*D.s+D.x0,(i/D.w|0)*D.s+D.y0+dy,D.s,D.s);out.push([a[0],a[1],c,a[2],a[3]])}})}
   }
-  if(nb){const d=nbDrop(sleep,sit);out.forEach(e=>{e[1]+=d})}
+  if(nb){const d=nbDrop(sleep,sit,nbF);out.forEach(e=>{e[1]+=d})}
   return out}
 /* 画布默认和电脑上的头像一样取景（-1.5,-6.5 起，17×17 格），放大 8 倍画，曲线才平滑；
    自绘小人/大装扮超出默认取景时像桌面 avatarViewBox 一样扩取景整只装下，不裁边（普通螃蟹取景不变、不变小） */
